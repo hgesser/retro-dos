@@ -15,17 +15,49 @@ _start:
 	and x0, x0, #255
 	cbnz x0, sleep        // nur einen Core benutzen
 
-// Warten, bis ich schreiben darf
-	ldr x1, =0xFE201000
-waitbuf:
-    ldr w2, [x1, #0x18]   // Flag-Register lesen
-    tbnz w2, #5, waitbuf
+    // Stack einrichten
+    mov sp, #0x80000
 
-writeone:
-    mov w2, #'A'
-    str w2, [x1, #0x00]   // Daten-Register
+    // puts testen
+    adr x0, msg
+    bl puts
+    //mov w0, #'B'
+    //bl putc
 
 
 sleep:
     wfe
     b sleep
+
+
+
+putc:
+    // Warten, bis ich schreiben darf
+    ldr x1, =0xFE201000
+waitbuf:
+    ldr w2, [x1, #0x18]   // Flag-Register lesen
+    tbnz w2, #5, waitbuf
+writeone:
+    str w0, [x1, #0x00]   // Daten-Register
+    ret
+
+
+puts:
+    // String schreiben
+    mov x19, x0
+    stp x19, x30, [sp, #-16]!
+
+puts_loop:
+    ldrb w0, [x19], #1
+    cbz w0, puts_done
+    bl putc
+    b puts_loop
+
+puts_done:
+    ldp x19, x30, [sp], #16
+    ret
+
+
+
+msg: .asciz "Retro DOS\r\n"
+
