@@ -91,3 +91,82 @@ void pi4_mbox_test(void)
     mbox_call();
     mbox_dump();
 }
+
+
+
+
+void pi4_fb_init(void)
+{
+    // 0–1    30 * 4, 0    Größe, Anfrage
+    mbox[0] = 30*4;
+    mbox[1] = 0;
+
+    // 2–6    0x00048003, 8, 0, 640, 480    sichtbare Größe
+    mbox[2] = 0x00048003;
+    mbox[3] = 8;
+    mbox[4] = 0;
+    mbox[5] = 640;
+    mbox[6] = 480;
+    
+    // 7–11    0x00048004, 8, 0, 640, 480    Größe im Speicher
+    mbox[7] = 0x00048004;
+    mbox[8] = 8;
+    mbox[9] = 0;
+    mbox[10] = 640;
+    mbox[11] = 480;
+    
+    // 12–15    0x00048005, 4, 0, 32    Bits pro Pixel
+    mbox[12] = 0x00048005;
+    mbox[13] = 4;
+    mbox[14] = 0;
+    mbox[15] = 32;
+    
+    // 16–19    0x00048006, 4, 0, 0    Farbreihenfolge
+    mbox[16] = 0x00048006;
+    mbox[17] = 4;
+    mbox[18] = 0;
+    mbox[19] = 0;
+    
+    // 20–24    0x00040001, 8, 0, 4096, 0    Framebuffer anlegen
+    mbox[20] = 0x00040001;
+    mbox[21] = 8;
+    mbox[22] = 0;
+    mbox[23] = 4096;
+    mbox[24] = 0;
+    
+    // 25–28    0x00040008, 4, 0, 0    Bytes pro Zeile abfragen
+    mbox[25] = 0x00040008;
+    mbox[26] = 4;
+    mbox[27] = 0;
+    mbox[28] = 0;
+    
+    // 29    0    Ende
+    mbox[29] = 0;
+
+    if (!mbox_call())
+        return;
+    
+    uint32_t fbaddr = mbox[23] & 0x3FFFFFFF;
+    uint32_t pitch = mbox[28];
+    
+    /*
+    print_hex(fbaddr);
+    pi4_conout('\r'); pi4_conout('\n');
+    print_hex(pitch);
+    pi4_conout('\r'); pi4_conout('\n');
+    */
+    
+    // Framebuffer rot füllen
+    static volatile uint32_t *fb;
+    static uint32_t fb_stride;      // Pixel pro Zeile
+
+    fb = (volatile uint32_t *)(uintptr_t)(fbaddr);
+    fb_stride = pitch / 4;
+    
+    for (int y = 0; y<480; y++)
+        for (int x = 0; x<640; x++) {
+            fb[x+fb_stride*y] = 0x00FF0000;  // rot
+            if ((x==1) || (x==638) || (y==1) || (y==478))
+                fb[x+fb_stride*y] = 0x00FFFFFF;  // weiß
+        }
+}

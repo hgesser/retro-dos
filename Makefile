@@ -8,7 +8,7 @@ all:
 	aarch64-elf-objcopy -O binary kernel8.elf kernel8.img
 
 run: all
-	qemu-system-aarch64 -M raspi4b -kernel kernel8.img -serial stdio -display none
+	qemu-system-aarch64 -M raspi4b -kernel kernel8.img -serial stdio
 
 .PHONY: all run
 

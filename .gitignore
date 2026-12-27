@@ -1,3 +1,7 @@
 *.o
 *.elf
 *.img
+.DS_Store
+pi4_firmware/*
+!pi4_firmware/config.txt
+
