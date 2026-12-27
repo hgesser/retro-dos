@@ -1,8 +1,10 @@
 // Retro-DOS
 // start.S
 
+.section .setup, "ax"
+
 .global _start
-.extern kmain
+.extern main
 
 _start:
 	mrs x0, mpidr_el1
@@ -12,7 +14,17 @@ _start:
     // Stack einrichten
     mov sp, #0x80000
 
-    bl kmain
+    ldr x0, =__bss_start
+    ldr x1, =__bss_end
+
+clear_bss:
+    cmp x0, x1
+    b.hs clear_bss_end
+    str xzr, [x0], #8
+    b clear_bss
+clear_bss_end:
+
+    bl main
 
 sleep:
     wfe

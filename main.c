@@ -13,11 +13,7 @@ void print (const char *s) {
     
 }
 
-char read (void) {
-    return bios.conin();
-}
-
-int kmain () {
+void main (void) {
 
     // Begruessung
     const char *greetings = "Welcome to RetroDOS.\r\n";
