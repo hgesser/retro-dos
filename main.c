@@ -3,6 +3,7 @@
 
 #include "bios.h"
 
+void pi4_mbox_test(void);
 
 void print (const char *s) {
     for (;;) {
@@ -13,12 +14,17 @@ void print (const char *s) {
     
 }
 
+
+
+
 void main (void) {
 
     // Begruessung
     const char *greetings = "Welcome to RetroDOS.\r\n";
     print (greetings);
     
+    pi4_mbox_test();
+
     // Eingabe / Ausgabe-Schleife
     char c;
     for (;;) {
