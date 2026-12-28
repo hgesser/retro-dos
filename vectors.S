@@ -79,13 +79,47 @@ exc_entry:
     eret
 
 
-// run_user(Startadresse, Stackende): Programm in EL0 starten
-// 0x3C0 steht für EL0
+// run_user(Startadresse, Stackende): Programm in EL0 starten,
+// kehrt nach dessen Ende mit dem Rückgabewert zurück
 .global run_user
 run_user:
-    msr sp_el0, x1          // eigener Stack für das Programm
-    msr elr_el1, x0         // dort geht es los
-    mov x2, #0x3C0          // Ziel: EL0, Interrupts gesperrt
+    stp x29, x30, [sp, #-96]!   // Register, die C behalten will
+    stp x19, x20, [sp, #16]
+    stp x21, x22, [sp, #32]
+    stp x23, x24, [sp, #48]
+    stp x25, x26, [sp, #64]
+    stp x27, x28, [sp, #80]
+    ldr x2, =kernel_sp          // Stackposition merken
+    mov x3, sp
+    str x3, [x2]
+
+    msr sp_el0, x1              // eigener Stack für das Programm
+    msr elr_el1, x0             // dort geht es los
+    mov x2, #0x3C0              // Ziel: EL0, Interrupts gesperrt
     msr spsr_el1, x2
+    adr x30, program_return     // Ziel für return im Programm
     eret
 
+// läuft noch in EL0: return wird zu Funktion 4Ch
+program_return:
+    mov x8, #0x4C
+    svc #0
+
+// exit_user(Code): zurück zum Aufrufer von run_user
+.global exit_user
+exit_user:
+    ldr x2, =kernel_sp
+    ldr x3, [x2]
+    mov sp, x3
+    ldp x19, x20, [sp, #16]
+    ldp x21, x22, [sp, #32]
+    ldp x23, x24, [sp, #48]
+    ldp x25, x26, [sp, #64]
+    ldp x27, x28, [sp, #80]
+    ldp x29, x30, [sp], #96
+    ret                         // x0 ist noch der Code
+
+.section .bss
+.balign 8
+kernel_sp:
+    .skip 8

@@ -36,23 +36,24 @@ void exception(uint64_t nr, struct frame *f)
     print("\r\nELR: ");          print_hex(f->elr);
     print("\r\nFAR: ");          print_hex(far);
     print("\r\n");
+    if (nr >= 8)                    // Fehler im Programm, nicht im Kernel
+        exit_user((uint64_t)-1);
     for (;;)
         asm volatile("wfe");
 }
 
 
 // erstes "Programm": kennt nur das BDOS, nicht das BIOS
-static void program(void)
+static uint64_t program(void)
 {
     bdos_call(0x09, (uint64_t)"Hallo aus dem Programm.\r\n");
     for (;;) {
         char c = bdos_call(0x01, 0);
         if (c == '\r') bdos_call(0x02, '\n');
+        if (c == 0x1B) return 0;
     }
 }
 
-
-void run_user(void (*entry)(void), void *stack_top);
 
 // Stack für das Programm
 static uint8_t user_stack[16384] __attribute__((aligned(16)));
@@ -72,7 +73,10 @@ void main (void) {
     print (greetings);
     
     // Der Stack wächst abwärts, also das Ende übergeben
-    run_user(program, user_stack + sizeof user_stack);
+    for (;;) {
+        uint64_t code = run_user(program, user_stack + sizeof user_stack);
+        print("\r\nProgramm beendet, Code "); print_hex(code); print("\r\n");
+    }
 }
 
 

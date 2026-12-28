@@ -22,3 +22,7 @@ static inline uint64_t bdos_call(uint64_t nr, uint64_t arg)
     asm volatile("svc #0" : "+r"(x0) : "r"(x8) : "memory");
     return x0;
 }
+
+uint64_t run_user(uint64_t (*entry)(void), void *stack_top);
+[[noreturn]] void exit_user(uint64_t code);
+

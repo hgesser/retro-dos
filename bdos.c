@@ -20,6 +20,8 @@ void bdos(struct frame *f)
             for (const char *s = (const char *)f->x[0]; *s; s++)
                 bios.conout(*s);
             break;
+        case 0x4C:          // Programm beenden, Code in x0
+            exit_user(f->x[0]);
         default:            // unbekannte Funktion
             f->x[0] = (uint64_t)-1;
     }
