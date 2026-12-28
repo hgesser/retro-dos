@@ -29,6 +29,10 @@ el1_start:
     dsb nsh
     isb
 
+    // Vektortabelle eintragen
+    ldr x0, =vectors
+    msr vbar_el1, x0
+    isb
 
     // Stack einrichten
     mov sp, #0x80000

@@ -18,7 +18,14 @@ void print (const char *s) {
 }
 
 
-
+void exception(uint64_t nr, uint64_t esr, uint64_t elr, uint64_t far)
+{
+    print("\r\n*** Ausnahme ");  print_hex(nr);
+    print("\r\nESR: ");          print_hex(esr);
+    print("\r\nELR: ");          print_hex(elr);
+    print("\r\nFAR: ");          print_hex(far);
+    print("\r\n");
+}
 
 void main (void) {
     // Initialisierung
@@ -32,6 +39,11 @@ void main (void) {
     // Begruessung
     const char *greetings = "Welcome to RetroDOS.\r\n";
     print (greetings);
+    
+    // Test SVC
+    //asm volatile("svc #0");
+    //uint32_t w;
+    //asm volatile("ldr %w0, [%1]" : "=r"(w) : "r"(0x80001UL));
     
     // Eingabe / Ausgabe-Schleife
     char c;
