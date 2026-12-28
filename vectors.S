@@ -77,3 +77,15 @@ exc_entry:
     ldp x0,  x1,  [sp]
     add sp, sp, #272
     eret
+
+
+// run_user(Startadresse, Stackende): Programm in EL0 starten
+// 0x3C0 steht für EL0
+.global run_user
+run_user:
+    msr sp_el0, x1          // eigener Stack für das Programm
+    msr elr_el1, x0         // dort geht es los
+    mov x2, #0x3C0          // Ziel: EL0, Interrupts gesperrt
+    msr spsr_el1, x2
+    eret
+

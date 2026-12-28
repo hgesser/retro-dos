@@ -41,6 +41,23 @@ void exception(uint64_t nr, struct frame *f)
 }
 
 
+// erstes "Programm": kennt nur das BDOS, nicht das BIOS
+static void program(void)
+{
+    bdos_call(0x09, (uint64_t)"Hallo aus dem Programm.\r\n");
+    for (;;) {
+        char c = bdos_call(0x01, 0);
+        if (c == '\r') bdos_call(0x02, '\n');
+    }
+}
+
+
+void run_user(void (*entry)(void), void *stack_top);
+
+// Stack für das Programm
+static uint8_t user_stack[16384] __attribute__((aligned(16)));
+
+
 void main (void) {
     // Initialisierung
     bios.init();
@@ -54,16 +71,8 @@ void main (void) {
     const char *greetings = "Welcome to RetroDOS.\r\n";
     print (greetings);
     
-    bdos_call(0x09, (uint64_t)"Hallo aus dem BDOS.\r\n");
-    bdos_call(0x02, 'A');
-    
-    // Eingabe / Ausgabe-Schleife
-    char c;
-    for (;;) {
-        c = bios.conin();
-        bios.conout(c);
-        if (c=='\r') bios.conout('\n');
-    }
+    // Der Stack wächst abwärts, also das Ende übergeben
+    run_user(program, user_stack + sizeof user_stack);
 }
 
 
