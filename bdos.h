@@ -23,6 +23,18 @@ static inline uint64_t bdos_call(uint64_t nr, uint64_t arg)
     return x0;
 }
 
-uint64_t run_user(uint64_t (*entry)(void), void *stack_top);
+// dasselbe mit zwei Parametern, x0 und x1
+static inline uint64_t bdos_call2(uint64_t nr, uint64_t arg0, uint64_t arg1)
+{
+    register uint64_t x8 asm("x8") = nr;
+    register uint64_t x0 asm("x0") = arg0;
+    register uint64_t x1 asm("x1") = arg1;
+    asm volatile("svc #0" : "+r"(x0) : "r"(x8), "r"(x1) : "memory");
+    return x0;
+}
+
+uint64_t run_user(uint64_t entry, uint64_t stack_top, const char *args);
+uint64_t exec(const char *name, const char *args);
+uint64_t exec_code(void);
 [[noreturn]] void exit_user(uint64_t code);
 

@@ -36,6 +36,20 @@ static char *split(char *s)
     return s;
 }
 
+// ".com" anhängen, wenn kein Punkt im Namen steht
+static void com_name(char *dst, const char *src)
+{
+    int dot = 0;
+    while (*src) {
+        if (*src == '.') dot = 1;
+        *dst++ = *src++;
+    }
+    if (!dot)
+        for (src = ".com"; *src; )
+            *dst++ = *src++;
+    *dst = 0;
+}
+
 // Kommandointerpreter: kennt nur das BDOS, nicht das BIOS
 uint64_t main(void)
 {
@@ -61,9 +75,13 @@ uint64_t main(void)
             out(args);
             out("\r\n");
         } else {
-            out("Unbekannter Befehl: ");
-            out(cmd);
-            out("\r\n");
+            char name[64 + 4];
+            com_name(name, cmd);
+            if (bdos_call2(0x4B, (uint64_t)name, (uint64_t)args) != 0) {
+                out("Unbekannter Befehl: ");
+                out(cmd);
+                out("\r\n");
+            }
         }
     }
 }

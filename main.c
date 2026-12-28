@@ -43,29 +43,6 @@ void exception(uint64_t nr, struct frame *f)
 
 
 
-// Speicherbereich für Programme: Code ab PROG_BASE,
-// Stack ab PROG_END abwärts
-#define PROG_BASE 0x200000UL    // muss zu program.ld passen
-#define PROG_END  0x400000UL
-
-static const uint8_t command_com[] = {
-#embed "command.com"
-};
-
-static void load_program(const uint8_t *image, uint64_t size)
-{
-    uint8_t *dst = (uint8_t *)PROG_BASE;
-    for (uint64_t i = 0; i < size; i++)
-        dst[i] = image[i];
-
-    // veraltete Befehle aus den Caches werfen
-    asm volatile("dsb sy");
-    for (uint64_t a = PROG_BASE; a < PROG_BASE + size; a += 64)
-        asm volatile("dc ivac, %0" : : "r"(a));
-    asm volatile("dsb sy \n ic iallu \n dsb sy \n isb");
-}
-
-
 void main (void) {
     // Initialisierung
     bios.init();
@@ -79,13 +56,8 @@ void main (void) {
     const char *greetings = "Welcome to RetroDOS.\r\n";
     print (greetings);
     
-    // Der Stack wächst abwärts, also das Ende übergeben
     for (;;) {
-        load_program(command_com, sizeof command_com);
-        uint64_t code = run_user((uint64_t (*)(void))PROG_BASE,
-                                 (void *)PROG_END);
-        print("\r\nProgramm beendet, Code "); print_hex(code); print("\r\n");
+        exec("command.com", "");
+        print("\r\nProgramm beendet, Code "); print_hex(exec_code()); print("\r\n");
     }
 }
-
-

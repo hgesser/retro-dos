@@ -57,6 +57,12 @@ void bdos(struct frame *f)
         case 0x0A:          // Zeile lesen, x0 = Puffer
             read_line((uint8_t *)f->x[0]);
             break;
+        case 0x4B:          // Programm starten: x0 = Name, x1 = Parameter
+            f->x[0] = exec((const char *)f->x[0], (const char *)f->x[1]);
+            break;
+        case 0x4D:          // Rückgabewert des letzten Programms
+            f->x[0] = exec_code();
+            break;
         case 0x4C:          // Programm beenden, Code in x0
             exit_user(f->x[0]);
         default:            // unbekannte Funktion
