@@ -15,6 +15,30 @@
 #define MBOX_W_STAT (*(volatile uint32_t *)(MBOX_BASE + 0x38))
 
 
+static volatile uint32_t mbox[36] __attribute__((aligned(16)));
+
+/*
+ static const uint8_t glyph_A[16] = {
+    0x00, 0x00, 0x10, 0x38, 0x6C, 0xC6, 0xC6, 0xFE,
+    0xC6, 0xC6, 0xC6, 0xC6, 0x00, 0x00, 0x00, 0x00,
+};
+static const uint8_t glyph_L[16] = {
+    0x00, 0x00, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0,
+    0xC0, 0xC0, 0xC0, 0xFE, 0x00, 0x00, 0x00, 0x00,
+};
+*/
+
+static const uint8_t font[256 * 16] = {
+#embed "fonts/spleen-8x16-cp437.raw"
+};
+
+static volatile uint32_t *fb;
+static uint32_t fb_stride;      // Pixel pro Zeile
+
+
+
+
+// FUNCTIONS
 
 static void pi4_conout(char c)
 {
@@ -30,7 +54,6 @@ static void print_hex(uint32_t v)
 }
 
 
-static volatile uint32_t mbox[36] __attribute__((aligned(16)));
 
 static void mbox_dump(void)
 {
@@ -95,12 +118,35 @@ void pi4_mbox_test(void)
 
 
 
+static void fb_glyph(int x, int y, const uint8_t *glyph,
+                     uint32_t fg, uint32_t bg)
+{
+    // 16 Zeilen, je 8 Spalten:
+    //   Bit gesetzt?  glyph[zeile] & (0x80 >> spalte)
+    //   Pixel liegt bei (x + spalte, y + zeile)
+    for (int row=0; row<16; row++)
+        for (int col=0; col<8; col++)
+            if (glyph[row] & (0x80>>col))
+                fb[x+col + fb_stride*(y+row)] = fg;
+            else
+                fb[x+col + fb_stride*(y+row)] = bg;
+}
+
+static void fb_char(int x, int y, char c,
+                     uint32_t fg, uint32_t bg)
+{
+    const uint8_t *glyph = (uint8_t *)(font + (uint8_t)c * 16);
+    fb_glyph(x, y, glyph, fg, bg);
+    
+}
+
+
 void pi4_fb_init(void)
 {
     // 0–1    30 * 4, 0    Größe, Anfrage
     mbox[0] = 30*4;
     mbox[1] = 0;
-
+    
     // 2–6    0x00048003, 8, 0, 640, 480    sichtbare Größe
     mbox[2] = 0x00048003;
     mbox[3] = 8;
@@ -142,31 +188,34 @@ void pi4_fb_init(void)
     
     // 29    0    Ende
     mbox[29] = 0;
-
+    
     if (!mbox_call())
         return;
+
     
     uint32_t fbaddr = mbox[23] & 0x3FFFFFFF;
     uint32_t pitch = mbox[28];
-    
-    /*
-    print_hex(fbaddr);
-    pi4_conout('\r'); pi4_conout('\n');
-    print_hex(pitch);
-    pi4_conout('\r'); pi4_conout('\n');
-    */
-    
-    // Framebuffer rot füllen
-    static volatile uint32_t *fb;
-    static uint32_t fb_stride;      // Pixel pro Zeile
 
     fb = (volatile uint32_t *)(uintptr_t)(fbaddr);
     fb_stride = pitch / 4;
     
+    
+    // Framebuffer dunkelblau füllen
     for (int y = 0; y<480; y++)
         for (int x = 0; x<640; x++) {
-            fb[x+fb_stride*y] = 0x00FF0000;  // rot
-            if ((x==1) || (x==638) || (y==1) || (y==478))
-                fb[x+fb_stride*y] = 0x00FFFFFF;  // weiß
+            fb[x+fb_stride*y] = 0x000000AA;  // dunkelblau
+            //if ((x==1) || (x==638) || (y==1) || (y==478))
+            //    fb[x+fb_stride*y] = 0x00FFFFFF;  // weißer Rahmen
+        }
+    
+    // fb_glyph(100, 100, glyph_A, 0x00FFFFFF, 0x000000AA);
+    // fb_glyph(108, 100, glyph_L, 0x00FFFFFF, 0x000000AA);
+
+    //fb_char(100, 100, 'A', 0x00FFFFFF, 0x000000AA);
+    //fb_char(108, 100, 'L', 0x00FFFFFF, 0x000000AA);
+    for (uint8_t i=0; i<16; i++)
+        for (uint8_t j=0; j<16; j++) {
+            char c = (char)(j*16+i);
+            fb_char(i*8, j*16, c, 0x00FFFFFF, 0x000000AA);
         }
 }
