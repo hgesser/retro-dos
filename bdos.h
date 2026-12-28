@@ -1,0 +1,24 @@
+// Retro-DOS
+// bdos.h
+
+#pragma once
+#include <stdint.h>
+
+// Reihenfolge muss zu vectors.S passen
+struct frame {
+    uint64_t x[31];
+    uint64_t elr;
+    uint64_t spsr;
+    uint64_t pad;           // Stack bleibt durch 16 teilbar
+};
+
+void bdos(struct frame *f);
+
+// Aufruf aus einem Programm: Nummer in x8, Parameter in x0
+static inline uint64_t bdos_call(uint64_t nr, uint64_t arg)
+{
+    register uint64_t x8 asm("x8") = nr;
+    register uint64_t x0 asm("x0") = arg;
+    asm volatile("svc #0" : "+r"(x0) : "r"(x8) : "memory");
+    return x0;
+}
