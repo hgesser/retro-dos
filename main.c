@@ -23,15 +23,15 @@ void print (const char *s) {
 void main (void) {
     // Initialisierung
     bios.init();
+    
+    // Test, ob wir in EL 1 (kernel) sind
+    uint64_t el;
+    asm volatile("mrs %0, CurrentEL" : "=r"(el));
+    print("EL: "); print_hex((el >> 2) & 3); print("\r\n");
 
     // Begruessung
     const char *greetings = "Welcome to RetroDOS.\r\n";
     print (greetings);
-
-    // Test mit Scrollen
-    for (int i=0; i<1024; i++) {
-        print_hex(i); bios.conout(' '); print (greetings);
-    }
     
     // Eingabe / Ausgabe-Schleife
     char c;

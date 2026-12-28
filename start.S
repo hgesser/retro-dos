@@ -11,14 +11,24 @@ _start:
 	and x0, x0, #255
 	cbnz x0, sleep        // nur einen Core benutzen
 
-    // Befehls-Cache einschalten
-    ic  iallu               // alten Inhalt verwerfen
+    // Wechsel von EL2 nach EL1 vorbereiten
+    mov x0, #(1 << 31)      // Bit RW: EL1 läuft in 64 Bit
+    msr hcr_el2, x0
+
+    ldr x0, =0x30D01800     // MMU und Daten-Cache aus, Befehls-Cache an
+    msr sctlr_el1, x0
+
+    mov x0, #0x3C5          // Ziel: EL1 mit eigenem Stack, Interrupts gesperrt
+    msr spsr_el2, x0
+    adr x0, el1_start       // dort geht es weiter
+    msr elr_el2, x0
+    eret
+
+el1_start:
+    ic  iallu               // alten Inhalt des Befehls-Cache verwerfen
     dsb nsh
     isb
-    mrs x0, sctlr_el2
-    orr x0, x0, #(1 << 12)  // Bit I
-    msr sctlr_el2, x0
-    isb
+
 
     // Stack einrichten
     mov sp, #0x80000
