@@ -8,12 +8,33 @@
 #define UART_DR   (*(volatile uint32_t *)(UART_BASE + 0x00))
 #define UART_FR   (*(volatile uint32_t *)(UART_BASE + 0x18))
 
+// Baudrate, ganzer Teil
+#define UART_IBRD (*(volatile uint32_t *)(UART_BASE + 0x24))
+// Baudrate, Bruchteil in 1/64
+#define UART_FBRD (*(volatile uint32_t *)(UART_BASE + 0x28))
+// Datenformat und Puffer
+#define UART_LCRH (*(volatile uint32_t *)(UART_BASE + 0x2C))
+// Ein/Aus
+#define UART_CR   (*(volatile uint32_t *)(UART_BASE + 0x30))
+// Interrupts löschen
+#define UART_ICR  (*(volatile uint32_t *)(UART_BASE + 0x44))
+
+// GPIO-Register
+#define GPIO_BASE 0xFE200000UL
+#define GPFSEL1   (*(volatile uint32_t *)(GPIO_BASE + 0x04))
+#define GPPUD0    (*(volatile uint32_t *)(GPIO_BASE + 0xE4))
+
+// MBOX, Kommunikation mit Firmware
 #define MBOX_BASE   0xFE00B880UL
 #define MBOX_R_DATA (*(volatile uint32_t *)(MBOX_BASE + 0x00))
 #define MBOX_R_STAT (*(volatile uint32_t *)(MBOX_BASE + 0x18))
 #define MBOX_W_DATA (*(volatile uint32_t *)(MBOX_BASE + 0x20))
 #define MBOX_W_STAT (*(volatile uint32_t *)(MBOX_BASE + 0x38))
 
+#define FB_MAX_COL 80
+#define FB_MAX_ROW 30
+#define FONT_W 8
+#define FONT_H 16
 
 static volatile uint32_t mbox[36] __attribute__((aligned(16)));
 
@@ -35,13 +56,56 @@ static const uint8_t font[256 * 16] = {
 static volatile uint32_t *fb;
 static uint32_t fb_stride;      // Pixel pro Zeile
 
-
+static int cur_col = 0;
+static int cur_row = 0;
+static uint32_t cur_fg = 0x00FFFFFF;
+static uint32_t cur_bg = 0x000000AA;
 
 
 // FUNCTIONS
 
+void pi4_uart_init()
+{
+    UART_CR = 0;   // UART ausschalten
+    
+    // Pins umschalten
+    // GPIO 14 (senden) und 15 (empfangen) belegen in
+    // GPFSEL1 die Bits 12–14 und 15–17. Beide brauchen
+    // den Wert 4 („ALT0“).
+    uint32_t v = GPFSEL1;
+    v &= ~((7u << 12) | (7u << 15));  // 6 Bits auf 0 setzen
+    v |=  (4u << 12) | (4u << 15);    // neue Werte eintragen
+    GPFSEL1 = v;
+    
+    // Pull-Widerstände: In GPPUD0 gehören die Bits 28–29
+    // zu GPIO 14 (Wert 0, keiner) und 30–31 zu GPIO 15
+    // (Wert 1, nach oben). So fängt der offene Empfangspin
+    // ohne Adapter keine Störungen ein.
+    v = GPPUD0;
+    v &= ~((3u << 28) | (3u << 30));  // Felder von GPIO 14 und 15 löschen
+    v |=  (0u << 28) | (1u << 30);    // 14: kein Pull, 15: Pull-up
+    GPPUD0 = v;
+    
+    UART_ICR = 0x7FF;
+    
+    // 115200 Baud bei 48 MHz Takt, denn
+    // 48.000.000 / (16 × 115.200) = 26,04.
+    UART_IBRD = 26; UART_FBRD = 3;
+    
+    // 8 Datenbits, keine Parität, ein Stoppbit, Puffer an.
+    UART_LCRH = 0x70;
+    
+    UART_CR = 0x301; // UART, Senden und Empfangen an.
+}
+
+void fb_conout(char c);
+
 static void pi4_conout(char c)
 {
+    // send to framebuffer
+    fb_conout(c);
+
+    // send to serial console
     while (UART_FR & (1 << 5))
         ;                       // Sendepuffer voll: warten
     UART_DR = (uint8_t)c;
@@ -74,11 +138,6 @@ static char pi4_conin(void)
     return UART_DR & 0xFF;
 }
 
-
-const struct bios bios = {
-    .conout = pi4_conout,
-    .conin  = pi4_conin,
-};
 
 
 
@@ -135,9 +194,42 @@ static void fb_glyph(int x, int y, const uint8_t *glyph,
 static void fb_char(int x, int y, char c,
                      uint32_t fg, uint32_t bg)
 {
-    const uint8_t *glyph = (uint8_t *)(font + (uint8_t)c * 16);
+    const uint8_t *glyph = &font[(uint8_t)c * 16];
     fb_glyph(x, y, glyph, fg, bg);
     
+}
+
+
+void fb_conout(char c)
+{
+    // Check if we have a framebuffer
+    if (fb == 0) return;
+    
+    // Check control characters
+    switch (c) {
+        case '\r':
+            cur_col = 0;
+            return;
+        case '\n':
+            cur_row++;
+            goto check_scroll;
+        case '\b':
+            if (cur_col>0) cur_col--;
+            return;
+    }
+
+    fb_char(cur_col * FONT_W, cur_row * FONT_H, c, cur_fg, cur_bg);
+    cur_col++;
+    if (cur_col >= FB_MAX_COL) {
+        cur_col = 0;
+        cur_row++;
+    }
+
+check_scroll:
+    if (cur_row >= FB_MAX_ROW) {
+        // too many rows, should scroll
+        cur_row--;
+    }
 }
 
 
@@ -191,11 +283,11 @@ void pi4_fb_init(void)
     
     if (!mbox_call())
         return;
-
+    
     
     uint32_t fbaddr = mbox[23] & 0x3FFFFFFF;
     uint32_t pitch = mbox[28];
-
+    
     fb = (volatile uint32_t *)(uintptr_t)(fbaddr);
     fb_stride = pitch / 4;
     
@@ -210,12 +302,36 @@ void pi4_fb_init(void)
     
     // fb_glyph(100, 100, glyph_A, 0x00FFFFFF, 0x000000AA);
     // fb_glyph(108, 100, glyph_L, 0x00FFFFFF, 0x000000AA);
-
+    
     //fb_char(100, 100, 'A', 0x00FFFFFF, 0x000000AA);
     //fb_char(108, 100, 'L', 0x00FFFFFF, 0x000000AA);
+    
+    /*
     for (uint8_t i=0; i<16; i++)
         for (uint8_t j=0; j<16; j++) {
             char c = (char)(j*16+i);
             fb_char(i*8, j*16, c, 0x00FFFFFF, 0x000000AA);
         }
+    */
+    
+    /*
+    // testing: show all characters
+    for (uint16_t c=0; c<256; c++) {
+        fb_conout((char)c);
+    }
+    */
 }
+
+void pi4_init()
+{
+    pi4_uart_init();
+    pi4_fb_init();
+}
+
+
+
+const struct bios bios = {
+    .conout = pi4_conout,
+    .conin  = pi4_conin,
+    .init   = pi4_init
+};

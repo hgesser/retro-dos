@@ -23,7 +23,7 @@ void main (void) {
     
     // pi4_mbox_test();
     
-    pi4_fb_init();
+    bios.init();
 
     // Begruessung
     const char *greetings = "Welcome to RetroDOS.\r\n";
