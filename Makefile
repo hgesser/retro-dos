@@ -1,13 +1,16 @@
 CFLAGS=-ffreestanding -mgeneral-regs-only -mstrict-align -O2 -Wall -Wextra
 
 all:
+	aarch64-elf-gcc -c crt0.S -o crt0.o
+	aarch64-elf-gcc $(CFLAGS) -c command.c -o command.o
+	aarch64-elf-ld -T program.ld crt0.o command.o -o command.elf
+	aarch64-elf-objcopy -O binary command.elf command.com
 	aarch64-elf-gcc $(CFLAGS) -c main.c -o main.o
 	aarch64-elf-gcc $(CFLAGS) -c bios_pi4.c -o bios_pi4.o
 	aarch64-elf-gcc $(CFLAGS) -c bdos.c -o bdos.o
-	aarch64-elf-gcc $(CFLAGS) -c command.c -o command.o
 	aarch64-elf-gcc -c start.S -o start.o
 	aarch64-elf-gcc -c vectors.S -o vectors.o
-	aarch64-elf-ld -T linker.ld start.o vectors.o main.o bios_pi4.o bdos.o command.o -o kernel8.elf
+	aarch64-elf-ld -T linker.ld start.o vectors.o main.o bios_pi4.o bdos.o -o kernel8.elf
 	aarch64-elf-objcopy -O binary kernel8.elf kernel8.img
 
 run: all

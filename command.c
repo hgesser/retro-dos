@@ -37,7 +37,7 @@ static char *split(char *s)
 }
 
 // Kommandointerpreter: kennt nur das BDOS, nicht das BIOS
-uint64_t program(void)
+uint64_t main(void)
 {
     uint8_t buf[2 + 64];
 
