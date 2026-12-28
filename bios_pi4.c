@@ -38,17 +38,6 @@
 
 static volatile uint32_t mbox[36] __attribute__((aligned(16)));
 
-/*
- static const uint8_t glyph_A[16] = {
-    0x00, 0x00, 0x10, 0x38, 0x6C, 0xC6, 0xC6, 0xFE,
-    0xC6, 0xC6, 0xC6, 0xC6, 0x00, 0x00, 0x00, 0x00,
-};
-static const uint8_t glyph_L[16] = {
-    0x00, 0x00, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0,
-    0xC0, 0xC0, 0xC0, 0xFE, 0x00, 0x00, 0x00, 0x00,
-};
-*/
-
 static const uint8_t font[256 * 16] = {
 #embed "fonts/spleen-8x16-cp437.raw"
 };
@@ -58,8 +47,23 @@ static uint32_t fb_stride;      // Pixel pro Zeile
 
 static int cur_col = 0;
 static int cur_row = 0;
-static uint32_t cur_fg = 0x00FFFFFF;
-static uint32_t cur_bg = 0x000000AA;
+static uint8_t cur_attr = 0x1F;  // weiß auf dunkelblau
+
+// Textpuffer: maßgeblicher Bildschirminhalt, der Framebuffer
+// ist nur sein Abbild. Aufbau wie beim PC (B800:0000).
+struct cell {
+    uint8_t ch;
+    uint8_t attr;       // Bits 0–3: Vordergrund, 4–7: Hintergrund
+};
+static struct cell screen[FB_MAX_ROW][FB_MAX_COL];
+
+// die 16 klassischen VGA-Farben, 0x00RRGGBB
+static const uint32_t palette[16] = {
+    0x000000, 0x0000AA, 0x00AA00, 0x00AAAA,
+    0xAA0000, 0xAA00AA, 0xAA5500, 0xAAAAAA,
+    0x555555, 0x5555FF, 0x55FF55, 0x55FFFF,
+    0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
+};
 
 
 // FUNCTIONS
@@ -111,7 +115,7 @@ static void pi4_conout(char c)
     UART_DR = (uint8_t)c;
 }
 
-static void print_hex(uint32_t v)
+void print_hex(uint32_t v)
 {
     for (int shift = 28; shift >= 0; shift -= 4)
         pi4_conout("0123456789ABCDEF"[(v >> shift) & 0xF]);
@@ -199,6 +203,56 @@ static void fb_char(int x, int y, char c,
     
 }
 
+// eine Zelle des Textpuffers auf den Schirm bringen
+static void fb_draw_cell(int col, int row)
+{
+    struct cell z = screen[row][col];
+    fb_char(col * FONT_W, row * FONT_H, z.ch,
+            palette[z.attr & 0x0F], palette[z.attr >> 4]);
+}
+
+// alle Zellen neu zeichnen
+static void fb_redraw(void)
+{
+    for (int row=0; row<FB_MAX_ROW; row++)
+        for (int col=0; col<FB_MAX_COL; col++)
+            fb_draw_cell(col, row);
+}
+
+// Zeile im Textpuffer mit Leerzeichen in aktueller Farbe füllen
+static void clear_row(int row)
+{
+    for (int col=0; col<FB_MAX_COL; col++) {
+        screen[row][col].ch   = ' ';
+        screen[row][col].attr = cur_attr;
+    }
+}
+
+static void copy_up(volatile void *dst, volatile void *src, uint64_t bytes)
+{
+    asm volatile(
+        "1: ldp  x3, x4, [%1], #16  \n"   // 16 Bytes lesen, src += 16
+        "   stp  x3, x4, [%0], #16  \n"   // 16 Bytes schreiben, dst += 16
+        "   subs %2, %2, #16        \n"
+        "   b.ne 1b                 \n"
+        : "+r"(dst), "+r"(src), "+r"(bytes)
+        :
+        : "x3", "x4", "cc", "memory");
+}
+
+// alles eine Zeile nach oben, letzte Zeile leeren
+static void fb_scroll(void)
+{
+    for (int row=1; row<FB_MAX_ROW; row++)
+        for (int col=0; col<FB_MAX_COL; col++)
+            screen[row-1][col] = screen[row][col];
+    clear_row(FB_MAX_ROW-1);
+    copy_up(fb, fb + FONT_H * fb_stride,
+                (FB_MAX_ROW-1) * FONT_H * fb_stride * 4);
+    for (int col=0; col<FB_MAX_COL; col++)
+        fb_draw_cell(col, FB_MAX_ROW-1);
+}
+
 
 void fb_conout(char c)
 {
@@ -218,7 +272,9 @@ void fb_conout(char c)
             return;
     }
 
-    fb_char(cur_col * FONT_W, cur_row * FONT_H, c, cur_fg, cur_bg);
+    screen[cur_row][cur_col].ch   = (uint8_t)c;
+    screen[cur_row][cur_col].attr = cur_attr;
+    fb_draw_cell(cur_col, cur_row);
     cur_col++;
     if (cur_col >= FB_MAX_COL) {
         cur_col = 0;
@@ -227,7 +283,7 @@ void fb_conout(char c)
 
 check_scroll:
     if (cur_row >= FB_MAX_ROW) {
-        // too many rows, should scroll
+        fb_scroll();
         cur_row--;
     }
 }
@@ -292,34 +348,10 @@ void pi4_fb_init(void)
     fb_stride = pitch / 4;
     
     
-    // Framebuffer dunkelblau füllen
-    for (int y = 0; y<480; y++)
-        for (int x = 0; x<640; x++) {
-            fb[x+fb_stride*y] = 0x000000AA;  // dunkelblau
-            //if ((x==1) || (x==638) || (y==1) || (y==478))
-            //    fb[x+fb_stride*y] = 0x00FFFFFF;  // weißer Rahmen
-        }
-    
-    // fb_glyph(100, 100, glyph_A, 0x00FFFFFF, 0x000000AA);
-    // fb_glyph(108, 100, glyph_L, 0x00FFFFFF, 0x000000AA);
-    
-    //fb_char(100, 100, 'A', 0x00FFFFFF, 0x000000AA);
-    //fb_char(108, 100, 'L', 0x00FFFFFF, 0x000000AA);
-    
-    /*
-    for (uint8_t i=0; i<16; i++)
-        for (uint8_t j=0; j<16; j++) {
-            char c = (char)(j*16+i);
-            fb_char(i*8, j*16, c, 0x00FFFFFF, 0x000000AA);
-        }
-    */
-    
-    /*
-    // testing: show all characters
-    for (uint16_t c=0; c<256; c++) {
-        fb_conout((char)c);
-    }
-    */
+    // Textpuffer leeren und anzeigen
+    for (int row=0; row<FB_MAX_ROW; row++)
+        clear_row(row);
+    fb_redraw();
 }
 
 void pi4_init()
