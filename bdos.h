@@ -13,13 +13,8 @@ struct frame {
 };
 
 void bdos(struct frame *f);
-void bdos_init(void);
 
-// Laufwerk 0 = A:, 1 = B:, ...; Ergebnis 0 = nicht vorhanden
-struct volume;
-struct volume *get_drive(int drive);
-// "B:name" -> Laufwerk B:, *name zeigt danach auf "name"
-struct volume *split_drive(const char **name);
+#define PATH_SIZE 260           // längster Pfad mit Ende-Null
 
 // Funktion 36h: x0 = Laufwerk (0 = aktuelles, 1 = A:, ...), x1 = Zeiger
 struct drive_info {
@@ -32,7 +27,9 @@ struct drive_info {
 #define FILE_DIR    0x10
 
 // Funktionen 4Eh (x0 = Muster, x1 = Zeiger) und 4Fh (x0 = Zeiger)
-// liefern 0 = gefunden, -1 = nichts mehr, -2 = kein solches Laufwerk
+// liefern 0 = gefunden, -1 = nichts mehr, -2 = kein solches Laufwerk,
+// -3 = Pfad nicht gefunden
+struct volume;
 struct find_data {
     // Merkzettel für das BDOS
     const struct volume *volume;

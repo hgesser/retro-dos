@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "bios.h"
 #include "bdos.h"
+#include "path.h"
 
 void print_hex(uint32_t v);
 
@@ -56,12 +57,12 @@ void main (void) {
     const char *greetings = "Welcome to RetroDOS.\r\n";
     print (greetings);
     
-    bdos_init();
+    drives_init();
     if (!get_drive(0))
         print("Laufwerk A: nicht gefunden.\r\n");
 
     for (;;) {
-        exec("command.com", "");
+        exec("a:\\dos\\command.com", "");
         print("\r\nProgramm beendet, Code "); print_hex(exec_code()); print("\r\n");
     }
 }

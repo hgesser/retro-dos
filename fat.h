@@ -42,8 +42,8 @@ struct dir_pos {
     uint32_t index;             // Eintrag innerhalb des Clusters
 };
 
-// Hauptverzeichnis durchlaufen: fat_first, dann fat_next, bis 0 kommt
-void fat_first(const struct volume *v, struct dir_pos *p);
+// Verzeichnis ab Cluster dir durchlaufen: fat_first, dann fat_next, bis 0 kommt
+void fat_first(uint32_t dir, struct dir_pos *p);
 int  fat_next(const struct volume *v, struct dir_pos *p, struct fat_entry *f);
 
 // Vergleiche ohne Unterschied von Groß- und Kleinschreibung
@@ -53,8 +53,9 @@ int match_name(const char *pattern, const char *name);     // mit * und ?
 void     fat_label(const struct volume *v, char *label);    // 12 Bytes
 uint32_t fat_free(const struct volume *v);                  // freie Cluster
 
-// Datei im Hauptverzeichnis suchen, 0 = gefunden.
+// Datei oder Verzeichnis im Verzeichnis dir suchen, 0 = gefunden.
 // Passt der lange oder der kurze Name, zählt es als Treffer
-int fat_find(const struct volume *v, const char *name, struct fat_entry *f);
+int fat_find(const struct volume *v, uint32_t dir, const char *name,
+             struct fat_entry *f);
 // ganze Datei nach dst lesen, 0 = in Ordnung
 int fat_read(const struct volume *v, const struct fat_entry *f, void *dst);

@@ -252,9 +252,9 @@ int fat_next(const struct volume *v, struct dir_pos *p, struct fat_entry *f)
     return 0;
 }
 
-void fat_first(const struct volume *v, struct dir_pos *p)
+void fat_first(uint32_t dir, struct dir_pos *p)
 {
-    p->cluster = v->root_cluster;
+    p->cluster = dir;
     p->index = 0;
 }
 
@@ -265,7 +265,7 @@ void fat_label(const struct volume *v, char *label)
     const uint8_t *e;
     int n = 0;
 
-    fat_first(v, &p);
+    fat_first(v->root_cluster, &p);
     while ((e = next_raw(v, &p))) {
         if (e[0] == 0xE5 || (e[11] & 0x3F) == ATTR_LFN) continue;
         if (!(e[11] & ATTR_LABEL)) continue;
@@ -299,12 +299,12 @@ uint32_t fat_free(const struct volume *v)
     return count;
 }
 
-int fat_find(const struct volume *v, const char *name, struct fat_entry *f)
+int fat_find(const struct volume *v, uint32_t dir, const char *name,
+             struct fat_entry *f)
 {
     struct dir_pos p;
-    fat_first(v, &p);
+    fat_first(dir, &p);
     while (fat_next(v, &p, f)) {
-        if (f->attr & ATTR_DIR) continue;
         if (same_name(name, f->name) || same_name(name, f->short_name))
             return 0;
     }

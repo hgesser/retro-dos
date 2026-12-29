@@ -3,34 +3,7 @@
 
 #include "bios.h"
 #include "bdos.h"
-#include "fat.h"
-
-#define MAX_DRIVES 26
-
-static struct volume drives[MAX_DRIVES];    // 0 = A:, 1 = B:, ...
-
-void bdos_init(void)
-{
-    fat_mount(&drives[0], DEV_RAMDISK, 0);  // A: ist die RAM-Disk
-}
-
-struct volume *get_drive(int drive)
-{
-    if (drive < 0 || drive >= MAX_DRIVES || drives[drive].cluster_size == 0)
-        return 0;
-    return &drives[drive];
-}
-
-struct volume *split_drive(const char **name)
-{
-    const char *n = *name;
-    int drive = 0;                          // vorerst ist A: das aktuelle
-    if (n[0] && n[1] == ':') {
-        drive = (n[0] | 0x20) - 'a';        // auch Großbuchstaben
-        *name += 2;
-    }
-    return get_drive(drive);
-}
+#include "path.h"
 
 static void copy_str(char *dst, const char *src)
 {
@@ -38,10 +11,16 @@ static void copy_str(char *dst, const char *src)
         ;
 }
 
+// Zählung der Funktionen 36h und 47h: 0 = aktuelles, 1 = A:, ...
+static int drive_number(uint64_t drive)
+{
+    return drive == 0 ? get_current_drive() : (int)drive - 1;
+}
+
 static uint64_t drive_info(uint64_t drive, struct drive_info *d)
 {
-    struct volume *v = get_drive(drive == 0 ? 0 : (int)drive - 1);
-    if (!v) return (uint64_t)-1;
+    struct volume *v = get_drive(drive_number(drive));
+    if (!v) return (uint64_t)-2;
 
     uint64_t bytes = v->cluster_size * 512;     // pro Cluster
     fat_label(v, d->label);
@@ -75,20 +54,33 @@ static uint64_t find_next(struct find_data *d)
 
 static uint64_t find_first(const char *pattern, struct find_data *d)
 {
+    struct location l;
+    const char *last;                   // Muster hinter dem Pfad
+
     d->cluster = 0;
-    d->volume = split_drive(&pattern);
-    if (!d->volume) return (uint64_t)-2;
+    int r = path_walk(pattern, &l, &last);
+    if (r != 0) return (uint64_t)r;
 
     unsigned n = 0;
-    while (pattern[n]) n++;
+    while (last[n]) n++;
     if (n >= sizeof d->pattern) return (uint64_t)-1;
-    copy_str(d->pattern, pattern);
+    copy_str(d->pattern, last);
+    d->volume = l.volume;
 
     struct dir_pos p;
-    fat_first(d->volume, &p);
+    fat_first(l.dir, &p);
     d->cluster = p.cluster;
     d->index   = p.index;
     return find_next(d);
+}
+
+// Attribute einer Datei oder eines Verzeichnisses
+static uint64_t get_attr(const char *path)
+{
+    struct location l;
+    struct fat_entry f;
+    int r = path_find(path, &l, &f);
+    return r == 0 ? f.attr : (uint64_t)r;
 }
 
 static void print_str(const char *s)
@@ -144,6 +136,12 @@ void bdos(struct frame *f)
         case 0x0A:          // Zeile lesen, x0 = Puffer
             read_line((uint8_t *)f->x[0]);
             break;
+        case 0x0E:          // aktuelles Laufwerk setzen, 0 = A:
+            f->x[0] = (uint64_t)set_current_drive((int)f->x[0]);
+            break;
+        case 0x19:          // aktuelles Laufwerk abfragen
+            f->x[0] = (uint64_t)get_current_drive();
+            break;
         case 0x36:          // Name, Größe und freier Platz eines Laufwerks
             f->x[0] = drive_info(f->x[0], (struct drive_info *)f->x[1]);
             break;
@@ -153,6 +151,21 @@ void bdos(struct frame *f)
             break;
         case 0x4F:          // nächste passende Datei
             f->x[0] = find_next((struct find_data *)f->x[0]);
+            break;
+        case 0x3B:          // aktuelles Verzeichnis setzen
+            f->x[0] = (uint64_t)path_change((const char *)f->x[0]);
+            break;
+        case 0x43:          // Attribute lesen, negativ = nicht gefunden
+            f->x[0] = get_attr((const char *)f->x[0]);
+            break;
+        case 0x47:          // aktuelles Verzeichnis eines Laufwerks,
+                            // ohne "A:\" davor
+            f->x[0] = (uint64_t)path_current(drive_number(f->x[0]),
+                                             (char *)f->x[1]);
+            break;
+        case 0x60:          // vollständigen Pfad bilden
+            f->x[0] = (uint64_t)path_full((const char *)f->x[0],
+                                          (char *)f->x[1]);
             break;
         case 0x4B:          // Programm starten: x0 = Name, x1 = Parameter
             f->x[0] = exec((const char *)f->x[0], (const char *)f->x[1]);

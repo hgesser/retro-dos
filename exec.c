@@ -2,14 +2,14 @@
 // exec.c: Programme laden und starten
 
 #include "bdos.h"
-#include "fat.h"
+#include "path.h"
 
 #define PROG_BASE 0x200000UL    // Platz 0, muss zu program.ld passen
 #define PROG_SIZE 0x200000UL    // 2 MB je Programm, Stack am Ende
 #define PROG_MAX  8
 #define PROG_STACK 0x10000UL    // so viel bleibt mindestens für den Stack
 
-// eingebaut, falls es auf A: kein COMMAND.COM gibt
+// eingebaut, falls A:\dos\command.com fehlt
 static const uint8_t command_com[] = {
 #embed "command.com"
 };
@@ -20,15 +20,16 @@ static uint64_t last_code = 0;
 // Programm nach base laden, liefert die Größe, 0 = Fehler
 static uint64_t load_program(const char *name, uint64_t base)
 {
-    struct volume *v = split_drive(&name);      // "A:" vor dem Namen
+    struct location l;
     struct fat_entry f;
 
-    if (v && fat_find(v, name, &f) == 0) {
+    if (path_find(name, &l, &f) == 0) {
+        if (f.attr & ATTR_DIR) return 0;
         if (f.size > PROG_SIZE - PROG_STACK) return 0;
-        if (fat_read(v, &f, (void *)base) != 0) return 0;
+        if (fat_read(l.volume, &f, (void *)base) != 0) return 0;
         return f.size;
     }
-    if (same_name(name, "command.com")) {
+    if (same_name(name, "a:\\dos\\command.com")) {
         uint8_t *dst = (uint8_t *)base;
         for (uint64_t i = 0; i < sizeof command_com; i++)
             dst[i] = command_com[i];

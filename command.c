@@ -97,6 +97,7 @@ static void com_name(char *dst, const char *src)
     int dot = 0;
     while (*src) {
         if (*src == '.') dot = 1;
+        if (*src == '\\') dot = 0;      // Punkte im Pfad zählen nicht
         *dst++ = *src++;
     }
     if (!dot)
@@ -115,17 +116,39 @@ static uint64_t find_next(struct find_data *f)
     return bdos_call(0x4F, (uint64_t)f);
 }
 
-// Muster für dir vervollständigen: "" -> "*.*", "hello" -> "hello.*"
+static int is_separator(char c)
+{
+    return c == '\\' || c == '/';
+}
+
+// Stelle hinter dem letzten \ oder : eines Pfads
+static char *last_part(char *path)
+{
+    char *last = path;
+    for (; *path; path++)
+        if (is_separator(*path) || *path == ':')
+            last = path + 1;
+    return last;
+}
+
+// Muster für dir vervollständigen:
+// "" -> "*.*", "spiele" -> "spiele\*.*", "hello" -> "hello.*"
 static void complete_pattern(char *pattern)
 {
-    char *p = pattern;
-    if (p[0] && p[1] == ':') p += 2;
-    if (*p == 0) {
-        copy(p, "*.*");
+    char *last = last_part(pattern);
+    char *end = last + length(last);
+
+    if (*last == 0) {
+        copy(last, "*.*");
         return;
     }
-    while (*p && *p != '.') p++;
-    if (*p == 0) copy(p, ".*");
+    int64_t attr = bdos_call(0x43, (uint64_t)pattern);
+    if (attr >= 0 && (attr & FILE_DIR)) {
+        copy(end, "\\*.*");
+        return;
+    }
+    while (*last && *last != '.') last++;
+    if (*last == 0) copy(end, ".*");
 }
 
 // eine Zeile: Datum, Uhrzeit, Größe, (kurzer Name,) Name
@@ -157,9 +180,17 @@ static int wide_length(const struct find_data *f)
     return length(f->name) + (f->attr & FILE_DIR ? 2 : 0);
 }
 
+// Versteckte Dateien zeigt dir nicht an. "." und ".." schon,
+// macOS markiert sie nur ebenfalls als versteckt
+static int visible(const struct find_data *f)
+{
+    return !(f->attr & FILE_HIDDEN) || equal(f->name, ".")
+           || equal(f->name, "..");
+}
+
 static void dir(const char *args)
 {
-    char pattern[LINE_SIZE + 4];
+    char pattern[LINE_SIZE + 8];
     char w[LINE_SIZE];
     int wide = 0, show_short = 0;
 
@@ -181,31 +212,35 @@ static void dir(const char *args)
     }
 
     // Kopf
-    char letter[] = { 'A', 0 };             // vorerst ist A: das aktuelle
-    if (pattern[0] && pattern[1] == ':')
-        letter[0] = pattern[0] & ~0x20;     // Großbuchstabe
-    struct drive_info drive;
-    if (letter[0] < 'A' || letter[0] > 'Z'
-        || bdos_call2(0x36, letter[0] - 'A' + 1, (uint64_t)&drive) != 0) {
-        out("Ungültiges Laufwerk\r\n");
+    char full[PATH_SIZE];
+    complete_pattern(pattern);
+    int64_t error = bdos_call2(0x60, (uint64_t)pattern, (uint64_t)full);
+    if (error != 0) {
+        out(error == -2 ? "Ungültiges Laufwerk\r\n" : "Pfad nicht gefunden\r\n");
         return;
     }
+    char letter[] = { full[0], 0 };
+    char *end = last_part(full);
+    if (end > full + 3) end--;              // \ am Ende nur bei "A:\"
+    *end = 0;
+
+    struct drive_info drive;
+    bdos_call2(0x36, letter[0] - 'A' + 1, (uint64_t)&drive);
     out(" Datenträger in Laufwerk ");
     out(letter);
     out(drive.label[0] ? ": ist " : ": hat keinen Namen");
     out(drive.label);
     out("\r\n Verzeichnis von ");
-    out(letter);
-    out(":\\\r\n\r\n");
+    out(full);
+    out("\r\n\r\n");
 
-    complete_pattern(pattern);
     struct find_data f;
 
     // Spaltenbreite für /w: der längste Name bestimmt sie
     int width = 16, columns = 1, column = 0;
     if (wide) {
         for (uint64_t r = find_first(pattern, &f); r == 0; r = find_next(&f))
-            if (!(f.attr & FILE_HIDDEN) && wide_length(&f) + 2 > width)
+            if (visible(&f) && wide_length(&f) + 2 > width)
                 width = wide_length(&f) + 2;
         if (width < SCREEN_WIDTH)
             columns = SCREEN_WIDTH / width;
@@ -214,7 +249,7 @@ static void dir(const char *args)
     unsigned files = 0, dirs = 0;
     uint64_t bytes = 0;
     for (uint64_t r = find_first(pattern, &f); r == 0; r = find_next(&f)) {
-        if (f.attr & FILE_HIDDEN) continue;
+        if (!visible(&f)) continue;
         if (f.attr & FILE_DIR) {
             dirs++;
         } else {
@@ -251,6 +286,64 @@ static void dir(const char *args)
     out(" Byte frei\r\n");
 }
 
+// aktuellen Pfad ausgeben, drive: 0 = aktuelles Laufwerk, 1 = A:, ...
+static void out_path(int drive)
+{
+    char path[PATH_SIZE];
+    if (bdos_call2(0x47, drive, (uint64_t)path) != 0) {
+        out("Ungültiges Laufwerk");
+        return;
+    }
+    if (drive == 0) drive = bdos_call(0x19, 0) + 1;
+    bdos_call(0x02, 'A' + drive - 1);
+    out(":\\");
+    out(path);
+}
+
+static int is_letter(char c)
+{
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+}
+
+// Laufwerk zu "b:", 1 = A:, ...; 0 = etwas anderes
+static int drive_name(const char *s)
+{
+    if (!is_letter(s[0]) || s[1] != ':' || s[2] != 0) return 0;
+    return (s[0] | 0x20) - 'a' + 1;
+}
+
+static void cd(const char *args)
+{
+    char path[LINE_SIZE];
+    word(path, args);
+
+    if (path[0] == 0 || drive_name(path)) {     // nur anzeigen
+        out_path(drive_name(path));
+        out("\r\n");
+        return;
+    }
+    int64_t error = bdos_call(0x3B, (uint64_t)path);
+    if (error != 0)
+        out(error == -2 ? "Ungültiges Laufwerk\r\n"
+                        : "Ungültiges Verzeichnis\r\n");
+}
+
+// Programm starten: erst wie angegeben suchen, also im aktuellen
+// Verzeichnis, dann in \dos, 0 = lief
+static int run(const char *cmd, const char *args)
+{
+    char name[LINE_SIZE + 16];
+
+    com_name(name, cmd);
+    if (bdos_call2(0x4B, (uint64_t)name, (uint64_t)args) == 0) return 0;
+    if (*last_part(name) == 0 || last_part(name) != name)
+        return -1;                      // Pfad war angegeben
+
+    copy(name, "a:\\dos\\");
+    com_name(name + length(name), cmd);
+    return bdos_call2(0x4B, (uint64_t)name, (uint64_t)args) == 0 ? 0 : -1;
+}
+
 // Kommandointerpreter: kennt nur das BDOS, nicht das BIOS
 uint64_t main(void)
 {
@@ -258,10 +351,18 @@ uint64_t main(void)
     char cmd[LINE_SIZE];
 
     for (;;) {
-        out("A>");
+        out_path(0);
+        out(">");
         buf[0] = LINE_SIZE;
         bdos_call(0x0A, (uint64_t)buf);
         const char *args = word(cmd, (const char *)&buf[2]);
+
+        // "cd.." und "cd\dos" gehen auch ohne Leerzeichen
+        if ((cmd[0] | 0x20) == 'c' && (cmd[1] | 0x20) == 'd'
+            && (cmd[2] == '.' || cmd[2] == '\\')) {
+            cd(&cmd[2]);
+            continue;
+        }
 
         if (*cmd == 0) {
             continue;                   // leere Zeile
@@ -274,10 +375,13 @@ uint64_t main(void)
             out("\r\n");
         } else if (equal(cmd, "dir")) {
             dir(args);
+        } else if (equal(cmd, "cd") || equal(cmd, "chdir")) {
+            cd(args);
+        } else if (drive_name(cmd)) {
+            if (bdos_call(0x0E, drive_name(cmd) - 1) != 0)
+                out("Ungültiges Laufwerk\r\n");
         } else {
-            char name[LINE_SIZE + 4];
-            com_name(name, cmd);
-            if (bdos_call2(0x4B, (uint64_t)name, (uint64_t)args) != 0) {
+            if (run(cmd, args) != 0) {
                 out("Unbekannter Befehl: ");
                 out(cmd);
                 out("\r\n");
