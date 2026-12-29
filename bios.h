@@ -4,11 +4,14 @@
 #pragma once
 #include <stdint.h>
 
+// Gerätenummern für read_block
+#define DEV_RAMDISK 0
+
 struct bios {
     void (*conout)(char c);
     char (*conin)(void);
     void (*init)(void);
-    int  (*read_block)(uint32_t block, void *buf);   // 0 = in Ordnung
+    int  (*read_block)(int dev, uint32_t block, void *buf);  // 0 = in Ordnung
 };
 
 extern const struct bios bios;

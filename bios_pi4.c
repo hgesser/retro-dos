@@ -366,8 +366,11 @@ void pi4_init()
 #define RAMDISK_BASE 0x08000000UL   // muss zu config.txt und Makefile passen
 #define BLOCK_SIZE   512
 
-static int pi4_read_block(uint32_t block, void *buf)
+static int pi4_read_block(int dev, uint32_t block, void *buf)
 {
+    if (dev != DEV_RAMDISK)
+        return -1;              // Gerät gibt es nicht
+
     const uint8_t *src = (const uint8_t *)RAMDISK_BASE
                          + (uint64_t)block * BLOCK_SIZE;
     uint8_t *dst = buf;

@@ -3,6 +3,23 @@
 
 #include "bios.h"
 #include "bdos.h"
+#include "fat.h"
+
+#define MAX_DRIVES 26
+
+static struct volume drives[MAX_DRIVES];    // 0 = A:, 1 = B:, ...
+
+void bdos_init(void)
+{
+    fat_mount(&drives[0], DEV_RAMDISK, 0);  // A: ist die RAM-Disk
+}
+
+struct volume *get_drive(int drive)
+{
+    if (drive < 0 || drive >= MAX_DRIVES || drives[drive].cluster_size == 0)
+        return 0;
+    return &drives[drive];
+}
 
 static void print_str(const char *s)
 {

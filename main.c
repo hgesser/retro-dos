@@ -57,10 +57,11 @@ void main (void) {
     const char *greetings = "Welcome to RetroDOS.\r\n";
     print (greetings);
     
-    if (fat_mount() == 0)
-        fat_list();
+    bdos_init();
+    if (get_drive(0))
+        fat_list(get_drive(0));
     else
-        print("Kein FAT32-Dateisystem gefunden.\r\n");
+        print("Laufwerk A: nicht gefunden.\r\n");
 
     for (;;) {
         exec("command.com", "");

@@ -13,6 +13,11 @@ struct frame {
 };
 
 void bdos(struct frame *f);
+void bdos_init(void);
+
+// Laufwerk 0 = A:, 1 = B:, ...; Ergebnis 0 = nicht vorhanden
+struct volume;
+struct volume *get_drive(int drive);
 
 // Aufruf aus einem Programm: Nummer in x8, Parameter in x0
 static inline uint64_t bdos_call(uint64_t nr, uint64_t arg)
