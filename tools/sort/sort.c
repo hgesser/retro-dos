@@ -67,7 +67,7 @@ static void sort(int count)
     }
 }
 
-uint64_t main(const char *args)
+uint64_t dos_main(const char *args)
 {
     char arg[PATH_SIZE], name[PATH_SIZE];
     int used = 0, count = 0, n;

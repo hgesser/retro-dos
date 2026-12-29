@@ -1,0 +1,21 @@
+// Retro-DOS, C-Bibliothek. Es gibt nur die Ortszeit
+#pragma once
+#include <stddef.h>
+
+typedef long time_t;                // Sekunden seit dem 01.01.1970
+typedef long clock_t;
+#define CLOCKS_PER_SEC 100
+
+struct tm {
+    int tm_sec, tm_min, tm_hour;
+    int tm_mday, tm_mon, tm_year;   // Monat ab 0, Jahr ab 1900
+    int tm_wday, tm_yday, tm_isdst; // Wochentag, 0 = Sonntag
+};
+
+time_t     time(time_t *t);
+clock_t    clock(void);             // Hundertstel seit Programmstart
+time_t     mktime(struct tm *t);
+struct tm *localtime(const time_t *t);
+struct tm *gmtime(const time_t *t);
+char      *asctime(const struct tm *t);
+char      *ctime(const time_t *t);

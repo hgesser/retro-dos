@@ -1,0 +1,292 @@
+// Retro-DOS
+// ctest.c: prüft die C-Bibliothek und zeigt, was das Programm bekommt.
+// Ein normales C-Programm mit main(argc, argv)
+
+#include <ctype.h>
+#include <errno.h>
+#include <setjmp.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+static int tests = 0, failures = 0;
+
+static void check(int ok, const char *what)
+{
+    tests++;
+    if (ok) return;
+    failures++;
+    printf("  FEHLER: %s\n", what);
+}
+
+#define CHECK(x) check((x) != 0, #x)
+
+// ---- Vorbelegte Zeiger, brauchen die Relokationen ----
+
+static int twice(int n)  { return 2 * n; }
+static int square(int n) { return n * n; }
+
+static int number = 42;
+static int *const number_pointer = &number;
+static const struct { const char *name; int (*function)(int); } table[] = {
+    { "doppelt", twice }, { "quadrat", square },
+};
+static FILE *output = stdout;
+
+static void test_pointers(void)
+{
+    static const char *words[] = { "eins", "zwei", "drei" };
+    CHECK(strcmp(words[2], "drei") == 0);
+    CHECK(*number_pointer == 42);
+    CHECK(strcmp(table[1].name, "quadrat") == 0);
+    CHECK(table[0].function(21) == 42 && table[1].function(7) == 49);
+    CHECK(output == stdout);
+}
+
+// ---- printf und Zahlen ----
+
+#define FORMAT(expected, ...) do {                                     \
+        char buf[200];                                                 \
+        int n = snprintf(buf, sizeof buf, __VA_ARGS__);                \
+        tests++;                                                       \
+        if (strcmp(buf, expected) != 0 || n != (int)strlen(expected)) { \
+            failures++;                                                \
+            printf("  FEHLER: [%s] statt [%s]\n", buf, expected);      \
+        }                                                              \
+    } while (0)
+
+static void test_format(void)
+{
+    FORMAT("-5 7 ff FF 17", "%d %u %x %X %o", -5, 7u, 255u, 255u, 15u);
+    FORMAT("[   42][42   ][00042]", "[%5d][%-5d][%05d]", 42, 42, 42);
+    FORMAT("[+3][ 3][  +3][-0003]", "[%+d][% d][%+4d][%05d]", 3, 3, 3, -3);
+    FORMAT("0xff 0 010", "%#x %#x %#o", 255u, 0u, 8u);
+    FORMAT("[ 007][]", "[%4.3d][%.0d]", 7, 0);
+    FORMAT("[  abc][abc  ][ab]", "[%5s][%-5s][%.2s]", "abc", "abc", "abc");
+    FORMAT("[   7][7   ]", "[%*d][%*d]", 4, 7, -4, 7);
+    FORMAT("x 100%", "%c %d%%", 'x', 100);
+    FORMAT("-9223372036854775808", "%ld", -9223372036854775807L - 1);
+    FORMAT("18446744073709551615", "%lu", ~0UL);
+    FORMAT("-1 65535 -1", "%hd %hu %hhd", (short)-1, (unsigned short)65535,
+           (signed char)-1);
+    FORMAT("-2147483648", "%d", -2147483647 - 1);
+
+    char small[5];
+    CHECK(snprintf(small, sizeof small, "%s", "abcdefg") == 7);
+    CHECK(strcmp(small, "abcd") == 0);
+
+    char *end;
+    CHECK(strtol("  -123abc", &end, 10) == -123 && strcmp(end, "abc") == 0);
+    CHECK(strtol("0x1F", 0, 0) == 31 && strtol("017", 0, 0) == 15);
+    errno = 0;
+    CHECK(strtol("99999999999999999999", 0, 10) == 0x7FFFFFFFFFFFFFFFL);
+    CHECK(errno == ERANGE);
+    char buf[70];
+    CHECK(strcmp(itoa(-10, buf, 10), "-10") == 0);
+    CHECK(strcmp(itoa(-1, buf, 16), "ffffffff") == 0);
+
+    int a = 0, b = 0;
+    char name[20] = "", rest[20] = "";
+    CHECK(sscanf("12:0034 abc-9", "%d:%d %[a-z]%s", &a, &b, name, rest) == 4);
+    CHECK(a == 12 && b == 34 && !strcmp(name, "abc") && !strcmp(rest, "-9"));
+    CHECK(sscanf("x", "%d", &a) == 0 && sscanf("", "%d", &a) == EOF);
+}
+
+static void test_strings(void)
+{
+    char s[40] = "Retro";
+    strcat(s, "-DOS");
+    CHECK(strlen(s) == 9 && strcmp(s, "Retro-DOS") == 0);
+    CHECK(strchr(s, 'o') == s + 4 && strrchr(s, 'x') == 0);
+    CHECK(strchr(s, 0) == s + 9);
+    CHECK(strstr(s, "DOS") == s + 6 && strstr(s, "dos") == 0);
+    CHECK(stricmp(s, "RETRO-dos") == 0 && strnicmp(s, "RETxx", 3) == 0);
+    CHECK(strcmp("a", "b") < 0 && strcmp("\xE0", "a") > 0);
+    memmove(s + 2, s, 9);
+    CHECK(memcmp(s, "ReRetro-DOS", 11) == 0);
+    memmove(s, s + 2, 9);
+    CHECK(memcmp(s, "Retro-DOS", 9) == 0);
+    strcpy(s, ",a,,b c,");
+    CHECK(!strcmp(strtok(s, ", "), "a") && !strcmp(strtok(0, ", "), "b"));
+    CHECK(!strcmp(strtok(0, ", "), "c") && strtok(0, ", ") == 0);
+    strncpy(s, "ab", 5);
+    CHECK(s[2] == 0 && s[4] == 0);
+    CHECK(toupper('z') == 'Z' && isspace('\t') && !isalpha('1'));
+}
+
+// ---- Speicher, Sortieren, Sprünge ----
+
+static int compare(const void *a, const void *b)
+{
+    int x = *(const int *)a, y = *(const int *)b;
+    return (x > y) - (x < y);
+}
+
+static void test_memory(void)
+{
+    static char *p[300];
+    int ok = 1;
+    for (int round = 0; round < 3; round++) {       // Muster schreiben,
+        for (int i = 0; i < 300; i++) {             // Lücken füllen
+            if (p[i]) continue;
+            p[i] = malloc(i * 7 + 1);
+            if (p[i]) memset(p[i], i, i * 7 + 1);
+            else ok = 0;
+        }
+        for (int i = 0; i < 300; i++)
+            for (int k = 0; p[i] && k < i * 7 + 1; k++)
+                if (p[i][k] != (char)i) ok = 0;
+        for (int i = round; i < 300; i += 3) {
+            free(p[i]);
+            p[i] = 0;
+        }
+    }
+    check(ok, "malloc: Blöcke überschneiden sich");
+    char *r = malloc(10);
+    strcpy(r, "bleibt");
+    r = realloc(r, 50000);
+    CHECK(r && strcmp(r, "bleibt") == 0);
+    free(r);
+    for (int i = 0; i < 300; i++) free(p[i]);
+
+    CHECK(malloc(100000000) == 0 && errno == ENOMEM);
+    char *big = malloc(1500000);                    // alles wieder frei?
+    CHECK(big != 0);
+    free(big);
+    int *zero = calloc(1000, sizeof(int));
+    CHECK(zero && zero[0] == 0 && zero[999] == 0);
+    free(zero);
+}
+
+static void test_sort(void)
+{
+    static int n[1000];
+    int ok = 1;
+    srand(1);
+    for (int i = 0; i < 1000; i++) n[i] = rand() % 500;
+    qsort(n, 1000, sizeof n[0], compare);
+    for (int i = 1; i < 1000; i++)
+        if (n[i - 1] > n[i]) ok = 0;
+    check(ok, "qsort");
+    int key = n[700], missing = 1000;
+    int *found = bsearch(&key, n, 1000, sizeof n[0], compare);
+    CHECK(found && *found == key);
+    CHECK(bsearch(&missing, n, 1000, sizeof n[0], compare) == 0);
+}
+
+static jmp_buf target;
+
+static void inner(void) { longjmp(target, 5); }
+static void outer(void) { inner(); }
+
+static void test_jump(void)
+{
+    volatile int before = 3;
+    int r = setjmp(target);
+    if (r == 0) {
+        before = 4;
+        outer();
+    }
+    CHECK(r == 5 && before == 4);
+}
+
+// ---- Dateien ----
+
+static void test_files(void)
+{
+    static const char name[] = "ctest.$$$";
+    char line[80];
+    FILE *f = fopen(name, "w");
+    CHECK(f != 0);
+    if (!f) return;
+    for (int i = 0; i < 500; i++) fprintf(f, "Zeile %d\n", i);
+    CHECK(fclose(f) == 0);
+
+    f = fopen(name, "rb");                  // auf der Platte steht \r\n
+    CHECK(fread(line, 1, 9, f) == 9 && memcmp(line, "Zeile 0\r\n", 9) == 0);
+    fseek(f, 0, SEEK_END);
+    CHECK(ftell(f) == 10 * 9 + 90 * 10 + 400 * 11);
+    fclose(f);
+
+    f = fopen(name, "r");
+    int count = 0, ok = 1;
+    long middle = 0;
+    while (fgets(line, sizeof line, f)) {
+        char expected[80];
+        sprintf(expected, "Zeile %d\n", count);
+        if (strcmp(line, expected) != 0) ok = 0;
+        if (++count == 250) middle = ftell(f);
+    }
+    check(ok, "Zeilen kommen anders zurück");
+    CHECK(count == 500 && feof(f) && !ferror(f));
+    fseek(f, middle, SEEK_SET);
+    CHECK(fgets(line, sizeof line, f) && !strcmp(line, "Zeile 250\n"));
+    CHECK(ungetc('X', f) == 'X' && fgetc(f) == 'X' && fgetc(f) == 'Z');
+    fclose(f);
+
+    f = fopen(name, "a");
+    fputs("Ende\n", f);
+    fclose(f);
+    f = fopen(name, "r+b");                 // lesen und schreiben gemischt
+    fseek(f, -6, SEEK_END);
+    CHECK(fgetc(f) == 'E');
+    fputc('N', f);
+    CHECK(fgetc(f) == 'd');
+    fseek(f, -6, SEEK_END);
+    CHECK(fread(line, 1, 10, f) == 6 && memcmp(line, "ENde\r\n", 6) == 0);
+    fclose(f);
+
+    f = fopen(name, "wb");
+    fputs("abc\x1A" "def", f);
+    fclose(f);
+    f = fopen(name, "r");                   // Strg-Z beendet einen Text
+    CHECK(fread(line, 1, 80, f) == 3);
+    fclose(f);
+
+    CHECK(rename(name, "ctest2.$$$") == 0 && fopen(name, "r") == 0);
+    CHECK(errno == ENOENT);
+    CHECK(remove("ctest2.$$$") == 0 && remove("ctest2.$$$") != 0);
+}
+
+static void test_time(void)
+{
+    time_t t = 951782400;                           // 29.02.2000
+    struct tm *d = localtime(&t);
+    CHECK(d->tm_year == 100 && d->tm_mon == 1 && d->tm_mday == 29);
+    CHECK(d->tm_wday == 2 && d->tm_yday == 59);
+    CHECK(mktime(d) == t);
+    t = 1767225599;                                 // Ende von 2025
+    CHECK(strcmp(ctime(&t), "Wed Dec 31 23:59:59 2025\n") == 0);
+    CHECK(time(0) > t);
+}
+
+static void goodbye(void)
+{
+    printf("Bis bald.\n");
+}
+
+int main(int argc, char **argv)
+{
+    if (argc > 1 && stricmp(argv[1], "/i") == 0) {  // Eingabe lesen
+        char line[100];
+        printf("Wie heißt du? ");
+        if (fgets(line, sizeof line, stdin)) printf("Hallo %s", line);
+        return 0;
+    }
+    for (int i = 1; i < argc; i++) printf("argv[%d] = [%s]\n", i, argv[i]);
+    const char *path = getenv("path");
+    printf("PATH = %s\n", path ? path : "(nicht gesetzt)");
+
+    atexit(goodbye);
+    test_pointers();
+    test_format();
+    test_strings();
+    test_memory();
+    test_sort();
+    test_jump();
+    test_files();
+    test_time();
+    printf("%d Prüfungen, %d Fehler\n", tests, failures);
+    return failures != 0;
+}

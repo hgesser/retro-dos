@@ -1,0 +1,43 @@
+// Retro-DOS, C-Bibliothek
+#pragma once
+#include <stddef.h>
+
+#define EXIT_SUCCESS 0
+#define EXIT_FAILURE 1
+#define RAND_MAX     32767
+
+typedef struct { int  quot, rem; } div_t;
+typedef struct { long quot, rem; } ldiv_t;
+
+void *malloc(size_t size);
+void *calloc(size_t count, size_t size);
+void *realloc(void *p, size_t size);
+void  free(void *p);
+
+[[noreturn]] void exit(int code);
+[[noreturn]] void _exit(int code);          // ohne atexit und fflush
+[[noreturn]] void abort(void);
+int   atexit(void (*function)(void));
+char *getenv(const char *name);
+
+int   atoi(const char *s);
+long  atol(const char *s);
+long  strtol(const char *s, char **end, int base);
+unsigned long strtoul(const char *s, char **end, int base);
+
+int    abs(int n);
+long   labs(long n);
+div_t  div(int a, int b);
+ldiv_t ldiv(long a, long b);
+int    rand(void);
+void   srand(unsigned seed);
+
+void  qsort(void *base, size_t count, size_t size,
+            int (*compare)(const void *, const void *));
+void *bsearch(const void *key, const void *base, size_t count, size_t size,
+              int (*compare)(const void *, const void *));
+
+// gehören nicht zum Standard, gab es aber in jedem DOS-Compiler
+char *itoa(int n, char *buf, int base);
+char *ltoa(long n, char *buf, int base);
+char *ultoa(unsigned long n, char *buf, int base);

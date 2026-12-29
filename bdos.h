@@ -45,7 +45,7 @@ void bdos(struct frame *f);
 #define BREAK_CLEAR   2         // erledigt
 
 // Umgebungsvariablen: "NAME=Wert", jeweils mit 0 am Ende, dann noch eine 0.
-// Jedes Programm bekommt eine eigene Kopie, main(args, env)
+// Jedes Programm bekommt eine eigene Kopie, dos_main(args, env)
 #define ENV_SIZE      4096
 
 // Datum und Uhrzeit für die Funktionen 2Ah bis 2Dh

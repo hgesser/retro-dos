@@ -23,7 +23,7 @@ static char wait_key(void)
     return c;
 }
 
-uint64_t main(const char *args)
+uint64_t dos_main(const char *args)
 {
     char name[PATH_SIZE], text[256];
     int used = 0, column = 0, left = ROWS, last = 0, c;

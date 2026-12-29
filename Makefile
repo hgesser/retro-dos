@@ -18,6 +18,9 @@ CFLAGS = -ffreestanding -mgeneral-regs-only -mstrict-align -O2 -Wall -Wextra \
 KERNEL_OBJS = start.o vectors.o main.o bios_pi4.o bdos.o exec.o fat.o path.o \
               file.o clock.o console.o lib.o
 
+# C-Bibliothek für die Programme
+LIBC_OBJS = $(patsubst %.c,%.o,$(wildcard libc/*.c)) libc/setjmp.o
+
 # Jeder Ordner in tools/ mit C-Dateien ist ein Programm und heißt auch so:
 # tools/sort/*.c ergibt tools/sort/sort.com
 TOOL_SOURCES = $(wildcard tools/*/*.c)
@@ -44,6 +47,15 @@ console.o: fonts/spleen-8x16-cp437.raw
 %.o: %.S Makefile
 	$(CC) -c $< -o $@
 
+# ---- C-Bibliothek ----
+
+# stdio.h und die anderen sehen nur Programme, nicht der Kernel
+libc/%.o tools/%.o: CFLAGS += -Ilibc/include
+
+libc/libc.a: $(LIBC_OBJS)
+	rm -f $@
+	$(AR) rcs $@ $^
+
 # ---- Programme ----
 
 # Gemeinsame Funktionen. Aus einer Bibliothek nimmt der Linker nur, was
@@ -55,8 +67,8 @@ tools/tools.a: tools/util.o lib.o
 # Regel für ein Programm, $(1) ist sein Name
 define TOOL_RULE
 tools/$(1)/$(1).elf: $(patsubst %.c,%.o,$(wildcard tools/$(1)/*.c)) \
-                     tools/crt0.o tools/tools.a tools/program.ld
-	$(LD) -T tools/program.ld $$(filter %.o %.a,$$^) -o $$@
+                     tools/crt0.o libc/libc.a tools/tools.a tools/program.ld
+	$(LD) -pie --no-dynamic-linker -T tools/program.ld $$(filter %.o %.a,$$^) -o $$@
 
 tools/$(1)/$(1).com: tools/$(1)/$(1).elf
 	$(OBJCOPY) -O binary $$< $$@
@@ -86,8 +98,9 @@ disk: all
 
 clean:
 	rm -f *.o *.d *.elf kernel8.img tools/*.o tools/*.d tools/*.a
+	rm -f libc/*.o libc/*.d libc/*.a
 	rm -f tools/*/*.o tools/*/*.d tools/*/*.elf tools/*/*.com
 
 .PHONY: all run disk clean
 
--include $(wildcard *.d tools/*.d tools/*/*.d)
+-include $(wildcard *.d libc/*.d tools/*.d tools/*/*.d)

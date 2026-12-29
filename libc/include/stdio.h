@@ -1,0 +1,71 @@
+// Retro-DOS, C-Bibliothek
+// Ohne "b" im Modus ist eine Datei Text: \r\n wird beim Lesen zu \n,
+// beim Schreiben umgekehrt, und Strg-Z beendet sie
+#pragma once
+#include <stdarg.h>
+#include <stddef.h>
+
+#define EOF          (-1)
+#define BUFSIZ       1024
+#define FOPEN_MAX    20
+#define FILENAME_MAX 260
+#define SEEK_SET     0
+#define SEEK_CUR     1
+#define SEEK_END     2
+#define _IOFBF       0
+#define _IOLBF       1
+#define _IONBF       2
+
+typedef struct __file FILE;
+typedef long fpos_t;
+
+extern FILE __stdin, __stdout, __stderr;
+#define stdin  (&__stdin)
+#define stdout (&__stdout)
+#define stderr (&__stderr)
+
+FILE  *fopen(const char *name, const char *mode);
+int    fclose(FILE *f);
+int    fflush(FILE *f);                     // NULL = alle
+int    setvbuf(FILE *f, char *buf, int mode, size_t size);  // ohne Wirkung
+void   setbuf(FILE *f, char *buf);
+int    fileno(FILE *f);
+
+size_t fread(void *buf, size_t size, size_t count, FILE *f);
+size_t fwrite(const void *buf, size_t size, size_t count, FILE *f);
+int    fgetc(FILE *f);
+int    fputc(int c, FILE *f);
+int    ungetc(int c, FILE *f);
+char  *fgets(char *buf, int size, FILE *f);
+int    fputs(const char *s, FILE *f);
+int    getchar(void);
+int    putchar(int c);
+int    puts(const char *s);
+#define getc fgetc
+#define putc fputc
+
+int    fseek(FILE *f, long offset, int from);
+long   ftell(FILE *f);
+void   rewind(FILE *f);
+int    fgetpos(FILE *f, fpos_t *pos);
+int    fsetpos(FILE *f, const fpos_t *pos);
+int    feof(FILE *f);
+int    ferror(FILE *f);
+void   clearerr(FILE *f);
+
+int    remove(const char *name);
+int    rename(const char *from, const char *to);
+void   perror(const char *s);
+
+// Alles außer Gleitkommazahlen
+#define __PRINTF(a, b) __attribute__((format(printf, a, b)))
+int    printf(const char *format, ...) __PRINTF(1, 2);
+int    fprintf(FILE *f, const char *format, ...) __PRINTF(2, 3);
+int    sprintf(char *buf, const char *format, ...) __PRINTF(2, 3);
+int    snprintf(char *buf, size_t size, const char *format, ...) __PRINTF(3, 4);
+int    vprintf(const char *format, va_list args);
+int    vfprintf(FILE *f, const char *format, va_list args);
+int    vsprintf(char *buf, const char *format, va_list args);
+int    vsnprintf(char *buf, size_t size, const char *format, va_list args);
+int    sscanf(const char *s, const char *format, ...)
+              __attribute__((format(scanf, 2, 3)));

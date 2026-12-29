@@ -54,7 +54,7 @@ static unsigned find(int64_t handle, const char *text, const char *name)
     return found;
 }
 
-uint64_t main(const char *args)
+uint64_t dos_main(const char *args)
 {
     char text[PATH_SIZE], name[PATH_SIZE];
     int failed = 0;

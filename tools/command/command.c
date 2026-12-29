@@ -1655,7 +1655,7 @@ static int run_line(const char *line)
 
 // Kommandointerpreter: kennt nur das BDOS, nicht das BIOS.
 // Mit /p gestartet, führt er zuerst a:\autoexec.bat aus
-uint64_t main(const char *args, const char *own_env)
+uint64_t dos_main(const char *args, const char *own_env)
 {
     uint8_t buf[2 + LINE_SIZE];
     char raw[LINE_SIZE], text[LINE_SIZE];

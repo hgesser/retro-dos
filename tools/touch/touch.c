@@ -114,7 +114,7 @@ static int touch_all(char *pattern, int create)
     return failed || !found;
 }
 
-uint64_t main(const char *args)
+uint64_t dos_main(const char *args)
 {
     char name[PATH_SIZE];
     int create = 1, files = 0, failed = 0;
