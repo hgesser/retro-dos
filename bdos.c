@@ -138,7 +138,7 @@ static void check_break(void)
     }
 }
 
-static char read_key(void)
+char read_key(void)
 {
     check_break();
     if (key_count == 0 && !break_seen) {
@@ -156,66 +156,13 @@ static char read_key(void)
 
 // Nächstes Zeichen einer ESC-Folge. Sie kommt in einem Stück, nach einer
 // kurzen Pause war es also die Taste Esc: 0
-static char sequence_char(void)
+char next_sequence_key(void)
 {
     uint64_t start = micros();
     do {
         poll_keys();
         if (key_count > 0) return read_key();
     } while (micros() - start < 50000 && !break_seen);
-    return 0;
-}
-
-// Sondertasten wie Pfeile oder F1 beginnen mit ESC. Den Rest überlesen
-static void skip_sequence(void)
-{
-    char c = sequence_char();
-    if (c == 'O') sequence_char();
-    if (c != '[') return;
-    do
-        c = sequence_char();
-    while (c != 0 && c < '@');
-}
-
-// Zeile mit Backspace einlesen, Enter beendet
-int read_line(uint8_t *buf)
-{
-    uint8_t max = buf[0];
-    uint8_t n = 0;
-
-    if (max == 0) return 0;
-
-    for (;;) {
-        char c = read_key();
-        if (c == '\r')
-            break;
-        if (c == CTRL_C) {
-            buf[1] = buf[2] = 0;
-            print_str("^C\r\n");
-            return ERR_BREAK;
-        }
-        if (c == '\b' || c == 0x7F) {
-            if (n > 0) {
-                n--;
-                print_str("\b \b");     // zurück, löschen, zurück
-                if (buf[2 + n] == 0x1A)
-                    print_str("\b \b");   // "^Z" ist zwei Zeichen breit
-            }
-            continue;
-        }
-        if (c == 0x1B) {
-            skip_sequence();
-            continue;
-        }
-        if (((uint8_t)c < 0x20 && c != 0x1A) || n >= max - 1)
-            continue;                   // Steuerzeichen oder voll
-        buf[2 + n++] = c;
-        if (c == 0x1A) print_str("^Z");     // Strg-Z, Ende der Eingabe
-        else           bios.conout(c);
-    }
-    buf[1] = n;
-    buf[2 + n] = 0;
-    print_str("\r\n");
     return 0;
 }
 
@@ -238,7 +185,10 @@ static char input_char(int echo)
 // Ausgabe, als wäre sie getippt. Was nicht in den Puffer passt, fällt weg
 static int input_line(uint8_t *buf)
 {
-    if (file_is_console(HANDLE_IN)) return read_line(buf);
+    // Frühere Zeilen nur in COMMAND.COM, das Strg-C selbst behandelt, und
+    // nicht bei kurzen Feldern wie dem Datum
+    if (file_is_console(HANDLE_IN))
+        return read_line(buf, *exec_handles_break() && buf[0] >= 80);
 
     char c = 0;
     int n = 0, max = buf[0], any = 0;

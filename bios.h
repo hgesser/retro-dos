@@ -17,6 +17,7 @@ struct bios {
     void (*init)(void);
     int  (*read_block)(int dev, uint32_t block, void *buf);  // 0 = in Ordnung
     int  (*write_block)(int dev, uint32_t block, const void *buf);
+    int  (*column)(void);       // Spalte des Cursors, 80 = Zeile ist voll
 };
 
 extern const struct bios bios;

@@ -278,6 +278,11 @@ void console_put(char c)
     else                   wrap = 1;
 }
 
+int console_column(void)
+{
+    return wrap ? COLUMNS : col;
+}
+
 void console_init(volatile uint32_t *framebuffer, uint32_t stride)
 {
     fb = framebuffer;

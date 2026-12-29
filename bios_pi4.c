@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "bios.h"
 #include "console.h"
+#include "cp437.h"
 #include "usbkbd.h"
 #include "pcie.h"
 #include "sd.h"
@@ -103,6 +104,67 @@ static void blink_cursor(void)
     show_cursor(t > 0 && t % 10 < 6);       // Zwanzigstelsekunden
 }
 
+// ---- Serielle Schnittstelle: außen UTF-8, innen CP437 ----
+
+static void serial_send(uint8_t byte)
+{
+    while (UART_FR & (1 << 5))
+        ;                       // Sendepuffer voll: warten
+    UART_DR = byte;
+}
+
+static void serial_put(uint8_t c)
+{
+    // Diese Steuerzeichen soll das Terminal ausführen, die anderen
+    // zeigt unser Bildschirm als Symbole
+    int control = c == '\a' || c == '\b' || c == '\t' || c == '\n'
+                  || c == '\r' || c == 0x1B;
+    uint32_t u = control ? c : cp437_glyph(c);
+    if (u < 0x80) {
+        serial_send(u);
+    } else if (u < 0x800) {
+        serial_send(0xC0 | u >> 6);
+        serial_send(0x80 | (u & 0x3F));
+    } else {
+        serial_send(0xE0 | u >> 12);
+        serial_send(0x80 | (u >> 6 & 0x3F));
+        serial_send(0x80 | (u & 0x3F));
+    }
+}
+
+static uint8_t serial_char;         // fertiges Zeichen
+static int     serial_has_char = 0;
+
+// Liegt ein ganzes Zeichen bereit? Umlaute bestehen aus zwei Bytes, andere
+// Zeichen aus bis zu vier. Das erste nennt die Länge
+static int serial_ready(void)
+{
+    static uint32_t u;
+    static int      missing = 0;    // so viele Bytes fehlen noch
+
+    while (!serial_has_char && !(UART_FR & (1 << 4))) {
+        uint8_t byte = UART_DR;
+        if ((byte & 0xC0) == 0x80) {            // Fortsetzung
+            if (missing == 0) continue;         // ohne Anfang: wegwerfen
+            u = u << 6 | (byte & 0x3F);
+            if (--missing > 0) continue;
+            serial_char = cp437_from_unicode(u);
+            if (serial_char == 0) serial_char = '?';
+        } else if (byte >= 0xC0) {
+            missing = byte >= 0xF0 ? 3 : byte >= 0xE0 ? 2 : 1;
+            u = byte & (0x3F >> missing);
+            continue;
+        } else {
+            missing = 0;
+            serial_char = byte;
+        }
+        serial_has_char = 1;
+    }
+    return serial_has_char;
+}
+
+// ---- Konsole ----
+
 static void pi4_conout(char c)
 {
     show_cursor(0);
@@ -112,9 +174,7 @@ static void pi4_conout(char c)
     console_put(c);
 
     // send to serial console
-    while (UART_FR & (1 << 5))
-        ;                       // Sendepuffer voll: warten
-    UART_DR = (uint8_t)c;
+    serial_put(c);
 }
 
 void print_hex(uint32_t v)
@@ -139,7 +199,7 @@ static void mbox_dump(void)
 
 static int pi4_conready(void)
 {
-    if (keyboard_ready() || !(UART_FR & (1 << 4))) return 1;
+    if (keyboard_ready() || serial_ready()) return 1;
     blink_cursor();
     return 0;
 }
@@ -149,7 +209,8 @@ static char pi4_conin(void)
     while (!pi4_conready())
         ;                       // keine Taste: warten
     if (keyboard_ready()) return keyboard_read();
-    return UART_DR & 0xFF;
+    serial_has_char = 0;
+    return serial_char;
 }
 
 
@@ -385,5 +446,6 @@ const struct bios bios = {
     .conready = pi4_conready,
     .init   = pi4_init,
     .read_block = pi4_read_block,
-    .write_block = pi4_write_block
+    .write_block = pi4_write_block,
+    .column = console_column
 };

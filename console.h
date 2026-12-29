@@ -21,3 +21,4 @@ void console_put(char c);
 
 // Cursor zeigen oder wegnehmen, solange auf eine Taste gewartet wird
 void console_cursor(int on);
+int  console_column(void);      // 0 bis 79, 80 = Zeile ist voll

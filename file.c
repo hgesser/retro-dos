@@ -282,7 +282,7 @@ static int64_t read_console(char *buf, uint64_t n)
     if (pos == len && !ended) {
         line[0] = 128;
         len = pos = 0;
-        if (read_line(line) != 0) return ERR_BREAK;
+        if (read_line(line, 0) != 0) return ERR_BREAK;
         while (len < line[1] && line[2 + len] != 0x1A) len++;
         if (len < line[1]) {
             ended = 1;

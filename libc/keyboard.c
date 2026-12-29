@@ -124,22 +124,6 @@ static void escape(void)
     }
 }
 
-// Ein Terminal am Mac schickt Umlaute als zwei Bytes in UTF-8
-static int from_utf8(int first, int second)
-{
-    static const uint8_t table[][3] = {
-        { 0xC3, 0xA4, 0x84 }, { 0xC3, 0xB6, 0x94 }, { 0xC3, 0xBC, 0x81 },
-        { 0xC3, 0x84, 0x8E }, { 0xC3, 0x96, 0x99 }, { 0xC3, 0x9C, 0x9A },
-        { 0xC3, 0x9F, 0xE1 }, { 0xC3, 0xA9, 0x82 }, { 0xC3, 0xA8, 0x8A },
-        { 0xC3, 0xAA, 0x88 }, { 0xC3, 0xA0, 0x85 }, { 0xC3, 0xA7, 0x87 },
-        { 0xC3, 0xB1, 0xA4 }, { 0xC2, 0xB0, 0xF8 }, { 0xC2, 0xB2, 0xFD },
-        { 0xC2, 0xB5, 0xE6 }, { 0xC2, 0xA3, 0x9C },
-    };
-    for (unsigned i = 0; i < sizeof table / 3; i++)
-        if (table[i][0] == first && table[i][1] == second) return table[i][2];
-    return '?';
-}
-
 int key_ready(void)
 {
     static int started = 0;
@@ -169,9 +153,6 @@ int key_ready(void)
         set(letter_scan('c'), CTRL_C, KEY_CTRL);
     } else if (c < ' ') {
         set(letter_scan(c + '@'), c, KEY_CTRL);
-    } else if (c == 0xC2 || c == 0xC3) {
-        int second = next_char();
-        set(0, second < 0 ? c : from_utf8(c, second), 0);
     } else {
         set(letter_scan(c), c, c >= 'A' && c <= 'Z' ? KEY_SHIFT & 2 : 0);
     }
