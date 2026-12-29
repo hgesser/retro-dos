@@ -43,6 +43,24 @@ void exception(uint64_t nr, struct frame *f)
 
 
 
+static uint8_t sector[512];
+
+// 32-Bit-Zahl lesen, niedrigstes Byte zuerst
+static uint32_t get32(const uint8_t *p)
+{
+    return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+// Test: Partitionstabelle in Block 0 anzeigen
+static void disk_test(void)
+{
+    bios.read_block(0, sector);
+    print("Kennung:   "); print_hex(sector[510] << 8 | sector[511]); print("\r\n");
+    print("Typ:       "); print_hex(sector[446 + 4]);         print("\r\n");
+    print("Startblock:"); print_hex(get32(&sector[446 + 8]));  print("\r\n");
+    print("Bloecke:   "); print_hex(get32(&sector[446 + 12])); print("\r\n");
+}
+
 void main (void) {
     // Initialisierung
     bios.init();
@@ -56,6 +74,8 @@ void main (void) {
     const char *greetings = "Welcome to RetroDOS.\r\n";
     print (greetings);
     
+    disk_test();
+
     for (;;) {
         exec("command.com", "");
         print("\r\nProgramm beendet, Code "); print_hex(exec_code()); print("\r\n");

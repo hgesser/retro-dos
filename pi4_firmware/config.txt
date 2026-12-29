@@ -1,4 +1,5 @@
 arm_64bit=1
 kernel=kernel8.img
+initramfs disk.img 0x08000000
 disable_overscan=1
 

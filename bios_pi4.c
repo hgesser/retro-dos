@@ -362,8 +362,23 @@ void pi4_init()
 
 
 
+// Vorläufig eine RAM-Disk: Die Firmware lädt disk.img hierher
+#define RAMDISK_BASE 0x08000000UL   // muss zu config.txt und Makefile passen
+#define BLOCK_SIZE   512
+
+static int pi4_read_block(uint32_t block, void *buf)
+{
+    const uint8_t *src = (const uint8_t *)RAMDISK_BASE
+                         + (uint64_t)block * BLOCK_SIZE;
+    uint8_t *dst = buf;
+    for (int i = 0; i < BLOCK_SIZE; i++)
+        dst[i] = src[i];
+    return 0;
+}
+
 const struct bios bios = {
     .conout = pi4_conout,
     .conin  = pi4_conin,
-    .init   = pi4_init
+    .init   = pi4_init,
+    .read_block = pi4_read_block
 };

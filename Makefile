@@ -18,7 +18,8 @@ all:
 	aarch64-elf-objcopy -O binary kernel8.elf kernel8.img
 
 run: all
-	qemu-system-aarch64 -M raspi4b -kernel kernel8.img -serial stdio
+	qemu-system-aarch64 -M raspi4b -kernel kernel8.img -serial stdio \
+	    -device loader,file=disk.img,addr=0x08000000,force-raw=on
 
 .PHONY: all run
 
