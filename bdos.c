@@ -4,6 +4,7 @@
 #include "bios.h"
 #include "bdos.h"
 #include "path.h"
+#include "file.h"
 
 static void copy_str(char *dst, const char *src)
 {
@@ -90,7 +91,7 @@ static void print_str(const char *s)
 }
 
 // Zeile mit Backspace einlesen, Enter beendet
-static void read_line(uint8_t *buf)
+void read_line(uint8_t *buf)
 {
     uint8_t max = buf[0];
     uint8_t n = 0;
@@ -154,6 +155,25 @@ void bdos(struct frame *f)
             break;
         case 0x3B:          // aktuelles Verzeichnis setzen
             f->x[0] = (uint64_t)path_change((const char *)f->x[0]);
+            break;
+        case 0x3D:          // Datei öffnen: x0 = Pfad, x1 = Modus
+            f->x[0] = (uint64_t)file_open((const char *)f->x[0],
+                                          (int)f->x[1]);
+            break;
+        case 0x3E:          // Datei schließen: x0 = Handle
+            f->x[0] = (uint64_t)file_close((int)f->x[0]);
+            break;
+        case 0x3F:          // lesen: x0 = Handle, x1 = Puffer, x2 = Anzahl
+            f->x[0] = (uint64_t)file_read((int)f->x[0], (void *)f->x[1],
+                                          f->x[2]);
+            break;
+        case 0x40:          // schreiben, Parameter wie bei 3Fh
+            f->x[0] = (uint64_t)file_write((int)f->x[0],
+                                           (const void *)f->x[1], f->x[2]);
+            break;
+        case 0x42:          // springen: x0 = Handle, x1 = Abstand, x2 = ab wo
+            f->x[0] = (uint64_t)file_seek((int)f->x[0], (int64_t)f->x[1],
+                                          (int)f->x[2]);
             break;
         case 0x43:          // Attribute lesen, negativ = nicht gefunden
             f->x[0] = get_attr((const char *)f->x[0]);

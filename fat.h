@@ -59,3 +59,18 @@ int fat_find(const struct volume *v, uint32_t dir, const char *name,
              struct fat_entry *f);
 // ganze Datei nach dst lesen, 0 = in Ordnung
 int fat_read(const struct volume *v, const struct fat_entry *f, void *dst);
+
+// Zum Lesen in Stücken: merkt sich, bei welchem Cluster wir sind,
+// damit nicht jedes Mal die ganze Kette durchlaufen wird
+struct fat_cursor {
+    uint32_t first;             // erster Cluster der Datei
+    uint32_t size;              // Größe in Bytes
+    uint32_t cluster;           // aktueller Cluster, 0 = noch keiner
+    uint32_t index;             // der wievielte er in der Kette ist
+};
+
+void fat_open(struct fat_cursor *c, const struct fat_entry *f);
+// höchstens n Bytes ab Position pos lesen, liefert die Anzahl,
+// 0 = Ende der Datei, -1 = Fehler
+int64_t fat_read_at(const struct volume *v, struct fat_cursor *c,
+                    uint32_t pos, void *dst, uint64_t n);

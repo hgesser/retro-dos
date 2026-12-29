@@ -14,6 +14,26 @@ struct frame {
 
 void bdos(struct frame *f);
 
+// Fehler, als negative Rückgabewerte
+#define ERR_NOT_FOUND -1        // Datei nicht gefunden, Lesefehler
+#define ERR_DRIVE     -2        // Laufwerk fehlt
+#define ERR_PATH      -3        // Pfad nicht gefunden
+#define ERR_TOO_MANY  -4        // zu viele offene Dateien
+#define ERR_ACCESS    -5        // Zugriff verweigert
+#define ERR_HANDLE    -6        // Handle ist nicht offen
+#define ERR_SEEK      -7        // ungültige Position
+
+// Diese Handles sind immer offen
+#define HANDLE_IN     0         // Tastatur
+#define HANDLE_OUT    1         // Bildschirm
+#define HANDLE_ERR    2         // Bildschirm, für Fehlermeldungen
+
+#define OPEN_READ     0         // Modus für Funktion 3Dh
+
+#define SEEK_FROM_START 0       // Bezugspunkt für Funktion 42h
+#define SEEK_FROM_POS   1
+#define SEEK_FROM_END   2
+
 #define PATH_SIZE 260           // längster Pfad mit Ende-Null
 
 // Funktion 36h: x0 = Laufwerk (0 = aktuelles, 1 = A:, ...), x1 = Zeiger
@@ -63,8 +83,22 @@ static inline uint64_t bdos_call2(uint64_t nr, uint64_t arg0, uint64_t arg1)
     return x0;
 }
 
+// ... und mit dreien
+static inline uint64_t bdos_call3(uint64_t nr, uint64_t arg0, uint64_t arg1,
+                                  uint64_t arg2)
+{
+    register uint64_t x8 asm("x8") = nr;
+    register uint64_t x0 asm("x0") = arg0;
+    register uint64_t x1 asm("x1") = arg1;
+    register uint64_t x2 asm("x2") = arg2;
+    asm volatile("svc #0" : "+r"(x0) : "r"(x8), "r"(x1), "r"(x2) : "memory");
+    return x0;
+}
+
+void read_line(uint8_t *buf);
 uint64_t run_user(uint64_t entry, uint64_t stack_top, const char *args);
 uint64_t exec(const char *name, const char *args);
 uint64_t exec_code(void);
+unsigned exec_level(void);     // Zahl der geladenen Programme
 [[noreturn]] void exit_user(uint64_t code);
 

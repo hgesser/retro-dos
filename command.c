@@ -328,6 +328,74 @@ static void cd(const char *args)
                         : "Ungültiges Verzeichnis\r\n");
 }
 
+static void out_error(int64_t error)
+{
+    switch (error) {
+        case ERR_DRIVE:    out("Ungültiges Laufwerk\r\n");        break;
+        case ERR_PATH:     out("Pfad nicht gefunden\r\n");        break;
+        case ERR_TOO_MANY: out("Zu viele offene Dateien\r\n");    break;
+        case ERR_ACCESS:   out("Zugriff verweigert\r\n");         break;
+        default:           out("Datei nicht gefunden\r\n");
+    }
+}
+
+// Textdatei anzeigen
+static void type(const char *args)
+{
+    char path[LINE_SIZE];
+    char in[512], text[512 + 8];
+    int  used = 0;                      // Zeichen in text
+    int  column = 0;
+    char last = 0;
+    int64_t n = 0;
+
+    word(path, args);
+    if (path[0] == 0) {
+        out("Dateiname fehlt\r\n");
+        return;
+    }
+    int64_t handle = bdos_call2(0x3D, (uint64_t)path, OPEN_READ);
+    if (handle < 0) {
+        out_error(handle);
+        return;
+    }
+
+    int done = 0;
+    while (!done
+           && (n = bdos_call3(0x3F, handle, (uint64_t)in, sizeof in)) > 0) {
+        for (int i = 0; i < n; i++) {
+            char c = in[i];
+            if (c == 0x1A) {            // Strg-Z: Textende bei CP/M und DOS
+                done = 1;
+                break;
+            }
+            if (c == '\t') {            // bis zur nächsten Achterspalte
+                do {
+                    text[used++] = ' ';
+                    column++;
+                } while (column % 8 != 0);
+            } else {
+                if (c == '\n' && last != '\r') {   // Zeilenende vom Mac
+                    text[used++] = '\r';
+                    column = 0;
+                }
+                text[used++] = c;
+                if (c == '\r') column = 0;
+                else if (c != '\n') column++;
+            }
+            last = c;
+            if (used >= 512) {
+                bdos_call3(0x40, HANDLE_OUT, (uint64_t)text, used);
+                used = 0;
+            }
+        }
+    }
+    bdos_call3(0x40, HANDLE_OUT, (uint64_t)text, used);
+    bdos_call(0x3E, handle);
+    if (column > 0) out("\r\n");
+    if (n < 0) out("Lesefehler\r\n");
+}
+
 // Programm starten: erst wie angegeben suchen, also im aktuellen
 // Verzeichnis, dann in \dos, 0 = lief
 static int run(const char *cmd, const char *args)
@@ -375,6 +443,8 @@ uint64_t main(void)
             out("\r\n");
         } else if (equal(cmd, "dir")) {
             dir(args);
+        } else if (equal(cmd, "type")) {
+            type(args);
         } else if (equal(cmd, "cd") || equal(cmd, "chdir")) {
             cd(args);
         } else if (drive_name(cmd)) {

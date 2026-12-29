@@ -3,6 +3,7 @@
 
 #include "bdos.h"
 #include "path.h"
+#include "file.h"
 
 #define PROG_BASE 0x200000UL    // Platz 0, muss zu program.ld passen
 #define PROG_SIZE 0x200000UL    // 2 MB je Programm, Stack am Ende
@@ -61,8 +62,14 @@ uint64_t exec(const char *name, const char *args)
 
     level++;
     last_code = run_user(base, base + PROG_SIZE, args);
+    file_close_all(level);
     level--;
     return 0;
+}
+
+unsigned exec_level(void)
+{
+    return level;
 }
 
 uint64_t exec_code(void)
