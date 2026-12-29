@@ -15,8 +15,8 @@ Wie bei CP/M und MS-DOS gibt es drei Schichten:
 
 | Schicht | Aufgabe |
 |---|---|
-| **BIOS** (`bios.h`, `bios_pi4.c`) | alles, was vom Pi-Modell abhängt |
-| **BDOS** (`bdos.c`) | Dateien, Laufwerke, Ein- und Ausgabe, Programme starten |
+| **BIOS** (`kernel/bios.h`, `kernel/bios_pi4.c`) | alles, was vom Pi-Modell abhängt |
+| **BDOS** (`kernel/bdos.c`) | Dateien, Laufwerke, Ein- und Ausgabe, Programme starten |
 | **Programme** (`tools/`) | COMMAND.COM und alle anderen |
 
 Programme rufen das BDOS mit dem Befehl `SVC` auf. Die Nummern der Funktionen
@@ -83,7 +83,7 @@ sind die von MS-DOS (`int 21h`), ab 100h folgen eigene.
 - Jeder Ordner in `tools/` mit C-Dateien wird von selbst zu einem Programm
 - Bibliotheken zum Packen in `libs/`, mit gemeinsamer Schnittstelle (`pack.h`),
   und zum Erkennen von Dateitypen (`magic.h`)
-- Ein Programm ist eine `.com`-Datei mit kleinem Kopf (`program.h`). Der Kernel
+- Ein Programm ist eine `.com`-Datei mit kleinem Kopf (`kernel/program.h`). Der Kernel
   prüft ihn und startet nichts, was nicht für Retro-DOS gemacht ist
 - 2 MB Platz je Programm, mehr gibt es über `malloc`
 - MMU und Daten-Cache an, der Prozessor läuft mit vollem Takt

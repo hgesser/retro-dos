@@ -10,5 +10,5 @@ Unveränderte Kopien, geholt am 29. Dezember 2026:
 
 `make disk` kopiert beide nach `\dos` auf Laufwerk A:, ohne Kommentare und ohne
 die Varianten einzelner Geräte (Zeilen mit zwei Tabs). Der Kernel schlägt beim
-Start und für `lspci` und `lsusb` darin nach (`ids.c`). Fehlen sie, zeigt er nur die Nummern. Zum
+Start und für `lspci` und `lsusb` darin nach (`kernel/ids.c`). Fehlen sie, zeigt er nur die Nummern. Zum
 Aktualisieren genügt es, die Dateien hier zu ersetzen.

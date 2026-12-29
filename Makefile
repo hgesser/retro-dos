@@ -13,7 +13,7 @@ OBJCOPY = aarch64-elf-objcopy
 # -MMD schreibt zu jeder .o-Datei eine .d-Datei, in der steht, welche
 # Header sie benutzt. So wird auch nach Änderungen dort neu übersetzt
 CFLAGS = -ffreestanding $(FLOAT) -mstrict-align -O2 -Wall -Wextra \
-         -fexec-charset=CP437 -I. -Itools -MMD -MP
+         -fexec-charset=CP437 -Ikernel -Itools --embed-dir=. -MMD -MP
 
 # Der Kernel rührt die Gleitkomma-Register nicht an, Programme dürfen
 FLOAT = -mgeneral-regs-only
@@ -21,11 +21,8 @@ FLOAT = -mgeneral-regs-only
 # Übersetzer für Hilfsprogramme, die auf dem Mac laufen
 HOST_CC = cc
 
-KERNEL_OBJS = start.o vectors.o main.o bios_pi4.o bdos.o exec.o fat.o path.o \
-              file.o clock.o console.o sd.o pcie.o pci.o ids.o partition.o \
-              drives.o memory.o mmu.o timer.o \
-              xhci.o usb.o usbdisk.o usbkbd.o cp437.o line.o complete.o \
-              lib.o
+KERNEL_OBJS = $(patsubst %.c,%.o,$(wildcard kernel/*.c)) \
+              kernel/start.o kernel/vectors.o
 
 # C-Bibliothek für die Programme
 LIBC_OBJS = $(patsubst %.c,%.o,$(wildcard libc/*.c libc/math/*.c libc/regex/*.c)) \
@@ -44,12 +41,12 @@ all: kernel8.img $(TOOL_FILES) ids/disk/pci.ids ids/disk/usb.ids
 kernel8.img: kernel8.elf
 	$(OBJCOPY) -O binary $< $@
 
-kernel8.elf: $(KERNEL_OBJS) linker.ld
-	$(LD) -T linker.ld $(KERNEL_OBJS) -o $@
+kernel8.elf: $(KERNEL_OBJS) kernel/linker.ld
+	$(LD) -T kernel/linker.ld $(KERNEL_OBJS) -o $@
 
 # Mit #embed eingebaute Dateien
-exec.o: tools/command/command.com
-console.o: fonts/spleen-8x16-cp437.raw
+kernel/exec.o: tools/command/command.com
+kernel/console.o: fonts/spleen-8x16-cp437.raw
 
 %.o: %.c Makefile
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -112,7 +109,7 @@ $(eval $(foreach l,$(LIBS),$(call LIB_RULE,$(l))))
 
 # Gemeinsame Funktionen. Aus einer Bibliothek nimmt der Linker nur, was
 # ein Programm wirklich braucht
-tools/tools.a: tools/util.o lib.o cp437.o
+tools/tools.a: tools/util.o kernel/lib.o kernel/cp437.o
 	rm -f $@
 	$(AR) rcs $@ $^
 
@@ -170,7 +167,7 @@ disk: all
 	rmdir mnt
 
 clean:
-	rm -f *.o *.d *.elf kernel8.img tools/*.o tools/*.d tools/*.a
+	rm -f kernel8.elf kernel8.img kernel/*.o kernel/*.d tools/*.o tools/*.d tools/*.a
 	rm -f libc/*.o libc/*.d libc/*.a libc/math/*.o libc/math/*.d \
 	      libc/regex/*.o libc/regex/*.d
 	rm -f libs/*/*.o libs/*/*.d libs/*/*.a libs/*/*/*.o libs/*/*/*.d
@@ -179,4 +176,4 @@ clean:
 
 .PHONY: all run disk clean
 
--include $(wildcard *.d libc/*.d libc/math/*.d libc/regex/*.d tools/*.d tools/*/*.d libs/*/*.d libs/*/*/*.d)
+-include $(wildcard kernel/*.d libc/*.d libc/math/*.d libc/regex/*.d tools/*.d tools/*/*.d libs/*/*.d libs/*/*/*.d)
