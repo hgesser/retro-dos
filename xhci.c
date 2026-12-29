@@ -43,6 +43,7 @@ static uintptr_t base, operational, runtime, doorbells;
 #define PORT_RESET     (1u << 4)
 #define PORT_POWER     (1u << 9)
 #define PORT_CHANGES   (0x7Fu << 17)    // 1 schreiben löscht
+#define PORT_PLUGGED   (1u << 17)       // ein- oder ausgesteckt
 #define PORT_RESET_DONE (1u << 21)
 #define PORT_KEEP      0x4E00FFE9u & ~PORT_RESET    // beim Schreiben behalten
 
@@ -325,6 +326,15 @@ int xhci_ports(void)
 int xhci_connected(int port)
 {
     return REG(operational + PORT(port)) & PORT_CONNECTED;
+}
+
+int xhci_port_changed(int port)
+{
+    uintptr_t p = operational + PORT(port);
+    uint32_t v = REG(p);
+    if (!(v & PORT_PLUGGED)) return 0;
+    REG(p) = (v & PORT_KEEP) | PORT_CHANGES;
+    return 1;
 }
 
 uint32_t xhci_reset_port(int port)

@@ -71,10 +71,15 @@ uint32_t pcie_status(void)
     return REG(STATUS);
 }
 
-int pcie_init(void)
+int pcie_present(void)
 {
     uint32_t v;
-    if (!probe_read(PCIE_BASE + RESET, &v)) return PCIE_MISSING;
+    return probe_read(PCIE_BASE + RESET, &v);
+}
+
+int pcie_init(void)
+{
+    if (!pcie_present()) return PCIE_MISSING;
 
     // Alles zurücksetzen, die Firmware hat den Bus schon benutzt
     change(RESET, 0, RESET_BRIDGE);

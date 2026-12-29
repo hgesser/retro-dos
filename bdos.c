@@ -6,6 +6,7 @@
 #include "path.h"
 #include "file.h"
 #include "clock.h"
+#include "drives.h"
 #include "timer.h"
 
 static void copy_str(char *dst, const char *src)
@@ -37,7 +38,10 @@ static uint64_t find_next(struct find_data *d)
     struct dir_pos p = { d->cluster, d->index };
     struct fat_entry f;
 
-    while (fat_next(d->volume, &p, &f)) {
+    // Seit dem letzten Aufruf kann der Datenträger entfernt worden sein
+    const struct volume *v = find_volume(d->mount);
+    if (!v) return (uint64_t)-1;
+    while (fat_next(v, &p, &f)) {
         // Den kurzen Namen zeigt dir nicht an, er zählt darum nur, wenn
         // er genau dasteht. Sonst träfe "del *1.txt" auch "NAME~1.TXT"
         if (!match_name(d->pattern, f.name)
@@ -70,7 +74,7 @@ static uint64_t find_first(const char *pattern, struct find_data *d)
     while (last[n]) n++;
     if (n >= sizeof d->pattern) return (uint64_t)-1;
     copy_str(d->pattern, last);
-    d->volume = l.volume;
+    d->mount = l.volume->mount;
 
     struct dir_pos p;
     fat_first(l.dir, &p);
@@ -114,10 +118,27 @@ static char     keys[64];
 static unsigned key_first = 0, key_count = 0;
 static int      break_seen = 0;
 
+// Auf die nächste Taste zu warten ist der richtige Moment, um nach neuen
+// Datenträgern zu sehen: Kein Befehl ist mittendrin. Kurz nach einer Taste
+// noch nicht, damit das Tippen nicht stockt
+#define CHECK_INTERVAL 1000000          // Mikrosekunden
+static uint64_t last_check = 0;
+
+static void idle(void)
+{
+    if (micros() - last_check < CHECK_INTERVAL) return;
+    print_later(1);
+    bios.poll_devices();
+    drives_update();
+    print_later(0);
+    last_check = micros();
+}
+
 static void poll_keys(void)
 {
     while (key_count < sizeof keys && bios.conready()) {
         char c = bios.conin();
+        last_check = micros();
         if (c == CTRL_C) {
             key_count = 0;              // auch Vorausgetipptes verwerfen
             break_seen = 1;
@@ -138,13 +159,21 @@ static void check_break(void)
     }
 }
 
+int key_or_message(void)
+{
+    for (;;) {
+        check_break();
+        if (key_count > 0 || break_seen) return 1;
+        if (print_waiting()) return 0;
+        idle();
+    }
+}
+
 char read_key(void)
 {
     check_break();
-    if (key_count == 0 && !break_seen) {
-        char c = bios.conin();
-        if (c != CTRL_C) return c;
-        break_seen = 1;
+    while (key_count == 0 && !break_seen) {
+        idle();
         check_break();
     }
     if (break_seen) return CTRL_C;
@@ -230,6 +259,7 @@ void bdos(struct frame *f)
             check_break();
             f->x[0] = key_count > 0 || break_seen
                       || !file_is_console(HANDLE_IN);
+            if (f->x[0] == 0) idle();
             break;
         case 0x33:          // Strg-C, siehe BREAK_...
             if (f->x[0] == BREAK_HANDLE) *exec_handles_break() = 1;

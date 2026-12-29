@@ -8,6 +8,8 @@
 
 // Alle Geräte suchen, auch hinter Hubs. Der Controller läuft schon
 void usb_scan(void);
+// Nachsehen, ob etwas eingesteckt oder abgezogen wurde
+void usb_poll(void);
 
 // Aufträge an das Gerät ohne Daten
 int  usb_clear_halt(struct usb_device *d, struct endpoint *e);
@@ -16,7 +18,10 @@ int  usb_clear_halt(struct usb_device *d, struct endpoint *e);
 
 // Gerät mit Massenspeicher übernehmen, auch mehrere Karten in einem Leser, seine Endpunkte sind eingerichtet
 void usbdisk_add(struct usb_device *d, uint32_t interface);
-int  usbdisk_count(void);
+void usbdisk_remove(struct usb_device *d);
+void usbdisk_poll(void);        // Karten in Lesern gewechselt?
+// Nummer des Mediums, jedes neue bekommt eine andere. 0 = keines da
+uint32_t usbdisk_medium(int disk);
 // Nummer des Geräts und in einem Kartenleser der Schacht ab 1, sonst 0
 int  usbdisk_where(int disk, uint32_t *device);
 // einen Block mit 512 Bytes übertragen, 0 = in Ordnung

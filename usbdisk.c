@@ -14,11 +14,13 @@ struct disk {
     uint32_t unit;                  // Schacht eines Kartenlesers, ab 0
     int      units;                 // so viele hat das Gerät
     uint32_t blocks;                // Zahl der Blöcke
-    int      gone;                  // abgezogen, bis zum nächsten Start
+    int      gone;                  // antwortet nicht mehr
+    uint32_t medium;                // Nummer des Mediums, 0 = keines
+    int      unusable;              // eingelegt, aber nicht zu gebrauchen
 };
 
-static struct disk disks[USB_DISKS];
-static int         count = 0;
+static struct disk disks[USB_DISKS];    // device = 0: frei
+static uint32_t    last_medium = 0;
 static uint32_t    tag = 0;         // Nummer des Befehls
 
 // Speicher für den Controller. data liegt in einer eigenen Seite
@@ -50,12 +52,18 @@ static void put32le(uint8_t *p, uint32_t v)
     for (int i = 0; i < 4; i++, v >>= 8) p[i] = v;
 }
 
+static void lose(struct disk *k)
+{
+    k->gone   = 1;
+    k->medium = 0;
+}
+
 // Ablauf von vorn beginnen. Wer darauf gar nicht antwortet, ist weg
 static void recover(struct disk *k)
 {
     struct usb_device *d = k->device;
     if (xhci_control(d, 0x21, 0xFF, 0, k->interface, 0, 0) == USB_ERROR) {
-        k->gone = 1;
+        lose(k);
         return;
     }
     usb_clear_halt(d, &d->in);
@@ -112,19 +120,41 @@ static int scsi(struct disk *k, uint32_t operation, uint32_t argument,
     return operation == REQUEST_SENSE || moved == (int)n ? 0 : FAILED;
 }
 
-// mit Wiederholung. Nach FAILED erst fragen, was los war, vorher nimmt
-// mancher Stick nichts Neues an
+#define NO_MEDIUM -3                // Schacht ist leer
+#define CHANGED   -4                // es liegt ein anderes darin
+
+// Nach FAILED fragen, was los war. Vorher nimmt mancher Stick nichts Neues an
+static int reason(struct disk *k)
+{
+    if (scsi(k, REQUEST_SENSE, 0, 1, 18) != 0) return FAILED;
+    switch (data[12]) {
+        case 0x3A:                  // kein Medium
+        case 0x25: return NO_MEDIUM;    // diesen Schacht gibt es gar nicht
+        case 0x28: return CHANGED;
+    }
+    return FAILED;
+}
+
+// mit Wiederholung
 static int run(struct disk *k, uint32_t operation, uint32_t argument,
                int in, uint32_t n)
 {
     for (int i = 0; i < 3; i++) {
         // Nicht erst auf eine Antwort warten, wenn nichts mehr steckt
-        if (!xhci_connected(k->device->root_port)) k->gone = 1;
+        if (!xhci_connected(k->device->root_port)) lose(k);
         if (k->gone) return -1;
         int r = scsi(k, operation, argument, in, n);
         if (r == 0) return 0;
-        if (r == CONFUSED) recover(k);
-        else               scsi(k, REQUEST_SENSE, 0, 1, 18);
+        if (r == CONFUSED) {
+            recover(k);
+        } else {
+            r = reason(k);
+            if (r == NO_MEDIUM || r == CHANGED) {
+                // Was über das alte Medium bekannt war, gilt nicht mehr
+                k->medium = 0;
+                return -1;
+            }
+        }
         // Beim Schreiben liegt der Block noch in data, REQUEST_SENSE hat
         // ihn aber überschrieben. Darum wiederholt das der Aufrufer
         if (n > 0 && !in) return -1;
@@ -132,10 +162,8 @@ static int run(struct disk *k, uint32_t operation, uint32_t argument,
     return -1;
 }
 
-#define NO_MEDIUM -3
-
 // Nach dem Einschalten ist ein Stick oft noch nicht bereit. Ein leerer
-// Schacht wird es nie, das verrät die Rückfrage
+// Schacht wird es nie
 static int wait_ready(struct disk *k)
 {
     uint64_t start = micros();
@@ -143,13 +171,9 @@ static int wait_ready(struct disk *k)
     for (;;) {
         int r = scsi(k, TEST_READY, 0, 0, 0);
         if (r == 0) return 0;
-        if (r == CONFUSED) {
-            recover(k);
-        } else if (scsi(k, REQUEST_SENSE, 0, 1, 18) == 0
-                   && (data[12] == 0x3A || data[12] == 0x25)) {
-            // kein Medium, oder diesen Schacht gibt es gar nicht
-            if (++empty == 3) return NO_MEDIUM;     // dreimal, zur Sicherheit
-        }
+        if (r == CONFUSED) recover(k);
+        else if (reason(k) == NO_MEDIUM && ++empty == 3)
+            return NO_MEDIUM;                       // dreimal, zur Sicherheit
         if (k->gone || micros() - start > 3000000) return FAILED;
         wait(100000);
     }
@@ -164,6 +188,20 @@ static void message(const struct disk *k, const char *s)
     print(s);
 }
 
+// Größe eines neuen Mediums lesen
+static void start_medium(struct disk *k)
+{
+    if (run(k, READ_CAPACITY, 0, 1, 8) != 0) return;    // nächstes Mal wieder
+    if (get32be(&data[4]) != BLOCK) {
+        message(k, ": keine Blöcke mit 512 Bytes\r\n");
+        k->unusable = 1;
+        return;
+    }
+    k->blocks = get32be(&data[0]);                  // Nummer des letzten
+    if (k->blocks != 0xFFFFFFFF) k->blocks++;
+    k->medium = ++last_medium;
+}
+
 void usbdisk_add(struct usb_device *d, uint32_t interface)
 {
     // Höchste Nummer eines Schachts. Viele Sticks lehnen die Frage ab
@@ -173,44 +211,59 @@ void usbdisk_add(struct usb_device *d, uint32_t interface)
         units = data[0] + 1;
 
     for (int i = 0; i < units; i++) {
-        if (count == USB_DISKS) {
+        struct disk *k = disks;
+        while (k < disks + USB_DISKS && k->device) k++;
+        if (k == disks + USB_DISKS) {
             print("USB: zu viele Datenträger.\r\n");
             return;
         }
-        struct disk *k = &disks[count];
         *k = (struct disk){ .device = d, .interface = interface,
                             .unit = i, .units = units };
         int r = wait_ready(k);
-        if (r != 0) {
-            message(k, r == NO_MEDIUM ? ": kein Medium eingelegt\r\n"
-                                      : ": Speicher ist nicht bereit\r\n");
-            if (k->gone) return;
+        if (r == 0) {
+            start_medium(k);
             continue;
         }
-        if (run(k, READ_CAPACITY, 0, 1, 8) != 0 || get32be(&data[4]) != BLOCK) {
-            message(k, ": keine Blöcke mit 512 Bytes\r\n");
-            continue;
-        }
-        k->blocks = get32be(&data[0]);              // Nummer des letzten
-        if (k->blocks != 0xFFFFFFFF) k->blocks++;
-        count++;
+        message(k, r == NO_MEDIUM ? ": kein Medium eingelegt\r\n"
+                                  : ": Speicher ist nicht bereit\r\n");
+        if (k->gone) return;
     }
+}
+
+void usbdisk_remove(struct usb_device *d)
+{
+    for (int i = 0; i < USB_DISKS; i++)
+        if (disks[i].device == d) disks[i] = (struct disk){ 0 };
+}
+
+// Kartenleser melden sich nicht, wenn jemand die Karte wechselt. Also fragen
+void usbdisk_poll(void)
+{
+    for (struct disk *k = disks; k < disks + USB_DISKS; k++) {
+        if (!k->device || k->gone) continue;
+        int r = scsi(k, TEST_READY, 0, 0, 0);
+        if (r == FAILED) r = reason(k);
+        if (r == CONFUSED) recover(k);
+        if (r == NO_MEDIUM || r == CHANGED) k->medium = k->unusable = 0;
+        if (r == 0 && !k->medium && !k->unusable) start_medium(k);
+    }
+}
+
+uint32_t usbdisk_medium(int disk)
+{
+    return disk >= 0 && disk < USB_DISKS ? disks[disk].medium : 0;
 }
 
 int usbdisk_where(int disk, uint32_t *device)
 {
-    *device = disks[disk].device->slot;
-    return disks[disk].units > 1 ? disks[disk].unit + 1 : 0;
-}
-
-int usbdisk_count(void)
-{
-    return count;
+    const struct disk *k = &disks[disk];
+    *device = k->device ? k->device->slot : 0;
+    return k->units > 1 ? k->unit + 1 : 0;
 }
 
 int usbdisk_read(int disk, uint32_t block, void *buf)
 {
-    if (disk < 0 || disk >= count || block >= disks[disk].blocks) return -1;
+    if (!usbdisk_medium(disk) || block >= disks[disk].blocks) return -1;
     if (run(&disks[disk], READ_BLOCKS, block, 1, BLOCK) != 0) return -1;
     uint8_t *p = buf;
     for (int i = 0; i < BLOCK; i++) p[i] = data[i];
@@ -219,11 +272,12 @@ int usbdisk_read(int disk, uint32_t block, void *buf)
 
 int usbdisk_write(int disk, uint32_t block, const void *buf)
 {
-    if (disk < 0 || disk >= count || block >= disks[disk].blocks) return -1;
+    if (!usbdisk_medium(disk) || block >= disks[disk].blocks) return -1;
     const uint8_t *p = buf;
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < BLOCK; j++) data[j] = p[j];
         if (run(&disks[disk], WRITE_BLOCKS, block, 0, BLOCK) == 0) return 0;
+        if (!usbdisk_medium(disk)) break;           // gewechselt
     }
     return -1;
 }

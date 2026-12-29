@@ -92,6 +92,8 @@ int fat_mount(struct volume *v, int dev, uint32_t part)
                     + (uint64_t)sector[16] * get32(&sector[36]);
     if (used >= get32(&sector[32])) return -1;      // kein Platz für Daten
 
+    static uint32_t mounts = 0;
+    v->mount        = ++mounts;
     v->dev          = dev;
     v->fat_start    = part + get16(&sector[14]);       // + reservierte Blöcke
     v->data_start   = v->fat_start + sector[16] * get32(&sector[36]);

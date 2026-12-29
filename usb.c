@@ -11,6 +11,7 @@
 #define MAX_DEVICES 32
 
 static struct usb_device devices[MAX_DEVICES];
+static int running = 0;         // der Controller läuft
 
 // Hier hinein schreibt der Controller die Antworten
 static __attribute__((aligned(4096))) uint8_t buf[1024];
@@ -102,6 +103,7 @@ static void setup_hub(struct usb_device *d)
     uint32_t count = buf[2], think_time = get16(buf + 3) >> 5 & 3;
     uint32_t power_ms = buf[5] * 2;
     if (xhci_set_hub(d, count, think_time) != 0) return;
+    d->ports = count;
     if (super) xhci_control(d, 0x20, SET_HUB_DEPTH, d->depth, 0, 0, 0);
 
     for (uint32_t p = 1; p <= count; p++)
@@ -259,6 +261,24 @@ static int setup_device(struct usb_device *d)
     return 0;
 }
 
+// Gerät abmelden, einen Hub mit allem, was daran hängt
+static void detach(struct usb_device *d)
+{
+    for (int i = 0; i < MAX_DEVICES; i++)
+        if (devices[i].slot && devices[i].hub == d) detach(&devices[i]);
+    usbdisk_remove(d);
+    keyboard_remove(d);
+    xhci_remove_device(d);
+}
+
+static void detach_port(struct usb_device *hub, uint32_t port)
+{
+    for (int i = 0; i < MAX_DEVICES; i++)
+        if (devices[i].slot && devices[i].hub == hub
+            && devices[i].port == port)
+            detach(&devices[i]);
+}
+
 // Neues Gerät an einem Anschluss des Controllers (hub = 0) oder eines Hubs
 static void attach(struct usb_device *hub, uint32_t port, uint32_t speed)
 {
@@ -269,7 +289,8 @@ static void attach(struct usb_device *hub, uint32_t port, uint32_t speed)
         return;
     }
 
-    *d = (struct usb_device){ .speed = speed, .root_port = port };
+    *d = (struct usb_device){ .speed = speed, .root_port = port,
+                              .hub = hub, .port = port };
     if (hub) {
         if (hub->depth >= 5) return;            // mehr erlaubt USB nicht
         d->root_port = hub->root_port;
@@ -284,17 +305,44 @@ static void attach(struct usb_device *hub, uint32_t port, uint32_t speed)
     if (xhci_add_device(d) != 0 || setup_device(d) != 0) {
         print("USB: Gerät am Anschluss ");  print_decimal(port);
         print(" antwortet nicht.\r\n");
-        xhci_remove_device(d);
+        detach(d);
     }
 }
 
 void usb_scan(void)
 {
     // Geräte brauchen nach dem Einschalten Zeit, bis sie sich melden
+    running = 1;
     wait(500000);
     for (int port = 1; port <= xhci_ports(); port++) {
         if (!xhci_connected(port)) continue;
         uint32_t speed = xhci_reset_port(port);
         if (speed) attach(0, port, speed);
     }
+}
+
+// Bis ein Stecker richtig sitzt, wackelt der Kontakt
+#define SETTLE 100000
+
+void usb_poll(void)
+{
+    if (!running) return;
+    for (int port = 1; port <= xhci_ports(); port++) {
+        if (!xhci_port_changed(port)) continue;
+        detach_port(0, port);
+        wait(SETTLE);
+        uint32_t speed = xhci_reset_port(port);
+        if (speed) attach(0, port, speed);
+    }
+    for (struct usb_device *d = devices; d < devices + MAX_DEVICES; d++)
+        for (uint32_t p = 1; d->slot && p <= d->ports; p++) {
+            if (!(port_status(d, p) & 1u << 16)) continue;
+            port_feature(d, CLEAR_FEATURE, C_CONNECTION, p);
+            detach_port(d, p);
+            wait(SETTLE);
+            if (!(port_status(d, p) & 1)) continue;
+            uint32_t speed = reset_hub_port(d, p);
+            if (speed) attach(d, p, speed);
+        }
+    usbdisk_poll();
 }

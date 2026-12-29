@@ -86,10 +86,10 @@ struct drive_info {
 // Funktionen 4Eh (x0 = Muster, x1 = Zeiger) und 4Fh (x0 = Zeiger)
 // liefern 0 = gefunden, -1 = nichts mehr, -2 = kein solches Laufwerk,
 // -3 = Pfad nicht gefunden
-struct volume;
 struct find_data {
     // Merkzettel für das BDOS
-    const struct volume *volume;
+    uint32_t mount;             // welcher Datenträger, siehe fat.h
+    uint32_t reserved;
     uint32_t cluster, index;
     char     pattern[128];
     // Ergebnis
@@ -133,6 +133,7 @@ static inline uint64_t bdos_call3(uint64_t nr, uint64_t arg0, uint64_t arg1,
 }
 
 char read_key(void);            // auf eine Taste warten
+int  key_or_message(void);            // dasselbe, 0 = eine Meldung liegt bereit
 char next_sequence_key(void);   // nächstes Zeichen einer ESC-Folge, 0 = Ende
 // Zeile eingeben (line.c), in COMMAND.COM auch mit früheren Zeilen und
 // Ergänzen von Namen. 0 = in Ordnung, ERR_BREAK

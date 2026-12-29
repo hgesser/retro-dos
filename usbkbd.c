@@ -154,8 +154,9 @@ static int contains(const uint8_t *keys, uint8_t key)
 static void report(struct endpoint *e, const uint8_t *data, uint32_t n)
 {
     struct keyboard *k = keyboards;
-    while (k < keyboards + count && &k->device->in != e) k++;
-    if (k == keyboards + count || n < 8) return;
+    while (k < keyboards + KEYBOARDS && (!k->device || &k->device->in != e))
+        k++;
+    if (k == keyboards + KEYBOARDS || n < 8) return;
     k->failures = 0;
     if (data[2] == 1) return;           // zu viele Tasten auf einmal
 
@@ -182,9 +183,9 @@ static void poll(void)
     if (count == 0) return;
     xhci_poll();
 
-    for (int i = 0; i < count; i++) {
+    for (int i = 0; i < KEYBOARDS; i++) {
         struct keyboard *k = &keyboards[i];
-        if (!k->device->in.failed || k->failures >= 3) continue;
+        if (!k->device || !k->device->in.failed || k->failures >= 3) continue;
         k->failures++;                  // nach 3 Fehlern ist sie wohl weg
         held = 0;
         usb_clear_halt(k->device, &k->device->in);
@@ -195,8 +196,8 @@ static void poll(void)
     if (leds_changed) {
         leds_changed = 0;
         leds = caps_lock ? 1 << 1 : 0;
-        for (int i = 0; i < count; i++)
-            if (keyboards[i].failures < 3)
+        for (int i = 0; i < KEYBOARDS; i++)
+            if (keyboards[i].device && keyboards[i].failures < 3)
                 xhci_control(keyboards[i].device, 0x21, 0x09, 0x0200,
                              keyboards[i].interface, &leds, 1);
     }
@@ -216,14 +217,24 @@ void keyboard_add(struct usb_device *d, uint32_t interface,
     if (xhci_control(d, 0x21, 0x0B, 0, interface, 0, 0) != 0) return;
     xhci_control(d, 0x21, 0x0A, 0, interface, 0, 0);
 
-    struct keyboard *k = &keyboards[count];
-    k->device     = d;
-    k->interface  = interface;
-    k->max_packet = max_packet;
-    d->in.report  = report;
-    xhci_listen(d, &d->in, reports[count], REPORTS, REPORT_SIZE, max_packet);
+    int i = 0;
+    while (keyboards[i].device) i++;    // frei ist einer, siehe oben
+    keyboards[i] = (struct keyboard){ .device = d, .interface = interface,
+                                      .max_packet = max_packet };
+    d->in.report = report;
+    xhci_listen(d, &d->in, reports[i], REPORTS, REPORT_SIZE, max_packet);
     count++;
     leds_changed = 1;                   // Lämpchen passend zu caps_lock
+}
+
+void keyboard_remove(struct usb_device *d)
+{
+    for (int i = 0; i < KEYBOARDS; i++)
+        if (keyboards[i].device == d) {
+            keyboards[i].device = 0;
+            count--;
+            held = 0;                   // keine Taste bleibt hängen
+        }
 }
 
 int keyboard_ready(void)

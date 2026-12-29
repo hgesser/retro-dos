@@ -12,7 +12,7 @@
 static struct open_file {
     int                  used;
     unsigned             owner;     // Ebene des Programms, siehe exec.c
-    struct volume       *volume;
+    struct volume       *volume;    // 0 = Datenträger wurde entfernt
     struct fat_entry     entry;     // Eintrag im Verzeichnis
     struct fat_cursor    cursor;
     uint32_t             pos;       // hier geht es weiter
@@ -259,6 +259,7 @@ static int finish_file(struct open_file *f)
 {
     f->used = 0;
     if (f->device || !f->changed) return 0;
+    if (!f->volume) return ERR_DRIVE;
     f->entry.cluster = f->cursor.first;
     f->entry.size    = f->cursor.size;
     f->entry.attr   |= ATTR_ARCHIVE;
@@ -274,6 +275,12 @@ int file_close(int handle)
     struct open_file *f = get_file(handle);
     if (!f) return ERR_HANDLE;
     return finish_file(f);
+}
+
+void file_forget(const struct volume *v)
+{
+    for (int i = 0; i < MAX_FILES; i++)
+        if (files[i].used && files[i].volume == v) files[i].volume = 0;
 }
 
 void file_close_all(unsigned owner)
@@ -324,6 +331,7 @@ int64_t file_read(int handle, void *buf, uint64_t n)
     if (!f) return ERR_HANDLE;
     if (f->device == DEVICE_CON) return read_console(buf, n);
     if (f->device == DEVICE_NUL) return 0;
+    if (!f->volume) return ERR_DRIVE;
     int64_t done = fat_read_at(f->volume, &f->cursor, f->pos, buf, n);
     if (done > 0) f->pos += done;
     return done;
@@ -346,6 +354,7 @@ int64_t file_write(int handle, const void *buf, uint64_t n)
     if (!f) return ERR_HANDLE;
     if (f->device == DEVICE_CON) return write_console(buf, n);
     if (f->device == DEVICE_NUL) return n;
+    if (!f->volume) return ERR_DRIVE;
     if (!f->writable) return ERR_ACCESS;
     int64_t done = fat_write_at(f->volume, &f->cursor, f->pos, buf, n);
     if (done > 0) {

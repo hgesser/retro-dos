@@ -17,6 +17,10 @@ struct bios {
     int  (*conready)(void);     // 1 = conin hat ein Zeichen und wartet nicht
     void (*init)(void);         // Schnittstelle und Bildschirm
     void (*find_devices)(void); // SD-Karte, PCI und USB, listet alles auf
+    // Nachsehen, ob Datenträger gekommen oder gegangen sind
+    void (*poll_devices)(void);
+    // Nummer des Mediums, jedes neue bekommt eine andere. 0 = keines da
+    uint32_t (*medium)(int dev);
     int  (*read_block)(int dev, uint32_t block, void *buf);  // 0 = in Ordnung
     int  (*write_block)(int dev, uint32_t block, const void *buf);
     int  (*column)(void);       // Spalte des Cursors, 80 = Zeile ist voll
@@ -30,7 +34,12 @@ extern const struct bios bios;
 // Register lesen, das es vielleicht nicht gibt: 1 = gelesen, 0 = nicht da
 int probe_read(uintptr_t address, uint32_t *value);
 
-// Meldungen des Kernels
+// Meldungen des Kernels. Läuft gerade ein Programm, würden sie dessen
+// Bildschirm stören. Mit print_later(1) sammeln wir sie darum und zeigen
+// sie, sobald COMMAND.COM auf einen Befehl wartet
+void print_later(int on);
+int  print_waiting(void);       // liegt etwas bereit?
+void print_collected(void);     // und jetzt zeigen
 void print(const char *s);
 void print_hex(uint32_t v);                 // immer 8 Stellen
 void print_digits(uint32_t v, int digits);  // hexadezimal, klein

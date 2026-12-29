@@ -47,6 +47,9 @@ struct usb_device {
     // Für langsame Geräte übersetzt der nächste schnelle Hub
     uint32_t tt_slot, tt_port;
     uint32_t id;                // Hersteller und Gerät
+    struct usb_device *hub;     // hängt an diesem Hub, 0 = am Controller
+    uint32_t port;              // und dort an diesem Anschluss
+    uint32_t ports;             // nur bei Hubs: Zahl der Anschlüsse
     struct endpoint control, in, out;
 };
 
@@ -57,6 +60,8 @@ struct usb_device {
 int  xhci_init(uintptr_t base);
 int  xhci_ports(void);
 int  xhci_connected(int port);  // steckt etwas im Anschluss (ab 1)?
+// Wurde dort seit dem letzten Aufruf etwas eingesteckt oder abgezogen?
+int  xhci_port_changed(int port);
 // Anschluss zurücksetzen, liefert die Geschwindigkeit, 0 = Fehler
 uint32_t xhci_reset_port(int port);
 

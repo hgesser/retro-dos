@@ -177,14 +177,6 @@ static void pi4_conout(char c)
     serial_put(c);
 }
 
-void print_hex(uint32_t v)
-{
-    for (int shift = 28; shift >= 0; shift -= 4)
-        pi4_conout("0123456789ABCDEF"[(v >> shift) & 0xF]);
-}
-
-
-
 static void mbox_dump(void)
 {
     for (uint32_t i = 0; i < mbox[0] / 4 && i < 36; i++) {
@@ -313,12 +305,14 @@ void pi4_fb_init(void)
 // ---- SD-Karte ----
 
 // Der Kartenschacht des Pi 4 hängt am neueren Controller EMMC2. QEMU steckt
-// die Karte dagegen an den älteren, der beim echten Pi 4 fürs WLAN da ist
+// die Karte dagegen an den älteren. Beim echten Pi 4 hängt dort das WLAN,
+// den lassen wir dann in Ruhe
 #define EMMC2_BASE  0xFE340000UL
 #define EMMC2_CLOCK 12              // so heißt sein Takt bei der Firmware
 #define EMMC_BASE   0xFE300000UL
 #define EMMC_CLOCK  1
 #define SD_VOLTAGE  (128 + 4)       // Schalter: 0 = 3,3 Volt, 1 = 1,8 Volt
+#define SD_POWER    (128 + 6)       // Schalter: Strom für die Karte
 
 // Tag mit zwei Werten an die Firmware, liefert den zweiten der Antwort
 static uint32_t mbox_tag(uint32_t tag, uint32_t a, uint32_t b)
@@ -334,25 +328,65 @@ static uint32_t mbox_tag(uint32_t tag, uint32_t a, uint32_t b)
     return mbox_call() ? mbox[6] : 0;
 }
 
-static int start_sd(uintptr_t base, uint32_t clock_id)
+static uint32_t sd_medium = 0;          // Nummer der Karte, 0 = keine
+static uint32_t sd_cards = 0;           // so viele waren es schon
+static int      in_qemu;
+
+static int find_sd(void)
 {
-    uint32_t clock = mbox_tag(0x00030002, clock_id, 0);
-    return sd_init(base, clock ? clock : 100000000);
+    uint32_t id = in_qemu ? EMMC_CLOCK : EMMC2_CLOCK;
+    // Ohne Karte beim Start kann die Firmware den Takt abgeschaltet haben
+    mbox_tag(0x00038001, id, 1);
+    uint32_t clock = mbox_tag(0x00030002, id, 0);
+    int r = sd_init(in_qemu ? EMMC_BASE : EMMC2_BASE,
+                    clock ? clock : 100000000);
+    if (r == SD_OK) sd_medium = ++sd_cards;
+    return r;
+}
+
+static void sd_error(void)
+{
+    print("SD-Karte: Fehler bei Befehl ");  print_hex(sd_failed_command);
+    print(", Status ");                     print_hex(sd_failed_status);
+    print("\r\n");
 }
 
 static void pi4_sd_init(void)
 {
+    in_qemu = !pcie_present();
     mbox_tag(0x00038041, SD_VOLTAGE, 0);
-    wait(5000);                     // bis die Spannung stimmt
+    mbox_tag(0x00038041, SD_POWER, 1);
+    wait(10000);                    // bis die Spannung stimmt
 
-    int r = start_sd(EMMC2_BASE, EMMC2_CLOCK);
-    if (r == SD_NO_CARD) r = start_sd(EMMC_BASE, EMMC_CLOCK);
+    int r = find_sd();
     if (r == SD_NO_CARD) print("Keine SD-Karte gefunden.\r\n");
-    if (r == SD_ERROR) {
-        print("SD-Karte: Fehler bei Befehl ");  print_hex(sd_failed_command);
-        print(", Status ");                     print_hex(sd_failed_status);
-        print("\r\n");
+    if (r == SD_ERROR) sd_error();
+}
+
+// Beim Einschieben darf es zweimal misslingen. Danach nur noch selten
+// probieren, denn eine defekte Karte hält uns jedes Mal lange auf
+static void sd_poll(void)
+{
+    static int errors = 0, pause = 0;
+    if (sd_medium) {
+        if (!sd_present()) sd_medium = 0;
+        return;
     }
+    if (pause > 0) {
+        pause--;
+        return;
+    }
+    int r = find_sd();
+    if (r != SD_ERROR) {
+        errors = 0;
+        return;
+    }
+    // Strom aus und an, das bringt eine verwirrte Karte zurück an den Anfang
+    mbox_tag(0x00038041, SD_POWER, 0);
+    wait(20000);
+    mbox_tag(0x00038041, SD_POWER, 1);
+    if (++errors == 3) sd_error();
+    if (errors >= 3) pause = 5;
 }
 
 // ---- USB ----
@@ -404,6 +438,18 @@ static void pi4_find_devices(void)
 
 
 
+static void pi4_poll_devices(void)
+{
+    sd_poll();
+    usb_poll();
+}
+
+static uint32_t pi4_medium(int dev)
+{
+    if (dev == DEV_RAMDISK) return 1;
+    return dev == DEV_SD ? sd_medium : usbdisk_medium(dev - DEV_USB);
+}
+
 // RAM-Disk: Die Firmware lädt disk.img hierher
 #define RAMDISK_BASE 0x08000000UL   // muss zu config.txt und Makefile passen
 #define BLOCK_SIZE   512
@@ -447,6 +493,8 @@ const struct bios bios = {
     .conready = pi4_conready,
     .init   = pi4_init,
     .find_devices = pi4_find_devices,
+    .poll_devices = pi4_poll_devices,
+    .medium = pi4_medium,
     .read_block = pi4_read_block,
     .write_block = pi4_write_block,
     .column = console_column,

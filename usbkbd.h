@@ -9,6 +9,7 @@
 // Tastatur übernehmen, ihr Endpunkt d->in ist eingerichtet
 void keyboard_add(struct usb_device *d, uint32_t interface,
                   uint32_t max_packet);
+void keyboard_remove(struct usb_device *d);     // abgezogen
 
 int  keyboard_ready(void);      // liegt ein Zeichen bereit?
 char keyboard_read(void);       // nur aufrufen, wenn eines bereitliegt

@@ -187,7 +187,7 @@ int sd_init(uintptr_t registers, uint32_t clock)
     if (set_clock(clock, 400000) != 0) return SD_ERROR;
 
     // CMD8 kennen erst Karten ab Version 2, sie geben die 0x1AA zurück
-    if (send(GO_IDLE, 0, 0) != 0) return SD_ERROR;
+    if (send(GO_IDLE, 0, 0) != 0) return SD_NO_CARD;
     int version2 = send(SEND_IF_COND, 0x1AA, &r) == 0;
     if (version2 && (r & 0xFFF) != 0x1AA) return SD_ERROR;
 
@@ -218,6 +218,15 @@ int sd_init(uintptr_t registers, uint32_t clock)
     if (send(SET_BLOCK_SIZE, 512, 0) != 0) return SD_ERROR;
     ready = 1;
     return SD_OK;
+}
+
+int sd_present(void)
+{
+    // Eine neu eingesteckte Karte kennt die alte Adresse nicht und schweigt
+    for (int i = 0; ready && i < 2; i++)
+        if (send(SEND_STATUS, address, 0) == 0) return 1;
+    ready = 0;
+    return 0;
 }
 
 // ---- Lesen und Schreiben ----

@@ -24,5 +24,9 @@ int     file_redirect(int handle, int nr);      // liefert die alte Zuordnung
 int     file_is_console(int handle);
 void    file_inherit(unsigned level);           // vom Aufrufer übernehmen
 
+// Der Datenträger ist weg: seine Dateien liefern nur noch Fehler
+struct volume;
+void    file_forget(const struct volume *v);
+
 // alle Dateien schließen, die ein Programm offen gelassen hat
 void    file_close_all(unsigned owner);

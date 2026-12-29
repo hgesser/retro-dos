@@ -17,8 +17,10 @@ struct location {
 #define MAX_DRIVES 26
 
 // FAT32 ab Block start zu einem Laufwerk machen, 0 = in Ordnung
-int drive_mount(int drive, int dev, uint32_t start);
+int  drive_mount(int drive, int dev, uint32_t start);
+void drive_unmount(int drive);
 struct volume *get_drive(int drive);    // 0 = nicht vorhanden
+struct volume *find_volume(uint32_t mount);     // 0 = nicht mehr da
 
 int get_current_drive(void);
 int set_current_drive(int drive);       // 0 = in Ordnung

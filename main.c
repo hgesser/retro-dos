@@ -8,26 +8,59 @@
 #include "clock.h"
 #include "drives.h"
 
+// Meldungen, die warten müssen
+static char collected[2048];
+static int  collected_length = 0, collecting = 0;
+
+static void put (char c)
+{
+    if (!collecting)
+        bios.conout(c);
+    else if (collected_length < (int)sizeof collected)
+        collected[collected_length++] = c;
+}
+
 void print (const char *s) {
     for (;;) {
         if (*s==0) break;
-        bios.conout(*s);
+        put(*s);
         s++;
     }
     
 }
 
+void print_later(int on)
+{
+    collecting = on;
+}
+
+int print_waiting(void)
+{
+    return collected_length > 0;
+}
+
+void print_collected(void)
+{
+    for (int i = 0; i < collected_length; i++) bios.conout(collected[i]);
+    collected_length = 0;
+}
+
+void print_hex(uint32_t v)
+{
+    for (int shift = 28; shift >= 0; shift -= 4)
+        put("0123456789ABCDEF"[(v >> shift) & 0xF]);
+}
 
 void print_digits(uint32_t v, int digits)
 {
     while (digits-- > 0)
-        bios.conout("0123456789abcdef"[v >> (4 * digits) & 0xF]);
+        put("0123456789abcdef"[v >> (4 * digits) & 0xF]);
 }
 
 void print_decimal(uint32_t v)
 {
     if (v >= 10) print_decimal(v / 10);
-    bios.conout('0' + v % 10);
+    put('0' + v % 10);
 }
 
 
@@ -95,7 +128,7 @@ void main (void) {
     clock_init();
     ramdisk_init();                 // dort liegen die Namen der Geräte
     bios.find_devices();
-    drives_init();
+    drives_update();
 
     const char *args = "/p";        // nur beim ersten Mal autoexec.bat
     for (;;) {

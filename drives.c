@@ -7,6 +7,7 @@
 
 #include "bios.h"
 #include "drives.h"
+#include "file.h"
 #include "partition.h"
 #include "path.h"
 #include "usb.h"
@@ -14,6 +15,7 @@
 #define PARTITIONS 32           // so viele höchstens pro Datenträger
 #define DRIVE_SD   2
 #define DRIVE_USB  3
+#define DEVICES    (DEV_USB + USB_DISKS)
 
 // ---- Meldungen ----
 
@@ -57,12 +59,18 @@ static void print_partition(int dev, const struct partition *p)
     }
 }
 
+static void print_letter(int drive)
+{
+    const char letter[] = { 'A' + drive, 0 };
+    print("Laufwerk ");  print(letter);  print(": ");
+}
+
 static void print_drive(int drive, int dev, const struct partition *p)
 {
     const struct volume *v = get_drive(drive);
     char label[12];
     fat_label(v, label);
-    print("Laufwerk ");  bios.conout('A' + drive);  print(": ");
+    print_letter(drive);
     print_partition(dev, p);
     print(", ");
     print_size(v);
@@ -77,7 +85,6 @@ static void print_drive(int drive, int dev, const struct partition *p)
 static void explain(int dev, const struct partition *list, int count)
 {
     if (count == PART_UNREADABLE) {
-        if (dev == DEV_SD) return;          // keine Karte, schon gemeldet
         print_medium(dev);
         print(": nicht lesbar\r\n");
         return;
@@ -134,12 +141,36 @@ void ramdisk_init(void)
     print("Laufwerk A: nicht gefunden.\r\n");
 }
 
-void drives_init(void)
+// Alles vergessen, was zu einem Gerät gehört
+static void remove(int dev)
 {
-    static uint32_t done[DEV_USB + USB_DISKS];  // Beginn der ersten + 1
-    int devices = DEV_USB + usbdisk_count();
+    for (int d = 1; d < MAX_DRIVES; d++) {
+        struct volume *v = get_drive(d);
+        if (!v || v->dev != dev) continue;
+        file_forget(v);
+        drive_unmount(d);
+        print_letter(d);
+        print("entfernt\r\n");
+    }
+}
 
-    for (int dev = DEV_SD; dev < devices; dev++) {
+void drives_update(void)
+{
+    static uint32_t known[DEVICES];     // Nummern der Medien vom letzten Mal
+    uint32_t done[DEVICES];             // Beginn der ersten Partition + 1
+    int changed = 0;
+
+    for (int dev = DEV_SD; dev < DEVICES; dev++)
+        if (known[dev] && bios.medium(dev) != known[dev]) remove(dev);
+
+    for (int dev = DEV_SD; dev < DEVICES; dev++) {
+        uint32_t medium = bios.medium(dev);
+        done[dev] = 0;
+        if (medium == known[dev]) medium = 0;       // nichts Neues
+        else                      known[dev] = medium;
+        if (!medium) continue;
+
+        changed = 1;
         int count = partitions_find(dev, list, PARTITIONS), other = 0;
         for (int i = 0; i < count && !done[dev]; i++) {
             if (list[i].efi) {
@@ -151,8 +182,10 @@ void drives_init(void)
             }
         }
         if (!done[dev] && !other) explain(dev, list, count);
+        if (!done[dev] && other) done[dev] = 0xFFFFFFFF;
     }
-    for (int dev = DEV_SD; dev < devices; dev++) {
+    for (int dev = DEV_SD; changed && dev < DEVICES; dev++) {
+        if (!done[dev]) continue;
         int count = partitions_find(dev, list, PARTITIONS);
         for (int i = 0; i < count; i++)
             if (list[i].start + 1 != done[dev]) add(DRIVE_USB, dev, &list[i]);

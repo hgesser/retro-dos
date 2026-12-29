@@ -12,6 +12,7 @@
 // Hier sieht der Prozessor die Register des Geräts
 #define PCIE_WINDOW  0x600000000UL
 
+int pcie_present(void);         // 0 = QEMU, dort fehlt der Bus
 // Bus einschalten und die Verbindung aufbauen
 int pcie_init(void);
 // Gerät einschalten, seine Register erscheinen dann bei PCIE_WINDOW

@@ -21,10 +21,26 @@ int drive_mount(int drive, int dev, uint32_t start)
     return 0;
 }
 
+// Das aktuelle Laufwerk bleibt es auch dann. Stünden wir plötzlich auf A:,
+// träfe der nächste Befehl die falschen Dateien
+void drive_unmount(int drive)
+{
+    current_dir[drive].volume = 0;
+    volumes[drive].mount      = 0;
+}
+
 struct volume *get_drive(int drive)
 {
     if (drive < 0 || drive >= MAX_DRIVES) return 0;
     return current_dir[drive].volume;
+}
+
+struct volume *find_volume(uint32_t mount)
+{
+    for (int d = 0; d < MAX_DRIVES; d++)
+        if (current_dir[d].volume && volumes[d].mount == mount)
+            return &volumes[d];
+    return 0;
 }
 
 int get_current_drive(void)

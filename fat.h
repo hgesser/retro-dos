@@ -19,6 +19,7 @@ struct volume {
     uint32_t fat_count;         // Zahl der FAT-Kopien
     uint32_t free;              // freie Cluster, FREE_UNKNOWN = zählen
     uint32_t next_free;         // ab hier nach freien Clustern suchen
+    uint32_t mount;             // bei jedem Einbinden anders, 0 = weg
 };
 
 // Steht in diesem Block der Bootsektor eines FAT32?

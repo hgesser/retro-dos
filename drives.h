@@ -4,5 +4,6 @@
 #pragma once
 
 void ramdisk_init(void);        // A:, geht vor allen anderen Geräten
-// Alle anderen Datenträger, bios.find_devices() muss schon gelaufen sein
-void drives_init(void);
+// Alle anderen: neue Datenträger einbinden, fehlende vergessen. Gilt auch
+// für den Start, bios.find_devices() muss dann schon gelaufen sein
+void drives_update(void);

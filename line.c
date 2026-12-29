@@ -220,6 +220,14 @@ int read_line(uint8_t *buf, int in_shell)
     if (start == COLUMNS) print("\r\n");        // Prompt füllt die Zeile
 
     for (;;) {
+        // Meldungen nur zeigen, solange noch nichts getippt ist. Danach gilt
+        // die Zeile als leer, und COMMAND.COM zeigt den Prompt noch einmal
+        if (in_shell && length == 0 && !key_or_message()) {
+            buf[1] = buf[2] = 0;
+            print("\r\n");
+            print_collected();
+            return 0;
+        }
         char c = read_key();
         if (c == '\r') break;
         if (c == CTRL_C) {
