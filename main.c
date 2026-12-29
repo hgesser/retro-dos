@@ -4,7 +4,6 @@
 #include <stdint.h>
 #include "bios.h"
 #include "bdos.h"
-#include "fat.h"
 
 void print_hex(uint32_t v);
 
@@ -58,9 +57,7 @@ void main (void) {
     print (greetings);
     
     bdos_init();
-    if (get_drive(0))
-        fat_list(get_drive(0));
-    else
+    if (!get_drive(0))
         print("Laufwerk A: nicht gefunden.\r\n");
 
     for (;;) {

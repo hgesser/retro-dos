@@ -11,11 +11,12 @@ struct volume {
     uint32_t data_start;        // Block von Cluster 2
     uint32_t root_cluster;      // Beginn des Hauptverzeichnisses
     uint32_t cluster_size;      // Blöcke pro Cluster, 0 = nicht belegt
+    uint32_t cluster_count;     // Zahl der Cluster
+    uint32_t info_block;        // FSInfo, nennt die freien Cluster
 };
 
 // Partition 0 bis 3 eines Geräts einbinden, 0 = in Ordnung
 int  fat_mount(struct volume *v, int dev, int partition);
-void fat_list(const struct volume *v);
 
 #define FAT_NAME_SIZE 256       // 255 Zeichen und Ende-Null
 
@@ -31,7 +32,26 @@ struct fat_entry {
     uint8_t  attr;
     uint32_t cluster;               // erster Cluster
     uint32_t size;                  // Größe in Bytes
+    uint16_t date;                  // Jahr-1980, Monat, Tag (7/4/5 Bits)
+    uint16_t time;                  // Stunde, Minute, Sekunde/2 (5/6/5)
 };
+
+// Position in einem Verzeichnis
+struct dir_pos {
+    uint32_t cluster;           // 0 = Ende erreicht
+    uint32_t index;             // Eintrag innerhalb des Clusters
+};
+
+// Hauptverzeichnis durchlaufen: fat_first, dann fat_next, bis 0 kommt
+void fat_first(const struct volume *v, struct dir_pos *p);
+int  fat_next(const struct volume *v, struct dir_pos *p, struct fat_entry *f);
+
+// Vergleiche ohne Unterschied von Groß- und Kleinschreibung
+int same_name(const char *a, const char *b);
+int match_name(const char *pattern, const char *name);     // mit * und ?
+
+void     fat_label(const struct volume *v, char *label);    // 12 Bytes
+uint32_t fat_free(const struct volume *v);                  // freie Cluster
 
 // Datei im Hauptverzeichnis suchen, 0 = gefunden.
 // Passt der lange oder der kurze Name, zählt es als Treffer

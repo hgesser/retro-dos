@@ -18,6 +18,34 @@ void bdos_init(void);
 // Laufwerk 0 = A:, 1 = B:, ...; Ergebnis 0 = nicht vorhanden
 struct volume;
 struct volume *get_drive(int drive);
+// "B:name" -> Laufwerk B:, *name zeigt danach auf "name"
+struct volume *split_drive(const char **name);
+
+// Funktion 36h: x0 = Laufwerk (0 = aktuelles, 1 = A:, ...), x1 = Zeiger
+struct drive_info {
+    char     label[12];         // Datenträgername, kann leer sein
+    uint64_t total;             // Größe in Bytes
+    uint64_t free;              // davon frei
+};
+
+#define FILE_HIDDEN 0x02
+#define FILE_DIR    0x10
+
+// Funktionen 4Eh (x0 = Muster, x1 = Zeiger) und 4Fh (x0 = Zeiger)
+// liefern 0 = gefunden, -1 = nichts mehr, -2 = kein solches Laufwerk
+struct find_data {
+    // Merkzettel für das BDOS
+    const struct volume *volume;
+    uint32_t cluster, index;
+    char     pattern[128];
+    // Ergebnis
+    char     name[256];         // langer Name, sonst der kurze
+    char     short_name[13];
+    uint8_t  attr;
+    uint16_t date;              // Jahr-1980, Monat, Tag (7/4/5 Bits)
+    uint16_t time;              // Stunde, Minute, Sekunde/2 (5/6/5)
+    uint32_t size;
+};
 
 // Aufruf aus einem Programm: Nummer in x8, Parameter in x0
 static inline uint64_t bdos_call(uint64_t nr, uint64_t arg)

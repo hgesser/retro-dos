@@ -1,4 +1,4 @@
-CFLAGS=-ffreestanding -mgeneral-regs-only -mstrict-align -O2 -Wall -Wextra
+CFLAGS=-ffreestanding -mgeneral-regs-only -mstrict-align -O2 -Wall -Wextra -fexec-charset=CP437
 
 all:
 	aarch64-elf-gcc -c crt0.S -o crt0.o

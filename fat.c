@@ -4,9 +4,6 @@
 #include "bios.h"
 #include "fat.h"
 
-void print(const char *s);
-void print_hex(uint32_t v);
-
 // gemeinsamer Puffer, gilt nur bis zum nächsten Lesen
 static uint8_t sector[512];
 
@@ -44,6 +41,10 @@ int fat_mount(struct volume *v, int dev, int partition)
     v->data_start   = v->fat_start + sector[16] * get32(&sector[36]);
                                         // Anzahl der FATs * Größe einer FAT
     v->root_cluster = get32(&sector[44]);
+    v->info_block   = part + get16(&sector[48]);
+    if (sector[13] == 0) return -1;
+    v->cluster_count = (get32(&sector[32]) - (v->data_start - part))
+                       / sector[13];
     v->cluster_size = sector[13];
     return 0;
 }
@@ -111,10 +112,35 @@ static uint8_t upper(uint8_t c)
     return c;
 }
 
-static int same_name(const char *a, const char *b)
+int same_name(const char *a, const char *b)
 {
     while (*a && upper(*a) == upper(*b)) { a++; b++; }
     return upper(*a) == upper(*b);
+}
+
+// * steht für beliebig viele Zeichen, ? für eines
+int match_name(const char *p, const char *n)
+{
+    const char *star = 0, *back = 0;    // letzter Stern, zugehörige Stelle
+
+    while (*n) {
+        if (*p == '*') {
+            star = p++;
+            back = n;
+        } else if (*p && (*p == '?' || upper(*p) == upper(*n))) {
+            p++;
+            n++;
+        } else if (star) {              // der Stern nimmt eins mehr
+            p = star + 1;
+            n = ++back;
+        } else {
+            return 0;
+        }
+    }
+    while (*p == '*') p++;
+    if (p[0] == '.' && p[1] == '*' && p[2] == 0)
+        return 1;                       // *.* passt auch ohne Endung
+    return *p == 0;
 }
 
 // Prüfsumme des kurzen Namens, steht in jedem Teil des langen
@@ -156,12 +182,6 @@ static void copy_short(char *dst, const uint8_t *e, uint8_t flags)
     *dst = 0;
 }
 
-// Position in einem Verzeichnis
-struct dir_pos {
-    uint32_t cluster;           // 0 = Ende erreicht
-    uint32_t index;             // Eintrag innerhalb des Clusters
-};
-
 // nächster roher Eintrag (32 Bytes), 0 = Ende. Er liegt in sector,
 // gilt also nur bis zum nächsten Lesen
 static const uint8_t *next_raw(const struct volume *v, struct dir_pos *p)
@@ -187,8 +207,7 @@ static const uint8_t *next_raw(const struct volume *v, struct dir_pos *p)
 // nächste Datei oder nächstes Verzeichnis, 0 = Ende.
 // Die Teile eines langen Namens stehen vor dem kurzen Eintrag,
 // der letzte Teil zuerst
-static int next_entry(const struct volume *v, struct dir_pos *p,
-                      struct fat_entry *f)
+int fat_next(const struct volume *v, struct dir_pos *p, struct fat_entry *f)
 {
     int     left = -1;          // noch fehlende Teile, -1 = kein langer Name
     uint8_t sum = 0;
@@ -226,29 +245,65 @@ static int next_entry(const struct volume *v, struct dir_pos *p,
         f->attr    = e[11];
         f->cluster = get16(&e[20]) << 16 | get16(&e[26]);
         f->size    = get32(&e[28]);
+        f->time    = get16(&e[22]);
+        f->date    = get16(&e[24]);
         return 1;
     }
     return 0;
 }
 
-void fat_list(const struct volume *v)
+void fat_first(const struct volume *v, struct dir_pos *p)
 {
-    struct dir_pos p = { v->root_cluster, 0 };
-    struct fat_entry f;
-    while (next_entry(v, &p, &f)) {
-        if (f.attr & ATTR_HIDDEN) continue;
-        if (f.attr & ATTR_DIR) print("<DIR>   ");
-        else                   print_hex(f.size);
-        print("  ");
-        print(f.name);
-        print("\r\n");
+    p->cluster = v->root_cluster;
+    p->index = 0;
+}
+
+// Der Datenträgername ist ein besonderer Eintrag im Hauptverzeichnis
+void fat_label(const struct volume *v, char *label)
+{
+    struct dir_pos p;
+    const uint8_t *e;
+    int n = 0;
+
+    fat_first(v, &p);
+    while ((e = next_raw(v, &p))) {
+        if (e[0] == 0xE5 || (e[11] & 0x3F) == ATTR_LFN) continue;
+        if (!(e[11] & ATTR_LABEL)) continue;
+        for (int i = 0; i < 11; i++) {
+            label[i] = e[i];
+            if (e[i] != ' ') n = i + 1;     // Leerzeichen am Ende weg
+        }
+        break;
     }
+    label[n] = 0;
+}
+
+uint32_t fat_free(const struct volume *v)
+{
+    // meist steht die Zahl schon fertig im FSInfo-Block
+    if (bios.read_block(v->dev, v->info_block, sector) == 0
+        && get32(&sector[0]) == 0x41615252
+        && get32(&sector[484]) == 0x61417272
+        && get32(&sector[488]) <= v->cluster_count)
+        return get32(&sector[488]);
+
+    // sonst die Nullen in der FAT zählen
+    uint32_t count = 0;
+    for (uint32_t c = 0; c < v->cluster_count + 2; c++) {
+        if (c % 128 == 0
+            && bios.read_block(v->dev, v->fat_start + c / 128, sector) != 0)
+            return count;
+        if (c >= 2 && (get32(&sector[c % 128 * 4]) & 0x0FFFFFFF) == 0)
+            count++;
+    }
+    return count;
 }
 
 int fat_find(const struct volume *v, const char *name, struct fat_entry *f)
 {
-    struct dir_pos p = { v->root_cluster, 0 };
-    while (next_entry(v, &p, f)) {
+    struct dir_pos p;
+    fat_first(v, &p);
+    while (fat_next(v, &p, f)) {
         if (f->attr & ATTR_DIR) continue;
         if (same_name(name, f->name) || same_name(name, f->short_name))
             return 0;

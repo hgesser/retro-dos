@@ -17,16 +17,10 @@ static const uint8_t command_com[] = {
 static unsigned level = 0;      // Zahl der geladenen Programme
 static uint64_t last_code = 0;
 
-static int equal(const char *a, const char *b)
-{
-    while (*a && *a == *b) { a++; b++; }
-    return *a == *b;
-}
-
 // Programm nach base laden, liefert die Größe, 0 = Fehler
 static uint64_t load_program(const char *name, uint64_t base)
 {
-    struct volume *v = get_drive(0);            // vorerst immer A:
+    struct volume *v = split_drive(&name);      // "A:" vor dem Namen
     struct fat_entry f;
 
     if (v && fat_find(v, name, &f) == 0) {
@@ -34,7 +28,7 @@ static uint64_t load_program(const char *name, uint64_t base)
         if (fat_read(v, &f, (void *)base) != 0) return 0;
         return f.size;
     }
-    if (equal(name, "command.com")) {
+    if (same_name(name, "command.com")) {
         uint8_t *dst = (uint8_t *)base;
         for (uint64_t i = 0; i < sizeof command_com; i++)
             dst[i] = command_com[i];
