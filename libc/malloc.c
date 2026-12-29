@@ -2,7 +2,8 @@
 // malloc.c: Speicher verteilen
 //
 // Die Blöcke liegen lückenlos hintereinander, vor jedem steht seine
-// Größe. malloc nimmt den ersten freien, der groß genug ist
+// Größe. malloc nimmt den ersten freien, der groß genug ist. Passt ein großer
+// Block nicht mehr in die 2 MB des Programms, kommt er einzeln vom BDOS
 
 #include <errno.h>
 #include <stdint.h>
@@ -14,6 +15,9 @@ struct block {
     size_t size;                    // ohne diesen Kopf, durch 16 teilbar
     size_t used;
 };
+
+#define FROM_BDOS 2                 // Wert für used
+#define BIG       0x10000           // ab hier lohnt es sich
 
 static char *heap, *heap_end;
 
@@ -58,6 +62,16 @@ static size_t round_up(size_t size)
     return size == 0 ? 16 : (size + 15) & ~15UL;
 }
 
+static void *malloc_big(size_t size)
+{
+    if (size < BIG || size > SIZE_MAX / 2) return 0;
+    struct block *b = (struct block *)bdos_call(0x48, size + sizeof *b);
+    if (!b) return 0;
+    b->size = size;
+    b->used = FROM_BDOS;
+    return b + 1;
+}
+
 void *malloc(size_t size)
 {
     if (size < (size_t)(heap_end - heap)) {
@@ -71,13 +85,17 @@ void *malloc(size_t size)
             return b + 1;
         }
     }
-    errno = ENOMEM;
-    return 0;
+    void *p = malloc_big(size);
+    if (!p) errno = ENOMEM;
+    return p;
 }
 
 void free(void *p)
 {
-    if (p) ((struct block *)p - 1)->used = 0;
+    if (!p) return;
+    struct block *b = (struct block *)p - 1;
+    if (b->used == FROM_BDOS) bdos_call(0x49, (uint64_t)b);
+    else                      b->used = 0;
 }
 
 void *calloc(size_t count, size_t size)
@@ -94,21 +112,21 @@ void *calloc(size_t count, size_t size)
 void *realloc(void *p, size_t size)
 {
     if (!p) return malloc(size);
-    if (size >= (size_t)(heap_end - heap)) {
-        errno = ENOMEM;
-        return 0;
-    }
     struct block *b = (struct block *)p - 1;
     size_t old = b->size;
-    size = round_up(size);
-    if (b->size < size) merge(b);           // vielleicht ist dahinter Platz
-    if (b->size >= size) {
-        split(b, size);
-        return p;
+    if (b->used == FROM_BDOS) {
+        if (size <= old) return p;
+    } else if (size < (size_t)(heap_end - heap)) {
+        size = round_up(size);
+        if (b->size < size) merge(b);       // vielleicht ist dahinter Platz
+        if (b->size >= size) {
+            split(b, size);
+            return p;
+        }
     }
     void *copy = malloc(size);
     if (!copy) {
-        split(b, old);
+        if (b->used != FROM_BDOS) split(b, old);
         return 0;
     }
     memcpy(copy, p, old);

@@ -25,6 +25,8 @@ struct bios {
     // Auskunft über das Gerät Nummer n in der Liste, ab 0. -1 = Ende
     int  (*pci_device)(uint32_t n, struct pci_info *info);
     int  (*usb_device)(uint32_t n, struct usb_info *info);
+    // Speicher, den Kernel, Programme und RAM-Disk nicht brauchen
+    void (*free_memory)(uint64_t *start, uint64_t *end);
     int  (*read_block)(int dev, uint32_t block, void *buf);  // 0 = in Ordnung
     int  (*write_block)(int dev, uint32_t block, const void *buf);
     int  (*column)(void);       // Spalte des Cursors, 80 = Zeile ist voll

@@ -7,6 +7,7 @@
 #include "file.h"
 #include "clock.h"
 #include "drives.h"
+#include "memory.h"
 #include "timer.h"
 
 static void copy_str(char *dst, const char *src)
@@ -366,6 +367,13 @@ void bdos(struct frame *f)
         case 0x60:          // vollständigen Pfad bilden
             f->x[0] = (uint64_t)path_full((const char *)f->x[0],
                                           (char *)f->x[1]);
+            break;
+        case 0x48:          // Speicher anfordern: x0 = Bytes. Liefert die
+                            // Adresse, 0 = so viel ist nicht frei
+            f->x[0] = memory_allocate(f->x[0]);
+            break;
+        case 0x49:          // und zurückgeben: x0 = Adresse
+            f->x[0] = (uint64_t)memory_free(f->x[0]);
             break;
         case 0x4B:          // Programm starten: x0 = Name, x1 = Parameter,
                             // x2 = Umgebung oder 0

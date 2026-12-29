@@ -23,7 +23,7 @@ HOST_CC = cc
 
 KERNEL_OBJS = start.o vectors.o main.o bios_pi4.o bdos.o exec.o fat.o path.o \
               file.o clock.o console.o sd.o pcie.o pci.o ids.o partition.o \
-              drives.o timer.o \
+              drives.o memory.o timer.o \
               xhci.o usb.o usbdisk.o usbkbd.o cp437.o line.o complete.o \
               lib.o
 
@@ -73,19 +73,45 @@ libc/libc.a: $(LIBC_OBJS)
 	rm -f $@
 	$(AR) rcs $@ $^
 
+# ---- Bibliotheken ----
+
+# zlib, bzip2 und xz stammen von anderen, siehe libs/README.md. pack gehört zu
+# Retro-DOS und macht daraus eine gemeinsame Schnittstelle
+LIBS = libs/pack/pack.a libs/zlib/zlib.a libs/bzip2/bzip2.a libs/xz/xz.a
+
+libs/%.o: CFLAGS += -Ilibc/include -D__RETRODOS__
+libs/%.o: FLOAT = -ffp-contract=off
+libs/zlib/%.o: CFLAGS += -Wno-unused-parameter
+libs/bzip2/%.o: CFLAGS += -std=gnu11 -DBZ_NO_STDIO -Wno-unused-parameter \
+                          -Wno-unused-but-set-variable -Wno-implicit-fallthrough
+XZ_DIRS = api common check lz lzma rangecoder simple delta
+libs/xz/%.o: CFLAGS += -std=gnu11 -DHAVE_CONFIG_H -Ilibs/xz \
+                       $(XZ_DIRS:%=-Ilibs/xz/%) -Wno-unused-parameter
+libs/pack/%.o tools/%.o: CFLAGS += -Ilibs/pack -Ilibs/zlib -Ilibs/bzip2 \
+                                   -Ilibs/xz/api
+
+define LIB_RULE
+$(1): $(patsubst %.c,%.o,$(wildcard $(dir $(1))*.c $(dir $(1))*/*.c))
+	rm -f $$@
+	$(AR) rcs $$@ $$^
+
+endef
+$(eval $(foreach l,$(LIBS),$(call LIB_RULE,$(l))))
+
 # ---- Programme ----
 
 # Gemeinsame Funktionen. Aus einer Bibliothek nimmt der Linker nur, was
 # ein Programm wirklich braucht
-tools/tools.a: tools/util.o lib.o
+tools/tools.a: tools/util.o lib.o cp437.o
 	rm -f $@
 	$(AR) rcs $@ $^
 
 # Regel für ein Programm, $(1) ist sein Name
 define TOOL_RULE
 tools/$(1)/$(1).elf: $(patsubst %.c,%.o,$(wildcard tools/$(1)/*.c)) \
-                     tools/crt0.o libc/libc.a tools/tools.a tools/program.ld
-	$(LD) -pie --no-dynamic-linker -T tools/program.ld $$(filter %.o %.a,$$^) -o $$@
+                     tools/crt0.o $(LIBS) libc/libc.a tools/tools.a tools/program.ld
+	$(LD) -pie --no-dynamic-linker -T tools/program.ld \
+	    --start-group $$(filter %.o %.a,$$^) --end-group -o $$@
 
 tools/$(1)/$(1).com: tools/$(1)/$(1).elf
 	$(OBJCOPY) -O binary $$< $$@
@@ -136,9 +162,10 @@ disk: all
 clean:
 	rm -f *.o *.d *.elf kernel8.img tools/*.o tools/*.d tools/*.a
 	rm -f libc/*.o libc/*.d libc/*.a libc/math/*.o libc/math/*.d
+	rm -f libs/*/*.o libs/*/*.d libs/*/*.a libs/*/*/*.o libs/*/*/*.d
 	rm -f $(CLEAN_FILES) ids/disk/*.ids
 	rm -f tools/*/*.o tools/*/*.d tools/*/*.elf tools/*/*.com
 
 .PHONY: all run disk clean
 
--include $(wildcard *.d libc/*.d libc/math/*.d tools/*.d tools/*/*.d)
+-include $(wildcard *.d libc/*.d libc/math/*.d tools/*.d tools/*/*.d libs/*/*.d libs/*/*/*.d)

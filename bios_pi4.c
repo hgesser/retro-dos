@@ -462,6 +462,20 @@ static uint32_t pi4_medium(int dev)
 // RAM-Disk: Die Firmware lädt disk.img hierher
 #define RAMDISK_BASE 0x08000000UL   // muss zu config.txt und Makefile passen
 #define BLOCK_SIZE   512
+#define RAMDISK_SIZE 0x04000000UL   // 64 MB
+
+static void pi4_free_memory(uint64_t *start, uint64_t *end)
+{
+    // Ganz oben gehört ein Teil dem Grafikprozessor. Die Firmware nennt
+    // Anfang und Größe unseres Teils, unterhalb von 1 GB
+    static uint64_t limit = 0;
+    if (!limit) {
+        uint32_t size = mbox_tag(0x00010005, 0, 0);
+        limit = (uint64_t)mbox[5] + size;
+    }
+    *start = RAMDISK_BASE + RAMDISK_SIZE;
+    *end   = limit;
+}
 
 static int pi4_read_block(int dev, uint32_t block, void *buf)
 {
@@ -506,6 +520,7 @@ const struct bios bios = {
     .medium = pi4_medium,
     .pci_device = pi4_pci_device,
     .usb_device = usb_device_info,
+    .free_memory = pi4_free_memory,
     .read_block = pi4_read_block,
     .write_block = pi4_write_block,
     .column = console_column,

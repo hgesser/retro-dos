@@ -5,6 +5,7 @@
 #include "bios.h"
 #include "path.h"
 #include "file.h"
+#include "memory.h"
 
 #define PROG_BASE 0x200000UL    // Platz 0, muss zu program.ld passen
 #define PROG_SIZE 0x200000UL    // 2 MB je Programm, am Ende die Umgebung
@@ -92,6 +93,7 @@ uint64_t exec(const char *name, const char *args, const char *env)
     bios.graphics(0);
     bios.graphics(graphics);
     file_close_all(level);
+    memory_free_all(level);
     level--;
     return 0;
 }

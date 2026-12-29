@@ -190,10 +190,22 @@ static void test_memory(void)
     free(r);
     for (int i = 0; i < 300; i++) free(p[i]);
 
-    CHECK(malloc(100000000) == 0 && errno == ENOMEM);
+    CHECK(malloc(1UL << 40) == 0 && errno == ENOMEM);
     char *big = malloc(1500000);                    // alles wieder frei?
     CHECK(big != 0);
     free(big);
+    // Mehr als die 2 MB des Programms, das kommt von Funktion 48h
+    big = malloc(100000000);
+    CHECK(big != 0);
+    if (big) {
+        big[0] = 1;
+        big[99999999] = 2;
+        CHECK(big[0] == 1 && big[99999999] == 2);
+        free(big);
+        char *again = malloc(100000000);
+        CHECK(again == big);
+        free(again);
+    }
     int *zero = calloc(1000, sizeof(int));
     CHECK(zero && zero[0] == 0 && zero[999] == 0);
     free(zero);
