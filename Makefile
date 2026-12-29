@@ -25,7 +25,12 @@ all:
 	aarch64-elf-ld -T linker.ld start.o vectors.o main.o bios_pi4.o bdos.o exec.o fat.o path.o file.o clock.o lib.o -o kernel8.elf
 	aarch64-elf-objcopy -O binary kernel8.elf kernel8.img
 
+# Strg-Z gehört Retro-DOS (Ende der Eingabe), Anhalten liegt solange auf
+# Strg-X. Danach bekommt das Terminal seine alten Einstellungen zurück
 run: all
+	@if [ -t 0 ]; then \
+	    old=$$(stty -g); trap 'stty "$$old"' EXIT INT TERM; stty susp '^X'; \
+	fi; \
 	qemu-system-aarch64 -M raspi4b -kernel kernel8.img -serial stdio \
 	    -device loader,file=disk.img,addr=0x08000000,force-raw=on
 

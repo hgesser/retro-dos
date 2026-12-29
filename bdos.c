@@ -93,18 +93,69 @@ static void print_str(const char *s)
         bios.conout(*s++);
 }
 
+// Vorausgetippte Zeichen. Wir holen sie auch zwischendurch ab, denn
+// nur so fällt Strg-C auf, während ein Programm rechnet und ausgibt
+static char     keys[64];
+static unsigned key_first = 0, key_count = 0;
+static int      break_seen = 0;
+
+static void poll_keys(void)
+{
+    while (key_count < sizeof keys && bios.conready()) {
+        char c = bios.conin();
+        if (c == CTRL_C) {
+            key_count = 0;              // auch Vorausgetipptes verwerfen
+            break_seen = 1;
+        } else {
+            keys[(key_first + key_count++) % sizeof keys] = c;
+        }
+    }
+}
+
+// Programm beenden, wenn Strg-C gedrückt wurde. COMMAND.COM fragt
+// stattdessen selbst nach, siehe 33h
+static void check_break(void)
+{
+    poll_keys();
+    if (break_seen && !*exec_handles_break()) {
+        print_str("^C\r\n");
+        exit_user(EXIT_BREAK);
+    }
+}
+
+static char read_key(void)
+{
+    check_break();
+    if (key_count == 0 && !break_seen) {
+        char c = bios.conin();
+        if (c != CTRL_C) return c;
+        break_seen = 1;
+        check_break();
+    }
+    if (break_seen) return CTRL_C;
+    char c = keys[key_first];
+    key_first = (key_first + 1) % sizeof keys;
+    key_count--;
+    return c;
+}
+
 // Zeile mit Backspace einlesen, Enter beendet
-void read_line(uint8_t *buf)
+int read_line(uint8_t *buf)
 {
     uint8_t max = buf[0];
     uint8_t n = 0;
 
-    if (max == 0) return;
+    if (max == 0) return 0;
 
     for (;;) {
-        char c = bios.conin();
+        char c = read_key();
         if (c == '\r')
             break;
+        if (c == CTRL_C) {
+            buf[1] = buf[2] = 0;
+            print_str("^C\r\n");
+            return ERR_BREAK;
+        }
         if (c == '\b' || c == 0x7F) {
             if (n > 0) {
                 n--;
@@ -123,28 +174,41 @@ void read_line(uint8_t *buf)
     buf[1] = n;
     buf[2 + n] = 0;
     print_str("\r\n");
+    return 0;
 }
 
 void bdos(struct frame *f)
 {
     switch (f->x[8]) {
         case 0x01: {        // Zeichen lesen, mit Echo
-            char c = bios.conin();
-            bios.conout(c);
+            char c = read_key();
+            if (c != CTRL_C) bios.conout(c);
             f->x[0] = (uint8_t)c;
             break;
         }
         case 0x02:          // Zeichen ausgeben
+            check_break();
             bios.conout((char)f->x[0]);
             break;
         case 0x08:          // Zeichen lesen, ohne Echo
-            f->x[0] = (uint8_t)bios.conin();
+            f->x[0] = (uint8_t)read_key();
             break;
         case 0x09:          // Text ausgeben, endet mit 0
+            check_break();
             print_str((const char *)f->x[0]);
             break;
         case 0x0A:          // Zeile lesen, x0 = Puffer
-            read_line((uint8_t *)f->x[0]);
+            f->x[0] = (uint64_t)read_line((uint8_t *)f->x[0]);
+            break;
+        case 0x0B:          // wartet ein Zeichen? 1 = ja
+            check_break();
+            f->x[0] = key_count > 0 || break_seen;
+            break;
+        case 0x33:          // Strg-C, siehe BREAK_...
+            if (f->x[0] == BREAK_HANDLE) *exec_handles_break() = 1;
+            if (f->x[0] == BREAK_CLEAR)  break_seen = 0;
+            check_break();
+            f->x[0] = break_seen;
             break;
         case 0x0E:          // aktuelles Laufwerk setzen, 0 = A:
             f->x[0] = (uint64_t)set_current_drive((int)f->x[0]);
@@ -196,6 +260,7 @@ void bdos(struct frame *f)
                                           f->x[2]);
             break;
         case 0x40:          // schreiben, Parameter wie bei 3Fh
+            check_break();
             f->x[0] = (uint64_t)file_write((int)f->x[0],
                                            (const void *)f->x[1], f->x[2]);
             break;
@@ -227,8 +292,10 @@ void bdos(struct frame *f)
             f->x[0] = (uint64_t)path_full((const char *)f->x[0],
                                           (char *)f->x[1]);
             break;
-        case 0x4B:          // Programm starten: x0 = Name, x1 = Parameter
-            f->x[0] = exec((const char *)f->x[0], (const char *)f->x[1]);
+        case 0x4B:          // Programm starten: x0 = Name, x1 = Parameter,
+                            // x2 = Umgebung oder 0
+            f->x[0] = exec((const char *)f->x[0], (const char *)f->x[1],
+                           (const char *)f->x[2]);
             break;
         case 0x4D:          // Rückgabewert des letzten Programms
             f->x[0] = exec_code();

@@ -142,6 +142,11 @@ static char pi4_conin(void)
     return UART_DR & 0xFF;
 }
 
+static int pi4_conready(void)
+{
+    return !(UART_FR & (1 << 4));
+}
+
 
 
 
@@ -394,6 +399,7 @@ static int pi4_write_block(int dev, uint32_t block, const void *buf)
 const struct bios bios = {
     .conout = pi4_conout,
     .conin  = pi4_conin,
+    .conready = pi4_conready,
     .init   = pi4_init,
     .read_block = pi4_read_block,
     .write_block = pi4_write_block

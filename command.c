@@ -7,7 +7,7 @@
 #define OS_NAME "Retro DOS"
 #define OS_VERSION "0.1"
 
-#define LINE_SIZE 128           // Eingabezeile mit Ende-Null, höchstens 255
+#define LINE_SIZE 255           // Zeile mit Ende-Null, mehr kann 0Ah nicht
 #define SCREEN_WIDTH 80
 
 // Vergleich ohne Unterschied von Groß- und Kleinschreibung
@@ -38,6 +38,12 @@ static void copy(char *dst, const char *src)
 static void out(const char *s)
 {
     bdos_call(0x09, (uint64_t)s);
+}
+
+// Wurde Strg-C gedrückt? Bleibt so, bis die Hauptschleife es erledigt
+static int break_pressed(void)
+{
+    return bdos_call(0x33, BREAK_QUERY) != 0;
 }
 
 static void spaces(int n)
@@ -234,6 +240,10 @@ static void dir(const char *args)
     unsigned files = 0, dirs = 0;
     uint64_t bytes = 0;
     for (uint64_t r = find_first(pattern, &f); r == 0; r = find_next(&f)) {
+        if (break_pressed()) {
+            out("\r\n");
+            return;
+        }
         if (!visible(&f)) continue;
         if (f.attr & FILE_DIR) {
             dirs++;
@@ -322,6 +332,7 @@ static void out_error(int64_t error)
         case ERR_ACCESS:   out("Zugriff verweigert\r\n");         break;
         case ERR_NAME:     out("Ungültiger Dateiname\r\n");       break;
         case ERR_FULL:     out("Datenträger voll\r\n");           break;
+        case ERR_BREAK:    out("Abgebrochen\r\n");                break;
         case ERR_EXISTS:   out("Name ist schon vergeben\r\n");    break;
         case ERR_NOT_EMPTY: out("Verzeichnis ist nicht leer\r\n"); break;
         case ERR_CURRENT:  out("Verzeichnis ist gerade aktuell\r\n"); break;
@@ -353,7 +364,7 @@ static void type(const char *args)
     }
 
     int done = 0;
-    while (!done
+    while (!done && !break_pressed()
            && (n = bdos_call3(0x3F, handle, (uint64_t)in, sizeof in)) > 0) {
         for (int i = 0; i < n; i++) {
             char c = in[i];
@@ -516,6 +527,7 @@ static void copy_command(const char *args)
     char *source_name = source + (last_part(from) - from);
     copy(source, from);
     for (; r == 0; r = find_next(&f)) {
+        if (break_pressed()) break;
         if (f.attr & (FILE_HIDDEN | FILE_DIR)) continue;
         copy(source_name, f.name);
         copy(target, to);
@@ -572,6 +584,7 @@ static void del(const char *args)
         return;
     }
     for (; r == 0; r = find_next(&f)) {
+        if (break_pressed()) break;
         if (f.attr & (FILE_HIDDEN | FILE_DIR)) continue;
         found++;
         copy(name, f.short_name);
@@ -878,47 +891,191 @@ static void date_time_command(const char *args, int is_date)
     }
 }
 
+// ---- Umgebungsvariablen ----
+
+static char env[ENV_SIZE];              // Aufbau siehe bdos.h
+
+static char upper(char c)
+{
+    return c >= 'a' && c <= 'z' ? c - ('a' - 'A') : c;
+}
+
+// Eintrag "NAME=..." suchen, 0 = gibt es nicht
+static char *find_env(const char *name)
+{
+    for (char *p = env; *p; p += length(p) + 1) {
+        int i = 0;
+        while (name[i] && p[i] == upper(name[i])) i++;
+        if (name[i] == 0 && p[i] == '=') return p;
+    }
+    return 0;
+}
+
+static const char *get_env(const char *name)
+{
+    char *p = find_env(name);
+    return p ? p + length(name) + 1 : 0;
+}
+
+// Variable setzen, ein leerer Wert löscht sie
+static void set_env(const char *name, const char *value)
+{
+    int used = 0;
+    while (env[used]) used += length(&env[used]) + 1;
+
+    char *old = find_env(name);
+    int old_size = old ? length(old) + 1 : 0;
+    int new_size = *value ? length(name) + 1 + length(value) + 1 : 0;
+    if (used - old_size + new_size + 1 > ENV_SIZE) {
+        out("Kein Platz mehr für Umgebungsvariablen\r\n");
+        return;
+    }
+    if (old) {                          // die folgenden rücken auf
+        for (char *p = old; p + old_size <= env + used; p++)
+            *p = p[old_size];
+        used -= old_size;
+    }
+    if (*value) {
+        char *p = env + used;
+        while (*name) *p++ = upper(*name++);
+        *p++ = '=';
+        copy(p, value);
+        p[length(value) + 1] = 0;       // Ende der Liste
+    }
+}
+
+static void set(const char *args)
+{
+    char name[LINE_SIZE];
+    int n = 0;
+
+    if (*args == 0) {
+        for (const char *p = env; *p; p += length(p) + 1) {
+            out(p);
+            out("\r\n");
+        }
+        return;
+    }
+    while (args[n] && args[n] != '=') {
+        name[n] = args[n];
+        n++;
+    }
+    const char *value = &args[n];
+    while (n > 0 && name[n - 1] == ' ') n--;
+    name[n] = 0;
+    if (n == 0 || *value == 0) {
+        out("Syntaxfehler\r\n");
+        return;
+    }
+    set_env(name, value + 1);
+}
+
+static void path(const char *args)
+{
+    while (*args == ' ' || *args == '=') args++;
+    if (*args) {
+        set_env("PATH", equal(args, ";") ? "" : args);
+        return;
+    }
+    const char *value = get_env("PATH");
+    out(value ? "PATH=" : "Kein Suchpfad");
+    out(value ? value : "");
+    out("\r\n");
+}
+
+// Eingabeaufforderung nach der Variablen PROMPT
+static void prompt(void)
+{
+    struct date_time t;
+    const char *s = get_env("PROMPT");
+
+    for (s = s ? s : "$p$g"; *s; s++) {
+        if (*s != '$') {
+            bdos_call(0x02, *s);
+            continue;
+        }
+        if (*++s == 0) return;
+        bdos_call(0x2A, (uint64_t)&t);
+        switch (upper(*s)) {
+            case 'P': out_path(0);                              break;
+            case 'N': bdos_call(0x02, 'A' + bdos_call(0x19, 0)); break;
+            case 'G': out(">");                                 break;
+            case 'L': out("<");                                 break;
+            case 'B': out("|");                                 break;
+            case 'Q': out("=");                                 break;
+            case '$': out("$");                                 break;
+            case '_': out("\r\n");                              break;
+            case 'H': out("\b \b");                             break;
+            case 'D': out_date(&t);                             break;
+            case 'T': out_time(&t);                             break;
+            case 'V': out(OS_NAME " " OS_VERSION);              break;
+        }
+    }
+}
+
 // ---- Batch-Dateien ----
 
+#define MAX_BATCH 8                     // so tief darf call schachteln
+
 static int echo_on = 1;                 // Befehle vor dem Ausführen zeigen
+static int echo_before;                 // so war es vor der Batch-Datei
+static int calling = 0;                 // gerade läuft ein call
 
 // Die Datei ist nur offen, während eine Zeile gelesen wird. So darf ein
 // Befehl darin auch die Batch-Datei selbst ändern, wie bei DOS
-static struct {
-    int      active;
+static struct batch {
     char     path[PATH_SIZE];           // vollständig, cd stört also nicht
     uint32_t pos;                       // hier beginnt die nächste Zeile
-    int      echo_before;
-} batch;
+    char     name[LINE_SIZE];           // %0, wie eingetippt
+    char     args[LINE_SIZE];           // daraus kommen %1 bis %9
+    int      shift;                     // so oft wurde verschoben
+} batches[MAX_BATCH];
+static int batch_count = 0;             // die letzte läuft gerade, 0 = keine
 
-static void start_batch(const char *path)
+static struct batch *current_batch(void)
 {
-    // aus einer Batch-Datei gestartet: die alte endet damit, wie bei DOS
-    if (!batch.active) batch.echo_before = echo_on;
-    batch.active = 1;
-    batch.pos    = 0;
-    copy(batch.path, path);
+    return &batches[batch_count - 1];
+}
+
+static void start_batch(const char *path, const char *name, const char *args)
+{
+    if (batch_count == 0) {
+        echo_before = echo_on;
+        batch_count = 1;
+    } else if (calling) {               // danach geht es hier weiter
+        if (batch_count == MAX_BATCH) {
+            out("Zu viele verschachtelte Batch-Dateien\r\n");
+            return;
+        }
+        batch_count++;
+    }                                   // sonst endet die alte damit
+    struct batch *b = current_batch();
+    copy(b->path, path);
+    copy(b->name, name);
+    copy(b->args, args);
+    b->pos = 0;
+    b->shift = 0;
 }
 
 static void end_batch(void)
 {
-    batch.active = 0;
-    echo_on = batch.echo_before;
+    if (--batch_count == 0) echo_on = echo_before;
 }
 
 // nächste Zeile lesen, zu lange werden abgeschnitten. 0 = Ende
 static int batch_line(char *line)
 {
+    struct batch *b = current_batch();
     char buf[128];
     int n = 0, any = 0, done = 0;
     int64_t got;
 
-    int64_t handle = bdos_call2(0x3D, (uint64_t)batch.path, OPEN_READ);
+    int64_t handle = bdos_call2(0x3D, (uint64_t)b->path, OPEN_READ);
     if (handle < 0) {
         out("Batch-Datei fehlt\r\n");
         return 0;
     }
-    bdos_call3(0x42, handle, batch.pos, SEEK_FROM_START);
+    bdos_call3(0x42, handle, b->pos, SEEK_FROM_START);
     while (!done && (got = bdos_call3(0x3F, handle, (uint64_t)buf,
                                       sizeof buf)) > 0) {
         for (int i = 0; i < got && !done; i++) {
@@ -927,7 +1084,7 @@ static int batch_line(char *line)
                 break;
             }
             any = 1;
-            batch.pos++;
+            b->pos++;
             if (buf[i] == '\n')
                 done = 1;
             else if (buf[i] != '\r' && n < LINE_SIZE - 1)
@@ -937,6 +1094,83 @@ static int batch_line(char *line)
     bdos_call(0x3E, handle);
     line[n] = 0;
     return any;
+}
+
+// Bis zu einem Leerzeichen oder zu stop kopieren. Anders als bei word()
+// bleiben Anführungszeichen stehen
+static const char *raw_word(char *dst, const char *s, char stop)
+{
+    int quoted = 0;
+    while (*s && (quoted || (*s != ' ' && *s != stop))) {
+        if (*s == '"') quoted = !quoted;
+        *dst++ = *s++;
+    }
+    *dst = 0;
+    while (*s == ' ') s++;
+    return s;
+}
+
+// Parameter %0 bis %9 der laufenden Batch-Datei, "" = nicht angegeben
+static void parameter(char *dst, int nr)
+{
+    const struct batch *b = current_batch();
+    const char *s = b->args;
+
+    copy(dst, b->name);
+    for (nr += b->shift; nr > 0; nr--)
+        s = raw_word(dst, s, 0);
+}
+
+// %1, %NAME% und %% ersetzen
+static void expand(char *dst, const char *src)
+{
+    char word[LINE_SIZE];
+    int n = 0;
+
+    while (*src) {
+        const char *value = word;
+        word[0] = *src;
+        word[1] = 0;
+        if (*src++ == '%') {
+            if (*src == '%') {
+                src++;
+            } else if (*src >= '0' && *src <= '9') {
+                parameter(word, *src++ - '0');
+            } else {
+                int len = 0;
+                while (src[len] && src[len] != '%') len++;
+                if (src[len]) {         // sonst nur ein einzelnes %
+                    for (int i = 0; i < len; i++) word[i] = src[i];
+                    word[len] = 0;
+                    value = get_env(word);
+                    if (!value) value = "";
+                    src += len + 1;
+                }
+            }
+        }
+        while (*value && n < LINE_SIZE - 1) dst[n++] = *value++;
+    }
+    dst[n] = 0;
+}
+
+// zur Zeile ":marke" springen
+static void goto_label(const char *args)
+{
+    char label[LINE_SIZE], line[LINE_SIZE], found[LINE_SIZE];
+
+    if (batch_count == 0) return;
+    word(label, *args == ':' ? args + 1 : args);
+    current_batch()->pos = 0;
+    while (label[0] && !break_pressed() && batch_line(line)) {
+        const char *s = line;
+        while (*s == ' ') s++;
+        if (*s != ':') continue;
+        word(found, s + 1);
+        if (equal(found, label)) return;
+    }
+    if (break_pressed()) return;
+    out("Marke nicht gefunden\r\n");
+    end_batch();
 }
 
 // ---- Programme und Befehle ----
@@ -957,7 +1191,7 @@ static const char *extension(const char *path)
 static int run_in(const char *dir, const char *cmd, const char *args)
 {
     static const char endings[2][5] = { ".com", ".bat" };
-    char name[LINE_SIZE + 16], full[PATH_SIZE];
+    char name[2 * LINE_SIZE + 8], full[PATH_SIZE];
 
     for (int i = 0; i < 2; i++) {
         copy(name, dir);
@@ -970,50 +1204,103 @@ static int run_in(const char *dir, const char *cmd, const char *args)
         int64_t attr = bdos_call(0x43, (uint64_t)name);
         if (attr < 0 || (attr & FILE_DIR)) continue;
         if (i == 0)
-            return bdos_call2(0x4B, (uint64_t)name, (uint64_t)args) == 0
-                   ? 0 : -1;
+            return bdos_call3(0x4B, (uint64_t)name, (uint64_t)args,
+                              (uint64_t)env) == 0 ? 0 : -1;
         if (bdos_call2(0x60, (uint64_t)name, (uint64_t)full) != 0)
             return -1;
-        start_batch(full);
+        start_batch(full, cmd, args);
         return 0;
     }
     return -1;
 }
 
-// erst wie angegeben suchen, also im aktuellen Verzeichnis, dann in \dos
+// erst wie angegeben suchen, also im aktuellen Verzeichnis, dann in
+// allen Verzeichnissen aus PATH, "a:\dos;a:\spiele"
 static int run(char *cmd, const char *args)
 {
+    char dir[LINE_SIZE + 1];
+
     if (run_in("", cmd, args) == 0) return 0;
     if (last_part(cmd) != cmd) return -1;       // Pfad war angegeben
-    return run_in("a:\\dos\\", cmd, args);
+
+    const char *s = get_env("PATH");
+    while (s && *s) {
+        int n = 0;
+        for (; *s && *s != ';'; s++)
+            if (n < LINE_SIZE - 1) dir[n++] = *s;
+        if (*s) s++;
+        if (n == 0) continue;
+        if (!is_separator(dir[n - 1]) && dir[n - 1] != ':') dir[n++] = '\\';
+        dir[n] = 0;
+        if (run_in(dir, cmd, args) == 0) return 0;
+    }
+    return -1;
 }
 
 static void echo(const char *args)
 {
-    if (*args == 0)
-        out(echo_on ? "ECHO ist eingeschaltet (on)"
-                    : "ECHO ist ausgeschaltet (off)");
-    else if (equal(args, "on"))
+    if (equal(args, "on")) {
         echo_on = 1;
-    else if (equal(args, "off"))
+    } else if (equal(args, "off")) {
         echo_on = 0;
-    else
-        out(args);
-    if (!equal(args, "on") && !equal(args, "off")) out("\r\n");
+    } else {
+        if (*args) out(args);
+        else       out(echo_on ? "ECHO ist eingeschaltet (on)"
+                               : "ECHO ist ausgeschaltet (off)");
+        out("\r\n");
+    }
 }
 
 static void pause(void)
 {
     out("Weiter mit beliebiger Taste . . . ");
-    char c = bdos_call(0x08, 0);
+    bdos_call(0x08, 0);
     out("\r\n");
-    if (c == 0x03 && batch.active) end_batch();     // Strg-C bricht ab
 }
 
-static void prompt(void)
+static int execute(const char *line);
+
+// if [not] errorlevel 1 | exist Datei | a==b  Befehl
+static int if_command(const char *args)
 {
-    out_path(0);
-    out(">");
+    char left[LINE_SIZE], right[LINE_SIZE];
+    struct find_data f;
+    int not = 0, result;
+
+    const char *rest = word(left, args);
+    if (equal(left, "not")) {
+        not = 1;
+        args = rest;
+        rest = word(left, args);
+    }
+    if (equal(left, "errorlevel")) {
+        int level = number(&rest);
+        if (level < 0) rest = "";
+        result = (int)(bdos_call(0x4D, 0) & 0xFF) >= level;
+        while (*rest == ' ') rest++;
+    } else if (equal(left, "exist")) {
+        rest = word(left, rest);
+        result = find_first(left, &f) == 0;
+    } else {
+        rest = raw_word(left, args, '=');
+        if (rest[0] == '=' && rest[1] == '=') {
+            rest += 2;
+            while (*rest == ' ') rest++;
+            rest = raw_word(right, rest, 0);
+        } else {
+            rest = "";
+        }
+        result = 1;                     // hier zählt Groß und Klein
+        for (int i = 0; *rest && result; i++) {
+            result = left[i] == right[i];
+            if (left[i] == 0) break;
+        }
+    }
+    if (*rest == 0) {
+        out("Syntaxfehler\r\n");
+        return 0;
+    }
+    return result != not ? execute(rest) : 0;
 }
 
 // eine Zeile ausführen, 1 = COMMAND.COM beenden
@@ -1030,15 +1317,21 @@ static int execute(const char *line)
         cd(&cmd[2]);
         return 0;
     }
-    // "echo." gibt eine Leerzeile aus, "echo.on" das Wort
-    if (length(cmd) > 4 && cmd[4] == '.') {
+    // "echo." gibt eine Leerzeile aus, "echo.on" das Wort.
+    // "path=..." geht auch ohne Leerzeichen
+    if (length(cmd) > 4 && (cmd[4] == '.' || cmd[4] == '=')) {
+        char c = cmd[4];
         cmd[4] = 0;
-        if (equal(cmd, "echo")) {
+        if (c == '.' && equal(cmd, "echo")) {
             out(line + 5);
             out("\r\n");
             return 0;
         }
-        cmd[4] = '.';
+        if (c == '=' && equal(cmd, "path")) {
+            path(line[5] ? line + 5 : ";");
+            return 0;
+        }
+        cmd[4] = c;
     }
 
     if (*cmd == 0 || *cmd == ':') {
@@ -1053,6 +1346,23 @@ static int execute(const char *line)
         ;                               // Bemerkung
     } else if (equal(cmd, "pause")) {
         pause();
+    } else if (equal(cmd, "set")) {
+        set(args);
+    } else if (equal(cmd, "path")) {
+        path(args);
+    } else if (equal(cmd, "prompt")) {
+        set_env("PROMPT", args);
+    } else if (equal(cmd, "if")) {
+        return if_command(args);
+    } else if (equal(cmd, "goto")) {
+        goto_label(args);
+    } else if (equal(cmd, "call")) {
+        calling = 1;
+        int end = execute(args);
+        calling = 0;
+        return end;
+    } else if (equal(cmd, "shift")) {
+        if (batch_count > 0) current_batch()->shift++;
     } else if (equal(cmd, "date")) {
         date_time_command(args, 1);
     } else if (equal(cmd, "time")) {
@@ -1088,26 +1398,44 @@ static int execute(const char *line)
 
 // Kommandointerpreter: kennt nur das BDOS, nicht das BIOS.
 // Mit /p gestartet, führt er zuerst a:\autoexec.bat aus
-uint64_t main(const char *args)
+uint64_t main(const char *args, const char *own_env)
 {
     uint8_t buf[2 + LINE_SIZE];
-    char text[LINE_SIZE];
+    char raw[LINE_SIZE], text[LINE_SIZE];
+
+    bdos_call(0x33, BREAK_HANDLE);
+    for (int i = 0; i < ENV_SIZE; i++)
+        env[i] = own_env[i];
+    if (!get_env("PATH")) set_env("PATH", "A:\\DOS");
 
     if (equal(args, "/p")
         && (int64_t)bdos_call(0x43, (uint64_t)"a:\\autoexec.bat") >= 0)
-        start_batch("a:\\autoexec.bat");
+        start_batch("a:\\autoexec.bat", "autoexec", "");
 
     for (;;) {
         const char *line = text;
 
-        if (batch.active) {
-            if (!batch_line(text)) {
+        if (break_pressed()) {
+            bdos_call(0x33, BREAK_CLEAR);
+            if (batch_count > 0
+                && ask("Batch-Datei abbrechen (J/N)? ") == 'j') {
+                batch_count = 1;        // auch alle, die mit call warten
+                end_batch();
+            }
+            continue;
+        }
+        if (batch_count > 0) {
+            if (!batch_line(raw)) {
                 end_batch();
                 continue;
             }
+            line = raw;
             while (*line == ' ') line++;
-            int show = echo_on && *line != '@' && *line != ':' && *line != 0;
-            if (*line == '@') line++;   // diese Zeile nicht anzeigen
+            if (*line == ':') continue;     // Marke
+            int show = echo_on && *line != '@' && *line != 0;
+            if (*line == '@') line++;       // diese Zeile nicht anzeigen
+            expand(text, line);
+            line = text;
             if (show) {
                 prompt();
                 out(line);

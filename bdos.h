@@ -29,6 +29,19 @@ void bdos(struct frame *f);
 #define ERR_CURRENT   -12       // ist ein aktuelles Verzeichnis
 #define ERR_DEVICE    -13       // Quelle und Ziel auf zwei Laufwerken
 #define ERR_INVALID   -14       // Datum oder Uhrzeit gibt es nicht
+#define ERR_BREAK     -15       // mit Strg-C abgebrochen
+
+#define CTRL_C        0x03
+#define EXIT_BREAK    255       // Rückgabewert nach Strg-C
+
+// Werte für Funktion 33h
+#define BREAK_QUERY   0         // wurde Strg-C gedrückt?
+#define BREAK_HANDLE  1         // ab jetzt selbst behandeln, nicht beenden
+#define BREAK_CLEAR   2         // erledigt
+
+// Umgebungsvariablen: "NAME=Wert", jeweils mit 0 am Ende, dann noch eine 0.
+// Jedes Programm bekommt eine eigene Kopie, main(args, env)
+#define ENV_SIZE      4096
 
 // Datum und Uhrzeit für die Funktionen 2Ah bis 2Dh
 struct date_time {
@@ -112,10 +125,13 @@ static inline uint64_t bdos_call3(uint64_t nr, uint64_t arg0, uint64_t arg1,
     return x0;
 }
 
-void read_line(uint8_t *buf);
-uint64_t run_user(uint64_t entry, uint64_t stack_top, const char *args);
-uint64_t exec(const char *name, const char *args);
+int read_line(uint8_t *buf);   // 0 = in Ordnung, ERR_BREAK
+uint64_t run_user(uint64_t entry, uint64_t stack_top, const char *args,
+                  const char *env);
+// env = Umgebungsvariablen, 0 = die des Aufrufers
+uint64_t exec(const char *name, const char *args, const char *env);
 uint64_t exec_code(void);
 unsigned exec_level(void);     // Zahl der geladenen Programme
+int *exec_handles_break(void); // Programm behandelt Strg-C selbst
 [[noreturn]] void exit_user(uint64_t code);
 

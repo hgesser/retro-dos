@@ -65,7 +65,7 @@ void main (void) {
 
     const char *args = "/p";        // nur beim ersten Mal autoexec.bat
     for (;;) {
-        exec("a:\\dos\\command.com", args);
+        exec("a:\\dos\\command.com", args, 0);
         args = "";
         print("\r\nProgramm beendet, Code "); print_hex(exec_code()); print("\r\n");
     }

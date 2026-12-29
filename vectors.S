@@ -79,7 +79,7 @@ exc_entry:
     eret
 
 
-// run_user(Startadresse, Stackende, Parameter): Programm in EL0 starten,
+// run_user(Startadresse, Stackende, Parameter, Umgebung): Programm in EL0 starten,
 // kehrt nach dessen Ende mit dem Rückgabewert zurück
 .global run_user
 run_user:
@@ -89,18 +89,19 @@ run_user:
     stp x23, x24, [sp, #48]
     stp x25, x26, [sp, #64]
     stp x27, x28, [sp, #80]
-    ldr x3, =kernel_sp
-    ldr x4, [x3]                // alte Stackposition
+    ldr x6, =kernel_sp
+    ldr x4, [x6]                // alte Stackposition
     mrs x5, sp_el0              // Stack des wartenden Programms
     stp x4, x5, [sp, #96]
     mov x4, sp
-    str x4, [x3]
+    str x4, [x6]
 
     msr sp_el0, x1              // Stack des neuen Programms
     msr elr_el1, x0             // dort geht es los
-    mov x3, #0x3C0              // Ziel: EL0, Interrupts gesperrt
-    msr spsr_el1, x3
+    mov x4, #0x3C0              // Ziel: EL0, Interrupts gesperrt
+    msr spsr_el1, x4
     mov x0, x2                  // Parameter für das Programm
+    mov x1, x3                  // seine Umgebungsvariablen
     adr x30, program_return     // Ziel für return im Programm
     eret
 

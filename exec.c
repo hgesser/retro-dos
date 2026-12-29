@@ -6,7 +6,8 @@
 #include "file.h"
 
 #define PROG_BASE 0x200000UL    // Platz 0, muss zu program.ld passen
-#define PROG_SIZE 0x200000UL    // 2 MB je Programm, Stack am Ende
+#define PROG_SIZE 0x200000UL    // 2 MB je Programm, am Ende die Umgebung
+                                // und darunter der Stack
 #define PROG_MAX  8
 #define PROG_STACK 0x10000UL    // so viel bleibt mindestens für den Stack
 
@@ -17,6 +18,7 @@ static const uint8_t command_com[] = {
 
 static unsigned level = 0;      // Zahl der geladenen Programme
 static uint64_t last_code = 0;
+static int handles_break[PROG_MAX + 1];
 
 // Programm nach base laden, liefert die Größe, 0 = Fehler
 static uint64_t load_program(const char *name, uint64_t base)
@@ -26,7 +28,7 @@ static uint64_t load_program(const char *name, uint64_t base)
 
     if (path_find(name, &l, &f) == 0) {
         if (f.attr & ATTR_DIR) return 0;
-        if (f.size > PROG_SIZE - PROG_STACK) return 0;
+        if (f.size > PROG_SIZE - PROG_STACK - ENV_SIZE) return 0;
         if (fat_read(l.volume, &f, (void *)base) != 0) return 0;
         return f.size;
     }
@@ -48,8 +50,19 @@ static void flush_code(uint64_t base, uint64_t size)
     asm volatile("dsb sy \n ic iallu \n dsb sy \n isb");
 }
 
+// Umgebung kopieren, sie endet mit zwei Nullen
+static void copy_env(char *dst, const char *src)
+{
+    unsigned n = 0;
+    while (src && (src[n] || (n > 0 && src[n - 1])) && n < ENV_SIZE - 2) {
+        dst[n] = src[n];
+        n++;
+    }
+    dst[n] = dst[n + 1] = 0;
+}
+
 // 0 = Programm lief, -1 = nicht gefunden oder kein Platz
-uint64_t exec(const char *name, const char *args)
+uint64_t exec(const char *name, const char *args, const char *env)
 {
     if (level >= PROG_MAX)
         return (uint64_t)-1;
@@ -60,8 +73,14 @@ uint64_t exec(const char *name, const char *args)
         return (uint64_t)-1;
     flush_code(base, size);
 
+    char *own_env = (char *)base + PROG_SIZE - ENV_SIZE;
+    if (!env && level > 0)
+        env = own_env - PROG_SIZE;          // die des Aufrufers
+    copy_env(own_env, env);
+
     level++;
-    last_code = run_user(base, base + PROG_SIZE, args);
+    handles_break[level] = 0;
+    last_code = run_user(base, (uint64_t)own_env, args, own_env);
     file_close_all(level);
     level--;
     return 0;
@@ -70,6 +89,11 @@ uint64_t exec(const char *name, const char *args)
 unsigned exec_level(void)
 {
     return level;
+}
+
+int *exec_handles_break(void)
+{
+    return &handles_break[level];
 }
 
 uint64_t exec_code(void)
