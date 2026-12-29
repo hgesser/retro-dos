@@ -10,6 +10,8 @@ pi4_firmware/*
 
 *.hlp
 tools/edit/help/huffc
+tools/file/mkmagic
+*.mgc
 tools/edit/help/fixhelp
 Documentation/*
 ids/disk/

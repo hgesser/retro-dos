@@ -47,6 +47,7 @@ char *strerror(int error)
         case EMFILE:    return "Zu viele offene Dateien";
         case ENOSPC:    return "Datenträger voll";
         case ENOTEMPTY: return "Verzeichnis ist nicht leer";
+        case ENOSYS:    return "Gibt es hier nicht";
         case EDOM:      return "Wert nicht erlaubt";
         case ERANGE:    return "Zahl zu groß";
     }

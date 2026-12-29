@@ -71,3 +71,10 @@ float  expf(float x);
 float  logf(float x);
 float  powf(float x, float y);
 float  fmodf(float x, float y);
+
+// Vergleiche, die auch mit NAN keinen Fehler melden
+#define isunordered(x, y)    __builtin_isunordered(x, y)
+#define isgreater(x, y)      __builtin_isgreater(x, y)
+#define isgreaterequal(x, y) __builtin_isgreaterequal(x, y)
+#define isless(x, y)         __builtin_isless(x, y)
+#define islessequal(x, y)    __builtin_islessequal(x, y)

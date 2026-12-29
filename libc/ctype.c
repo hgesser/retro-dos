@@ -20,3 +20,13 @@ int isxdigit(int c)
 
 int toupper(int c)  { return islower(c) ? c - 'a' + 'A' : c; }
 int tolower(int c)  { return isupper(c) ? c - 'A' + 'a' : c; }
+
+int isblank(int c)
+{
+    return c == ' ' || c == '\t';
+}
+
+int isascii(int c)
+{
+    return c >= 0 && c < 128;
+}

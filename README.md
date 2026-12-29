@@ -69,6 +69,7 @@ sind die von MS-DOS (`int 21h`), ab 100h folgen eigene.
 | `gwbasic` | GW-BASIC mit Grafik (`SCREEN 1` und `2`), noch ohne Ton |
 | `gzip`, `bzip2`, `xz` | einzelne Dateien packen und entpacken |
 | `tar`, `zip`, `unzip` | Archive, `tar` kennt gzip, bzip2 und xz |
+| `file` | erkennt am Inhalt, was in einer Datei steckt |
 | `df` | Größe und freier Platz der Laufwerke |
 | `lspci`, `lsusb` | Geräte am PCI-Bus und am USB |
 | `find`, `more`, `sort` | Text durchsuchen, seitenweise zeigen, sortieren |
@@ -77,10 +78,11 @@ sind die von MS-DOS (`int 21h`), ab 100h folgen eigene.
 
 ### Für eigene Programme
 
-- C-Bibliothek in `libc/` mit `stdio`, `stdlib`, `string`, `math`, `time` und
-  Funktionen für Bildschirm, Tastatur und Grafik
+- C-Bibliothek in `libc/` mit `stdio`, `stdlib`, `string`, `math`, `time`,
+  regulären Ausdrücken und Funktionen für Bildschirm, Tastatur und Grafik
 - Jeder Ordner in `tools/` mit C-Dateien wird von selbst zu einem Programm
-- Bibliotheken zum Packen in `libs/`, mit gemeinsamer Schnittstelle (`pack.h`)
+- Bibliotheken zum Packen in `libs/`, mit gemeinsamer Schnittstelle (`pack.h`),
+  und zum Erkennen von Dateitypen (`magic.h`)
 - 2 MB Platz je Programm, mehr gibt es über `malloc`
 - MMU und Daten-Cache an, der Prozessor läuft mit vollem Takt
 - Bis zu acht Programme können sich gegenseitig aufrufen. Es läuft immer nur
@@ -137,9 +139,11 @@ Auf eine FAT32-Partition gehören:
 | GW-BASIC 2026 von Eremey Valetov | [evvaletov/gw-basic-2026](https://github.com/evvaletov/gw-basic-2026) | MIT | [`tools/gwbasic`](tools/gwbasic/README.md) |
 | NCN 0.8 (Network Commander for DOS) von Kopf2k | [dos-smb-commander](https://sourceforge.net/projects/dos-smb-commander/) | MPL 2.0 | [`tools/nc`](tools/nc/README.md) |
 | Mathematische Funktionen aus musl 1.1.21, ursprünglich FreeBSD und Sun | [musl.libc.org](https://musl.libc.org) | MIT und Sun-Lizenz | [`libc/math`](libc/math/README.md) |
+| Reguläre Ausdrücke: TRE von Ville Laurikari, aus musl 1.1.21 | [musl.libc.org](https://musl.libc.org) | BSD, 2 Klauseln, und MIT | [`libc/regex`](libc/regex/README.md) |
 | Kompression: zlib 1.4 von Jean-loup Gailly und Mark Adler | [zlib.net](https://zlib.net) | zlib-Lizenz | [`libs/zlib`](libs/README.md) |
 | Kompression: bzip2 1.0.8 von Julian Seward | [sourceware.org/bzip2](https://sourceware.org/bzip2/) | nach Art von BSD | [`libs/bzip2`](libs/README.md) |
 | Kompression: liblzma aus den XZ Utils 5.8.5 | [tukaani.org/xz](https://tukaani.org/xz/) | 0BSD | [`libs/xz`](libs/README.md) |
+| Dateitypen: file und libmagic 5.48 von Ian Darwin, Christos Zoulas und anderen | [astron.com](https://astron.com/pub/file/), [file/file](https://github.com/file/file) | BSD, 2 Klauseln | [`libs/magic`](libs/README.md) |
 | Schrift Spleen 8x16 von Frederic Cambus | [fcambus/spleen](https://github.com/fcambus/spleen) | BSD, 2 Klauseln | [`fonts`](fonts/LICENSE.spleen) |
 | Schrift font8x8 von Daniel Hepper | [dhepper/font8x8](https://github.com/dhepper/font8x8) | Public Domain | [`fonts`](fonts/README.font8x8) |
 | Namen der PCI-Geräte | [pci-ids.ucw.cz](https://pci-ids.ucw.cz/) | GPL ab 2 oder BSD, 3 Klauseln | [`ids`](ids/README.md) |

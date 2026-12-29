@@ -67,5 +67,8 @@ int    vprintf(const char *format, va_list args);
 int    vfprintf(FILE *f, const char *format, va_list args);
 int    vsprintf(char *buf, const char *format, va_list args);
 int    vsnprintf(char *buf, size_t size, const char *format, va_list args);
+// Ergebnis in neuem Speicher, den der Aufrufer freigibt. -1 = keiner frei
+int    asprintf(char **result, const char *format, ...) __PRINTF(2, 3);
+int    vasprintf(char **result, const char *format, va_list args);
 int    sscanf(const char *s, const char *format, ...)
               __attribute__((format(scanf, 2, 3)));

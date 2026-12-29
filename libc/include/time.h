@@ -26,3 +26,7 @@ struct tm *localtime(const time_t *t);
 struct tm *gmtime(const time_t *t);
 char      *asctime(const struct tm *t);
 char      *ctime(const time_t *t);
+// Alles außer %E..., %O..., %G, %g und %V. Namen auf Englisch
+size_t     strftime(char *buf, size_t size, const char *format,
+                    const struct tm *t);
+static inline void tzset(void) {}

@@ -2,6 +2,7 @@
 // time.c: Datum und Uhrzeit
 
 #include <stdio.h>
+#include <string.h>
 #include <time.h>
 #include "internal.h"
 
@@ -111,4 +112,70 @@ char *asctime(const struct tm *t)
 char *ctime(const time_t *t)
 {
     return asctime(localtime(t));
+}
+
+size_t strftime(char *buf, size_t size, const char *format, const struct tm *t)
+{
+    static const char days[][10] = { "Sunday", "Monday", "Tuesday",
+        "Wednesday", "Thursday", "Friday", "Saturday" };
+    static const char months[][10] = { "January", "February", "March",
+        "April", "May", "June", "July", "August", "September", "October",
+        "November", "December" };
+    const char *day   = t->tm_wday >= 0 && t->tm_wday < 7 ? days[t->tm_wday] : "?";
+    const char *month = t->tm_mon >= 0 && t->tm_mon < 12 ? months[t->tm_mon] : "?";
+    int year = t->tm_year + 1900, hour12 = (t->tm_hour + 11) % 12 + 1;
+    size_t used = 0;
+
+    for (; *format; format++) {
+        char part[128];
+        const char *all = 0;            // steht für mehrere andere
+        if (*format != '%') {
+            part[0] = *format;
+            part[1] = 0;
+        } else switch (*++format) {
+            #define PART(...) snprintf(part, sizeof part, __VA_ARGS__); break
+            case 'a': PART("%.3s", day);
+            case 'A': PART("%s", day);
+            case 'b':
+            case 'h': PART("%.3s", month);
+            case 'B': PART("%s", month);
+            case 'C': PART("%02d", year / 100);
+            case 'd': PART("%02d", t->tm_mday);
+            case 'e': PART("%2d", t->tm_mday);
+            case 'H': PART("%02d", t->tm_hour);
+            case 'I': PART("%02d", hour12);
+            case 'j': PART("%03d", t->tm_yday + 1);
+            case 'm': PART("%02d", t->tm_mon + 1);
+            case 'M': PART("%02d", t->tm_min);
+            case 'n': PART("\n");
+            case 'p': PART("%s", t->tm_hour < 12 ? "AM" : "PM");
+            case 'S': PART("%02d", t->tm_sec);
+            case 't': PART("\t");
+            case 'u': PART("%d", (t->tm_wday + 6) % 7 + 1);
+            case 'U': PART("%02d", (t->tm_yday + 7 - t->tm_wday) / 7);
+            case 'w': PART("%d", t->tm_wday);
+            case 'W': PART("%02d", (t->tm_yday + 7 - (t->tm_wday + 6) % 7) / 7);
+            case 'y': PART("%02d", year % 100);
+            case 'Y': PART("%d", year);
+            case 'z': PART("+0000");
+            case 'Z': PART("%s", "");   // eine Zeitzone kennen wir nicht
+            case '%': PART("%%");
+            case 'c': all = "%a %b %e %H:%M:%S %Y"; break;
+            case 'D':
+            case 'x': all = "%m/%d/%y";    break;
+            case 'F': all = "%Y-%m-%d";    break;
+            case 'r': all = "%I:%M:%S %p"; break;
+            case 'R': all = "%H:%M";       break;
+            case 'T':
+            case 'X': all = "%H:%M:%S";    break;
+            default:  return 0;
+        }
+        if (all) strftime(part, sizeof part, all, t);
+        size_t n = strlen(part);
+        if (used + n >= size) return 0;     // passt nicht
+        memcpy(buf + used, part, n);
+        used += n;
+    }
+    if (used < size) buf[used] = 0;
+    return used;
 }

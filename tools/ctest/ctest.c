@@ -194,6 +194,17 @@ static void test_memory(void)
     char *big = malloc(1500000);                    // alles wieder frei?
     CHECK(big != 0);
     free(big);
+    // Viele kleine Blöcke, zusammen mehr als die 2 MB des Programms
+    char **many = malloc(5000 * sizeof *many);
+    int count = 0, same = 1;
+    for (; count < 5000 && (many[count] = malloc(1000)); count++)
+        memset(many[count], count, 1000);
+    CHECK(count == 5000);
+    for (int i = 0; i < count; i++)
+        same &= many[i][0] == (char)i && many[i][999] == (char)i;
+    CHECK(same);
+    for (int i = 0; i < count; i++) free(many[i]);
+    free(many);
     // Mehr als die 2 MB des Programms, das kommt von Funktion 48h
     big = malloc(100000000);
     CHECK(big != 0);

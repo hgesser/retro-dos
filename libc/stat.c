@@ -9,11 +9,14 @@
 
 int stat(const char *path, struct stat *s)
 {
+    memset(s, 0, sizeof *s);
+    if (stricmp(path, "con") == 0 || stricmp(path, "nul") == 0) {
+        s->st_mode = S_IFCHR;
+        return 0;
+    }
     int64_t attr = bdos_call(0x43, (uint64_t)path);
     if (attr < 0) return __set_errno(attr);
     if (strpbrk(path, "*?")) return __set_errno(ERR_NOT_FOUND);
-
-    memset(s, 0, sizeof *s);
     s->st_mode = attr & FA_DIREC ? S_IFDIR : S_IFREG;
     struct ffblk f;
     if (findfirst(path, &f, FA_DIREC | FA_HIDDEN) == 0) {

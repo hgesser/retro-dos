@@ -6,3 +6,5 @@
 
 typedef long off_t;
 typedef long ssize_t;
+typedef unsigned mode_t;
+typedef int  pid_t;

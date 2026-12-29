@@ -23,6 +23,7 @@ size_t strcspn(const char *s, const char *set);
 char  *strpbrk(const char *s, const char *set);
 char  *strtok(char *s, const char *set);
 char  *strdup(const char *s);
+char  *strndup(const char *s, size_t n);
 char  *strerror(int error);
 
 // gehören nicht zum Standard, gab es aber in jedem DOS-Compiler

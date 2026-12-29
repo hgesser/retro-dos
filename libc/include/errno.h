@@ -4,6 +4,7 @@
 extern int errno;
 
 #define ENOENT  2       // Datei oder Pfad nicht gefunden
+#define ESRCH   3
 #define EINTR   4       // kommt hier nie vor
 #define EIO     5
 #define EBADF   9
@@ -15,6 +16,9 @@ extern int errno;
 #define EINVAL  22
 #define EMFILE  24      // zu viele offene Dateien
 #define ENOSPC  28
+#define ESPIPE  29
 #define EDOM    33
 #define ERANGE  34
+#define ENOSYS  38      // gibt es hier nicht
+#define EFAULT  14
 #define ENOTEMPTY 39    // Verzeichnis ist nicht leer

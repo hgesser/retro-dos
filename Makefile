@@ -28,7 +28,7 @@ KERNEL_OBJS = start.o vectors.o main.o bios_pi4.o bdos.o exec.o fat.o path.o \
               lib.o
 
 # C-Bibliothek für die Programme
-LIBC_OBJS = $(patsubst %.c,%.o,$(wildcard libc/*.c libc/math/*.c)) \
+LIBC_OBJS = $(patsubst %.c,%.o,$(wildcard libc/*.c libc/math/*.c libc/regex/*.c)) \
             libc/setjmp.o
 
 # Jeder Ordner in tools/ mit C-Dateien ist ein Programm und heißt auch so:
@@ -66,6 +66,9 @@ libc/%.o tools/%.o: CFLAGS += -Ilibc/include -D__RETRODOS__
 libc/%.o tools/%.o: FLOAT = -ffp-contract=off
 
 # Diese Dateien stammen aus musl
+libc/regex/%.o: CFLAGS += -Ilibc/regex -Dhidden= -DCHARCLASS_NAME_MAX=14 \
+                  -DRE_DUP_MAX=255 -Wno-parentheses -Wno-unused-parameter \
+                  -Wno-sign-compare -Wno-implicit-fallthrough
 libc/math/%.o: CFLAGS += -Wno-parentheses -Wno-unknown-pragmas -Wno-unused-but-set-variable \
                   -Wno-maybe-uninitialized -Wno-sign-compare
 
@@ -75,9 +78,9 @@ libc/libc.a: $(LIBC_OBJS)
 
 # ---- Bibliotheken ----
 
-# zlib, bzip2 und xz stammen von anderen, siehe libs/README.md. pack gehört zu
-# Retro-DOS und macht daraus eine gemeinsame Schnittstelle
-LIBS = libs/pack/pack.a libs/zlib/zlib.a libs/bzip2/bzip2.a libs/xz/xz.a
+# zlib, bzip2, xz und magic stammen von anderen, siehe libs/README.md. pack
+# gehört zu Retro-DOS und macht aus den Kompressoren eine Schnittstelle
+LIBS = libs/magic/magic.a libs/pack/pack.a libs/zlib/zlib.a libs/bzip2/bzip2.a libs/xz/xz.a
 
 libs/%.o: CFLAGS += -Ilibc/include -D__RETRODOS__
 libs/%.o: FLOAT = -ffp-contract=off
@@ -89,6 +92,11 @@ libs/bzip2/%.o: CFLAGS += -std=gnu11 -DBZ_NO_STDIO -Wno-unused-parameter \
 XZ_DIRS = api common check lz lzma rangecoder simple delta
 libs/xz/%.o: CFLAGS += -std=gnu11 -DHAVE_CONFIG_H -Ilibs/xz \
                        $(XZ_DIRS:%=-Ilibs/xz/%) -Wno-unused-parameter
+libs/magic/%.o: CFLAGS += -DHAVE_CONFIG_H -Ilibs/magic/retrodos -Ilibs/magic \
+                          -include libs/magic/retrodos/unix.h -Wno-old-style-definition \
+                          -Wno-unused-but-set-parameter \
+                          -Ilibs/zlib -Ilibs/bzip2 -Ilibs/xz/api -std=gnu23 \
+                          -Wno-unused-parameter -Wno-sign-compare
 libs/pack/%.o tools/%.o: CFLAGS += -Ilibs/pack -Ilibs/zlib -Ilibs/bzip2 \
                                    -Ilibs/xz/api
 
@@ -163,11 +171,12 @@ disk: all
 
 clean:
 	rm -f *.o *.d *.elf kernel8.img tools/*.o tools/*.d tools/*.a
-	rm -f libc/*.o libc/*.d libc/*.a libc/math/*.o libc/math/*.d
+	rm -f libc/*.o libc/*.d libc/*.a libc/math/*.o libc/math/*.d \
+	      libc/regex/*.o libc/regex/*.d
 	rm -f libs/*/*.o libs/*/*.d libs/*/*.a libs/*/*/*.o libs/*/*/*.d
 	rm -f $(CLEAN_FILES) ids/disk/*.ids
 	rm -f tools/*/*.o tools/*/*.d tools/*/*.elf tools/*/*.com
 
 .PHONY: all run disk clean
 
--include $(wildcard *.d libc/*.d libc/math/*.d tools/*.d tools/*/*.d libs/*/*.d libs/*/*/*.d)
+-include $(wildcard *.d libc/*.d libc/math/*.d libc/regex/*.d tools/*.d tools/*/*.d libs/*/*.d libs/*/*/*.d)

@@ -28,6 +28,10 @@ long  strtol(const char *s, char **end, int base);
 unsigned long strtoul(const char *s, char **end, int base);
 #define strtoll  strtol              // long hat schon 64 Bits
 #define strtoull strtoul
+// Ein Zeichen ist immer ein Byte, siehe wchar.h
+#define MB_CUR_MAX 1
+int    mbtowc(wchar_t *dst, const char *s, size_t n);
+
 double strtod(const char *s, char **end);
 float  strtof(const char *s, char **end);
 double atof(const char *s);
