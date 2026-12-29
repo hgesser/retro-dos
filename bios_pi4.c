@@ -5,6 +5,7 @@
 #include "bios.h"
 #include "console.h"
 #include "cp437.h"
+#include "mmu.h"
 #include "usbkbd.h"
 #include "pcie.h"
 #include "sd.h"
@@ -39,7 +40,8 @@
 #define MBOX_W_DATA (*(volatile uint32_t *)(MBOX_BASE + 0x20))
 #define MBOX_W_STAT (*(volatile uint32_t *)(MBOX_BASE + 0x38))
 
-static volatile uint32_t mbox[36] __attribute__((aligned(16)));
+// Hier schreibt der Grafikprozessor seine Antworten hinein
+static FOR_DEVICES(16) volatile uint32_t mbox[36];
 
 
 // FUNCTIONS
@@ -213,6 +215,7 @@ int mbox_call () {
 
     while (MBOX_W_STAT & ( 1u << 31 ))
         ;
+    asm volatile("dsb sy");
     MBOX_W_DATA = msg;
     
     for (;;) {
@@ -221,6 +224,7 @@ int mbox_call () {
         if (MBOX_R_DATA == msg)
             break;                      // unsere Quittung
     }
+    asm volatile("dsb sy");
     
     return mbox[1] == 0x80000000;
 }
@@ -302,18 +306,6 @@ void pi4_fb_init(void)
     console_init((volatile uint32_t *)(uintptr_t)fbaddr, pitch / 4);
 }
 
-// ---- SD-Karte ----
-
-// Der Kartenschacht des Pi 4 hängt am neueren Controller EMMC2. QEMU steckt
-// die Karte dagegen an den älteren. Beim echten Pi 4 hängt dort das WLAN,
-// den lassen wir dann in Ruhe
-#define EMMC2_BASE  0xFE340000UL
-#define EMMC2_CLOCK 12              // so heißt sein Takt bei der Firmware
-#define EMMC_BASE   0xFE300000UL
-#define EMMC_CLOCK  1
-#define SD_VOLTAGE  (128 + 4)       // Schalter: 0 = 3,3 Volt, 1 = 1,8 Volt
-#define SD_POWER    (128 + 6)       // Schalter: Strom für die Karte
-
 // Tag mit zwei Werten an die Firmware, liefert den zweiten der Antwort
 static uint32_t mbox_tag(uint32_t tag, uint32_t a, uint32_t b)
 {
@@ -327,6 +319,18 @@ static uint32_t mbox_tag(uint32_t tag, uint32_t a, uint32_t b)
     mbox[7] = 0;
     return mbox_call() ? mbox[6] : 0;
 }
+
+// ---- SD-Karte ----
+
+// Der Kartenschacht des Pi 4 hängt am neueren Controller EMMC2. QEMU steckt
+// die Karte dagegen an den älteren. Beim echten Pi 4 hängt dort das WLAN,
+// den lassen wir dann in Ruhe
+#define EMMC2_BASE  0xFE340000UL
+#define EMMC2_CLOCK 12              // so heißt sein Takt bei der Firmware
+#define EMMC_BASE   0xFE300000UL
+#define EMMC_CLOCK  1
+#define SD_VOLTAGE  (128 + 4)       // Schalter: 0 = 3,3 Volt, 1 = 1,8 Volt
+#define SD_POWER    (128 + 6)       // Schalter: Strom für die Karte
 
 static uint32_t sd_medium = 0;          // Nummer der Karte, 0 = keine
 static uint32_t sd_cards = 0;           // so viele waren es schon
@@ -427,14 +431,67 @@ static void pi4_usb_init(void)
     usb_scan();
 }
 
+// ---- Speicher und Takt ----
+
+// RAM-Disk: Die Firmware lädt disk.img hierher
+#define RAMDISK_BASE 0x08000000UL   // muss zu config.txt und Makefile passen
+#define BLOCK_SIZE   512
+#define RAMDISK_SIZE 0x04000000UL   // 64 MB
+
+static uint64_t memory_end = RAMDISK_BASE + RAMDISK_SIZE;
+
+static void memory_init(void)
+{
+    // Ganz oben gehört ein Teil dem Grafikprozessor, auch der Bildschirm. Die
+    // Firmware nennt Anfang und Größe unseres Teils, unterhalb von 1 GB
+    uint32_t size = mbox_tag(0x00010005, 0, 0);
+    uint64_t end  = ((uint64_t)mbox[5] + size) & ~0xFFFUL;
+    if (size && end > memory_end) memory_end = end;
+
+    mmu_map(0, memory_end, MMU_MEMORY);
+    mmu_map(memory_end, 0x40000000, MMU_SCREEN);
+    mmu_map(0xFC000000, 0x100000000, MMU_DEVICE);
+    mmu_map(PCIE_WINDOW, PCIE_WINDOW + 0x40000000, MMU_DEVICE);
+    mmu_start();
+}
+
+// Die Firmware lässt den Prozessor nach dem Start langsam laufen, beim Pi 4
+// mit 600 MHz, bis jemand mehr verlangt. Wird er zu heiß, bremst sie ihn
+// von selbst
+#define ARM_CLOCK 3
+
+static void clock_up(void)
+{
+    uint32_t fastest = mbox_tag(0x00030004, ARM_CLOCK, 0);
+    if (!fastest) return;
+    mbox[0] = 9*4;
+    mbox[1] = 0;
+    mbox[2] = 0x00038002;           // Takt setzen
+    mbox[3] = 12;
+    mbox[4] = 0;
+    mbox[5] = ARM_CLOCK;
+    mbox[6] = fastest;
+    mbox[7] = 0;                    // Spannung passend dazu erhöhen
+    mbox[8] = 0;
+    mbox_call();
+}
+
 void pi4_init()
 {
     pi4_uart_init();
     pi4_fb_init();
+    memory_init();
+    clock_up();
 }
 
 static void pi4_find_devices(void)
 {
+    // Nicht was eingestellt ist, sondern was die Firmware gerade misst
+    uint32_t speed = mbox_tag(0x00030047, ARM_CLOCK, 0);
+    if (speed) {
+        print("Prozessor: ");  print_decimal((speed + 500000) / 1000000);
+        print(" MHz\r\n");
+    }
     pi4_sd_init();
     pi4_usb_init();
 }
@@ -459,22 +516,10 @@ static uint32_t pi4_medium(int dev)
     return dev == DEV_SD ? sd_medium : usbdisk_medium(dev - DEV_USB);
 }
 
-// RAM-Disk: Die Firmware lädt disk.img hierher
-#define RAMDISK_BASE 0x08000000UL   // muss zu config.txt und Makefile passen
-#define BLOCK_SIZE   512
-#define RAMDISK_SIZE 0x04000000UL   // 64 MB
-
 static void pi4_free_memory(uint64_t *start, uint64_t *end)
 {
-    // Ganz oben gehört ein Teil dem Grafikprozessor. Die Firmware nennt
-    // Anfang und Größe unseres Teils, unterhalb von 1 GB
-    static uint64_t limit = 0;
-    if (!limit) {
-        uint32_t size = mbox_tag(0x00010005, 0, 0);
-        limit = (uint64_t)mbox[5] + size;
-    }
     *start = RAMDISK_BASE + RAMDISK_SIZE;
-    *end   = limit;
+    *end   = memory_end;
 }
 
 static int pi4_read_block(int dev, uint32_t block, void *buf)
@@ -486,11 +531,8 @@ static int pi4_read_block(int dev, uint32_t block, void *buf)
     if (dev != DEV_RAMDISK)
         return -1;              // Gerät gibt es nicht
 
-    const uint8_t *src = (const uint8_t *)RAMDISK_BASE
-                         + (uint64_t)block * BLOCK_SIZE;
-    uint8_t *dst = buf;
-    for (int i = 0; i < BLOCK_SIZE; i++)
-        dst[i] = src[i];
+    __builtin_memcpy(buf, (const void *)(RAMDISK_BASE
+                     + (uint64_t)block * BLOCK_SIZE), BLOCK_SIZE);
     return 0;
 }
 
@@ -503,10 +545,8 @@ static int pi4_write_block(int dev, uint32_t block, const void *buf)
     if (dev != DEV_RAMDISK)
         return -1;
 
-    const uint8_t *src = buf;
-    uint8_t *dst = (uint8_t *)RAMDISK_BASE + (uint64_t)block * BLOCK_SIZE;
-    for (int i = 0; i < BLOCK_SIZE; i++)
-        dst[i] = src[i];
+    __builtin_memcpy((void *)(RAMDISK_BASE + (uint64_t)block * BLOCK_SIZE),
+                     buf, BLOCK_SIZE);
     return 0;
 }
 

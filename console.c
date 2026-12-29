@@ -331,7 +331,7 @@ void console_draw(const struct image *image)
         volatile uint32_t *p = fb + (image->y + y * sy) * fb_stride + image->x;
         uintptr_t src = (uintptr_t)image->pixels + (uint64_t)y * image->stride;
 
-        // Ohne Daten-Cache ist Lesen teuer, darum immer 8 Pixel auf einmal
+        // Immer 8 Pixel auf einmal lesen
         uint64_t eight = *(const uint64_t *)(src & ~7UL) >> (src & 7) * 8;
         for (uint32_t x = 0; x < w; x++, src++, eight >>= 8) {
             if (x > 0 && (src & 7) == 0) eight = *(const uint64_t *)src;

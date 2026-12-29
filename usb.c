@@ -5,6 +5,7 @@
 #include "cp437.h"
 #include "ids.h"
 #include "usbkbd.h"
+#include "mmu.h"
 #include "timer.h"
 #include "usb.h"
 
@@ -14,7 +15,7 @@ static struct usb_device devices[MAX_DEVICES];
 static int running = 0;         // der Controller läuft
 
 // Hier hinein schreibt der Controller die Antworten
-static __attribute__((aligned(4096))) uint8_t buf[1024];
+static FOR_DEVICES(4096) uint8_t buf[1024];
 
 // Anfragen, die jedes Gerät versteht
 #define GET_STATUS        0

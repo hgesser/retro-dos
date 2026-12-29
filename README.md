@@ -82,6 +82,7 @@ sind die von MS-DOS (`int 21h`), ab 100h folgen eigene.
 - Jeder Ordner in `tools/` mit C-Dateien wird von selbst zu einem Programm
 - Bibliotheken zum Packen in `libs/`, mit gemeinsamer Schnittstelle (`pack.h`)
 - 2 MB Platz je Programm, mehr gibt es über `malloc`
+- MMU und Daten-Cache an, der Prozessor läuft mit vollem Takt
 - Bis zu acht Programme können sich gegenseitig aufrufen. Es läuft immer nur
   das zuletzt gestartete
 

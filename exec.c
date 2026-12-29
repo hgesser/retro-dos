@@ -6,6 +6,7 @@
 #include "path.h"
 #include "file.h"
 #include "memory.h"
+#include "mmu.h"
 
 #define PROG_BASE 0x200000UL    // Platz 0, muss zu program.ld passen
 #define PROG_SIZE 0x200000UL    // 2 MB je Programm, am Ende die Umgebung
@@ -42,15 +43,6 @@ static uint64_t load_program(const char *name, uint64_t base)
     return 0;
 }
 
-// veraltete Befehle aus den Caches werfen
-static void flush_code(uint64_t base, uint64_t size)
-{
-    asm volatile("dsb sy");
-    for (uint64_t a = base; a < base + size; a += 64)
-        asm volatile("dc ivac, %0" : : "r"(a));
-    asm volatile("dsb sy \n ic iallu \n dsb sy \n isb");
-}
-
 // Umgebung kopieren, sie endet mit zwei Nullen. Dahinter kommt der Pfad
 // des Programms
 static void copy_env(char *dst, const char *src, const char *name)
@@ -78,7 +70,7 @@ uint64_t exec(const char *name, const char *args, const char *env)
     uint64_t size = load_program(name, base);
     if (size == 0)
         return (uint64_t)-1;
-    flush_code(base, size);
+    mmu_code_loaded(base, size);
 
     char *own_env = (char *)base + PROG_SIZE - ENV_SIZE;
     if (!env && level > 0)

@@ -23,7 +23,7 @@ HOST_CC = cc
 
 KERNEL_OBJS = start.o vectors.o main.o bios_pi4.o bdos.o exec.o fat.o path.o \
               file.o clock.o console.o sd.o pcie.o pci.o ids.o partition.o \
-              drives.o memory.o timer.o \
+              drives.o memory.o mmu.o timer.o \
               xhci.o usb.o usbdisk.o usbkbd.o cp437.o line.o complete.o \
               lib.o
 
@@ -81,6 +81,8 @@ LIBS = libs/pack/pack.a libs/zlib/zlib.a libs/bzip2/bzip2.a libs/xz/xz.a
 
 libs/%.o: CFLAGS += -Ilibc/include -D__RETRODOS__
 libs/%.o: FLOAT = -ffp-contract=off
+# Hier lohnt es sich, 8 Bytes auch an ungeraden Adressen zu lesen
+libs/%.o: CFLAGS += -mno-strict-align
 libs/zlib/%.o: CFLAGS += -Wno-unused-parameter
 libs/bzip2/%.o: CFLAGS += -std=gnu11 -DBZ_NO_STDIO -Wno-unused-parameter \
                           -Wno-unused-but-set-variable -Wno-implicit-fallthrough

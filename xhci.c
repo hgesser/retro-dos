@@ -6,6 +6,7 @@
 // Ring, den Ereignisring. Weil die Caches aus sind, sehen beide Seiten
 // immer dasselbe
 
+#include "mmu.h"
 #include "timer.h"
 #include "xhci.h"
 
@@ -86,17 +87,15 @@ static uintptr_t base, operational, runtime, doorbells;
 #define MAX_SCRATCH 64
 #define PAGE        4096
 
-#define ALIGNED(n) __attribute__((aligned(n)))
-
-static ALIGNED(PAGE) uint8_t scratch[MAX_SCRATCH][PAGE];
-static ALIGNED(PAGE) uint8_t input[PAGE];               // Eingabe-Kontext
-static ALIGNED(2048) uint8_t contexts[MAX_SLOTS + 1][2048];
-static ALIGNED(1024) struct trb rings[MAX_SLOTS + 1][3][RING_SIZE];
-static ALIGNED(1024) struct trb command_trbs[RING_SIZE];
-static ALIGNED(4096) struct trb events[EVENTS];
-static ALIGNED(64)   uint64_t device_table[MAX_SLOTS + 1];
-static ALIGNED(64)   uint64_t scratch_table[MAX_SCRATCH];
-static ALIGNED(64)   uint32_t event_table[4];
+static FOR_DEVICES(PAGE) uint8_t scratch[MAX_SCRATCH][PAGE];
+static FOR_DEVICES(PAGE) uint8_t input[PAGE];               // Eingabe-Kontext
+static FOR_DEVICES(2048) uint8_t contexts[MAX_SLOTS + 1][2048];
+static FOR_DEVICES(1024) struct trb rings[MAX_SLOTS + 1][3][RING_SIZE];
+static FOR_DEVICES(1024) struct trb command_trbs[RING_SIZE];
+static FOR_DEVICES(4096) struct trb events[EVENTS];
+static FOR_DEVICES(64)   uint64_t device_table[MAX_SLOTS + 1];
+static FOR_DEVICES(64)   uint64_t scratch_table[MAX_SCRATCH];
+static FOR_DEVICES(64)   uint32_t event_table[4];
 
 static struct ring commands;
 static uint32_t    event_next, event_cycle;

@@ -3,6 +3,7 @@
 // Schritten: Umschlag mit dem Befehl (31 Bytes), Daten, Quittung (13 Bytes)
 
 #include "bios.h"
+#include "mmu.h"
 #include "timer.h"
 #include "usb.h"
 
@@ -24,8 +25,9 @@ static uint32_t    last_medium = 0;
 static uint32_t    tag = 0;         // Nummer des Befehls
 
 // Speicher für den Controller. data liegt in einer eigenen Seite
-static __attribute__((aligned(4096))) uint8_t data[BLOCK];
-static __attribute__((aligned(64)))   uint8_t envelope[31], receipt[13];
+static FOR_DEVICES(4096) uint8_t data[BLOCK];
+static FOR_DEVICES(64)   uint8_t envelope[31];
+static FOR_DEVICES(64)   uint8_t receipt[13];
 
 #define TEST_READY    0x00
 #define REQUEST_SENSE 0x03

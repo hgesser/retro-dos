@@ -7,6 +7,7 @@
 
 #include "bios.h"
 #include "usbkbd.h"
+#include "mmu.h"
 #include "timer.h"
 #include "usb.h"
 
@@ -34,9 +35,9 @@ static struct keyboard {
 } keyboards[KEYBOARDS];
 static int count = 0;
 
-static __attribute__((aligned(4096)))
+static FOR_DEVICES(4096)
     uint8_t reports[KEYBOARDS][REPORTS][REPORT_SIZE];
-static __attribute__((aligned(64))) uint8_t leds;
+static FOR_DEVICES(64) uint8_t leds;
 
 static char     queue[64];      // fertige Zeichen
 static unsigned queue_first = 0, queue_count = 0;

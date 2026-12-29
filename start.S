@@ -18,7 +18,7 @@ _start:
     mov x0, #0x33FF         // Gleitkomma-Befehle nicht nach EL2 melden
     msr cptr_el2, x0
 
-    ldr x0, =0x30D01800     // MMU und Daten-Cache aus, Befehls-Cache an
+    ldr x0, =0x30D01800     // Befehls-Cache an, MMU und Daten-Cache folgen in mmu.c
     msr sctlr_el1, x0
 
     mov x0, #0x3C5          // Ziel: EL1 mit eigenem Stack, Interrupts gesperrt
