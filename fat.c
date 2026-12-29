@@ -66,6 +66,37 @@ static uint32_t next_cluster(const struct volume *v, uint32_t cluster)
     return next;
 }
 
+// Position in einem Verzeichnis
+struct dir_pos {
+    uint32_t cluster;           // 0 = Ende erreicht
+    uint32_t index;             // Eintrag innerhalb des Clusters
+};
+
+// nächster Eintrag, 0 = Ende. Er liegt in sector, gilt also
+// nur bis zum nächsten Lesen
+static const uint8_t *next_entry(const struct volume *v, struct dir_pos *p)
+{
+    while (p->cluster != 0) {
+        if (p->index == v->cluster_size * 16) {     // 16 Einträge pro Block
+            p->cluster = next_cluster(v, p->cluster);
+            p->index = 0;
+            continue;
+        }
+        uint32_t block = cluster_block(v, p->cluster) + p->index / 16;
+        if (bios.read_block(v->dev, block, sector) != 0)
+            break;
+        const uint8_t *e = &sector[p->index % 16 * 32];
+        p->index++;
+
+        if (e[0] == 0x00) break;        // Ende des Verzeichnisses
+        if (e[0] == 0xE5) continue;     // gelöscht
+        if (e[11] & 0x08) continue;     // Datenträgername oder langer Name
+        return e;
+    }
+    p->cluster = 0;
+    return 0;
+}
+
 static void print_entry(const uint8_t *e)
 {
     char name[12];
@@ -81,18 +112,70 @@ static void print_entry(const uint8_t *e)
 
 void fat_list(const struct volume *v)
 {
-    for (uint32_t c = v->root_cluster; c != 0; c = next_cluster(v, c)) {
-        for (uint32_t b = 0; b < v->cluster_size; b++) {
+    struct dir_pos p = { v->root_cluster, 0 };
+    const uint8_t *e;
+    while ((e = next_entry(v, &p)))
+        if (!(e[11] & 0x02))            // versteckte auslassen
+            print_entry(e);
+}
+
+// "hello.com" -> "HELLO   COM", 0 = gültiger Name
+static int to_83(char *dst, const char *src)
+{
+    for (int i = 0; i < 11; i++)
+        dst[i] = ' ';
+
+    int pos = 0, end = 8;               // erst Name, dann Endung
+    for (; *src; src++) {
+        char c = *src;
+        if (c == '.') {
+            if (end == 11 || pos == 0) return -1;
+            pos = 8;
+            end = 11;
+            continue;
+        }
+        if (pos == end) return -1;      // zu lang
+        if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
+        dst[pos++] = c;
+    }
+    return pos == 0 ? -1 : 0;
+}
+
+int fat_find(const struct volume *v, const char *name, struct fat_file *f)
+{
+    char want[11];
+    if (to_83(want, name) != 0) return -1;
+
+    struct dir_pos p = { v->root_cluster, 0 };
+    const uint8_t *e;
+    while ((e = next_entry(v, &p))) {
+        if (e[11] & 0x10) continue;     // Verzeichnis
+        int i = 0;
+        while (i < 11 && e[i] == (uint8_t)want[i]) i++;
+        if (i < 11) continue;
+
+        f->cluster = get16(&e[20]) << 16 | get16(&e[26]);
+        f->size    = get32(&e[28]);
+        return 0;
+    }
+    return -1;
+}
+
+int fat_read(const struct volume *v, const struct fat_file *f, void *dst)
+{
+    uint8_t *d = dst;
+    uint32_t left = f->size;            // noch zu lesende Bytes
+
+    for (uint32_t c = f->cluster; left > 0; c = next_cluster(v, c)) {
+        if (c < 2) return -1;           // Kette endet zu früh
+        for (uint32_t b = 0; b < v->cluster_size && left > 0; b++) {
             if (bios.read_block(v->dev, cluster_block(v, c) + b, sector) != 0)
-                return;
-            for (int i = 0; i < 512; i += 32) {
-                const uint8_t *e = &sector[i];
-                if (e[0] == 0x00) return;       // Ende des Verzeichnisses
-                if (e[0] == 0xE5) continue;     // gelöscht
-                if (e[11] & 0x0A) continue;     // versteckt, Datenträgername
-                                                // oder langer Dateiname
-                print_entry(e);
-            }
+                return -1;
+            uint32_t n = left < 512 ? left : 512;
+            for (uint32_t i = 0; i < n; i++)
+                *d++ = sector[i];
+            left -= n;
         }
     }
+    return 0;
 }

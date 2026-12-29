@@ -16,3 +16,14 @@ struct volume {
 // Partition 0 bis 3 eines Geräts einbinden, 0 = in Ordnung
 int  fat_mount(struct volume *v, int dev, int partition);
 void fat_list(const struct volume *v);
+
+// Angaben zu einer gefundenen Datei
+struct fat_file {
+    uint32_t cluster;           // erster Cluster
+    uint32_t size;              // Größe in Bytes
+};
+
+// Datei im Hauptverzeichnis suchen, 0 = gefunden
+int fat_find(const struct volume *v, const char *name, struct fat_file *f);
+// ganze Datei nach dst lesen, 0 = in Ordnung
+int fat_read(const struct volume *v, const struct fat_file *f, void *dst);

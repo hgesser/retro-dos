@@ -22,5 +22,12 @@ run: all
 	qemu-system-aarch64 -M raspi4b -kernel kernel8.img -serial stdio \
 	    -device loader,file=disk.img,addr=0x08000000,force-raw=on
 
-.PHONY: all run
+# Programme ins Image kopieren (Image vorher im Finder auswerfen)
+disk: all
+	mkdir -p mnt
+	hdiutil attach disk.img -nobrowse -mountpoint mnt
+	cp -X command.com hello.com mnt/ ; hdiutil detach mnt
+	rmdir mnt
+
+.PHONY: all run disk
 
