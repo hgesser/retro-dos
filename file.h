@@ -6,7 +6,10 @@
 
 // Alle Funktionen liefern bei Fehlern einen negativen Wert (ERR_...)
 int     file_open(const char *path, int mode);          // Handle
+int     file_create(const char *path);                  // neu oder geleert
+int     file_delete(const char *path);
 int     file_close(int handle);
+int     file_set_time(int handle, uint16_t date, uint16_t time);
 int64_t file_read(int handle, void *buf, uint64_t n);   // gelesene Bytes
 int64_t file_write(int handle, const void *buf, uint64_t n);
 int64_t file_seek(int handle, int64_t offset, int from);    // neue Position

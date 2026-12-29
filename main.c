@@ -5,6 +5,7 @@
 #include "bios.h"
 #include "bdos.h"
 #include "path.h"
+#include "clock.h"
 
 void print_hex(uint32_t v);
 
@@ -57,6 +58,7 @@ void main (void) {
     const char *greetings = "Welcome to RetroDOS.\r\n";
     print (greetings);
     
+    clock_init();
     drives_init();
     if (!get_drive(0))
         print("Laufwerk A: nicht gefunden.\r\n");

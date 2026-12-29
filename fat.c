@@ -2,6 +2,8 @@
 // fat.c: FAT32 lesen
 
 #include "bios.h"
+#include "bdos.h"
+#include "clock.h"
 #include "fat.h"
 
 // gemeinsamer Puffer, gilt nur bis zum nächsten Lesen
@@ -20,6 +22,19 @@ static int load_sector(int dev, uint32_t block)
     return 0;
 }
 
+// Puffer für einen Block benutzen, der ganz neu geschrieben wird
+static void claim_sector(int dev, uint32_t block)
+{
+    sector_dev   = dev;
+    sector_block = block;
+}
+
+// geänderten Puffer zurückschreiben
+static int store_sector(void)
+{
+    return bios.write_block(sector_dev, sector_block, sector);
+}
+
 // Zahlen lesen, niedrigstes Byte zuerst
 static uint32_t get16(const uint8_t *p)
 {
@@ -29,6 +44,26 @@ static uint32_t get16(const uint8_t *p)
 static uint32_t get32(const uint8_t *p)
 {
     return get16(p) | get16(p + 2) << 16;
+}
+
+static void put16(uint8_t *p, uint32_t v)
+{
+    p[0] = v;
+    p[1] = v >> 8;
+}
+
+static void put32(uint8_t *p, uint32_t v)
+{
+    put16(p, v);
+    put16(p + 2, v >> 16);
+}
+
+// FSInfo-Block nach sector lesen, 0 = gültig
+static int load_info(const struct volume *v)
+{
+    if (load_sector(v->dev, v->info_block) != 0) return -1;
+    return get32(&sector[0]) == 0x41615252
+           && get32(&sector[484]) == 0x61417272 ? 0 : -1;
 }
 
 int fat_mount(struct volume *v, int dev, int partition)
@@ -60,6 +95,20 @@ int fat_mount(struct volume *v, int dev, int partition)
     v->cluster_count = (get32(&sector[32]) - (v->data_start - part))
                        / sector[13];
     v->cluster_size = sector[13];
+    v->fat_count    = sector[16];
+    v->fat_size     = get32(&sector[36]);
+    v->free         = FREE_UNKNOWN;
+    v->next_free    = 2;
+
+    // Meist stehen die freien Cluster schon fertig im FSInfo-Block
+    if (load_info(v) == 0) {
+        if (get32(&sector[488]) <= v->cluster_count)
+            v->free = get32(&sector[488]);
+        if (get32(&sector[492]) < v->cluster_count + 2)
+            v->next_free = get32(&sector[492]);
+        if (v->next_free < 2)
+            v->next_free = 2;
+    }
     return 0;
 }
 
@@ -166,15 +215,17 @@ static uint8_t lfn_checksum(const uint8_t *short_name)
     return sum;
 }
 
+// Plätze der 13 Zeichen in einem Teil
+static const uint8_t lfn_offset[13] = {
+    1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30
+};
+
 // 13 Zeichen eines Teils nach name übertragen, nr zählt ab 1
 static void lfn_part(char *name, int nr, const uint8_t *e)
 {
-    static const uint8_t offset[13] = {
-        1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30
-    };
     int pos = (nr - 1) * 13;
     for (int i = 0; i < 13 && pos < FAT_NAME_SIZE - 1; i++) {
-        uint32_t u = get16(&e[offset[i]]);
+        uint32_t u = get16(&e[lfn_offset[i]]);
         if (u == 0xFFFF) u = 0;         // Füllzeichen hinter dem Ende
         name[pos++] = from_unicode(u);
     }
@@ -228,6 +279,7 @@ int fat_next(const struct volume *v, struct dir_pos *p, struct fat_entry *f)
     const uint8_t *e;
 
     while ((e = next_raw(v, p))) {
+        struct dir_pos here = { p->cluster, p->index - 1 };
         if (e[0] == 0xE5) {             // gelöscht
             left = -1;
             continue;
@@ -237,6 +289,8 @@ int fat_next(const struct volume *v, struct dir_pos *p, struct fat_entry *f)
             if (e[0] & 0x40) {          // letzter Teil, hier geht es los
                 left = nr >= 1 && nr <= 20 ? nr : -1;
                 sum = e[13];
+                f->start = here;
+                f->slots = nr + 1;
                 f->name[nr * 13 < FAT_NAME_SIZE ? nr * 13
                                                 : FAT_NAME_SIZE - 1] = 0;
             }
@@ -254,8 +308,12 @@ int fat_next(const struct volume *v, struct dir_pos *p, struct fat_entry *f)
         }
 
         copy_short(f->short_name, e, 0);
-        if (left != 0 || lfn_checksum(e) != sum)
+        if (left != 0 || lfn_checksum(e) != sum) {
             copy_short(f->name, e, e[12]);      // kein gültiger langer Name
+            f->start = here;
+            f->slots = 1;
+        }
+        f->pos     = here;
         f->attr    = e[11];
         f->cluster = get16(&e[20]) << 16 | get16(&e[26]);
         f->size    = get32(&e[28]);
@@ -292,24 +350,19 @@ void fat_label(const struct volume *v, char *label)
     label[n] = 0;
 }
 
-uint32_t fat_free(const struct volume *v)
+uint32_t fat_free(struct volume *v)
 {
-    // meist steht die Zahl schon fertig im FSInfo-Block
-    if (load_sector(v->dev, v->info_block) == 0
-        && get32(&sector[0]) == 0x41615252
-        && get32(&sector[484]) == 0x61417272
-        && get32(&sector[488]) <= v->cluster_count)
-        return get32(&sector[488]);
+    if (v->free != FREE_UNKNOWN) return v->free;
 
-    // sonst die Nullen in der FAT zählen
+    // die Nullen in der FAT zählen
     uint32_t count = 0;
     for (uint32_t c = 0; c < v->cluster_count + 2; c++) {
-        if (c % 128 == 0
-            && load_sector(v->dev, v->fat_start + c / 128) != 0)
+        if (load_sector(v->dev, v->fat_start + c / 128) != 0)
             return count;
         if (c >= 2 && (get32(&sector[c % 128 * 4]) & 0x0FFFFFFF) == 0)
             count++;
     }
+    v->free = count;
     return count;
 }
 
@@ -376,4 +429,403 @@ int fat_read(const struct volume *v, const struct fat_entry *f, void *dst)
     struct fat_cursor c;
     fat_open(&c, f);
     return fat_read_at(v, &c, 0, dst, f->size) == f->size ? 0 : -1;
+}
+
+// ---- Schreiben ----
+
+// Eintrag der FAT lesen, -1 = Fehler
+static int64_t get_fat(const struct volume *v, uint32_t cluster)
+{
+    if (cluster < 2 || cluster >= v->cluster_count + 2) return -1;
+    if (load_sector(v->dev, v->fat_start + cluster / 128) != 0) return -1;
+    return get32(&sector[cluster % 128 * 4]) & 0x0FFFFFFF;
+}
+
+// Eintrag in allen Kopien der FAT ändern
+static int put_fat(const struct volume *v, uint32_t cluster, uint32_t value)
+{
+    if (get_fat(v, cluster) < 0) return -1;     // liest auch den Block
+    uint8_t *p = &sector[cluster % 128 * 4];
+    put32(p, (get32(p) & 0xF0000000) | value);  // obere 4 Bits bleiben
+
+    for (uint32_t i = 0; i < v->fat_count; i++)
+        if (bios.write_block(v->dev, sector_block + i * v->fat_size,
+                             sector) != 0)
+            return -1;
+    return 0;
+}
+
+#define CHAIN_END 0x0FFFFFFF
+
+// freien Cluster belegen und an prev anhängen (0 = neue Kette).
+// 0 = kein Platz mehr oder Fehler
+static uint32_t allocate(struct volume *v, uint32_t prev)
+{
+    uint32_t c = v->next_free;
+    for (uint32_t i = 0; i < v->cluster_count; i++, c++) {
+        if (c >= v->cluster_count + 2) c = 2;       // von vorn weiter
+        int64_t value = get_fat(v, c);
+        if (value < 0) return 0;
+        if (value != 0) continue;
+
+        if (put_fat(v, c, CHAIN_END) != 0) return 0;
+        if (prev && put_fat(v, prev, c) != 0) return 0;
+        v->next_free = c + 1;
+        if (v->free != FREE_UNKNOWN) v->free--;
+        return c;
+    }
+    return 0;
+}
+
+int fat_release(struct volume *v, uint32_t first)
+{
+    uint32_t c = first;
+    while (c >= 2 && c < v->cluster_count + 2) {
+        int64_t next = get_fat(v, c);
+        if (next < 0) return ERR_NOT_FOUND;
+        if (next == 0) break;                       // war schon frei
+        if (put_fat(v, c, 0) != 0) return ERR_NOT_FOUND;
+        if (v->free != FREE_UNKNOWN) v->free++;
+        if (c < v->next_free) v->next_free = c;
+        c = next;
+    }
+    return 0;
+}
+
+int fat_flush(struct volume *v)
+{
+    if (load_info(v) != 0) return 0;                // gibt es hier nicht
+    put32(&sector[488], v->free);
+    put32(&sector[492], v->next_free);
+    return store_sector() == 0 ? 0 : ERR_NOT_FOUND;
+}
+
+int64_t fat_write_at(struct volume *v, struct fat_cursor *c,
+                     uint32_t pos, const void *src, uint64_t n)
+{
+    static const uint8_t zeros[64];
+    const uint32_t cluster_bytes = v->cluster_size * 512;
+    const uint8_t *s = src;
+
+    // hinter das Ende gesprungen: die Lücke mit Nullen füllen
+    while (c->size < pos) {
+        uint32_t gap = pos - c->size;
+        if (gap > sizeof zeros) gap = sizeof zeros;
+        if (fat_write_at(v, c, c->size, zeros, gap) != gap) return 0;
+    }
+    if (n > 0xFFFFFFFF - pos) n = 0xFFFFFFFF - pos;     // höchstens 4 GB
+
+    uint64_t left = n;
+    while (left > 0) {
+        if (c->first == 0) {                        // Datei war leer
+            c->first = allocate(v, 0);
+            if (c->first == 0) break;
+            c->cluster = 0;
+        }
+        uint32_t want = pos / cluster_bytes;
+        if (c->cluster == 0 || want < c->index) {
+            c->cluster = c->first;
+            c->index = 0;
+        }
+        while (c->index < want) {
+            int64_t next = get_fat(v, c->cluster);
+            if (next >= 0x0FFFFFF8)                 // Kette verlängern
+                next = allocate(v, c->cluster);
+            if (next < 2) return n - left;          // voll oder Fehler
+            c->cluster = next;
+            c->index++;
+        }
+
+        uint32_t block = cluster_block(v, c->cluster)
+                         + pos % cluster_bytes / 512;
+        uint32_t offset = pos % 512;
+        uint32_t part = 512 - offset;
+        if (part > left) part = left;
+        if (part == 512)
+            claim_sector(v->dev, block);
+        else if (load_sector(v->dev, block) != 0)
+            break;
+        for (uint32_t i = 0; i < part; i++)
+            sector[offset + i] = *s++;
+        if (store_sector() != 0) break;
+
+        pos  += part;
+        left -= part;
+        if (pos > c->size) c->size = pos;
+    }
+    return n - left;
+}
+
+// ---- Einträge anlegen und löschen ----
+
+// Block mit diesem Platz nach sector lesen, 0 = Fehler
+static uint8_t *load_slot(const struct volume *v, const struct dir_pos *p)
+{
+    uint32_t block = cluster_block(v, p->cluster) + p->index / 16;
+    if (load_sector(v->dev, block) != 0) return 0;
+    return &sector[p->index % 16 * 32];
+}
+
+// einen Platz weiter, 0 = das Verzeichnis ist hier zu Ende
+static int next_slot(const struct volume *v, struct dir_pos *p)
+{
+    if (++p->index < v->cluster_size * 16) return 1;
+    p->index = 0;
+    p->cluster = next_cluster(v, p->cluster);
+    return p->cluster != 0;
+}
+
+static int contains(const char *set, char c)
+{
+    for (; *set; set++)
+        if (*set == c) return 1;
+    return 0;
+}
+
+// Name prüfen und übernehmen. Punkte und Leerzeichen am Ende
+// fallen weg, wie bei Windows 95
+static int clean_name(char *dst, const char *src)
+{
+    int n = 0, end = 0;
+    for (; *src == ' '; src++)
+        ;
+    for (; *src; src++) {
+        if ((uint8_t)*src < 0x20 || contains("\"*/:<>?\\|", *src))
+            return ERR_NAME;
+        if (n == FAT_NAME_SIZE - 1) return ERR_NAME;
+        dst[n++] = *src;
+        if (*src != '.' && *src != ' ') end = n;
+    }
+    dst[end] = 0;
+    return end > 0 ? 0 : ERR_NAME;
+}
+
+// "Ein langer Name.html" -> "EINLANGEHTM".
+// Liefert 1, wenn dabei nichts verloren ging
+static int make_short(uint8_t *dst, const char *name)
+{
+    const char *dot = 0;
+    int n = 0, exact = 1;
+
+    for (int i = 0; i < 11; i++)
+        dst[i] = ' ';
+    while (*name == '.') {                  // ".profile"
+        name++;
+        exact = 0;
+    }
+    for (const char *s = name; *s; s++)
+        if (*s == '.') dot = s;             // der letzte Punkt zählt
+
+    int limit = 8;
+    for (const char *s = name; *s; s++) {
+        if (s == dot) {
+            n = 8;
+            limit = 11;
+            continue;
+        }
+        if (*s == ' ' || *s == '.' || n == limit) {
+            exact = 0;
+            continue;
+        }
+        if (contains("+,;=[]", *s)) {
+            dst[n++] = '_';
+            exact = 0;
+        } else {
+            dst[n++] = upper(*s);
+        }
+    }
+    if (dst[0] == 0xE5) dst[0] = 0x05;      // 0xE5 hieße gelöscht
+    return exact;
+}
+
+static int short_exists(const struct volume *v, uint32_t dir,
+                        const uint8_t *short_name)
+{
+    struct dir_pos p;
+    const uint8_t *e;
+
+    fat_first(dir, &p);
+    while ((e = next_raw(v, &p))) {
+        if (e[0] == 0xE5 || (e[11] & ATTR_LABEL)) continue;
+        int i = 0;
+        while (i < 11 && e[i] == short_name[i]) i++;
+        if (i == 11) return 1;
+    }
+    return 0;
+}
+
+// "EINLANGEHTM" -> "EINLAN~1HTM", mit der ersten freien Nummer
+static int number_short(const struct volume *v, uint32_t dir, uint8_t *name)
+{
+    uint8_t base[8];
+    int length = 0;
+    for (int i = 0; i < 8; i++) {
+        base[i] = name[i];
+        if (base[i] != ' ') length = i + 1;
+    }
+    for (uint32_t nr = 1; nr < 1000000; nr++) {
+        char digits[6];
+        int n = 0;
+        for (uint32_t x = nr; x > 0; x /= 10)
+            digits[n++] = '0' + x % 10;
+
+        int pos = length < 7 - n ? length : 7 - n;
+        for (int i = 0; i < 8; i++)
+            name[i] = i < pos ? base[i] : ' ';
+        name[pos++] = '~';
+        while (n > 0)
+            name[pos++] = digits[--n];
+        if (!short_exists(v, dir, name)) return 0;
+    }
+    return ERR_FULL;
+}
+
+// need freie Plätze hintereinander suchen, notfalls das
+// Verzeichnis um einen Cluster verlängern
+static int find_slots(struct volume *v, uint32_t dir, uint32_t need,
+                      struct dir_pos *start)
+{
+    struct dir_pos p = { dir, 0 };
+    uint32_t run = 0;
+    int ended = 0;                      // hinter dem Ende ist alles frei
+
+    for (;;) {
+        uint8_t *e = load_slot(v, &p);
+        if (!e) return ERR_NOT_FOUND;
+        if (e[0] == 0x00) ended = 1;
+        if (ended || e[0] == 0xE5) {
+            if (run == 0) *start = p;
+            run++;
+        } else {
+            run = 0;
+        }
+        uint32_t cluster = p.cluster;
+        int more = next_slot(v, &p);
+
+        if (run == need) {
+            // das Ende hinter die neuen Einträge verschieben
+            if (ended && more) {
+                e = load_slot(v, &p);
+                if (!e) return ERR_NOT_FOUND;
+                e[0] = 0x00;
+                if (store_sector() != 0) return ERR_NOT_FOUND;
+            }
+            return 0;
+        }
+        if (!more) {
+            if (get_fat(v, cluster) < 0x0FFFFFF8)
+                return ERR_NOT_FOUND;       // Lesefehler, nicht das Ende
+            p.cluster = allocate(v, cluster);
+            p.index = 0;
+            if (p.cluster == 0) return ERR_FULL;
+            for (uint32_t b = 0; b < v->cluster_size; b++) {
+                claim_sector(v->dev, cluster_block(v, p.cluster) + b);
+                for (int i = 0; i < 512; i++)
+                    sector[i] = 0;
+                if (store_sector() != 0) return ERR_NOT_FOUND;
+            }
+        }
+    }
+}
+
+// Teil nr eines langen Namens in einen Platz schreiben
+static void write_lfn(uint8_t *e, const char *name, int length,
+                      int nr, int parts, uint8_t sum)
+{
+    for (int i = 0; i < 32; i++)
+        e[i] = 0;
+    e[0]  = nr | (nr == parts ? 0x40 : 0);
+    e[11] = ATTR_LFN;
+    e[13] = sum;
+    for (int i = 0; i < 13; i++) {
+        int pos = (nr - 1) * 13 + i;
+        uint32_t u = 0xFFFF;                    // Füllzeichen
+        if (pos < length) {
+            uint8_t c = name[pos];
+            u = c < 0x80 ? c : cp437[c - 0x80];
+        } else if (pos == length) {
+            u = 0;
+        }
+        put16(&e[lfn_offset[i]], u);
+    }
+}
+
+int fat_create(struct volume *v, uint32_t dir, const char *name,
+               uint8_t attr, struct fat_entry *f)
+{
+    uint8_t short_name[11];
+
+    int r = clean_name(f->name, name);
+    if (r != 0) return r;
+    if (!make_short(short_name, f->name) || short_exists(v, dir, short_name)) {
+        r = number_short(v, dir, short_name);
+        if (r != 0) return r;
+    }
+    copy_short(f->short_name, short_name, 0);
+
+    // Ein langer Name ist nur unnötig, wenn beide genau gleich sind
+    int length = 0, same = 1;
+    for (; f->name[length]; length++)
+        if (length > 12 || f->name[length] != f->short_name[length]) same = 0;
+    if (length > 12 || f->short_name[length] != 0) same = 0;
+    int parts = same ? 0 : (length + 12) / 13;
+
+    r = find_slots(v, dir, parts + 1, &f->start);
+    if (r != 0) return r;
+
+    struct dir_pos p = f->start;
+    uint8_t sum = lfn_checksum(short_name);
+    for (int nr = parts; nr > 0; nr--) {        // letzter Teil zuerst
+        uint8_t *e = load_slot(v, &p);
+        if (!e) return ERR_NOT_FOUND;
+        write_lfn(e, f->name, length, nr, parts, sum);
+        if (store_sector() != 0) return ERR_NOT_FOUND;
+        next_slot(v, &p);
+    }
+
+    f->slots   = parts + 1;
+    f->pos     = p;
+    f->attr    = attr;
+    f->cluster = 0;
+    f->size    = 0;
+    clock_fat(&f->date, &f->time);
+
+    uint8_t *e = load_slot(v, &p);
+    if (!e) return ERR_NOT_FOUND;
+    for (int i = 0; i < 32; i++)
+        e[i] = i < 11 ? short_name[i] : 0;
+    e[11] = attr;
+    put16(&e[14], f->time);                     // angelegt
+    put16(&e[16], f->date);
+    if (store_sector() != 0) return ERR_NOT_FOUND;
+    r = fat_update(v, f);
+    return r != 0 ? r : fat_flush(v);
+}
+
+int fat_update(struct volume *v, const struct fat_entry *f)
+{
+    uint8_t *e = load_slot(v, &f->pos);
+    if (!e) return ERR_NOT_FOUND;
+    e[11] = f->attr;
+    put16(&e[18], f->date);                     // letzter Zugriff
+    put16(&e[20], f->cluster >> 16);
+    put16(&e[22], f->time);                     // letzte Änderung
+    put16(&e[24], f->date);
+    put16(&e[26], f->cluster);
+    put32(&e[28], f->size);
+    return store_sector() == 0 ? 0 : ERR_NOT_FOUND;
+}
+
+int fat_delete(struct volume *v, const struct fat_entry *f)
+{
+    struct dir_pos p = f->start;
+    for (uint32_t i = 0; i < f->slots; i++) {
+        uint8_t *e = load_slot(v, &p);
+        if (!e) return ERR_NOT_FOUND;
+        e[0] = 0xE5;
+        if (store_sector() != 0) return ERR_NOT_FOUND;
+        if (i + 1 < f->slots && !next_slot(v, &p)) break;
+    }
+    int r = fat_release(v, f->cluster);
+    return r != 0 ? r : fat_flush(v);
 }

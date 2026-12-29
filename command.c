@@ -335,6 +335,8 @@ static void out_error(int64_t error)
         case ERR_PATH:     out("Pfad nicht gefunden\r\n");        break;
         case ERR_TOO_MANY: out("Zu viele offene Dateien\r\n");    break;
         case ERR_ACCESS:   out("Zugriff verweigert\r\n");         break;
+        case ERR_NAME:     out("Ungültiger Dateiname\r\n");       break;
+        case ERR_FULL:     out("Datenträger voll\r\n");           break;
         default:           out("Datei nicht gefunden\r\n");
     }
 }
@@ -396,6 +398,197 @@ static void type(const char *args)
     if (n < 0) out("Lesefehler\r\n");
 }
 
+static int is_dir(const char *path)
+{
+    int64_t attr = bdos_call(0x43, (uint64_t)path);
+    return attr >= 0 && (attr & FILE_DIR);
+}
+
+static int has_wildcard(const char *s)
+{
+    for (; *s; s++)
+        if (*s == '*' || *s == '?') return 1;
+    return 0;
+}
+
+// Ein Verzeichnis als Quelle meint alles darin
+static void add_all_files(char *path)
+{
+    char *last = last_part(path);
+    if (*last == 0)        copy(last, "*.*");
+    else if (is_dir(path)) copy(path + length(path), "\\*.*");
+}
+
+// Frage mit einem Buchstaben beantworten, Ergebnis klein
+static char ask(const char *question)
+{
+    out(question);
+    char c = bdos_call(0x01, 0) | 0x20;
+    out("\r\n");
+    return c;
+}
+
+// eine Datei kopieren, f = Angaben zur Quelle oder 0. 0 = in Ordnung
+static int copy_file(const char *from, const char *to,
+                     const struct find_data *f)
+{
+    char buf[4096];
+    int64_t error = 0, n;
+
+    int64_t in = bdos_call2(0x3D, (uint64_t)from, OPEN_READ);
+    if (in < 0) {
+        out_error(in);
+        return -1;
+    }
+    int64_t target = bdos_call(0x3C, (uint64_t)to);
+    if (target < 0) {
+        out_error(target);
+        bdos_call(0x3E, in);
+        return -1;
+    }
+    while ((n = bdos_call3(0x3F, in, (uint64_t)buf, sizeof buf)) > 0) {
+        int64_t written = bdos_call3(0x40, target, (uint64_t)buf, n);
+        if (written != n) {
+            error = written < 0 ? written : ERR_FULL;
+            break;
+        }
+    }
+    if (n < 0) error = n;
+    if (f && target > HANDLE_ERR)           // die Kopie behält die Zeit
+        bdos_call3(0x57, target, f->date, f->time);
+    bdos_call(0x3E, in);
+    int64_t closed = bdos_call(0x3E, target);
+    if (error == 0) error = closed;
+
+    if (error != 0) {
+        out_error(error);
+        if (target > HANDLE_ERR)
+            bdos_call(0x41, (uint64_t)to);  // halbe Kopie entfernen
+        return -1;
+    }
+    return 0;
+}
+
+static void copy_command(const char *args)
+{
+    char from[LINE_SIZE + 8], to[LINE_SIZE + 8];
+    char source[LINE_SIZE + 24], target[LINE_SIZE + 264];
+    char full_source[PATH_SIZE], full_target[PATH_SIZE];
+    struct find_data f;
+    unsigned copied = 0;
+    int all = 0;                            // nicht mehr nachfragen
+
+    args = word(from, args);
+    args = word(to, args);
+    if (from[0] == 0) {
+        out("Dateiname fehlt\r\n");
+        return;
+    }
+    if (*args) {
+        out("Zu viele Parameter\r\n");
+        return;
+    }
+
+    // Ziel: Verzeichnis (dann mit \ am Ende) oder Dateiname
+    int to_dir = *last_part(to) == 0;
+    if (!to_dir && is_dir(to)) {
+        copy(to + length(to), "\\");
+        to_dir = 1;
+    }
+    if (equal(from, "con")) {
+        if (to_dir)
+            out("Dateiname fehlt\r\n");
+        else if (copy_file(from, to, 0) == 0)
+            out("        1 Datei(en) kopiert\r\n");
+        return;
+    }
+    add_all_files(from);
+    if (has_wildcard(from) && !to_dir && !equal(to, "con")) {
+        out("Ziel ist kein Verzeichnis\r\n");
+        return;
+    }
+
+    int64_t r = find_first(from, &f);
+    if (r != 0) {
+        out_error(r);
+        return;
+    }
+    char *source_name = source + (last_part(from) - from);
+    copy(source, from);
+    for (; r == 0; r = find_next(&f)) {
+        if (f.attr & (FILE_HIDDEN | FILE_DIR)) continue;
+        copy(source_name, f.name);
+        copy(target, to);
+        if (to_dir) copy(target + length(target), f.name);
+        if (has_wildcard(from)) {
+            out(f.name);
+            out("\r\n");
+        }
+
+        if (bdos_call2(0x60, (uint64_t)source, (uint64_t)full_source) == 0
+            && bdos_call2(0x60, (uint64_t)target, (uint64_t)full_target) == 0
+            && equal(full_source, full_target)) {
+            out("Datei kann nicht auf sich selbst kopiert werden\r\n");
+            continue;
+        }
+        copy(source_name, f.short_name);    // der ist immer eindeutig
+        int64_t attr = bdos_call(0x43, (uint64_t)target);
+        if (!all && attr >= 0 && !(attr & FILE_DIR)) {
+            out(target);
+            char c = ask(" überschreiben (Ja/Nein/Alle)? ");
+            if (c == 'a') all = 1;
+            else if (c != 'j') continue;
+        }
+        if (copy_file(source, target, &f) != 0) break;
+        copied++;
+    }
+    out_num(copied, 9);
+    out(" Datei(en) kopiert\r\n");
+}
+
+static void del(const char *args)
+{
+    char pattern[LINE_SIZE + 8], path[LINE_SIZE + 24];
+    struct find_data f;
+    unsigned found = 0;
+
+    args = word(pattern, args);
+    if (pattern[0] == 0) {
+        out("Dateiname fehlt\r\n");
+        return;
+    }
+    if (*args) {
+        out("Zu viele Parameter\r\n");
+        return;
+    }
+    add_all_files(pattern);
+    char *last = last_part(pattern);
+    if (equal(last, "*.*") || equal(last, "*")) {
+        out("Alle Dateien im Verzeichnis werden gelöscht!\r\n");
+        if (ask("Sind Sie sicher (J/N)? ") != 'j') return;
+    }
+
+    copy(path, pattern);
+    char *name = path + (last - pattern);
+    int64_t r = find_first(pattern, &f);
+    if (r != 0) {
+        out_error(r);
+        return;
+    }
+    for (; r == 0; r = find_next(&f)) {
+        if (f.attr & (FILE_HIDDEN | FILE_DIR)) continue;
+        found++;
+        copy(name, f.short_name);
+        int64_t error = bdos_call(0x41, (uint64_t)path);
+        if (error != 0) {
+            out(f.name);
+            out(": ");
+            out_error(error);
+        }
+    }
+    if (found == 0) out("Datei nicht gefunden\r\n");
+}
+
 // Programm starten: erst wie angegeben suchen, also im aktuellen
 // Verzeichnis, dann in \dos, 0 = lief
 static int run(const char *cmd, const char *args)
@@ -445,6 +638,10 @@ uint64_t main(void)
             dir(args);
         } else if (equal(cmd, "type")) {
             type(args);
+        } else if (equal(cmd, "copy")) {
+            copy_command(args);
+        } else if (equal(cmd, "del") || equal(cmd, "erase")) {
+            del(args);
         } else if (equal(cmd, "cd") || equal(cmd, "chdir")) {
             cd(args);
         } else if (drive_name(cmd)) {

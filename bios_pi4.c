@@ -379,9 +379,22 @@ static int pi4_read_block(int dev, uint32_t block, void *buf)
     return 0;
 }
 
+static int pi4_write_block(int dev, uint32_t block, const void *buf)
+{
+    if (dev != DEV_RAMDISK)
+        return -1;
+
+    const uint8_t *src = buf;
+    uint8_t *dst = (uint8_t *)RAMDISK_BASE + (uint64_t)block * BLOCK_SIZE;
+    for (int i = 0; i < BLOCK_SIZE; i++)
+        dst[i] = src[i];
+    return 0;
+}
+
 const struct bios bios = {
     .conout = pi4_conout,
     .conin  = pi4_conin,
     .init   = pi4_init,
-    .read_block = pi4_read_block
+    .read_block = pi4_read_block,
+    .write_block = pi4_write_block
 };

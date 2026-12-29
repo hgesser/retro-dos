@@ -2,6 +2,7 @@
 // file.c: geöffnete Dateien
 
 #include "bios.h"
+#include "clock.h"
 #include "file.h"
 #include "path.h"
 
@@ -11,9 +12,13 @@
 static struct open_file {
     int                  used;
     unsigned             owner;     // Ebene des Programms, siehe exec.c
-    const struct volume *volume;
+    struct volume       *volume;
+    struct fat_entry     entry;     // Eintrag im Verzeichnis
     struct fat_cursor    cursor;
     uint32_t             pos;       // hier geht es weiter
+    int                  writable;
+    int                  changed;   // Eintrag muss noch geschrieben werden
+    int                  keep_time; // Zeit wurde mit 57h gesetzt
 } files[MAX_FILES];
 
 static struct open_file *get_file(int handle)
@@ -23,27 +28,127 @@ static struct open_file *get_file(int handle)
     return &files[i];
 }
 
+// Ist die Datei schon offen? Mehrere dürfen gleichzeitig lesen,
+// aber wer schreibt oder löscht, muss sie für sich allein haben
+static int in_use(const struct volume *v, const struct fat_entry *e,
+                  int for_writing)
+{
+    for (int i = 0; i < MAX_FILES; i++) {
+        const struct open_file *f = &files[i];
+        if (f->used && f->volume == v
+            && f->entry.pos.cluster == e->pos.cluster
+            && f->entry.pos.index == e->pos.index
+            && (for_writing || f->writable))
+            return 1;
+    }
+    return 0;
+}
+
+static struct open_file *free_file(void)
+{
+    for (int i = 0; i < MAX_FILES; i++)
+        if (!files[i].used) return &files[i];
+    return 0;
+}
+
+static int start_file(struct open_file *f, struct volume *v,
+                      const struct fat_entry *e, int writable)
+{
+    f->used      = 1;
+    f->owner     = exec_level();
+    f->volume    = v;
+    f->entry     = *e;
+    f->pos       = 0;
+    f->writable  = writable;
+    f->changed   = 0;
+    f->keep_time = 0;
+    fat_open(&f->cursor, e);
+    return f - files + FIRST_FILE;
+}
+
 int file_open(const char *path, int mode)
 {
     struct location l;
     struct fat_entry e;
+    int writing = mode != OPEN_READ;
 
-    if (mode != OPEN_READ) return ERR_ACCESS;       // Schreiben folgt noch
+    if (same_name(path, "con")) return writing ? HANDLE_OUT : HANDLE_IN;
     int r = path_find(path, &l, &e);
     if (r != 0) return r;
     if (e.attr & ATTR_DIR) return ERR_ACCESS;
+    if (writing && (e.attr & ATTR_READONLY)) return ERR_ACCESS;
+    if (in_use(l.volume, &e, writing)) return ERR_ACCESS;
 
-    for (int i = 0; i < MAX_FILES; i++) {
-        struct open_file *f = &files[i];
-        if (f->used) continue;
-        f->used   = 1;
-        f->owner  = exec_level();
-        f->volume = l.volume;
-        f->pos    = 0;
-        fat_open(&f->cursor, &e);
-        return i + FIRST_FILE;
+    struct open_file *f = free_file();
+    if (!f) return ERR_TOO_MANY;
+    return start_file(f, l.volume, &e, writing);
+}
+
+int file_create(const char *path)
+{
+    struct location l;
+    struct fat_entry e;
+    const char *last;
+
+    if (same_name(path, "con")) return HANDLE_OUT;
+    struct open_file *f = free_file();
+    if (!f) return ERR_TOO_MANY;
+    int r = path_walk(path, &l, &last);
+    if (r != 0) return r;
+
+    if (fat_find(l.volume, l.dir, last, &e) == 0) {     // vorhandene leeren
+        if (e.attr & (ATTR_DIR | ATTR_READONLY)) return ERR_ACCESS;
+        if (in_use(l.volume, &e, 1)) return ERR_ACCESS;
+        uint32_t old = e.cluster;
+        e.cluster = 0;
+        e.size = 0;
+        r = fat_update(l.volume, &e);
+        if (r == 0) r = fat_release(l.volume, old);
+    } else {
+        r = fat_create(l.volume, l.dir, last, ATTR_ARCHIVE, &e);
     }
-    return ERR_TOO_MANY;
+    if (r != 0) return r;
+
+    int handle = start_file(f, l.volume, &e, 1);
+    f->changed = 1;
+    return handle;
+}
+
+int file_delete(const char *path)
+{
+    struct location l;
+    struct fat_entry e;
+    int r = path_find(path, &l, &e);
+    if (r != 0) return r;
+    if (e.attr & (ATTR_DIR | ATTR_READONLY)) return ERR_ACCESS;
+    if (in_use(l.volume, &e, 1)) return ERR_ACCESS;
+    return fat_delete(l.volume, &e);
+}
+
+// Zeit für den Eintrag vormerken, geschrieben wird beim Schließen
+int file_set_time(int handle, uint16_t date, uint16_t time)
+{
+    struct open_file *f = get_file(handle);
+    if (!f) return ERR_HANDLE;
+    if (!f->writable) return ERR_ACCESS;
+    f->entry.date = date;
+    f->entry.time = time;
+    f->keep_time  = 1;
+    f->changed    = 1;
+    return 0;
+}
+
+// Größe, ersten Cluster und Zeit ins Verzeichnis schreiben
+static int finish_file(struct open_file *f)
+{
+    f->used = 0;
+    if (!f->changed) return 0;
+    f->entry.cluster = f->cursor.first;
+    f->entry.size    = f->cursor.size;
+    f->entry.attr   |= ATTR_ARCHIVE;
+    if (!f->keep_time) clock_fat(&f->entry.date, &f->entry.time);
+    int r = fat_update(f->volume, &f->entry);
+    return r != 0 ? r : fat_flush(f->volume);
 }
 
 int file_close(int handle)
@@ -51,32 +156,41 @@ int file_close(int handle)
     if (handle >= 0 && handle < FIRST_FILE) return 0;
     struct open_file *f = get_file(handle);
     if (!f) return ERR_HANDLE;
-    f->used = 0;
-    return 0;
+    return finish_file(f);
 }
 
 void file_close_all(unsigned owner)
 {
     for (int i = 0; i < MAX_FILES; i++)
         if (files[i].used && files[i].owner == owner)
-            files[i].used = 0;
+            finish_file(&files[i]);
 }
 
 // Tastatur: liefert ganze Zeilen mit \r\n am Ende. Was nicht in den
-// Puffer des Programms passt, kommt beim nächsten Aufruf
+// Puffer des Programms passt, kommt beim nächsten Aufruf.
+// Strg-Z beendet die Eingabe, der nächste Aufruf liefert dann 0
 static int64_t read_console(char *buf, uint64_t n)
 {
     static uint8_t line[2 + 128 + 2];
     static unsigned pos = 0, len = 0;
+    static int ended = 0;
 
     if (n == 0) return 0;
-    if (pos == len) {
+    if (pos == len && !ended) {
         line[0] = 128;
         read_line(line);
-        len = line[1];
-        line[2 + len++] = '\r';
-        line[2 + len++] = '\n';
-        pos = 0;
+        len = pos = 0;
+        while (len < line[1] && line[2 + len] != 0x1A) len++;
+        if (len < line[1]) {
+            ended = 1;
+        } else {
+            line[2 + len++] = '\r';
+            line[2 + len++] = '\n';
+        }
+    }
+    if (pos == len) {                   // nur nach Strg-Z
+        ended = 0;
+        return 0;
     }
     uint64_t done = 0;
     while (done < n && pos < len)
@@ -103,7 +217,16 @@ int64_t file_write(int handle, const void *buf, uint64_t n)
             bios.conout(s[i]);
         return n;
     }
-    return get_file(handle) ? ERR_ACCESS : ERR_HANDLE;
+    struct open_file *f = get_file(handle);
+    if (!f) return ERR_HANDLE;
+    if (!f->writable) return ERR_ACCESS;
+    int64_t done = fat_write_at(f->volume, &f->cursor, f->pos, buf, n);
+    if (done > 0) {
+        f->pos += done;
+        f->changed = 1;
+        f->keep_time = 0;
+    }
+    return done;
 }
 
 int64_t file_seek(int handle, int64_t offset, int from)

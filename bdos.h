@@ -22,6 +22,8 @@ void bdos(struct frame *f);
 #define ERR_ACCESS    -5        // Zugriff verweigert
 #define ERR_HANDLE    -6        // Handle ist nicht offen
 #define ERR_SEEK      -7        // ungültige Position
+#define ERR_NAME      -8        // ungültiger Dateiname
+#define ERR_FULL      -9        // Datenträger voll
 
 // Diese Handles sind immer offen
 #define HANDLE_IN     0         // Tastatur
@@ -29,6 +31,8 @@ void bdos(struct frame *f);
 #define HANDLE_ERR    2         // Bildschirm, für Fehlermeldungen
 
 #define OPEN_READ     0         // Modus für Funktion 3Dh
+#define OPEN_WRITE    1
+#define OPEN_BOTH     2
 
 #define SEEK_FROM_START 0       // Bezugspunkt für Funktion 42h
 #define SEEK_FROM_POS   1

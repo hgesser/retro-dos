@@ -36,8 +36,10 @@ static uint64_t find_next(struct find_data *d)
     struct fat_entry f;
 
     while (fat_next(d->volume, &p, &f)) {
+        // Den kurzen Namen zeigt dir nicht an, er zählt darum nur, wenn
+        // er genau dasteht. Sonst träfe "del *1.txt" auch "NAME~1.TXT"
         if (!match_name(d->pattern, f.name)
-            && !match_name(d->pattern, f.short_name))
+            && !same_name(d->pattern, f.short_name))
             continue;
         d->cluster = p.cluster;
         d->index   = p.index;
@@ -106,13 +108,16 @@ void read_line(uint8_t *buf)
             if (n > 0) {
                 n--;
                 print_str("\b \b");     // zurück, löschen, zurück
+                if (buf[2 + n] == 0x1A)
+                    print_str("\b \b");   // "^Z" ist zwei Zeichen breit
             }
             continue;
         }
-        if ((uint8_t)c < 0x20 || n >= max - 1)
+        if (((uint8_t)c < 0x20 && c != 0x1A) || n >= max - 1)
             continue;                   // Steuerzeichen oder voll
         buf[2 + n++] = c;
-        bios.conout(c);
+        if (c == 0x1A) print_str("^Z");     // Strg-Z, Ende der Eingabe
+        else           bios.conout(c);
     }
     buf[1] = n;
     buf[2 + n] = 0;
@@ -156,6 +161,9 @@ void bdos(struct frame *f)
         case 0x3B:          // aktuelles Verzeichnis setzen
             f->x[0] = (uint64_t)path_change((const char *)f->x[0]);
             break;
+        case 0x3C:          // Datei anlegen oder leeren: x0 = Pfad
+            f->x[0] = (uint64_t)file_create((const char *)f->x[0]);
+            break;
         case 0x3D:          // Datei öffnen: x0 = Pfad, x1 = Modus
             f->x[0] = (uint64_t)file_open((const char *)f->x[0],
                                           (int)f->x[1]);
@@ -171,6 +179,9 @@ void bdos(struct frame *f)
             f->x[0] = (uint64_t)file_write((int)f->x[0],
                                            (const void *)f->x[1], f->x[2]);
             break;
+        case 0x41:          // Datei löschen: x0 = Pfad
+            f->x[0] = (uint64_t)file_delete((const char *)f->x[0]);
+            break;
         case 0x42:          // springen: x0 = Handle, x1 = Abstand, x2 = ab wo
             f->x[0] = (uint64_t)file_seek((int)f->x[0], (int64_t)f->x[1],
                                           (int)f->x[2]);
@@ -182,6 +193,11 @@ void bdos(struct frame *f)
                             // ohne "A:\" davor
             f->x[0] = (uint64_t)path_current(drive_number(f->x[0]),
                                              (char *)f->x[1]);
+            break;
+        case 0x57:          // Zeit setzen: x0 = Handle, x1 = Datum, x2 = Zeit
+            f->x[0] = (uint64_t)file_set_time((int)f->x[0],
+                                              (uint16_t)f->x[1],
+                                              (uint16_t)f->x[2]);
             break;
         case 0x60:          // vollständigen Pfad bilden
             f->x[0] = (uint64_t)path_full((const char *)f->x[0],
