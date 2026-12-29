@@ -27,7 +27,7 @@ static int equal(const char *a, const char *b)
 static uint64_t load_program(const char *name, uint64_t base)
 {
     struct volume *v = get_drive(0);            // vorerst immer A:
-    struct fat_file f;
+    struct fat_entry f;
 
     if (v && fat_find(v, name, &f) == 0) {
         if (f.size > PROG_SIZE - PROG_STACK) return 0;

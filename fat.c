@@ -66,15 +66,105 @@ static uint32_t next_cluster(const struct volume *v, uint32_t cluster)
     return next;
 }
 
+// Unicode-Werte der CP437-Zeichen 0x80 bis 0xFF
+static const uint16_t cp437[128] = {
+    0x00C7, 0x00FC, 0x00E9, 0x00E2, 0x00E4, 0x00E0, 0x00E5, 0x00E7,
+    0x00EA, 0x00EB, 0x00E8, 0x00EF, 0x00EE, 0x00EC, 0x00C4, 0x00C5,
+    0x00C9, 0x00E6, 0x00C6, 0x00F4, 0x00F6, 0x00F2, 0x00FB, 0x00F9,
+    0x00FF, 0x00D6, 0x00DC, 0x00A2, 0x00A3, 0x00A5, 0x20A7, 0x0192,
+    0x00E1, 0x00ED, 0x00F3, 0x00FA, 0x00F1, 0x00D1, 0x00AA, 0x00BA,
+    0x00BF, 0x2310, 0x00AC, 0x00BD, 0x00BC, 0x00A1, 0x00AB, 0x00BB,
+    0x2591, 0x2592, 0x2593, 0x2502, 0x2524, 0x2561, 0x2562, 0x2556,
+    0x2555, 0x2563, 0x2551, 0x2557, 0x255D, 0x255C, 0x255B, 0x2510,
+    0x2514, 0x2534, 0x252C, 0x251C, 0x2500, 0x253C, 0x255E, 0x255F,
+    0x255A, 0x2554, 0x2569, 0x2566, 0x2560, 0x2550, 0x256C, 0x2567,
+    0x2568, 0x2564, 0x2565, 0x2559, 0x2558, 0x2552, 0x2553, 0x256B,
+    0x256A, 0x2518, 0x250C, 0x2588, 0x2584, 0x258C, 0x2590, 0x2580,
+    0x03B1, 0x00DF, 0x0393, 0x03C0, 0x03A3, 0x03C3, 0x00B5, 0x03C4,
+    0x03A6, 0x0398, 0x03A9, 0x03B4, 0x221E, 0x03C6, 0x03B5, 0x2229,
+    0x2261, 0x00B1, 0x2265, 0x2264, 0x2320, 0x2321, 0x00F7, 0x2248,
+    0x00B0, 0x2219, 0x00B7, 0x221A, 0x207F, 0x00B2, 0x25A0, 0x00A0,
+};
+
+static char from_unicode(uint32_t u)
+{
+    if (u < 0x80) return u;
+    for (int i = 0; i < 128; i++)
+        if (cp437[i] == u) return 0x80 + i;
+    return '_';                         // gibt es in CP437 nicht
+}
+
+// Großbuchstaben, auch für Umlaute in CP437
+static uint8_t upper(uint8_t c)
+{
+    if (c >= 'a' && c <= 'z') return c - ('a' - 'A');
+    switch (c) {
+        case 0x84: return 0x8E;         // ä
+        case 0x94: return 0x99;         // ö
+        case 0x81: return 0x9A;         // ü
+        case 0x82: return 0x90;         // é
+        case 0x86: return 0x8F;         // å
+        case 0x87: return 0x80;         // ç
+        case 0x91: return 0x92;         // æ
+        case 0xA4: return 0xA5;         // ñ
+    }
+    return c;
+}
+
+static int same_name(const char *a, const char *b)
+{
+    while (*a && upper(*a) == upper(*b)) { a++; b++; }
+    return upper(*a) == upper(*b);
+}
+
+// Prüfsumme des kurzen Namens, steht in jedem Teil des langen
+static uint8_t lfn_checksum(const uint8_t *short_name)
+{
+    uint8_t sum = 0;
+    for (int i = 0; i < 11; i++)
+        sum = (sum >> 1 | sum << 7) + short_name[i];
+    return sum;
+}
+
+// 13 Zeichen eines Teils nach name übertragen, nr zählt ab 1
+static void lfn_part(char *name, int nr, const uint8_t *e)
+{
+    static const uint8_t offset[13] = {
+        1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30
+    };
+    int pos = (nr - 1) * 13;
+    for (int i = 0; i < 13 && pos < FAT_NAME_SIZE - 1; i++) {
+        uint32_t u = get16(&e[offset[i]]);
+        if (u == 0xFFFF) u = 0;         // Füllzeichen hinter dem Ende
+        name[pos++] = from_unicode(u);
+    }
+}
+
+// "HELLO   COM" -> "HELLO.COM". In Byte 12 merken sich neuere
+// Systeme, ob Name (0x08) und Endung (0x10) klein geschrieben sind
+static void copy_short(char *dst, const uint8_t *e, uint8_t flags)
+{
+    for (int i = 0; i < 11; i++) {
+        if (e[i] == ' ') continue;
+        if (i >= 8 && (i == 8 || e[i - 1] == ' ')) *dst++ = '.';
+        uint8_t c = e[i];
+        if (i == 0 && c == 0x05) c = 0xE5;      // 0xE5 hieße gelöscht
+        if ((flags & (i < 8 ? 0x08 : 0x10)) && c >= 'A' && c <= 'Z')
+            c += 'a' - 'A';
+        *dst++ = c;
+    }
+    *dst = 0;
+}
+
 // Position in einem Verzeichnis
 struct dir_pos {
     uint32_t cluster;           // 0 = Ende erreicht
     uint32_t index;             // Eintrag innerhalb des Clusters
 };
 
-// nächster Eintrag, 0 = Ende. Er liegt in sector, gilt also
-// nur bis zum nächsten Lesen
-static const uint8_t *next_entry(const struct volume *v, struct dir_pos *p)
+// nächster roher Eintrag (32 Bytes), 0 = Ende. Er liegt in sector,
+// gilt also nur bis zum nächsten Lesen
+static const uint8_t *next_raw(const struct volume *v, struct dir_pos *p)
 {
     while (p->cluster != 0) {
         if (p->index == v->cluster_size * 16) {     // 16 Einträge pro Block
@@ -87,81 +177,86 @@ static const uint8_t *next_entry(const struct volume *v, struct dir_pos *p)
             break;
         const uint8_t *e = &sector[p->index % 16 * 32];
         p->index++;
-
         if (e[0] == 0x00) break;        // Ende des Verzeichnisses
-        if (e[0] == 0xE5) continue;     // gelöscht
-        if (e[11] & 0x08) continue;     // Datenträgername oder langer Name
         return e;
     }
     p->cluster = 0;
     return 0;
 }
 
-static void print_entry(const uint8_t *e)
+// nächste Datei oder nächstes Verzeichnis, 0 = Ende.
+// Die Teile eines langen Namens stehen vor dem kurzen Eintrag,
+// der letzte Teil zuerst
+static int next_entry(const struct volume *v, struct dir_pos *p,
+                      struct fat_entry *f)
 {
-    char name[12];
-    for (int i = 0; i < 11; i++)            // 8 Zeichen Name, 3 Endung
-        name[i] = e[i];
-    name[11] = 0;
-    print(name);
-    print("  ");
-    if (e[11] & 0x10) print("<DIR>");
-    else              print_hex(get32(&e[28]));     // Größe
-    print("\r\n");
+    int     left = -1;          // noch fehlende Teile, -1 = kein langer Name
+    uint8_t sum = 0;
+    const uint8_t *e;
+
+    while ((e = next_raw(v, p))) {
+        if (e[0] == 0xE5) {             // gelöscht
+            left = -1;
+            continue;
+        }
+        if ((e[11] & 0x3F) == ATTR_LFN) {
+            int nr = e[0] & 0x1F;
+            if (e[0] & 0x40) {          // letzter Teil, hier geht es los
+                left = nr >= 1 && nr <= 20 ? nr : -1;
+                sum = e[13];
+                f->name[nr * 13 < FAT_NAME_SIZE ? nr * 13
+                                                : FAT_NAME_SIZE - 1] = 0;
+            }
+            if (left < 1 || nr != left || e[13] != sum) {
+                left = -1;              // passt nicht zusammen
+                continue;
+            }
+            lfn_part(f->name, nr, e);
+            left--;
+            continue;
+        }
+        if (e[11] & ATTR_LABEL) {
+            left = -1;
+            continue;
+        }
+
+        copy_short(f->short_name, e, 0);
+        if (left != 0 || lfn_checksum(e) != sum)
+            copy_short(f->name, e, e[12]);      // kein gültiger langer Name
+        f->attr    = e[11];
+        f->cluster = get16(&e[20]) << 16 | get16(&e[26]);
+        f->size    = get32(&e[28]);
+        return 1;
+    }
+    return 0;
 }
 
 void fat_list(const struct volume *v)
 {
     struct dir_pos p = { v->root_cluster, 0 };
-    const uint8_t *e;
-    while ((e = next_entry(v, &p)))
-        if (!(e[11] & 0x02))            // versteckte auslassen
-            print_entry(e);
-}
-
-// "hello.com" -> "HELLO   COM", 0 = gültiger Name
-static int to_83(char *dst, const char *src)
-{
-    for (int i = 0; i < 11; i++)
-        dst[i] = ' ';
-
-    int pos = 0, end = 8;               // erst Name, dann Endung
-    for (; *src; src++) {
-        char c = *src;
-        if (c == '.') {
-            if (end == 11 || pos == 0) return -1;
-            pos = 8;
-            end = 11;
-            continue;
-        }
-        if (pos == end) return -1;      // zu lang
-        if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
-        dst[pos++] = c;
+    struct fat_entry f;
+    while (next_entry(v, &p, &f)) {
+        if (f.attr & ATTR_HIDDEN) continue;
+        if (f.attr & ATTR_DIR) print("<DIR>   ");
+        else                   print_hex(f.size);
+        print("  ");
+        print(f.name);
+        print("\r\n");
     }
-    return pos == 0 ? -1 : 0;
 }
 
-int fat_find(const struct volume *v, const char *name, struct fat_file *f)
+int fat_find(const struct volume *v, const char *name, struct fat_entry *f)
 {
-    char want[11];
-    if (to_83(want, name) != 0) return -1;
-
     struct dir_pos p = { v->root_cluster, 0 };
-    const uint8_t *e;
-    while ((e = next_entry(v, &p))) {
-        if (e[11] & 0x10) continue;     // Verzeichnis
-        int i = 0;
-        while (i < 11 && e[i] == (uint8_t)want[i]) i++;
-        if (i < 11) continue;
-
-        f->cluster = get16(&e[20]) << 16 | get16(&e[26]);
-        f->size    = get32(&e[28]);
-        return 0;
+    while (next_entry(v, &p, f)) {
+        if (f->attr & ATTR_DIR) continue;
+        if (same_name(name, f->name) || same_name(name, f->short_name))
+            return 0;
     }
     return -1;
 }
 
-int fat_read(const struct volume *v, const struct fat_file *f, void *dst)
+int fat_read(const struct volume *v, const struct fat_entry *f, void *dst)
 {
     uint8_t *d = dst;
     uint32_t left = f->size;            // noch zu lesende Bytes
