@@ -22,9 +22,7 @@ static int exit_count = 0;
 // Platzhalter wie *.txt löst jedes Programm selbst auf, wie unter DOS
 static int split(char *s, char **argv)
 {
-    static char no_name[] = "";     // argv[0], den Namen erfahren wir nicht
-    int argc = 0;
-    argv[argc++] = no_name;
+    int argc = 1;                   // argv[0] ist der Programmpfad
     while (argc < MAX_ARGS) {
         while (*s == ' ' || *s == '\t') s++;
         if (*s == 0) break;
@@ -43,6 +41,16 @@ static int split(char *s, char **argv)
     return argc;
 }
 
+// Der Pfad des Programms steht hinter der Umgebung, siehe bdos.h
+static char *program_path(const char *env)
+{
+    while (*env) env += strlen(env) + 1;
+    return (char *)env + 3;
+}
+
+int    __argc;
+char **__argv;                      // kennen viele DOS-Programme
+
 uint64_t dos_main(const char *args, const char *env)
 {
     static char *argv[MAX_ARGS + 1];
@@ -53,7 +61,10 @@ uint64_t dos_main(const char *args, const char *env)
     __heap_init(__bss_end, (char *)env - STACK_SIZE);
     __clock_init();
     strncpy(line, args ? args : "", sizeof line - 1);
-    exit(main(split(line, argv), argv));
+    argv[0] = program_path(env);
+    __argv = argv;
+    __argc = split(line, argv);
+    exit(main(__argc, __argv));
 }
 
 char *getenv(const char *name)

@@ -983,7 +983,7 @@ static void set_env(const char *name, const char *value)
     char *old = find_env(name);
     int old_size = old ? length(old) + 1 : 0;
     int new_size = *value ? length(name) + 1 + length(value) + 1 : 0;
-    if (used - old_size + new_size + 1 > ENV_SIZE) {
+    if (used - old_size + new_size + 1 > ENV_SIZE - PATH_SIZE - 4) {
         out("Kein Platz mehr für Umgebungsvariablen\r\n");
         return;
     }
@@ -1664,6 +1664,7 @@ uint64_t dos_main(const char *args, const char *own_env)
     for (int i = 0; i < ENV_SIZE; i++)
         env[i] = own_env[i];
     if (!get_env("PATH")) set_env("PATH", "A:\\DOS");
+    if (!get_env("COMSPEC")) set_env("COMSPEC", "A:\\DOS\\COMMAND.COM");
 
     if (equal(args, "/p")
         && (int64_t)bdos_call(0x43, (uint64_t)"a:\\autoexec.bat") >= 0)

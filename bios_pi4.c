@@ -71,8 +71,37 @@ void pi4_uart_init()
     UART_CR = 0x301; // UART, Senden und Empfangen an.
 }
 
+static uint64_t counter(void)
+{
+    uint64_t v;
+    asm volatile("mrs %0, cntvct_el0" : "=r"(v));
+    return v;
+}
+
+static int      cursor_shown = 0;
+static uint64_t last_output = 0;
+
+static void show_cursor(int on)
+{
+    if (on != cursor_shown) console_cursor(on);
+    cursor_shown = on;
+}
+
+// Blinken, solange ein Programm auf eine Taste wartet oder nachsieht, ob
+// eine da ist. Kurz nach einer Ausgabe noch nicht, sonst flackert es
+static void blink_cursor(void)
+{
+    uint64_t frequency;
+    asm volatile("mrs %0, cntfrq_el0" : "=r"(frequency));
+    uint64_t t = (counter() - last_output) * 20 / frequency;
+    show_cursor(t > 0 && t % 10 < 6);       // Zwanzigstelsekunden
+}
+
 static void pi4_conout(char c)
 {
+    show_cursor(0);
+    last_output = counter();
+
     // send to framebuffer
     console_put(c);
 
@@ -102,32 +131,18 @@ static void mbox_dump(void)
     }
 }
 
-static uint64_t counter(void)
+static int pi4_conready(void)
 {
-    uint64_t v;
-    asm volatile("mrs %0, cntvct_el0" : "=r"(v));
-    return v;
+    if (!(UART_FR & (1 << 4))) return 1;
+    blink_cursor();
+    return 0;
 }
 
 static char pi4_conin(void)
 {
-    uint64_t start = counter(), frequency;
-    int shown = 0;
-    asm volatile("mrs %0, cntfrq_el0" : "=r"(frequency));
-
-    // Empfangspuffer leer: warten, solange blinkt der Cursor
-    while (UART_FR & (1 << 4)) {
-        int on = (counter() - start) * 4 / frequency % 2 == 0;
-        if (on != shown) console_cursor(on);
-        shown = on;
-    }
-    if (shown) console_cursor(0);
+    while (!pi4_conready())
+        ;                       // Empfangspuffer leer: warten
     return UART_DR & 0xFF;
-}
-
-static int pi4_conready(void)
-{
-    return !(UART_FR & (1 << 4));
 }
 
 

@@ -274,7 +274,7 @@ int main(int argc, char **argv)
         if (fgets(line, sizeof line, stdin)) printf("Hallo %s", line);
         return 0;
     }
-    for (int i = 1; i < argc; i++) printf("argv[%d] = [%s]\n", i, argv[i]);
+    for (int i = 0; i < argc; i++) printf("argv[%d] = [%s]\n", i, argv[i]);
     const char *path = getenv("path");
     printf("PATH = %s\n", path ? path : "(nicht gesetzt)");
 

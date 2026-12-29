@@ -1,0 +1,106 @@
+// Retro-DOS, C-Bibliothek
+// screen.c: Bildschirm als Feld, ausgegeben mit ANSI-Folgen
+
+#include <stdio.h>
+#include <string.h>
+#include "internal.h"
+#include "screen.h"
+
+uint16_t screen[SCREEN_HEIGHT][SCREEN_WIDTH];
+
+static uint16_t shown[SCREEN_HEIGHT][SCREEN_WIDTH];     // schon ausgegeben
+static int active = 0;
+static int cursor_x = 0, cursor_y = 0, cursor_on = 1;   // gewünscht
+static int at_x, at_y, on, color;                       // wirklich
+
+static char buf[512];
+static int  used = 0;
+
+static void send(void)
+{
+    if (used > 0) bdos_call3(0x40, HANDLE_OUT, (uint64_t)buf, used);
+    used = 0;
+}
+
+static void add(const char *s)
+{
+    int n = strlen(s);
+    if (used + n > (int)sizeof buf) send();
+    memcpy(buf + used, s, n);
+    used += n;
+}
+
+static void move_to(int x, int y)
+{
+    char s[24];
+    if (x == at_x && y == at_y) return;
+    sprintf(s, "\x1b[%d;%dH", y + 1, x + 1);
+    add(s);
+    at_x = x;
+    at_y = y;
+}
+
+static void set_color(int c)
+{
+    static const char ansi[] = "04261537";      // PC-Farbe -> ANSI-Farbe
+    char s[24];
+    if (c == color) return;
+    sprintf(s, "\x1b[%s%c;%s%cm", c & 0x08 ? "9" : "3", ansi[c & 7],
+            c & 0x80 ? "10" : "4", ansi[c >> 4 & 7]);
+    add(s);
+    color = c;
+}
+
+static void put_cell(int x, int y, uint16_t cell)
+{
+    uint8_t c = cell;
+    move_to(x, y);
+    set_color(cell >> 8);
+    // diese haben als Steuerzeichen eine Wirkung, ihr Bild fehlt
+    if (c == 0) c = ' ';
+    if (c == '\b' || c == '\n' || c == '\r' || c == 0x1B) c = '.';
+    char s[2] = { c, 0 };
+    add(s);
+    at_x++;
+    // Am Zeilenende, und weil ein Terminal an der seriellen Schnittstelle
+    // die Pfeile unter 32 nicht zeigt: Position neu setzen
+    if (at_x == SCREEN_WIDTH || c < ' ') at_x = -1;
+}
+
+void screen_update(void)
+{
+    if (!active) {
+        active = 1;
+        add("\x1b[0m\x1b[2J");
+        memset(shown, 0xFF, sizeof shown);
+        at_x = at_y = color = on = -1;
+    }
+    for (int y = 0; y < SCREEN_HEIGHT; y++) {
+        for (int x = 0; x < SCREEN_WIDTH; x++) {
+            if (screen[y][x] == shown[y][x]) continue;
+            shown[y][x] = screen[y][x];
+            put_cell(x, y, screen[y][x]);
+        }
+    }
+    if (cursor_on) move_to(cursor_x, cursor_y);
+    if (cursor_on != on) add(cursor_on ? "\x1b[?25h" : "\x1b[?25l");
+    on = cursor_on;
+    send();
+}
+
+void screen_cursor(int x, int y, int visible)
+{
+    cursor_on = visible && x >= 0 && x < SCREEN_WIDTH
+                && y >= 0 && y < SCREEN_HEIGHT;
+    if (!cursor_on) return;
+    cursor_x = x;
+    cursor_y = y;
+}
+
+void screen_close(void)
+{
+    if (!active) return;
+    active = 0;
+    add("\x1b[0m\x1b[2J\x1b[H\x1b[?25h");
+    send();
+}

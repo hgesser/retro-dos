@@ -38,6 +38,8 @@ void *bsearch(const void *key, const void *base, size_t count, size_t size,
               int (*compare)(const void *, const void *));
 
 // gehören nicht zum Standard, gab es aber in jedem DOS-Compiler
+extern int    __argc;
+extern char **__argv;
 char *itoa(int n, char *buf, int base);
 char *ltoa(long n, char *buf, int base);
 char *ultoa(unsigned long n, char *buf, int base);

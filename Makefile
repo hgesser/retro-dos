@@ -15,6 +15,9 @@ OBJCOPY = aarch64-elf-objcopy
 CFLAGS = -ffreestanding -mgeneral-regs-only -mstrict-align -O2 -Wall -Wextra \
          -fexec-charset=CP437 -I. -Itools -MMD -MP
 
+# Übersetzer für Hilfsprogramme, die auf dem Mac laufen
+HOST_CC = cc
+
 KERNEL_OBJS = start.o vectors.o main.o bios_pi4.o bdos.o exec.o fat.o path.o \
               file.o clock.o console.o lib.o
 
@@ -49,8 +52,9 @@ console.o: fonts/spleen-8x16-cp437.raw
 
 # ---- C-Bibliothek ----
 
-# stdio.h und die anderen sehen nur Programme, nicht der Kernel
-libc/%.o tools/%.o: CFLAGS += -Ilibc/include
+# stdio.h und die anderen sehen nur Programme, nicht der Kernel.
+# An __RETRODOS__ erkennen portierte Programme das System
+libc/%.o tools/%.o: CFLAGS += -Ilibc/include -D__RETRODOS__
 
 libc/libc.a: $(LIBC_OBJS)
 	rm -f $@
@@ -76,15 +80,19 @@ tools/$(1)/$(1).com: tools/$(1)/$(1).elf
 endef
 $(eval $(foreach t,$(TOOLS),$(call TOOL_RULE,$(t))))
 
+# Was ein Programm sonst noch braucht, steht in seinem Ordner in build.mk.
+# DISK_FILES sind weitere Dateien für \dos, CLEAN_FILES löscht make clean
+-include $(wildcard tools/*/build.mk)
+
 # ---- Starten und Kopieren ----
 
 # Strg-C und Strg-Z gehören Retro-DOS. Solange QEMU läuft, beendet es
-# Strg-Q, und Strg-X hält es an. Danach bekommt das Terminal seine alten
+# Strg-Q, und Strg-_ hält es an. Danach bekommt das Terminal seine alten
 # Einstellungen zurück
 run: all
 	@if [ -t 0 ]; then \
 	    old=$$(stty -g); trap 'stty "$$old"' EXIT INT TERM; \
-	    stty intr '^Q' susp '^X'; \
+	    stty intr '^Q' susp '^_'; \
 	fi; \
 	qemu-system-aarch64 -M raspi4b -kernel kernel8.img -serial stdio \
 	    -device loader,file=disk.img,addr=0x08000000,force-raw=on
@@ -93,12 +101,13 @@ run: all
 disk: all
 	mkdir -p mnt
 	hdiutil attach disk.img -nobrowse -mountpoint mnt
-	mkdir -p mnt/dos && cp -X $(TOOL_FILES) mnt/dos/ && cp -X autoexec.bat mnt/ ; hdiutil detach mnt
+	mkdir -p mnt/dos && cp -X $(TOOL_FILES) $(DISK_FILES) mnt/dos/ && cp -X autoexec.bat mnt/ ; hdiutil detach mnt
 	rmdir mnt
 
 clean:
 	rm -f *.o *.d *.elf kernel8.img tools/*.o tools/*.d tools/*.a
 	rm -f libc/*.o libc/*.d libc/*.a
+	rm -f $(CLEAN_FILES)
 	rm -f tools/*/*.o tools/*/*.d tools/*/*.elf tools/*/*.com
 
 .PHONY: all run disk clean

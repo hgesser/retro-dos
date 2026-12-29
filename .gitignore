@@ -8,3 +8,6 @@
 pi4_firmware/*
 !pi4_firmware/config.txt
 
+*.hlp
+tools/edit/help/huffc
+tools/edit/help/fixhelp

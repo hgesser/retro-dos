@@ -49,15 +49,21 @@ static void flush_code(uint64_t base, uint64_t size)
     asm volatile("dsb sy \n ic iallu \n dsb sy \n isb");
 }
 
-// Umgebung kopieren, sie endet mit zwei Nullen
-static void copy_env(char *dst, const char *src)
+// Umgebung kopieren, sie endet mit zwei Nullen. Dahinter kommt der Pfad
+// des Programms
+static void copy_env(char *dst, const char *src, const char *name)
 {
+    const unsigned max = ENV_SIZE - PATH_SIZE - 4;
     unsigned n = 0;
-    while (src && (src[n] || (n > 0 && src[n - 1])) && n < ENV_SIZE - 2) {
+    while (src && (src[n] || (n > 0 && src[n - 1])) && n < max) {
         dst[n] = src[n];
         n++;
     }
-    dst[n] = dst[n + 1] = 0;
+    if (n == max) dst[n++] = 0;         // abgeschnitten
+    dst[n++] = 0;
+    dst[n++] = 1;
+    dst[n++] = 0;
+    if (path_full(name, &dst[n]) != 0) dst[n] = 0;
 }
 
 // 0 = Programm lief, -1 = nicht gefunden oder kein Platz
@@ -75,7 +81,7 @@ uint64_t exec(const char *name, const char *args, const char *env)
     char *own_env = (char *)base + PROG_SIZE - ENV_SIZE;
     if (!env && level > 0)
         env = own_env - PROG_SIZE;          // die des Aufrufers
-    copy_env(own_env, env);
+    copy_env(own_env, env, name);
 
     level++;
     handles_break[level] = 0;
