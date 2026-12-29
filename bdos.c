@@ -376,9 +376,10 @@ void bdos(struct frame *f)
             f->x[0] = (uint64_t)memory_free(f->x[0]);
             break;
         case 0x4B:          // Programm starten: x0 = Name, x1 = Parameter,
-                            // x2 = Umgebung oder 0
-            f->x[0] = exec((const char *)f->x[0], (const char *)f->x[1],
-                           (const char *)f->x[2]);
+                            // x2 = Umgebung oder 0. Liefert 0 oder ERR_...
+            f->x[0] = (uint64_t)exec((const char *)f->x[0],
+                                     (const char *)f->x[1],
+                                     (const char *)f->x[2]);
             break;
         case 0x4D:          // Rückgabewert des letzten Programms
             f->x[0] = exec_code();

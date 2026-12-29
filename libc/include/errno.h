@@ -7,6 +7,7 @@ extern int errno;
 #define ESRCH   3
 #define EINTR   4       // kommt hier nie vor
 #define EIO     5
+#define ENOEXEC 8       // kein Programm für Retro-DOS
 #define EBADF   9
 #define ENOMEM  12
 #define EACCES  13

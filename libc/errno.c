@@ -23,6 +23,9 @@ int __set_errno(int64_t error)
         case ERR_SEEK:
         case ERR_NAME:
         case ERR_INVALID:   errno = EINVAL;     break;
+        case ERR_FORMAT:
+        case ERR_VERSION:   errno = ENOEXEC;    break;
+        case ERR_MEMORY:    errno = ENOMEM;     break;
         case ERR_FULL:      errno = ENOSPC;     break;
         case ERR_EXISTS:    errno = EEXIST;     break;
         case ERR_DEVICE:    errno = EXDEV;      break;
@@ -38,6 +41,7 @@ char *strerror(int error)
         case ENOENT:    return "Datei nicht gefunden";
         case EIO:       return "Ein-/Ausgabefehler";
         case EBADF:     return "Datei ist nicht offen";
+        case ENOEXEC:   return "Kein Programm für dieses Retro-DOS";
         case ENOMEM:    return "Zu wenig Speicher";
         case EACCES:    return "Zugriff verweigert";
         case EEXIST:    return "Name ist schon vergeben";

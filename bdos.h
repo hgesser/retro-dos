@@ -33,6 +33,9 @@ void bdos(struct frame *f);
 #define ERR_BREAK     -15       // mit Strg-C abgebrochen
 
 #define ERR_END       -16       // Ende der umgeleiteten Eingabe
+#define ERR_FORMAT    -17       // kein Programm für Retro-DOS, beschädigt
+#define ERR_VERSION   -18       // Programm braucht ein neueres Retro-DOS
+#define ERR_MEMORY    -19       // zu wenig Speicher für das Programm
 
 #define PROG_MAX      8         // so viele Programme passen in den Speicher
 
@@ -141,8 +144,9 @@ char next_sequence_key(void);   // nächstes Zeichen einer ESC-Folge, 0 = Ende
 int read_line(uint8_t *buf, int in_shell);
 uint64_t run_user(uint64_t entry, uint64_t stack_top, const char *args,
                   const char *env);
-// env = Umgebungsvariablen, 0 = die des Aufrufers
-uint64_t exec(const char *name, const char *args, const char *env);
+// env = Umgebungsvariablen, 0 = die des Aufrufers. Liefert 0 = Programm
+// lief, sonst ERR_...
+int exec(const char *name, const char *args, const char *env);
 uint64_t exec_code(void);
 unsigned exec_level(void);     // Zahl der geladenen Programme
 int *exec_handles_break(void); // Programm behandelt Strg-C selbst

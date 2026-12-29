@@ -5,6 +5,7 @@
 #include <ctype.h>
 #include <errno.h>
 #include <math.h>
+#include <process.h>
 #include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -310,6 +311,16 @@ static void test_files(void)
     CHECK(rename(name, "ctest2.$$$") == 0 && fopen(name, "r") == 0);
     CHECK(errno == ENOENT);
     CHECK(remove("ctest2.$$$") == 0 && remove("ctest2.$$$") != 0);
+
+    // Nur echte Programme starten, siehe program.h
+    f = fopen("ctest.$$$", "w");
+    fputs("Das ist ein Text und kein Programm, auch wenn er lang ist", f);
+    fclose(f);
+    CHECK(spawnl(P_WAIT, "ctest.$$$", "ctest.$$$", NULL) == -1);
+    CHECK(errno == ENOEXEC);
+    remove("ctest.$$$");
+    CHECK(spawnl(P_WAIT, "ctest.$$$", "ctest.$$$", NULL) == -1);
+    CHECK(errno == ENOENT);
 }
 
 static void test_time(void)

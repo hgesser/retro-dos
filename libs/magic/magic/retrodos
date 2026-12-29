@@ -1,8 +1,8 @@
 # Retro-DOS: eigene Regel, gehört nicht zu file
-# Jedes Programm beginnt mit crt0.S. Die ersten beiden Befehlspaare laden
-# Adressen, ab Byte 16 ist der Anfang immer gleich:
-#   adrp x11, _start; sub x11, x11, #0x200000; cmp x9, x10; b.hs
-16	lelong	0x9000000b
->20	lelong	0xd148016b
->>24	lelong	0xeb0a013f	Retro-DOS program for AArch64
+# Kopf eines Programms, siehe program.h: ein Sprungbefehl, die Kennung, die
+# Version des Formats, die Größe der Datei und die im Speicher
+4	string	RETRODOS
+>3	byte&0xfc	0x14	Retro-DOS program for AArch64
+>>12	lelong	x	\b, format %d
+>>20	lelong	x	\b, %u bytes in memory
 !:ext	com

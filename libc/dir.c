@@ -148,7 +148,7 @@ int spawnl(int, const char *program, const char *arg0, ...)
     }
     va_end(args);
     fflush(0);
-    if (bdos_call3(0x4B, (uint64_t)program, (uint64_t)line, 0) != 0)
-        return __set_errno(ERR_NOT_FOUND);
+    int64_t error = bdos_call3(0x4B, (uint64_t)program, (uint64_t)line, 0);
+    if (error) return __set_errno(error);
     return bdos_call(0x4D, 0);
 }

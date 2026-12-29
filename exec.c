@@ -4,6 +4,7 @@
 #include "bdos.h"
 #include "bios.h"
 #include "path.h"
+#include "program.h"
 #include "file.h"
 #include "memory.h"
 #include "mmu.h"
@@ -12,8 +13,9 @@
 #define PROG_SIZE 0x200000UL    // 2 MB je Programm, am Ende die Umgebung
                                 // und darunter der Stack
 #define PROG_STACK 0x10000UL    // so viel bleibt mindestens für den Stack
+#define PROG_ROOM  (PROG_SIZE - PROG_STACK - ENV_SIZE)
 
-// eingebaut, falls A:\dos\command.com fehlt
+// eingebaut, falls A:\dos\command.com fehlt oder nicht zum Kernel passt
 static const uint8_t command_com[] = {
 #embed "tools/command/command.com"
 };
@@ -22,25 +24,51 @@ static unsigned level = 0;      // Zahl der geladenen Programme
 static uint64_t last_code = 0;
 static int handles_break[PROG_MAX + 1];
 
-// Programm nach base laden, liefert die Größe, 0 = Fehler
-static uint64_t load_program(const char *name, uint64_t base)
+// Darf ein Programm mit diesem Kopf starten? 0 = ja, sonst ERR_...
+static int check_header(const struct program_header *h, uint64_t size)
+{
+    if (size < sizeof *h) return ERR_FORMAT;
+    for (int i = 0; i < 8; i++)
+        if (h->magic[i] != PROGRAM_MAGIC[i]) return ERR_FORMAT;
+    if (h->version > PROGRAM_VERSION) return ERR_VERSION;
+    if (size < h->file_size) return ERR_FORMAT;     // abgeschnitten
+    if (size > PROG_ROOM || h->memory_size > PROG_ROOM) return ERR_MEMORY;
+    return 0;
+}
+
+// Programm nach base laden, liefert die Größe oder ERR_...
+static int64_t load_file(const char *name, uint64_t base)
 {
     struct location l;
     struct fat_entry f;
+    struct fat_cursor c;
+    struct program_header h;
 
-    if (path_find(name, &l, &f) == 0) {
-        if (f.attr & ATTR_DIR) return 0;
-        if (f.size > PROG_SIZE - PROG_STACK - ENV_SIZE) return 0;
-        if (fat_read(l.volume, &f, (void *)base) != 0) return 0;
-        return f.size;
-    }
-    if (same_name(name, "a:\\dos\\command.com")) {
+    int error = path_find(name, &l, &f);
+    if (error) return error;
+    if (f.attr & ATTR_DIR) return ERR_NOT_FOUND;
+
+    // Erst nur den Kopf lesen, die Datei kann ja sonst was sein
+    fat_open(&c, &f);
+    int64_t n = fat_read_at(l.volume, &c, 0, &h, sizeof h);
+    if (n < 0) return ERR_NOT_FOUND;
+    error = check_header(&h, n < (int64_t)sizeof h ? (uint64_t)n : f.size);
+    if (error) return error;
+    return fat_read(l.volume, &f, (void *)base) == 0 ? (int64_t)f.size
+                                                    : ERR_NOT_FOUND;
+}
+
+static int64_t load_program(const char *name, uint64_t base)
+{
+    int64_t size = load_file(name, base);
+    if (size < 0 && same_name(name, "a:\\dos\\command.com")) {
+        // fehlt oder ist unbrauchbar, dann das eingebaute
         uint8_t *dst = (uint8_t *)base;
         for (uint64_t i = 0; i < sizeof command_com; i++)
             dst[i] = command_com[i];
         return sizeof command_com;
     }
-    return 0;
+    return size;
 }
 
 // Umgebung kopieren, sie endet mit zwei Nullen. Dahinter kommt der Pfad
@@ -60,16 +88,15 @@ static void copy_env(char *dst, const char *src, const char *name)
     if (path_full(name, &dst[n]) != 0) dst[n] = 0;
 }
 
-// 0 = Programm lief, -1 = nicht gefunden oder kein Platz
-uint64_t exec(const char *name, const char *args, const char *env)
+int exec(const char *name, const char *args, const char *env)
 {
     if (level >= PROG_MAX)
-        return (uint64_t)-1;
+        return ERR_MEMORY;
 
     uint64_t base = PROG_BASE + level * PROG_SIZE;
-    uint64_t size = load_program(name, base);
-    if (size == 0)
-        return (uint64_t)-1;
+    int64_t size = load_program(name, base);
+    if (size < 0)
+        return (int)size;
     mmu_code_loaded(base, size);
 
     char *own_env = (char *)base + PROG_SIZE - ENV_SIZE;

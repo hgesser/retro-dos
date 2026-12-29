@@ -392,6 +392,13 @@ static void out_error(int64_t error)
         case ERR_BREAK:    out("Abgebrochen\r\n");                break;
         case ERR_EXISTS:   out("Name ist schon vergeben\r\n");    break;
         case ERR_NOT_EMPTY: out("Verzeichnis ist nicht leer\r\n"); break;
+        case ERR_FORMAT:
+            out("Kein Programm für Retro-DOS oder beschädigt\r\n");
+            break;
+        case ERR_VERSION:
+            out("Das Programm braucht ein neueres Retro-DOS\r\n");
+            break;
+        case ERR_MEMORY:   out("Zu wenig Speicher\r\n");          break;
         case ERR_CURRENT:  out("Verzeichnis ist gerade aktuell\r\n"); break;
         case ERR_DEVICE:   out("Nicht auf ein anderes Laufwerk möglich\r\n");
                            break;
@@ -1261,9 +1268,12 @@ static int run_in(const char *dir, const char *cmd, const char *args)
 
         int64_t attr = bdos_call(0x43, (uint64_t)name);
         if (attr < 0 || (attr & FILE_DIR)) continue;
-        if (i == 0)
-            return bdos_call3(0x4B, (uint64_t)name, (uint64_t)args,
-                              (uint64_t)env) == 0 ? 0 : -1;
+        if (i == 0) {
+            int64_t error = bdos_call3(0x4B, (uint64_t)name, (uint64_t)args,
+                                       (uint64_t)env);
+            if (error) out_error(error);
+            return 0;
+        }
         if (bdos_call2(0x60, (uint64_t)name, (uint64_t)full) != 0)
             return -1;
         start_batch(full, cmd, args);

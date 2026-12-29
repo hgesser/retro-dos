@@ -4,7 +4,16 @@
 .section .setup, "ax"
 
 .global _start
-_start:                     // x0 = Parameter, x1 = Umgebung, für dos_main
+_start:
+    b 5f                    // die Datei beginnt mit dem ersten Befehl
+    // Kopf des Programms, siehe program.h
+    .ascii "RETRODOS"
+    .word 1                         // Version des Formats
+    .word __rela_end - _start       // Größe der Datei
+    .word __bss_end - _start        // Größe im Speicher
+    .word 0, 0
+
+5:                          // x0 = Parameter, x1 = Umgebung, für dos_main
     // Gelinkt ist das Programm für 0x200000, geladen vielleicht woanders.
     // Vorbelegte Zeiger um den Unterschied verschieben. Die Einträge
     // der Liste: Stelle, Art (immer R_AARCH64_RELATIVE), Zieladresse
