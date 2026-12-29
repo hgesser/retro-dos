@@ -6,9 +6,11 @@
 
 #include "clock.h"
 
-#define SECONDS_PER_DAY 86400
+// gerechnet wird in Hundertstelsekunden ab 01.01.1980
+#define PER_SECOND 100
+#define PER_DAY    (86400 * PER_SECOND)
 
-static uint64_t start_seconds;      // Zeit beim Stellen, ab 01.01.1980
+static uint64_t start_time;         // Zeit beim Stellen
 static uint64_t start_counter;      // Zählerstand in diesem Moment
 
 static uint64_t counter(void)
@@ -38,28 +40,80 @@ static unsigned days_in_month(unsigned month, unsigned year)
     return month == 2 && year % 4 == 0 ? 29 : days[month - 1];
 }
 
-void clock_init(void)
+static uint64_t now(void)
 {
-    uint64_t days = 0;
-    for (unsigned y = 1980; y < 2026; y++)
-        days += days_in_year(y);
-    start_seconds = days * SECONDS_PER_DAY;
+    return start_time
+           + (counter() - start_counter) * PER_SECOND / counter_frequency();
+}
+
+static void set(uint64_t time)
+{
+    start_time    = time;
     start_counter = counter();
 }
 
-void clock_fat(uint16_t *date, uint16_t *time)
+void clock_get(struct date_time *t)
 {
-    uint64_t now = start_seconds
-                   + (counter() - start_counter) / counter_frequency();
-    unsigned days = now / SECONDS_PER_DAY;
-    unsigned rest = now % SECONDS_PER_DAY;
+    uint64_t time = now();
+    unsigned days = time / PER_DAY;
+    unsigned rest = time % PER_DAY;
 
+    t->weekday = (days + 2) % 7;            // der 01.01.1980 war Dienstag
     unsigned year = 1980, month = 1;
     while (days >= days_in_year(year))
         days -= days_in_year(year++);
     while (days >= days_in_month(month, year))
         days -= days_in_month(month++, year);
+    t->year  = year;
+    t->month = month;
+    t->day   = days + 1;
 
-    *date = (year - 1980) << 9 | month << 5 | (days + 1);
-    *time = rest / 3600 << 11 | rest / 60 % 60 << 5 | rest % 60 / 2;
+    t->hundredth = rest % PER_SECOND;   rest /= PER_SECOND;
+    t->second    = rest % 60;           rest /= 60;
+    t->minute    = rest % 60;
+    t->hour      = rest / 60;
+}
+
+int clock_set_date(const struct date_time *t)
+{
+    if (t->year < 1980 || t->year > 2099 || t->month < 1 || t->month > 12
+        || t->day < 1 || t->day > days_in_month(t->month, t->year))
+        return ERR_INVALID;
+
+    uint64_t days = t->day - 1;
+    for (unsigned y = 1980; y < t->year; y++)
+        days += days_in_year(y);
+    for (unsigned m = 1; m < t->month; m++)
+        days += days_in_month(m, t->year);
+    set(days * PER_DAY + now() % PER_DAY);          // Uhrzeit bleibt
+    return 0;
+}
+
+int clock_set_time(const struct date_time *t)
+{
+    if (t->hour > 23 || t->minute > 59 || t->second > 59
+        || t->hundredth > 99)
+        return ERR_INVALID;
+
+    uint64_t time = now();
+    set(time - time % PER_DAY                       // Datum bleibt
+        + ((t->hour * 60 + t->minute) * 60 + t->second) * PER_SECOND
+        + t->hundredth);
+    return 0;
+}
+
+void clock_init(void)
+{
+    const struct date_time t = { .year = 2026, .month = 1, .day = 1 };
+    set(0);
+    clock_set_date(&t);
+    clock_set_time(&t);
+}
+
+void clock_fat(uint16_t *date, uint16_t *time)
+{
+    struct date_time t;
+    clock_get(&t);
+    *date = (t.year - 1980) << 9 | t.month << 5 | t.day;
+    *time = t.hour << 11 | t.minute << 5 | t.second / 2;
 }

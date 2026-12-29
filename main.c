@@ -63,8 +63,10 @@ void main (void) {
     if (!get_drive(0))
         print("Laufwerk A: nicht gefunden.\r\n");
 
+    const char *args = "/p";        // nur beim ersten Mal autoexec.bat
     for (;;) {
-        exec("a:\\dos\\command.com", "");
+        exec("a:\\dos\\command.com", args);
+        args = "";
         print("\r\nProgramm beendet, Code "); print_hex(exec_code()); print("\r\n");
     }
 }

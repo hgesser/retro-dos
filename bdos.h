@@ -28,6 +28,15 @@ void bdos(struct frame *f);
 #define ERR_NOT_EMPTY -11       // Verzeichnis ist nicht leer
 #define ERR_CURRENT   -12       // ist ein aktuelles Verzeichnis
 #define ERR_DEVICE    -13       // Quelle und Ziel auf zwei Laufwerken
+#define ERR_INVALID   -14       // Datum oder Uhrzeit gibt es nicht
+
+// Datum und Uhrzeit für die Funktionen 2Ah bis 2Dh
+struct date_time {
+    uint16_t year;              // 1980 bis 2099
+    uint8_t  month, day;
+    uint8_t  weekday;           // 0 = Sonntag
+    uint8_t  hour, minute, second, hundredth;
+};
 
 // Diese Handles sind immer offen
 #define HANDLE_IN     0         // Tastatur

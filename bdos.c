@@ -5,6 +5,7 @@
 #include "bdos.h"
 #include "path.h"
 #include "file.h"
+#include "clock.h"
 
 static void copy_str(char *dst, const char *src)
 {
@@ -136,6 +137,9 @@ void bdos(struct frame *f)
         case 0x02:          // Zeichen ausgeben
             bios.conout((char)f->x[0]);
             break;
+        case 0x08:          // Zeichen lesen, ohne Echo
+            f->x[0] = (uint8_t)bios.conin();
+            break;
         case 0x09:          // Text ausgeben, endet mit 0
             print_str((const char *)f->x[0]);
             break;
@@ -147,6 +151,16 @@ void bdos(struct frame *f)
             break;
         case 0x19:          // aktuelles Laufwerk abfragen
             f->x[0] = (uint64_t)get_current_drive();
+            break;
+        case 0x2A:          // Datum und Uhrzeit abfragen, x0 = Ziel.
+        case 0x2C:          // Beide Nummern füllen alle Felder
+            clock_get((struct date_time *)f->x[0]);
+            break;
+        case 0x2B:          // Datum setzen
+            f->x[0] = (uint64_t)clock_set_date((struct date_time *)f->x[0]);
+            break;
+        case 0x2D:          // Uhrzeit setzen
+            f->x[0] = (uint64_t)clock_set_time((struct date_time *)f->x[0]);
             break;
         case 0x36:          // Name, Größe und freier Platz eines Laufwerks
             f->x[0] = drive_info(f->x[0], (struct drive_info *)f->x[1]);

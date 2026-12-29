@@ -91,21 +91,6 @@ static const char *word(char *dst, const char *s)
     return s;
 }
 
-// ".com" anhängen, wenn kein Punkt im Namen steht
-static void com_name(char *dst, const char *src)
-{
-    int dot = 0;
-    while (*src) {
-        if (*src == '.') dot = 1;
-        if (*src == '\\') dot = 0;      // Punkte im Pfad zählen nicht
-        *dst++ = *src++;
-    }
-    if (!dot)
-        for (src = ".com"; *src; )
-            *dst++ = *src++;
-    *dst = 0;
-}
-
 static uint64_t find_first(const char *pattern, struct find_data *f)
 {
     return bdos_call2(0x4E, (uint64_t)pattern, (uint64_t)f);
@@ -789,78 +774,351 @@ static void move(const char *args)
     out(" Datei(en) oder Verzeichnis(se) verschoben\r\n");
 }
 
-// Programm starten: erst wie angegeben suchen, also im aktuellen
-// Verzeichnis, dann in \dos, 0 = lief
-static int run(const char *cmd, const char *args)
+// ---- Datum und Uhrzeit ----
+
+// Zahl lesen und hinter ihr weitermachen, -1 = keine Zahl
+static int number(const char **s)
 {
-    char name[LINE_SIZE + 16];
-
-    com_name(name, cmd);
-    if (bdos_call2(0x4B, (uint64_t)name, (uint64_t)args) == 0) return 0;
-    if (*last_part(name) == 0 || last_part(name) != name)
-        return -1;                      // Pfad war angegeben
-
-    copy(name, "a:\\dos\\");
-    com_name(name + length(name), cmd);
-    return bdos_call2(0x4B, (uint64_t)name, (uint64_t)args) == 0 ? 0 : -1;
+    int n = 0;
+    if (**s < '0' || **s > '9') return -1;
+    for (; **s >= '0' && **s <= '9'; (*s)++)
+        if (n < 100000) n = n * 10 + **s - '0';
+    return n;
 }
 
-// Kommandointerpreter: kennt nur das BDOS, nicht das BIOS
-uint64_t main(void)
+// Zahlen mit Trennzeichen dazwischen lesen, "29.12.2026" oder "15:36".
+// Liefert ihre Anzahl, 0 = falsch geschrieben
+static int numbers(const char *s, const char *separators, int *value, int max)
 {
-    uint8_t buf[2 + LINE_SIZE];
+    for (int n = 0; n < max; ) {
+        if ((value[n++] = number(&s)) < 0) return 0;
+        while (*s == ' ') s++;
+        if (*s == 0) return n;
+
+        const char *sep = separators;
+        while (*sep && *sep != *s) sep++;
+        if (*sep == 0) return 0;
+        s++;
+    }
+    return 0;
+}
+
+static int parse_date(const char *s, struct date_time *t)
+{
+    int v[3];
+    if (numbers(s, ".-/", v, 3) != 3) return ERR_INVALID;
+    if (v[2] < 80)       v[2] += 2000;      // 26 -> 2026
+    else if (v[2] < 100) v[2] += 1900;      // 95 -> 1995
+    if (v[0] > 31 || v[1] > 12 || v[2] > 2099) return ERR_INVALID;
+    t->day   = v[0];
+    t->month = v[1];
+    t->year  = v[2];
+    return bdos_call(0x2B, (uint64_t)t);
+}
+
+static int parse_time(const char *s, struct date_time *t)
+{
+    int v[4] = { 0, 0, 0, 0 };
+    int n = numbers(s, ":.,", v, 4);
+    if (n < 2) return ERR_INVALID;
+    for (int i = 0; i < 4; i++)
+        if (v[i] > 99) return ERR_INVALID;
+    t->hour      = v[0];
+    t->minute    = v[1];
+    t->second    = v[2];
+    t->hundredth = v[3];
+    return bdos_call(0x2D, (uint64_t)t);
+}
+
+static void out_date(const struct date_time *t)
+{
+    static const char days[7][3] = { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa" };
+    out(days[t->weekday]);  out(", ");
+    out_2(t->day);          out(".");
+    out_2(t->month);        out(".");
+    out_2(t->year / 100);
+    out_2(t->year % 100);
+}
+
+static void out_time(const struct date_time *t)
+{
+    out_2(t->hour);         out(":");
+    out_2(t->minute);       out(":");
+    out_2(t->second);       out(",");
+    out_2(t->hundredth);
+}
+
+// date und time: ohne Angabe anzeigen und nachfragen, Enter ändert nichts
+static void date_time_command(const char *args, int is_date)
+{
+    uint8_t buf[2 + 32];
+    struct date_time t;
+
+    bdos_call(is_date ? 0x2A : 0x2C, (uint64_t)&t);
+    if (*args == 0) {
+        out(is_date ? "Aktuelles Datum: " : "Aktuelle Uhrzeit: ");
+        if (is_date) out_date(&t);
+        else         out_time(&t);
+        out("\r\n");
+    }
+    for (;;) {
+        if (*args == 0) {
+            out(is_date ? "Neues Datum (TT.MM.JJJJ): "
+                        : "Neue Uhrzeit (HH:MM:SS): ");
+            buf[0] = 32;
+            bdos_call(0x0A, (uint64_t)buf);
+            args = (const char *)&buf[2];
+            while (*args == ' ') args++;
+            if (*args == 0) return;
+        }
+        if ((is_date ? parse_date(args, &t) : parse_time(args, &t)) == 0)
+            return;
+        out(is_date ? "Ungültiges Datum\r\n" : "Ungültige Uhrzeit\r\n");
+        args = "";
+    }
+}
+
+// ---- Batch-Dateien ----
+
+static int echo_on = 1;                 // Befehle vor dem Ausführen zeigen
+
+// Die Datei ist nur offen, während eine Zeile gelesen wird. So darf ein
+// Befehl darin auch die Batch-Datei selbst ändern, wie bei DOS
+static struct {
+    int      active;
+    char     path[PATH_SIZE];           // vollständig, cd stört also nicht
+    uint32_t pos;                       // hier beginnt die nächste Zeile
+    int      echo_before;
+} batch;
+
+static void start_batch(const char *path)
+{
+    // aus einer Batch-Datei gestartet: die alte endet damit, wie bei DOS
+    if (!batch.active) batch.echo_before = echo_on;
+    batch.active = 1;
+    batch.pos    = 0;
+    copy(batch.path, path);
+}
+
+static void end_batch(void)
+{
+    batch.active = 0;
+    echo_on = batch.echo_before;
+}
+
+// nächste Zeile lesen, zu lange werden abgeschnitten. 0 = Ende
+static int batch_line(char *line)
+{
+    char buf[128];
+    int n = 0, any = 0, done = 0;
+    int64_t got;
+
+    int64_t handle = bdos_call2(0x3D, (uint64_t)batch.path, OPEN_READ);
+    if (handle < 0) {
+        out("Batch-Datei fehlt\r\n");
+        return 0;
+    }
+    bdos_call3(0x42, handle, batch.pos, SEEK_FROM_START);
+    while (!done && (got = bdos_call3(0x3F, handle, (uint64_t)buf,
+                                      sizeof buf)) > 0) {
+        for (int i = 0; i < got && !done; i++) {
+            if (buf[i] == 0x1A) {       // Strg-Z, hier nicht weiterlesen
+                done = 1;
+                break;
+            }
+            any = 1;
+            batch.pos++;
+            if (buf[i] == '\n')
+                done = 1;
+            else if (buf[i] != '\r' && n < LINE_SIZE - 1)
+                line[n++] = buf[i] == '\t' ? ' ' : buf[i];
+        }
+    }
+    bdos_call(0x3E, handle);
+    line[n] = 0;
+    return any;
+}
+
+// ---- Programme und Befehle ----
+
+// Endung eines Namens, "" = keine
+static const char *extension(const char *path)
+{
+    const char *dot = "";
+    for (; *path; path++) {
+        if (*path == '.') dot = path;
+        if (is_separator(*path)) dot = "";
+    }
+    return dot;
+}
+
+// Programm oder Batch-Datei in einem Verzeichnis suchen und starten,
+// 0 = gefunden. Ohne Endung zuerst .com, dann .bat
+static int run_in(const char *dir, const char *cmd, const char *args)
+{
+    static const char endings[2][5] = { ".com", ".bat" };
+    char name[LINE_SIZE + 16], full[PATH_SIZE];
+
+    for (int i = 0; i < 2; i++) {
+        copy(name, dir);
+        copy(name + length(name), cmd);
+        if (*extension(cmd) == 0)
+            copy(name + length(name), endings[i]);
+        else if (!equal(extension(cmd), endings[i]))
+            continue;
+
+        int64_t attr = bdos_call(0x43, (uint64_t)name);
+        if (attr < 0 || (attr & FILE_DIR)) continue;
+        if (i == 0)
+            return bdos_call2(0x4B, (uint64_t)name, (uint64_t)args) == 0
+                   ? 0 : -1;
+        if (bdos_call2(0x60, (uint64_t)name, (uint64_t)full) != 0)
+            return -1;
+        start_batch(full);
+        return 0;
+    }
+    return -1;
+}
+
+// erst wie angegeben suchen, also im aktuellen Verzeichnis, dann in \dos
+static int run(char *cmd, const char *args)
+{
+    if (run_in("", cmd, args) == 0) return 0;
+    if (last_part(cmd) != cmd) return -1;       // Pfad war angegeben
+    return run_in("a:\\dos\\", cmd, args);
+}
+
+static void echo(const char *args)
+{
+    if (*args == 0)
+        out(echo_on ? "ECHO ist eingeschaltet (on)"
+                    : "ECHO ist ausgeschaltet (off)");
+    else if (equal(args, "on"))
+        echo_on = 1;
+    else if (equal(args, "off"))
+        echo_on = 0;
+    else
+        out(args);
+    if (!equal(args, "on") && !equal(args, "off")) out("\r\n");
+}
+
+static void pause(void)
+{
+    out("Weiter mit beliebiger Taste . . . ");
+    char c = bdos_call(0x08, 0);
+    out("\r\n");
+    if (c == 0x03 && batch.active) end_batch();     // Strg-C bricht ab
+}
+
+static void prompt(void)
+{
+    out_path(0);
+    out(">");
+}
+
+// eine Zeile ausführen, 1 = COMMAND.COM beenden
+static int execute(const char *line)
+{
     char cmd[LINE_SIZE];
 
-    for (;;) {
-        out_path(0);
-        out(">");
-        buf[0] = LINE_SIZE;
-        bdos_call(0x0A, (uint64_t)buf);
-        const char *args = word(cmd, (const char *)&buf[2]);
+    while (*line == ' ') line++;
+    const char *args = word(cmd, line);
 
-        // "cd.." und "cd\dos" gehen auch ohne Leerzeichen
-        if ((cmd[0] | 0x20) == 'c' && (cmd[1] | 0x20) == 'd'
-            && (cmd[2] == '.' || cmd[2] == '\\')) {
-            cd(&cmd[2]);
-            continue;
-        }
-
-        if (*cmd == 0) {
-            continue;                   // leere Zeile
-        } else if (equal(cmd, "exit")) {
-            return 0;
-        } else if (equal(cmd, "ver")) {
-            out(OS_NAME " " OS_VERSION "\r\n");
-        } else if (equal(cmd, "echo")) {
-            out(args);
+    // "cd.." und "cd\dos" gehen auch ohne Leerzeichen
+    if ((cmd[0] | 0x20) == 'c' && (cmd[1] | 0x20) == 'd'
+        && (cmd[2] == '.' || cmd[2] == '\\')) {
+        cd(&cmd[2]);
+        return 0;
+    }
+    // "echo." gibt eine Leerzeile aus, "echo.on" das Wort
+    if (length(cmd) > 4 && cmd[4] == '.') {
+        cmd[4] = 0;
+        if (equal(cmd, "echo")) {
+            out(line + 5);
             out("\r\n");
-        } else if (equal(cmd, "dir")) {
-            dir(args);
-        } else if (equal(cmd, "type")) {
-            type(args);
-        } else if (equal(cmd, "copy")) {
-            copy_command(args);
-        } else if (equal(cmd, "del") || equal(cmd, "erase")) {
-            del(args);
-        } else if (equal(cmd, "md") || equal(cmd, "mkdir")) {
-            dir_command(0x39, args);
-        } else if (equal(cmd, "rd") || equal(cmd, "rmdir")) {
-            dir_command(0x3A, args);
-        } else if (equal(cmd, "ren") || equal(cmd, "rename")) {
-            ren(args);
-        } else if (equal(cmd, "move")) {
-            move(args);
-        } else if (equal(cmd, "cd") || equal(cmd, "chdir")) {
-            cd(args);
-        } else if (drive_name(cmd)) {
-            if (bdos_call(0x0E, drive_name(cmd) - 1) != 0)
-                out("Ungültiges Laufwerk\r\n");
-        } else {
-            if (run(cmd, args) != 0) {
-                out("Unbekannter Befehl: ");
-                out(cmd);
+            return 0;
+        }
+        cmd[4] = '.';
+    }
+
+    if (*cmd == 0 || *cmd == ':') {
+        ;                               // leere Zeile oder Marke
+    } else if (equal(cmd, "exit")) {
+        return 1;
+    } else if (equal(cmd, "ver")) {
+        out(OS_NAME " " OS_VERSION "\r\n");
+    } else if (equal(cmd, "echo")) {
+        echo(args);
+    } else if (equal(cmd, "rem")) {
+        ;                               // Bemerkung
+    } else if (equal(cmd, "pause")) {
+        pause();
+    } else if (equal(cmd, "date")) {
+        date_time_command(args, 1);
+    } else if (equal(cmd, "time")) {
+        date_time_command(args, 0);
+    } else if (equal(cmd, "dir")) {
+        dir(args);
+    } else if (equal(cmd, "type")) {
+        type(args);
+    } else if (equal(cmd, "copy")) {
+        copy_command(args);
+    } else if (equal(cmd, "del") || equal(cmd, "erase")) {
+        del(args);
+    } else if (equal(cmd, "md") || equal(cmd, "mkdir")) {
+        dir_command(0x39, args);
+    } else if (equal(cmd, "rd") || equal(cmd, "rmdir")) {
+        dir_command(0x3A, args);
+    } else if (equal(cmd, "ren") || equal(cmd, "rename")) {
+        ren(args);
+    } else if (equal(cmd, "move")) {
+        move(args);
+    } else if (equal(cmd, "cd") || equal(cmd, "chdir")) {
+        cd(args);
+    } else if (drive_name(cmd)) {
+        if (bdos_call(0x0E, drive_name(cmd) - 1) != 0)
+            out("Ungültiges Laufwerk\r\n");
+    } else if (run(cmd, args) != 0) {
+        out("Unbekannter Befehl: ");
+        out(cmd);
+        out("\r\n");
+    }
+    return 0;
+}
+
+// Kommandointerpreter: kennt nur das BDOS, nicht das BIOS.
+// Mit /p gestartet, führt er zuerst a:\autoexec.bat aus
+uint64_t main(const char *args)
+{
+    uint8_t buf[2 + LINE_SIZE];
+    char text[LINE_SIZE];
+
+    if (equal(args, "/p")
+        && (int64_t)bdos_call(0x43, (uint64_t)"a:\\autoexec.bat") >= 0)
+        start_batch("a:\\autoexec.bat");
+
+    for (;;) {
+        const char *line = text;
+
+        if (batch.active) {
+            if (!batch_line(text)) {
+                end_batch();
+                continue;
+            }
+            while (*line == ' ') line++;
+            int show = echo_on && *line != '@' && *line != ':' && *line != 0;
+            if (*line == '@') line++;   // diese Zeile nicht anzeigen
+            if (show) {
+                prompt();
+                out(line);
                 out("\r\n");
             }
+        } else {
+            if (echo_on) prompt();
+            buf[0] = LINE_SIZE;
+            bdos_call(0x0A, (uint64_t)buf);
+            line = (const char *)&buf[2];
         }
+        if (execute(line)) return 0;
     }
 }
