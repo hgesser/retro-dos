@@ -1,11 +1,11 @@
-// Retro-DOS, C-Bibliothek
-// video.h: Grafikbildschirm mit 640 x 480 Pixeln
+// Retro-DOS, C library
+// video.h: graphics screen with 640 x 480 pixels
 
 #pragma once
 #include "image.h"
 
-// 1 = Grafik an, der Bildschirm wird schwarz. 0 = zurück zum Text. Text
-// erscheint währenddessen nur an der seriellen Schnittstelle. Am Ende des
-// Programms schaltet Retro-DOS selbst zurück
+// 1 = graphics on, the screen turns black. 0 = back to text. Meanwhile text
+// only appears on the serial port. At the end of the program Retro-DOS switches
+// back by itself
 void video_graphics(int on);
 void video_draw(const struct image *image);

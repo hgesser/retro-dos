@@ -1,12 +1,12 @@
 // Retro-DOS
-// bzip2.c: Verfahren von bzip2 mit libbzip2
+// bzip2.c: the bzip2 method with libbzip2
 
 #include <bzlib.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "pack.h"
 
-// ruft libbzip2, wenn es sich selbst nicht mehr versteht
+// libbzip2 calls this when it no longer understands itself
 void bz_internal_error(int code)
 {
     fprintf(stderr, "bzip2: interner Fehler %d\n", code);
@@ -46,8 +46,8 @@ static int compress_start(struct pack_stream *s, const struct pack_info *i)
 {
     bz_stream *b = s->state = calloc(1, sizeof *b);
     if (!b) return PACK_MEMORY;
-    // Die Stufe ist die Größe eines Blocks in 100 KB. Mehr, als Daten da
-    // sind, kostet nur Speicher
+    // The level is the size of a block in 100 KB. More than there is data only
+    // costs memory
     int level = i->level ? i->level : 9;
     if (i->size > 0 && i->size < (level - 1) * 100000L)
         level = i->size / 100000 + 1;

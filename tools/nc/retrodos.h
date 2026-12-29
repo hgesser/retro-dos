@@ -1,5 +1,5 @@
-/* Retro-DOS, siehe README.md. SPDX-License-Identifier: MPL-2.0
- * retrodos.h: Bildschirmfunktionen von DJGPP, die scr.c benutzt */
+/* Retro-DOS, see README.md. SPDX-License-Identifier: MPL-2.0
+ * retrodos.h: screen functions of DJGPP that scr.c uses */
 #ifndef NCN_RETRODOS_H
 #define NCN_RETRODOS_H
 
@@ -20,6 +20,6 @@ void ScreenSetCursor (int row, int col);
 void ScreenGetCursor (int *row, int *col);
 void _setcursortype (int type);
 
-void _fixpath (const char *in, char *out);      /* vollständiger Pfad */
+void _fixpath (const char *in, char *out);      /* full path */
 
 #endif

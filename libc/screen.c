@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// screen.c: Bildschirm als Feld, ausgegeben mit ANSI-Folgen
+// Retro-DOS, C library
+// screen.c: the screen as an array, printed with ANSI sequences
 
 #include <stdio.h>
 #include <string.h>
@@ -8,10 +8,10 @@
 
 uint16_t screen[SCREEN_HEIGHT][SCREEN_WIDTH];
 
-static uint16_t shown[SCREEN_HEIGHT][SCREEN_WIDTH];     // schon ausgegeben
+static uint16_t shown[SCREEN_HEIGHT][SCREEN_WIDTH];     // already printed
 static int active = 0;
-static int cursor_x = 0, cursor_y = 0, cursor_on = 1;   // gewünscht
-static int at_x, at_y, on, now;                         // wirklich, now = Farbe
+static int cursor_x = 0, cursor_y = 0, cursor_on = 1;   // wanted
+static int at_x, at_y, on, now;                         // real, now = color
 
 static char buf[512];
 static int  used = 0;
@@ -42,7 +42,7 @@ static void move_to(int x, int y)
 
 static void set_color(int c)
 {
-    static const char ansi[] = "04261537";      // PC-Farbe -> ANSI-Farbe
+    static const char ansi[] = "04261537";      // PC color -> ANSI color
     char s[24];
     if (c == now) return;
     sprintf(s, "\x1b[%s%c;%s%cm", c & 0x08 ? "9" : "3", ansi[c & 7],
@@ -56,14 +56,14 @@ static void put_cell(int x, int y, uint16_t cell)
     uint8_t c = cell;
     move_to(x, y);
     set_color(cell >> 8);
-    // diese haben als Steuerzeichen eine Wirkung, ihr Bild fehlt
+    // these have an effect as control characters, their image is missing
     if (c == 0) c = ' ';
     if (c == '\b' || c == '\n' || c == '\r' || c == 0x1B) c = '.';
     char s[2] = { c, 0 };
     add(s);
     at_x++;
-    // Am Zeilenende, und weil ein Terminal an der seriellen Schnittstelle
-    // die Pfeile unter 32 nicht zeigt: Position neu setzen
+    // At the end of a line, and because a terminal on the serial port does not
+    // show the arrows below 32: set the position again
     if (at_x == SCREEN_WIDTH || c < ' ') at_x = -1;
 }
 
@@ -88,8 +88,8 @@ void screen_update(void)
     send();
 }
 
-// Terminal und Konsole rollen selbst, das ist viel weniger Ausgabe, als
-// alle Zeilen neu zu schreiben
+// Terminal and console scroll by themselves, that is much less output than
+// writing all lines again
 void screen_scroll(int top, int bottom, int color)
 {
     uint16_t blank = color << 8 | ' ';
@@ -105,7 +105,7 @@ void screen_scroll(int top, int bottom, int color)
     sprintf(s, "\x1b[%d;%dr\x1b[%d;1H\n\x1b[r", top + 1, bottom + 1,
             bottom + 1);
     add(s);
-    at_x = at_y = 0;                    // ESC[r setzt den Cursor nach oben
+    at_x = at_y = 0;                    // ESC[r moves the cursor to the top
 }
 
 void screen_cursor(int x, int y, int visible)

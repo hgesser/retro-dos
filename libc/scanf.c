@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// scanf.c: sscanf mit %d %i %u %x %o %f %e %g %c %s %[...] %n
+// Retro-DOS, C library
+// scanf.c: sscanf with %d %i %u %x %o %f %e %g %c %s %[...] %n
 
 #include <ctype.h>
 #include <stdarg.h>
@@ -16,7 +16,7 @@ static void store(void *p, int size, long n)
     else                *(int8_t *)p  = n;
 }
 
-// Gehört c zu [abc], [a-z] oder [^abc]? set zeigt hinter die Klammer
+// Does c belong to [abc], [a-z] or [^abc]? set then points past the bracket
 static int in_set(const char *set, const char *end, char c)
 {
     int invert = *set == '^', found = 0;
@@ -68,7 +68,7 @@ int sscanf(const char *s, const char *f, ...)
             s++;
             continue;
         }
-        if (*s == 0) {                      // Eingabe zu Ende
+        if (*s == 0) {                      // end of input
             if (count == 0) count = EOF;
             break;
         }
@@ -104,7 +104,7 @@ int sscanf(const char *s, const char *f, ...)
             char kind = *f;
             if (kind == '[') {
                 if (*set_end == '^') set_end++;
-                if (*set_end == ']') set_end++;     // []abc] enthält ]
+                if (*set_end == ']') set_end++;     // []abc] contains ]
                 while (*set_end && *set_end != ']') set_end++;
                 if (*set_end == 0) break;
                 f = set_end;

@@ -32,7 +32,7 @@
  *   lang.c     Sprache der Oberfläche (Deutsch/Englisch, Tabelle lang_en.txt)
  *   main.c     Hauptschleife, Befehlszeile, Menübefehle
  */
-/* Für Retro-DOS geändert (Dezember 2026), siehe README.md */
+/* Changed for Retro-DOS (December 2026), see README.md */
 #ifndef NCN_H
 #define NCN_H
 
@@ -494,7 +494,7 @@ int str_icmp (const char *a, const char *b);
 int str_nicmp (const char *a, const char *b, size_t n);
 void str_lower (char *s);
 void str_upper (char *s);
-#define read_line ncn_read_line       /* Retro-DOS: bdos.h kennt den Namen schon */
+#define read_line ncn_read_line       /* Retro-DOS: bdos.h already has this name */
 int read_line (FILE *f, char *buf, int size);   /* 1 Zeile, 0 Ende, -1 zu lang (verworfen) */
 
 #endif

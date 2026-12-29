@@ -1,7 +1,7 @@
 // Retro-DOS
-// lspci.c: Geräte am PCI-Bus auflisten
+// lspci.c: list devices on the PCI bus
 //
-// lspci [-n | -nn]     -n = Nummern statt Namen, -nn = beides
+// lspci [-n | -nn]     -n = numbers instead of names, -nn = both
 
 #include <stdio.h>
 #include <string.h>
@@ -14,7 +14,7 @@ int main(int argc, char **argv)
 
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-n") == 0) {
-            // "-n -n" heißt dasselbe wie "-nn"
+            // "-n -n" means the same as "-nn"
             names   = numbers;
             numbers = 1;
         } else if (strcmp(argv[i], "-nn") == 0) {

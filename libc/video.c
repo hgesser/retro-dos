@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// video.c: Grafikbildschirm
+// Retro-DOS, C library
+// video.c: graphics screen
 
 #include "internal.h"
 #include "video.h"

@@ -1,5 +1,5 @@
 // Retro-DOS
-// usb.c: Geräte am USB finden und einrichten
+// usb.c: find and set up USB devices
 
 #include "bios.h"
 #include "cp437.h"
@@ -12,12 +12,12 @@
 #define MAX_DEVICES 32
 
 static struct usb_device devices[MAX_DEVICES];
-static int running = 0;         // der Controller läuft
+static int running = 0;         // the controller is running
 
-// Hier hinein schreibt der Controller die Antworten
+// The controller writes the answers here
 static FOR_DEVICES(4096) uint8_t buf[1024];
 
-// Anfragen, die jedes Gerät versteht
+// Requests every device understands
 #define GET_STATUS        0
 #define CLEAR_FEATURE     1
 #define SET_FEATURE       3
@@ -25,13 +25,13 @@ static FOR_DEVICES(4096) uint8_t buf[1024];
 #define SET_CONFIGURATION 9
 #define SET_HUB_DEPTH     12
 
-// Beschreibungen
+// Descriptors
 #define DEVICE        1
 #define CONFIGURATION 2
 #define STRING        3
 #define INTERFACE     4
 #define ENDPOINT      5
-#define COMPANION     48        // Ergänzung zum Endpunkt bei USB 3
+#define COMPANION     48        // addition to the endpoint for USB 3
 #define HUB           0x29
 #define SUPER_HUB     0x2A
 
@@ -60,7 +60,7 @@ static void attach(struct usb_device *hub, uint32_t port, uint32_t speed);
 
 // ---- Hubs ----
 
-#define PORT_RESET     4        // Eigenschaften eines Anschlusses
+#define PORT_RESET     4        // properties of a port
 #define PORT_POWER     8
 #define C_CONNECTION   16
 #define C_RESET        20
@@ -71,14 +71,14 @@ static int port_feature(struct usb_device *d, uint32_t request,
     return xhci_control(d, 0x23, request, feature, port, 0, 0);
 }
 
-// Zustand in den unteren, Änderungen in den oberen 16 Bits, 0 = Fehler
+// State in the lower, changes in the upper 16 bits, 0 = error
 static uint32_t port_status(struct usb_device *d, uint32_t port)
 {
     if (xhci_control(d, 0xA3, GET_STATUS, 0, port, buf, 4) != 4) return 0;
     return get16(buf) | get16(buf + 2) << 16;
 }
 
-// Anschluss eines Hubs zurücksetzen, liefert die Geschwindigkeit
+// Reset the port of a hub, returns the speed
 static uint32_t reset_hub_port(struct usb_device *d, uint32_t port)
 {
     if (port_feature(d, SET_FEATURE, PORT_RESET, port) != 0) return 0;
@@ -92,7 +92,7 @@ static uint32_t reset_hub_port(struct usb_device *d, uint32_t port)
     port_feature(d, CLEAR_FEATURE, C_RESET, port);
     port_feature(d, CLEAR_FEATURE, C_CONNECTION, port);
     wait(20000);
-    if (!(s & 1u << 1)) return 0;               // nicht eingeschaltet
+    if (!(s & 1u << 1)) return 0;               // not enabled
     if (d->speed >= USB_SUPER) return d->speed;
     return s & 1u << 9 ? USB_LOW : s & 1u << 10 ? USB_HIGH : USB_FULL;
 }
@@ -109,24 +109,24 @@ static void setup_hub(struct usb_device *d)
 
     for (uint32_t p = 1; p <= count; p++)
         port_feature(d, SET_FEATURE, PORT_POWER, p);
-    wait((power_ms + 200) * 1000);              // Strom, Geräte melden sich
+    wait((power_ms + 200) * 1000);              // power, devices report
 
     for (uint32_t p = 1; p <= count; p++) {
-        if (!(port_status(d, p) & 1)) continue; // nichts eingesteckt
+        if (!(port_status(d, p) & 1)) continue; // nothing plugged in
         uint32_t speed = reset_hub_port(d, p);
         if (speed) attach(d, p, speed);
     }
 }
 
-// ---- Geräte auflisten ----
+// ---- Listing devices ----
 
-// Text lesen, den das Gerät selbst mitbringt, Nummer 0 = keiner
+// Read a text the device itself provides, number 0 = none
 static void read_string(struct usb_device *d, uint32_t index, char *s)
 {
     int n = 0, used = 0;
     if (index != 0) {
         int r = xhci_control(d, 0x80, GET_DESCRIPTOR, STRING << 8 | index,
-                             0x0409, buf, 255);     // auf Englisch
+                             0x0409, buf, 255);     // in English
         if (r > 2 && buf[1] == STRING) {
             if (r > buf[0]) r = buf[0];
             for (int i = 2; i + 1 < r && n < IDS_NAME - 1; i += 2) {
@@ -134,15 +134,15 @@ static void read_string(struct usb_device *d, uint32_t index, char *s)
                 if (u < ' ') continue;
                 uint8_t c = cp437_from_unicode(u);
                 s[n++] = c ? c : '?';
-                if (u != ' ') used = n;             // am Ende keine Leerzeichen
+                if (u != ' ') used = n;             // no spaces at the end
             }
         }
     }
     s[used] = 0;
 }
 
-// Eine Zeile wie von lsusb. Linux führt USB 2 und USB 3 als zwei Busse.
-// Was nicht in usb.ids steht, soll das Gerät selbst nennen
+// A line like that of lsusb. Linux treats USB 2 and USB 3 as two buses. What is
+// not in usb.ids the device should name itself
 static void list(struct usb_device *d, uint32_t vendor_text,
                  uint32_t product_text)
 {
@@ -164,7 +164,7 @@ static void list(struct usb_device *d, uint32_t vendor_text,
 
 int usb_device_info(uint32_t n, struct usb_info *info)
 {
-    // in kBit/s, die Reihenfolge gibt der Controller vor
+    // in kbit/s, the controller defines the order
     static const uint32_t speeds[] = {
         0, 12000, 1500, 480000, 5000000, 10000000
     };
@@ -190,10 +190,10 @@ int usb_device_info(uint32_t n, struct usb_info *info)
     return -1;
 }
 
-// ---- Geräte einrichten ----
+// ---- Setting up devices ----
 
-// In buf steht die Konfiguration. Die erste Schnittstelle für
-// Massenspeicher suchen und ihre Endpunkte einrichten
+// buf holds the configuration. Find the first mass storage interface and set up
+// its endpoints
 static void setup_storage(struct usb_device *d, uint32_t length)
 {
     struct { uint32_t address, size, burst; } found[2] = { 0 }, *last = 0;
@@ -205,14 +205,14 @@ static void setup_storage(struct usb_device *d, uint32_t length)
         if (i + p[0] > length) break;
         if (p[1] == INTERFACE && p[0] >= 9) {
             if (found[0].address && found[1].address) break;
-            // SCSI-Befehle in einfacher Verpackung ("Bulk Only")
+            // SCSI commands in simple packaging ("Bulk Only")
             inside = p[3] == 0 && p[5] == CLASS_STORAGE && p[6] == 6
                      && p[7] == 0x50;
             if (inside) interface = p[2];
             last = 0;
         } else if (p[1] == ENDPOINT && p[0] >= 7) {
             last = 0;
-            if (!inside || (p[3] & 3) != 2) continue;   // nur Bulk
+            if (!inside || (p[3] & 3) != 2) continue;   // only bulk
             last = &found[p[2] >> 7];
             last->address = p[2];
             last->size    = get16(p + 4) & 0x7FF;
@@ -233,7 +233,7 @@ static void setup_storage(struct usb_device *d, uint32_t length)
     usbdisk_add(d, interface);
 }
 
-// Dasselbe für die erste Tastatur
+// The same for the first keyboard
 static void setup_keyboard(struct usb_device *d, uint32_t length)
 {
     uint32_t interface = 0, configuration = buf[5];
@@ -243,7 +243,7 @@ static void setup_keyboard(struct usb_device *d, uint32_t length)
         const uint8_t *p = &buf[i];
         if (i + p[0] > length) break;
         if (p[1] == INTERFACE && p[0] >= 9) {
-            // Tastatur, die auch einfache Berichte schicken kann
+            // Keyboard that can also send simple reports
             inside = p[3] == 0 && p[5] == CLASS_INPUT && p[6] == 1
                      && p[7] == 1;
             interface = p[2];
@@ -259,11 +259,11 @@ static void setup_keyboard(struct usb_device *d, uint32_t length)
     }
 }
 
-// Beschreibungen lesen und das Gerät einrichten, 0 = in Ordnung
+// Read the descriptors and set up the device, 0 = OK
 static int setup_device(struct usb_device *d)
 {
-    // Wie groß Pakete für die Steuerung sein dürfen, steht in Byte 7.
-    // Nur bei USB_FULL ist es vorher nicht klar
+    // Byte 7 tells how large control packets may be. Only with USB_FULL this is
+    // not clear beforehand
     if (get_descriptor(d, 0, DEVICE, 8) != 0) return -1;
     if (d->speed == USB_FULL && buf[7] != 8
         && xhci_set_control_size(d, buf[7]) != 0)
@@ -278,7 +278,7 @@ static int setup_device(struct usb_device *d)
     if (length > sizeof buf) length = sizeof buf;
     if (get_descriptor(d, 0, CONFIGURATION, length) != 0) return -1;
 
-    // Die meisten Geräte nennen ihre Klasse erst bei der Schnittstelle
+    // Most devices only tell their class in the interface
     for (uint32_t i = 0; !d->class && i + 6 <= length && buf[i] >= 2;
          i += buf[i])
         if (buf[i + 1] == INTERFACE) d->class = buf[i + 5];
@@ -294,7 +294,7 @@ static int setup_device(struct usb_device *d)
     return 0;
 }
 
-// Gerät abmelden, einen Hub mit allem, was daran hängt
+// Remove a device, a hub with everything connected to it
 static void detach(struct usb_device *d)
 {
     for (int i = 0; i < MAX_DEVICES; i++)
@@ -312,7 +312,7 @@ static void detach_port(struct usb_device *hub, uint32_t port)
             detach(&devices[i]);
 }
 
-// Neues Gerät an einem Anschluss des Controllers (hub = 0) oder eines Hubs
+// New device on a port of the controller (hub = 0) or of a hub
 static void attach(struct usb_device *hub, uint32_t port, uint32_t speed)
 {
     struct usb_device *d = devices;
@@ -325,7 +325,7 @@ static void attach(struct usb_device *hub, uint32_t port, uint32_t speed)
     *d = (struct usb_device){ .speed = speed, .root_port = port,
                               .hub = hub, .port = port };
     if (hub) {
-        if (hub->depth >= 5) return;            // mehr erlaubt USB nicht
+        if (hub->depth >= 5) return;            // USB does not allow more
         d->root_port = hub->root_port;
         d->depth = hub->depth + 1;
         d->route = hub->route
@@ -344,7 +344,7 @@ static void attach(struct usb_device *hub, uint32_t port, uint32_t speed)
 
 void usb_scan(void)
 {
-    // Geräte brauchen nach dem Einschalten Zeit, bis sie sich melden
+    // After power-on devices need time before they report
     running = 1;
     wait(500000);
     for (int port = 1; port <= xhci_ports(); port++) {
@@ -354,7 +354,7 @@ void usb_scan(void)
     }
 }
 
-// Bis ein Stecker richtig sitzt, wackelt der Kontakt
+// Until a plug sits properly, the contact is shaky
 #define SETTLE 100000
 
 void usb_poll(void)

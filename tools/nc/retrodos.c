@@ -1,8 +1,8 @@
-/* Retro-DOS, siehe README.md. SPDX-License-Identifier: MPL-2.0
+/* Retro-DOS, see README.md. SPDX-License-Identifier: MPL-2.0
  *
- * retrodos.c: Bildschirm und Tastatur von Retro-DOS (ersetzt kbd.c und
- * gfx.c), dazu Platzhalter für Maus, Netzwerk und Archive, die es hier
- * nicht gibt. */
+ * retrodos.c: screen and keyboard of Retro-DOS (replaces kbd.c and
+ * gfx.c), plus placeholders for mouse, network and archives, which do
+ * not exist here. */
 #include <keyboard.h>
 #include <stdio.h>
 #include <string.h>
@@ -10,7 +10,7 @@
 #include "ncn.h"
 #include "retrodos.h"
 
-/* ---- Bildschirm ---- */
+/* ---- Screen ---- */
 
 static int cursor_row, cursor_col, cursor_on = 1;
 
@@ -22,7 +22,7 @@ ScreenUpdate (const unsigned short *cells)
     screen_update ();
 }
 
-/* Was andere Programme auf den Bildschirm geschrieben haben */
+/* What other programs have written to the screen */
 void
 ScreenRetrieve (unsigned short *cells)
 {
@@ -56,7 +56,7 @@ ScreenPutChar (int ch, int attr, int x, int y)
     screen[y][x] = (uint16_t) (attr << 8 | (ch & 0xFF));
 }
 
-/* scr_flush setzt den Cursor erst nach ScreenUpdate */
+/* scr_flush only sets the cursor after ScreenUpdate */
 void
 ScreenSetCursor (int row, int col)
 {
@@ -72,26 +72,26 @@ _setcursortype (int type)
     screen_update ();
 }
 
-/* Im Grafikmodus läuft NCN hier nicht */
+/* NCN does not run in graphics mode here */
 int gfx_enter (int video, int *rows, int *cols) { (void) video; (void) rows; (void) cols; return 0; }
 void gfx_leave (void) { }
 void gfx_update (const unsigned short *b, const unsigned char *i, int r, int c) { (void) b; (void) i; (void) r; (void) c; }
 void gfx_pointer (int x, int y) { (void) x; (void) y; }
 
-/* ---- Tastatur ---- */
+/* ---- Keyboard ---- */
 
 int kbd_hit (void) { return key_ready (); }
 
-/* Ob gerade eine Umschalttaste gedrückt ist, erfährt ein Programm unter
- * Retro-DOS nicht, nur, welche zu einer Taste gehörte */
+/* In Retro-DOS a program cannot find out whether a modifier key is being
+ * held right now, only which ones belonged to a key */
 int kbd_shift (void) { return 0; }
 
 int
 kbd_get (void)
 {
-    /* Buchstabentasten, Scancodes 10h bis 32h */
+    /* letter keys, scan codes 10h to 32h */
     static const char letters[] = "qwertyuiop\0\0\0\0asdfghjkl\0\0\0\0\0zxcvbnm";
-    int shift = key_shift ();   /* wartet nicht */
+    int shift = key_shift ();   /* does not wait */
     unsigned key, scan, ch;
 
     while (!key_ready ())
@@ -112,14 +112,14 @@ kbd_get (void)
     return K_EXT | (int) scan;
 }
 
-/* ---- Maus: gibt es nicht ---- */
+/* ---- Mouse: does not exist ---- */
 
 mouse_ev mouse;
 void mouse_init (void) { }
 void mouse_done (void) { }
 int mouse_poll (void) { return 0; }
 
-/* ---- Archive und Netzwerk: gibt es (noch) nicht ---- */
+/* ---- Archives and network: do not exist (yet) ---- */
 
 int vfs_is_arc (const char *path) { (void) path; return 0; }
 int vfs_outside_dos (const char *path) { return vfs_is_net (path); }
@@ -134,7 +134,7 @@ int smbnet_running (void) { return 0; }
 int ftp_same_site (const char *a, const char *b) { (void) a; (void) b; return 0; }
 int ftp_start_path (const char *url, char *out) { snprintf (out, NCN_PATH, "%s", url); return 0; }
 
-/* ---- Pfade ---- */
+/* ---- Paths ---- */
 
 void
 _fixpath (const char *in, char *out)

@@ -1,5 +1,5 @@
 // Retro-DOS
-// hal_retrodos.c: Bildschirm und Tastatur für GW-BASIC 2026
+// hal_retrodos.c: screen and keyboard for GW-BASIC 2026
 
 #include <keyboard.h>
 #include <screen.h>
@@ -12,7 +12,7 @@
 
 static hal_ops_t ops;
 
-// ---- Ohne den Bildschirm von BASIC: Ausgabe in eine Datei ----
+// ---- Without the BASIC screen: output to a file ----
 
 static int row = 0, col = 0;
 
@@ -45,9 +45,9 @@ static void write_raw(const char *data, int len)
     fwrite(data, 1, len, stdout);
 }
 
-// ---- Der Bildschirm. tui.c verwaltet ihn und ruft render_run auf ----
+// ---- The screen. tui.c manages it and calls render_run ----
 
-static bool changed = false;        // steht noch nicht auf dem Schirm
+static bool changed = false;        // not on the screen yet
 
 static void show(void)
 {
@@ -100,11 +100,10 @@ static void clear(void)
     changed = true;
 }
 
-// ---- Grafik ----
+// ---- Graphics ----
 
-// Bei SCREEN 1 und 2 ist das Bild 640 x 400 Pixel groß, wie die 25
-// Textzeilen. Die Textausgabe läuft weiter, zu sehen ist sie dann aber nur
-// an der seriellen Schnittstelle
+// With SCREEN 1 and 2 the image has 640 x 400 pixels, like the 25 lines of
+// text. Text output continues, but can only be seen on the serial port then
 void hal_retrodos_graphics(bool on)
 {
     if (ops.is_tty) video_graphics(on);
@@ -123,7 +122,7 @@ void hal_retrodos_draw(const uint8_t *pixels, int stride, int x, int y,
     video_draw(&image);
 }
 
-// ---- Tastatur ----
+// ---- Keyboard ----
 
 static int get_key(void)
 {
@@ -143,7 +142,8 @@ static int get_key(void)
 
 static bool key_waiting(void)
 {
-    if (!isatty(fileno(stdin))) {       // am Ende der Datei kommt nichts mehr
+    if (!isatty(fileno(stdin))) {       // nothing more comes at the end of the
+                                        // file
         int c = getchar();
         ungetc(c, stdin);
         return c != EOF;
@@ -152,7 +152,7 @@ static bool key_waiting(void)
     return key_ready();
 }
 
-// BASIC fragt vor jeder Anweisung. Jedes achte Mal genügt
+// BASIC asks before every statement. Every eighth time is enough
 static bool check_break(void)
 {
     static unsigned count = 0;
@@ -161,7 +161,7 @@ static bool check_break(void)
     return key_break();
 }
 
-// ---- Andere Programme ----
+// ---- Other programs ----
 
 int hal_retrodos_shell(const char *cmd, bool pause)
 {
@@ -169,7 +169,8 @@ int hal_retrodos_shell(const char *cmd, bool pause)
     if (!ops.is_tty) return system(cmd);
     bool graphics = gfx_active();
     if (graphics) video_graphics(0);
-    screen_close();                 // danach zeichnet screen_update alles neu
+    screen_close();                 // afterwards screen_update redraws
+                                    // everything
     int code = system(cmd);
     if (pause) {
         printf("\nWeiter mit beliebiger Taste . . . ");
@@ -185,7 +186,7 @@ int hal_retrodos_shell(const char *cmd, bool pause)
     return code;
 }
 
-// ---- Anfang und Ende ----
+// ---- Start and end ----
 
 static void init(void)
 {
@@ -194,7 +195,7 @@ static void init(void)
 
 static void finish(void)
 {
-    screen_close();                 // SYSTEM kommt ohne tui_leave hierher
+    screen_close();                 // SYSTEM gets here without tui_leave
     fflush(NULL);
 }
 

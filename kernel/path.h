@@ -1,41 +1,41 @@
 // Retro-DOS
-// path.h: Laufwerke und Pfade
+// path.h: drives and paths
 
 #pragma once
 #include <stdint.h>
 #include "bdos.h"
 #include "fat.h"
 
-// ein Verzeichnis auf einem Laufwerk
+// a directory on a drive
 struct location {
     int            drive;           // 0 = A:, 1 = B:, ...
     struct volume *volume;
-    uint32_t       dir;             // erster Cluster des Verzeichnisses
-    char           path[PATH_SIZE]; // "spiele\alt", leer = Hauptverzeichnis
+    uint32_t       dir;             // first cluster of the directory
+    char           path[PATH_SIZE]; // "games\old", empty = root directory
 };
 
 #define MAX_DRIVES 26
 
-// FAT32 ab Block start zu einem Laufwerk machen, 0 = in Ordnung
+// Turn the FAT32 starting at block start into a drive, 0 = OK
 int  drive_mount(int drive, int dev, uint32_t start);
 void drive_unmount(int drive);
-struct volume *get_drive(int drive);    // 0 = nicht vorhanden
-struct volume *find_volume(uint32_t mount);     // 0 = nicht mehr da
+struct volume *get_drive(int drive);    // 0 = does not exist
+struct volume *find_volume(uint32_t mount);     // 0 = no longer there
 
 int get_current_drive(void);
-int set_current_drive(int drive);       // 0 = in Ordnung
+int set_current_drive(int drive);       // 0 = OK
 
-// Folgt dem Pfad bis vor den letzten Teil, *last zeigt auf diesen.
-// 0 = in Ordnung, -2 = Laufwerk fehlt, -3 = Pfad nicht gefunden
+// Follows the path up to the last part, *last points to that. 0 = OK, -2 = no
+// such drive, -3 = path not found
 int path_walk(const char *path, struct location *l, const char **last);
-// Datei oder Verzeichnis zu einem Pfad suchen, 0 = gefunden
+// Find the file or directory of a path, 0 = found
 int path_find(const char *path, struct location *l, struct fat_entry *f);
 
-// Ist dir das Verzeichnis top oder liegt es darin?
+// Is dir the directory top or inside it?
 int path_inside(const struct volume *v, uint32_t dir, uint32_t top);
-// Ist oder enthält dir das aktuelle Verzeichnis eines Laufwerks?
+// Is dir the current directory of a drive or does it contain it?
 int path_in_use(const struct volume *v, uint32_t dir);
 
-int path_change(const char *path);              // aktuelles Verzeichnis setzen
-int path_current(int drive, char *buf);         // und abfragen
-int path_full(const char *path, char *buf);     // "x" -> "A:\spiele\x"
+int path_change(const char *path);              // set current directory
+int path_current(int drive, char *buf);         // and get it
+int path_full(const char *path, char *buf);     // "x" -> "A:\games\x"

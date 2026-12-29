@@ -8,7 +8,7 @@
 #include "clock.h"
 #include "drives.h"
 
-// Meldungen, die warten müssen
+// Messages that have to wait
 static char collected[2048];
 static int  collected_length = 0, collecting = 0;
 
@@ -64,9 +64,8 @@ void print_decimal(uint32_t v)
 }
 
 
-// Ein Zugriff auf eine Adresse, an der nichts ist, löst eine Ausnahme aus.
-// Während einer Probe merkt sich exception() das nur und macht nach dem
-// Ladebefehl weiter
+// Accessing an address where there is nothing raises an exception. During a
+// probe exception() only notes that and continues after the load instruction
 static volatile int probing = 0, probe_failed;
 
 int probe_read(uintptr_t address, uint32_t *value)
@@ -88,13 +87,13 @@ void exception(uint64_t nr, struct frame *f)
     asm volatile("mrs %0, esr_el1" : "=r"(esr));
     asm volatile("mrs %0, far_el1" : "=r"(far));
 
-    // synchron aus EL1 (4) oder EL0 (8), Ursache SVC
+    // synchronous from EL1 (4) or EL0 (8), cause SVC
     if ((nr == 4 || nr == 8) && (esr >> 26) == 0x15) {
         bdos(f);
         return;
     }
 
-    // synchron aus EL1, Ursache Datenzugriff
+    // synchronous from EL1, cause data access
     if (probing && nr == 4 && (esr >> 26) == 0x25) {
         probe_failed = 1;
         f->elr += 4;
@@ -106,7 +105,7 @@ void exception(uint64_t nr, struct frame *f)
     print("\r\nELR: ");          print_hex(f->elr);
     print("\r\nFAR: ");          print_hex(far);
     print("\r\n");
-    if (nr >= 8)                    // Fehler im Programm, nicht im Kernel
+    if (nr >= 8)                    // error in the program, not in the kernel
         exit_user((uint64_t)-1);
     for (;;)
         asm volatile("wfe");
@@ -116,21 +115,21 @@ void exception(uint64_t nr, struct frame *f)
 
 
 void main (void) {
-    // Initialisierung
+    // Initialization
     bios.init();
     
-    // Begruessung
+    // Greeting
     /*
     const char *greetings = "Welcome to RetroDOS.\r\n";
     print (greetings);
     */
     
     clock_init();
-    ramdisk_init();                 // dort liegen die Namen der Geräte
+    ramdisk_init();                 // the names of the devices are there
     bios.find_devices();
     drives_update();
 
-    const char *args = "/p";        // nur beim ersten Mal autoexec.bat
+    const char *args = "/p";        // autoexec.bat only the first time
     for (;;) {
         exec("a:\\dos\\command.com", args, 0);
         args = "";

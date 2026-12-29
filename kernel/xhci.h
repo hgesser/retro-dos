@@ -1,95 +1,94 @@
 // Retro-DOS
-// xhci.h: USB-Controller nach dem xHCI-Standard
+// xhci.h: USB controller following the xHCI standard
 
 #pragma once
 #include <stdint.h>
 #include "devices.h"
 
-// Geschwindigkeiten, Nummern wie im Standard
-#define USB_FULL  1             // 12 MBit/s
-#define USB_LOW   2             // 1,5 MBit/s
-#define USB_HIGH  3             // 480 MBit/s
-#define USB_SUPER 4             // ab 5 GBit/s
+// Speeds, numbers as in the standard
+#define USB_FULL  1             // 12 Mbit/s
+#define USB_LOW   2             // 1.5 Mbit/s
+#define USB_HIGH  3             // 480 Mbit/s
+#define USB_SUPER 4             // from 5 Gbit/s
 
-// Ein Auftrag an den Controller: 16 Bytes. Aufträge stehen in einem Ring,
-// am Ende führt ein Verweis zurück an den Anfang
+// A request to the controller: 16 bytes. Requests are in a ring, at the end a
+// link leads back to the start
 struct trb {
-    uint32_t low, high;         // meist eine Adresse
+    uint32_t low, high;         // usually an address
     uint32_t status;
-    uint32_t control;           // Art des Auftrags, Bit 0 = gültig
+    uint32_t control;           // type of the request, bit 0 = valid
 };
 
 struct ring {
     struct trb *trbs;
-    uint32_t next;              // hier kommt der nächste Auftrag hin
-    uint32_t cycle;             // so sieht Bit 0 in dieser Runde aus
+    uint32_t next;              // the next request goes here
+    uint32_t cycle;             // value of bit 0 in this round
 };
 
-// Ein Endpunkt ist ein Kanal zum Gerät
+// An endpoint is a channel to the device
 struct endpoint {
     struct ring ring;
-    uint32_t index;             // Nummer beim Controller, 0 = unbenutzt
-    uint32_t address;           // Nummer beim Gerät, Bit 7 = zu uns
-    uint64_t last;              // Adresse des letzten Auftrags
-    int      done;              // fertig, dann gelten code und left
+    uint32_t index;             // number in the controller, 0 = unused
+    uint32_t address;           // number in the device, bit 7 = to us
+    uint64_t last;              // address of the last request
+    int      done;              // done, then code and left are valid
     uint32_t code;
-    uint32_t left;              // so viele Bytes fehlten
-    // Nur bei xhci_listen: wird für jedes eintreffende Paket aufgerufen
+    uint32_t left;              // this many bytes were missing
+    // Only for xhci_listen: called for every packet that arrives
     void   (*report)(struct endpoint *e, const uint8_t *data, uint32_t n);
-    int      failed;            // Fehler, der Endpunkt steht still
+    int      failed;            // error, the endpoint has stopped
 };
 
 struct usb_device {
-    uint32_t slot;              // Nummer beim Controller, 0 = frei
+    uint32_t slot;              // number in the controller, 0 = free
     uint32_t speed;
-    uint32_t root_port;         // Anschluss am Controller, ab 1
-    uint32_t route;             // Weg über Hubs, 4 Bits pro Hub
-    uint32_t depth;             // Zahl der Hubs dazwischen
-    // Für langsame Geräte übersetzt der nächste schnelle Hub
+    uint32_t root_port;         // port of the controller, from 1
+    uint32_t route;             // route through hubs, 4 bits per hub
+    uint32_t depth;             // number of hubs in between
+    // For slow devices the nearest fast hub translates
     uint32_t tt_slot, tt_port;
-    uint32_t id;                // Hersteller und Gerät
-    uint32_t class;             // 3 = Eingabe, 8 = Massenspeicher, 9 = Hub
+    uint32_t id;                // vendor and device
+    uint32_t class;             // 3 = input, 8 = mass storage, 9 = hub
     char     vendor[DEVICE_NAME], product[DEVICE_NAME];
-    struct usb_device *hub;     // hängt an diesem Hub, 0 = am Controller
-    uint32_t port;              // und dort an diesem Anschluss
-    uint32_t ports;             // nur bei Hubs: Zahl der Anschlüsse
+    struct usb_device *hub;     // connected to this hub, 0 = to the controller
+    uint32_t port;              // and to this port of it
+    uint32_t ports;             // only for hubs: number of ports
     struct endpoint control, in, out;
 };
 
 #define USB_ERROR -1
-#define USB_STALL -2            // Gerät lehnt ab
+#define USB_STALL -2            // device refuses
 
-// Controller starten, base = Adresse seiner Register, 0 = in Ordnung
+// Start the controller, base = address of its registers, 0 = OK
 int  xhci_init(uintptr_t base);
 int  xhci_ports(void);
-int  xhci_connected(int port);  // steckt etwas im Anschluss (ab 1)?
-// Wurde dort seit dem letzten Aufruf etwas eingesteckt oder abgezogen?
+int  xhci_connected(int port);  // is anything in the port (from 1)?
+// Has anything been plugged in or removed there since the last call?
 int  xhci_port_changed(int port);
-// Anschluss zurücksetzen, liefert die Geschwindigkeit, 0 = Fehler
+// Reset a port, returns the speed, 0 = error
 uint32_t xhci_reset_port(int port);
 
-// Gerät anmelden, speed, root_port und so weiter sind schon eingetragen
+// Register a device, speed, root_port and so on are already filled in
 int  xhci_add_device(struct usb_device *d);
 void xhci_remove_device(struct usb_device *d);
 int  xhci_set_control_size(struct usb_device *d, uint32_t max_packet);
 int  xhci_set_hub(struct usb_device *d, uint32_t ports, uint32_t think_time);
-// Bulk-Endpunkt einrichten, e ist d->in oder d->out
+// Set up a bulk endpoint, e is d->in or d->out
 int  xhci_add_bulk(struct usb_device *d, struct endpoint *e,
                    uint32_t address, uint32_t max_packet, uint32_t burst);
 
-// Interrupt-Endpunkt d->in einrichten, interval wie in der Beschreibung
+// Set up the interrupt endpoint d->in, interval as in the descriptor
 int  xhci_add_interrupt(struct usb_device *d, uint32_t address,
                         uint32_t max_packet, uint32_t interval);
 
-// Auf Pakete warten, ohne anzuhalten: count Puffer im Abstand von size
-// Bytes stehen bereit und werden nach jedem Paket wieder benutzt. Nach
-// einem Fehler noch einmal aufrufen
+// Wait for packets without stopping: count buffers, size bytes apart, are ready
+// and are reused after every packet. Call it again after an error
 void xhci_listen(struct usb_device *d, struct endpoint *e, void *buffers,
                  uint32_t count, uint32_t size, uint32_t max_packet);
-void xhci_poll(void);           // Eingetroffenes verteilen
+void xhci_poll(void);           // distribute what has arrived
 
-// Übertragen: liefert die Zahl der Bytes, USB_ERROR oder USB_STALL. data
-// darf keine Grenze von 64 KB überschreiten
+// Transfer: returns the number of bytes, USB_ERROR or USB_STALL. data must not
+// cross a 64 KB boundary
 int  xhci_control(struct usb_device *d, uint32_t type, uint32_t request,
                   uint32_t value, uint32_t index, void *data, uint32_t n);
 int  xhci_bulk(struct usb_device *d, struct endpoint *e, void *data,

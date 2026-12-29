@@ -1,5 +1,5 @@
 // Retro-DOS
-// xz.c: Verfahren LZMA2 mit liblzma aus den XZ Utils
+// xz.c: the LZMA2 method with liblzma from XZ Utils
 
 #include <lzma.h>
 #include <stdlib.h>
@@ -49,8 +49,8 @@ static int compress_start(struct pack_stream *s, const struct pack_info *i)
     if (lzma_lzma_preset(&options, i->level ? (uint32_t)i->level
                                               : LZMA_PRESET_DEFAULT))
         return PACK_UNKNOWN;
-    // Wie weit xz zurückschaut, bestimmt den Speicher: das Zehnfache davon.
-    // Weiter als bis zum Anfang der Datei ist unnötig
+    // How far xz looks back determines the memory: ten times as much. Going
+    // further than the start of the file is unnecessary
     if (i->size > 0 && i->size < options.dict_size)
         options.dict_size = i->size;
     if (options.dict_size < LZMA_DICT_SIZE_MIN)

@@ -1,17 +1,17 @@
 // Retro-DOS
-// clock.c: Datum und Uhrzeit
+// clock.c: date and time
 //
-// Der Pi 4 hat keine Uhr, die ohne Strom weiterläuft. Wir merken uns
-// die Zeit beim Start und zählen mit dem Zähler des ARM-Kerns weiter.
+// The Pi 4 has no clock that keeps running without power. We remember the time
+// at boot and keep counting with the counter of the ARM core.
 
 #include "clock.h"
 
-// gerechnet wird in Hundertstelsekunden ab 01.01.1980
+// we count in hundredths of a second since 1980-01-01
 #define PER_SECOND 100
 #define PER_DAY    (86400 * PER_SECOND)
 
-static uint64_t start_time;         // Zeit beim Stellen
-static uint64_t start_counter;      // Zählerstand in diesem Moment
+static uint64_t start_time;         // time when it was set
+static uint64_t start_counter;      // counter value at that moment
 
 static uint64_t counter(void)
 {
@@ -20,14 +20,14 @@ static uint64_t counter(void)
     return v;
 }
 
-static uint64_t counter_frequency(void)     // Schritte pro Sekunde
+static uint64_t counter_frequency(void)     // steps per second
 {
     uint64_t v;
     asm volatile("mrs %0, cntfrq_el0" : "=r"(v));
     return v;
 }
 
-static unsigned days_in_year(unsigned year)     // 1980 bis 2099
+static unsigned days_in_year(unsigned year)     // 1980 to 2099
 {
     return year % 4 == 0 ? 366 : 365;
 }
@@ -58,7 +58,7 @@ void clock_get(struct date_time *t)
     unsigned days = time / PER_DAY;
     unsigned rest = time % PER_DAY;
 
-    t->weekday = (days + 2) % 7;            // der 01.01.1980 war Dienstag
+    t->weekday = (days + 2) % 7;            // 1980-01-01 was a Tuesday
     unsigned year = 1980, month = 1;
     while (days >= days_in_year(year))
         days -= days_in_year(year++);
@@ -85,7 +85,7 @@ int clock_set_date(const struct date_time *t)
         days += days_in_year(y);
     for (unsigned m = 1; m < t->month; m++)
         days += days_in_month(m, t->year);
-    set(days * PER_DAY + now() % PER_DAY);          // Uhrzeit bleibt
+    set(days * PER_DAY + now() % PER_DAY);          // time stays the same
     return 0;
 }
 
@@ -96,7 +96,7 @@ int clock_set_time(const struct date_time *t)
         return ERR_INVALID;
 
     uint64_t time = now();
-    set(time - time % PER_DAY                       // Datum bleibt
+    set(time - time % PER_DAY                       // date stays the same
         + ((t->hour * 60 + t->minute) * 60 + t->second) * PER_SECOND
         + t->hundredth);
     return 0;

@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// errno.c: Fehlernummern und Meldungen
+// Retro-DOS, C library
+// errno.c: error numbers and messages
 
 #include <errno.h>
 #include <stdio.h>

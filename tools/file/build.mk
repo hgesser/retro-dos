@@ -1,14 +1,14 @@
 # Retro-DOS
-# build.mk: was file über die üblichen Regeln hinaus braucht
+# build.mk: what file needs beyond the usual rules
 
-# libs/magic/file.c ist das eigentliche Programm, main.c hier ruft es auf. Mit
-# den HAVE_-Angaben gibt es Dateinamen mit Umlauten richtig aus
+# libs/magic/file.c is the actual program, main.c here calls it. The HAVE_
+# definitions make it print file names with umlauts correctly
 libs/magic/file.o: CFLAGS += -Dmain=file_main -DHAVE_WCHAR_H \
     -DHAVE_WCTYPE_H -DHAVE_MBRTOWC -DHAVE_WCWIDTH
 
-# Die Regeln, woran man eine Datei erkennt, übersetzt ein Programm auf dem Mac
-# in eine schnell lesbare Datei. Es ist file selbst, für den Mac gebaut. Was
-# dort die C-Bibliothek schon hat, bleibt weg
+# The rules for recognizing files are compiled on the Mac into a file that can
+# be read quickly. This is done by file itself, built for the Mac. What the C
+# library already has there is left out
 MAGIC_SOURCES = $(filter-out $(addprefix libs/magic/,asctime_r.c ctime_r.c \
     gmtime_r.c localtime_r.c dprintf.c fmtcheck.c getline.c getopt_long.c \
     pread.c strcasestr.c strlcat.c strlcpy.c),$(wildcard libs/magic/*.c))

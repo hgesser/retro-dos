@@ -1,5 +1,5 @@
 // Retro-DOS
-// console.c: Textbildschirm mit ANSI-Farben
+// console.c: text screen with ANSI colors
 
 #include "console.h"
 
@@ -13,18 +13,18 @@ static const uint8_t font[256 * FONT_H] = {
 };
 
 static volatile uint32_t *fb;
-static uint32_t fb_stride;      // Pixel pro Zeile
-static int graphics = 0;        // Framebuffer gehört einem Programm
+static uint32_t fb_stride;      // pixels per line
+static int graphics = 0;        // framebuffer belongs to a program
 
-// Textpuffer: maßgeblicher Bildschirminhalt, der Framebuffer
-// ist nur sein Abbild. Aufbau wie beim PC (B800:0000).
+// Text buffer: the authoritative screen content, the framebuffer is only an
+// image of it. Same layout as on the PC (B800:0000).
 struct cell {
     uint8_t ch;
-    uint8_t attr;       // Bits 0–3: Vordergrund, 4–7: Hintergrund
+    uint8_t attr;       // bits 0–3: foreground, 4–7: background
 };
 static struct cell screen[ROWS][COLUMNS];
 
-// die 16 klassischen VGA-Farben, 0x00RRGGBB
+// the 16 classic VGA colors, 0x00RRGGBB
 static const uint32_t palette[16] = {
     0x000000, 0x0000AA, 0x00AA00, 0x00AAAA,
     0xAA0000, 0xAA00AA, 0xAA5500, 0xAAAAAA,
@@ -32,18 +32,18 @@ static const uint32_t palette[16] = {
     0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
 };
 
-// ANSI zählt die Farben anders als der PC: 1 ist Rot, nicht Blau
+// ANSI numbers the colors differently from the PC: 1 is red, not blue
 static const uint8_t from_ansi[8] = { 0, 4, 2, 6, 1, 5, 3, 7 };
 
-#define NORMAL_FG 15            // weiß auf dunkelblau
+#define NORMAL_FG 15            // white on dark blue
 #define NORMAL_BG 1
 
 static int col = 0, row = 0;
-static int wrap = 0;            // letzte Spalte beschrieben, das nächste
-                                // Zeichen kommt in die nächste Zeile
+static int wrap = 0;            // last column written, the next
+                                // character goes to the next line
 static int saved_col = 0, saved_row = 0;
 static int cursor_hidden = 0;
-static int top = 0, bottom = ROWS - 1; // nur diese Zeilen rollen, ESC[1;24r
+static int top = 0, bottom = ROWS - 1; // only these lines scroll, ESC[1;24r
 
 static uint8_t fg = NORMAL_FG, bg = NORMAL_BG;
 static int bold = 0, bright_bg = 0, reverse = 0;
@@ -55,9 +55,9 @@ static uint8_t attribute(void)
     return reverse ? f << 4 | b : b << 4 | f;
 }
 
-// ---- Zeichnen ----
+// ---- Drawing ----
 
-// eine Zelle des Textpuffers auf den Schirm bringen
+// put one cell of the text buffer on the screen
 static void draw_cell(int x, int y)
 {
     if (graphics) return;
@@ -71,7 +71,7 @@ static void draw_cell(int x, int y)
             p[bit] = glyph[line] & (0x80 >> bit) ? f : b;
 }
 
-// Zellen von x1 bis vor x2 in der aktuellen Farbe leeren
+// clear the cells from x1 up to but not including x2 in the current color
 static void clear_cells(int y, int x1, int x2)
 {
     for (int x = x1; x < x2; x++) {
@@ -84,8 +84,8 @@ static void clear_cells(int y, int x1, int x2)
 static void copy_up(volatile void *dst, volatile void *src, uint64_t bytes)
 {
     asm volatile(
-        "1: ldp  x3, x4, [%1], #16  \n"   // 16 Bytes lesen, src += 16
-        "   stp  x3, x4, [%0], #16  \n"   // 16 Bytes schreiben, dst += 16
+        "1: ldp  x3, x4, [%1], #16  \n"   // read 16 bytes, src += 16
+        "   stp  x3, x4, [%0], #16  \n"   // write 16 bytes, dst += 16
         "   subs %2, %2, #16        \n"
         "   b.ne 1b                 \n"
         : "+r"(dst), "+r"(src), "+r"(bytes)
@@ -93,7 +93,7 @@ static void copy_up(volatile void *dst, volatile void *src, uint64_t bytes)
         : "x3", "x4", "cc", "memory");
 }
 
-// eine Zeile tiefer, am unteren Rand rückt alles nach oben
+// one line down, at the bottom everything moves up
 static void line_feed(void)
 {
     if (row != bottom) {
@@ -116,8 +116,8 @@ void console_cursor(int on)
     draw_cell(col, row);
     if (!on || cursor_hidden) return;
 
-    // Zwei Linien unten in der Zelle, wie bei der VGA-Karte in der
-    // Schriftfarbe der Zelle. Wäre das unsichtbar, dann die Gegenfarbe
+    // Two lines at the bottom of the cell, like on a VGA card, in the text
+    // color of the cell. If that would be invisible, the opposite color
     uint8_t attr = screen[row][col].attr;
     uint8_t color = attr & 0x0F;
     if (color == attr >> 4) color ^= 7;
@@ -127,16 +127,16 @@ void console_cursor(int on)
             p[bit] = palette[color];
 }
 
-// ---- ANSI-Folgen ----
+// ---- ANSI sequences ----
 
 #define MAX_PARAMS 16
 
 static enum { TEXT, ESCAPE, SEQUENCE } state = TEXT;
-static int  params[MAX_PARAMS];     // -1 = nicht angegeben
+static int  params[MAX_PARAMS];     // -1 = not given
 static int  param_count;
-static char private;                // '?' bei ESC[?25h
+static char private;                // '?' in ESC[?25h
 
-static int clamp(int v, int max)    // auf 0 bis max begrenzen
+static int clamp(int v, int max)    // limit to 0 to max
 {
     return v < 0 ? 0 : v > max ? max : v;
 }
@@ -149,7 +149,7 @@ static void set_color(int p)
         bold = bright_bg = reverse = 0;
     }
     else if (p == 1)                bold = 1;
-    else if (p == 5)                bright_bg = 1;  // PC: Blinken oder hell
+    else if (p == 5)                bright_bg = 1;  // PC: blinking or bright
     else if (p == 7)                reverse = 1;
     else if (p == 22)               bold = 0;
     else if (p == 25)               bright_bg = 0;
@@ -179,11 +179,11 @@ static void clear_screen(int what)
         clear_cells(y, 0, COLUMNS);
 }
 
-// Folge ist vollständig, c ist der Buchstabe am Ende
+// The sequence is complete, c is the letter at the end
 static void run_sequence(char c)
 {
     int p = params[0];
-    int n = p > 0 ? p : 1;              // Anzahl, ohne Angabe 1
+    int n = p > 0 ? p : 1;              // count, 1 if not given
 
     if (private) {
         if (p == 25 && c == 'l') cursor_hidden = 1;
@@ -207,7 +207,8 @@ static void run_sequence(char c)
         case 'D': col = clamp(col - n, COLUMNS - 1);    break;
         case 'J': clear_screen(p < 0 ? 0 : p);          break;
         case 'K': clear_line(p < 0 ? 0 : p);            break;
-        case 'r':                       // Rollbereich, ohne Angabe alles
+        case 'r':                       // scroll region, everything if not
+                                        // given
             top    = clamp(n - 1, ROWS - 1);
             bottom = param_count > 1 && params[1] > 0
                      ? clamp(params[1] - 1, ROWS - 1) : ROWS - 1;
@@ -222,7 +223,7 @@ static void run_sequence(char c)
     }
 }
 
-// Zeichen innerhalb einer Folge, 1 = gehörte dazu
+// Character inside a sequence, 1 = it belonged to it
 static int parse(char c)
 {
     if (c == 0x1B) {
@@ -231,7 +232,7 @@ static int parse(char c)
     }
     if (state == TEXT) return 0;
     if (state == ESCAPE) {
-        if (c != '[') {                 // kennen wir nicht
+        if (c != '[') {                 // unknown to us
             state = TEXT;
             return 0;
         }
@@ -254,14 +255,14 @@ static int parse(char c)
     } else if (c >= '@' && c <= '~') {
         state = TEXT;
         run_sequence(c);
-    } else if ((uint8_t)c < 0x20) {     // kaputte Folge: \n doch ausführen
+    } else if ((uint8_t)c < 0x20) {     // broken sequence: still execute \n
         state = TEXT;
         return 0;
     }
     return 1;
 }
 
-// ---- Ausgabe ----
+// ---- Output ----
 
 void console_put(char c)
 {
@@ -294,7 +295,7 @@ void console_put(char c)
     else                   wrap = 1;
 }
 
-// ---- Grafik ----
+// ---- Graphics ----
 
 int console_graphics(int on)
 {
@@ -331,7 +332,7 @@ void console_draw(const struct image *image)
         volatile uint32_t *p = fb + (image->y + y * sy) * fb_stride + image->x;
         uintptr_t src = (uintptr_t)image->pixels + (uint64_t)y * image->stride;
 
-        // Immer 8 Pixel auf einmal lesen
+        // Always read 8 pixels at once
         uint64_t eight = *(const uint64_t *)(src & ~7UL) >> (src & 7) * 8;
         for (uint32_t x = 0; x < w; x++, src++, eight >>= 8) {
             if (x > 0 && (src & 7) == 0) eight = *(const uint64_t *)src;

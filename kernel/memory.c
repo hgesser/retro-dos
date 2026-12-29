@@ -1,9 +1,9 @@
 // Retro-DOS
-// memory.c: Speicher für Programme, denen ihre 2 MB nicht reichen
+// memory.c: memory for programs that need more than their 2 MB
 //
-// Hinter der RAM-Disk liegen je nach Modell mehrere hundert MB brach. Wir
-// führen nur eine Liste der vergebenen Bereiche. Endet ein Programm, bekommen
-// wir seine von selbst zurück
+// Depending on the model, several hundred MB lie idle behind the RAM disk. We
+// only keep a list of the areas given out. When a program ends, we get its
+// areas back automatically
 
 #include "bdos.h"
 #include "bios.h"
@@ -13,11 +13,11 @@
 #define PAGE       4096UL
 
 static struct block {
-    uint64_t start, end;        // end = 0: Eintrag ist frei
-    unsigned owner;             // Nummer des Programms
+    uint64_t start, end;        // end = 0: entry is free
+    unsigned owner;             // number of the program
 } blocks[MAX_BLOCKS];
 
-// Ein vergebener Bereich, der diesen berührt, 0 = keiner
+// An area in use that touches this one, 0 = none
 static struct block *conflict(uint64_t start, uint64_t end)
 {
     for (struct block *b = blocks; b < blocks + MAX_BLOCKS; b++)
@@ -37,7 +37,7 @@ uint64_t memory_allocate(uint64_t bytes)
     while (entry < blocks + MAX_BLOCKS && entry->end) entry++;
     if (entry == blocks + MAX_BLOCKS) return 0;
 
-    // Die erste Lücke nehmen, die groß genug ist
+    // Take the first gap that is large enough
     while ((b = conflict(start, start + bytes))) start = b->end;
     if (start + bytes > limit) return 0;
     *entry = (struct block){ start, start + bytes, exec_level() };

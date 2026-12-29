@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// locale.h: Es gibt nur eine Einstellung, "C"
+// Retro-DOS, C library
+// locale.h: there is only one setting, "C"
 #pragma once
 
 #define LC_ALL     0

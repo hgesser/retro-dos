@@ -1,7 +1,7 @@
 // Retro-DOS
-// main.c: Unter Unix löst die Shell Platzhalter wie *.txt auf, hier machen
-// wir das, bevor das eigentliche Programm (file.c) beginnt. Außerdem sagen
-// wir ihm, wo die Regeln liegen: neben file.com
+// main.c: in Unix the shell expands wildcards such as *.txt, here we do it
+// before the actual program (file.c) starts. We also tell it where the rules
+// are: next to file.com
 
 #include <dir.h>
 #include <process.h>
@@ -42,7 +42,7 @@ static void add_matches(const char *pattern)
         snprintf(path, sizeof path, "%s%s%s", drive, dir, f.ff_name);
         add(path);
     }
-    if (count == before) add(pattern);      // file meldet den Fehler
+    if (count == before) add(pattern);      // file reports the error
 }
 
 int main(int argc, char **argv)

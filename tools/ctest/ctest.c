@@ -1,6 +1,6 @@
 // Retro-DOS
-// ctest.c: prüft die C-Bibliothek und zeigt, was das Programm bekommt.
-// Ein normales C-Programm mit main(argc, argv)
+// ctest.c: tests the C library and shows what the program receives. An ordinary
+// C program with main(argc, argv)
 
 #include <ctype.h>
 #include <errno.h>
@@ -24,7 +24,7 @@ static void check(int ok, const char *what)
 
 #define CHECK(x) check((x) != 0, #x)
 
-// ---- Vorbelegte Zeiger, brauchen die Relokationen ----
+// ---- Initialized pointers, need the relocations ----
 
 static int twice(int n)  { return 2 * n; }
 static int square(int n) { return n * n; }
@@ -46,7 +46,7 @@ static void test_pointers(void)
     CHECK(output == stdout);
 }
 
-// ---- printf und Zahlen ----
+// ---- printf and numbers ----
 
 #define FORMAT(expected, ...) do {                                     \
         char buf[200];                                                 \
@@ -114,14 +114,15 @@ static void test_float(void)
     float y;
     CHECK(sscanf("2.5 -1e3", "%f %lf", &y, &x) == 2 && y == 2.5f && x == -1e3);
 
-    volatile double two = 2;            // sonst rechnet schon der Compiler
+    volatile double two = 2;            // otherwise the compiler already does
+                                        // the calculation
     CHECK(sqrt(two) == M_SQRT2 && pow(two, 10) == 1024 && log(two) == M_LN2);
     CHECK(fabs(sin(M_PI / 6) - 0.5) < 1e-15 && cos(two - 2) == 1);
     CHECK(4 * atan(two / 2) == M_PI && exp(two - 2) == 1);
     CHECK(floor(-1.5 * two + 0.5) == -3 && round(two + 0.5) == 3);
     CHECK(fmod(7, two + 1) == 1 && frexp(two * 4, &(int){ 0 }) == 0.5);
 
-    // longjmp muss auch die Register d8 bis d15 zurückbringen
+    // longjmp must also restore registers d8 to d15
     jmp_buf here;
     register double kept asm("d8") = two * 21;
     asm volatile("" : "+w"(kept));
@@ -156,7 +157,7 @@ static void test_strings(void)
     CHECK(toupper('z') == 'Z' && isspace('\t') && !isalpha('1'));
 }
 
-// ---- Speicher, Sortieren, Sprünge ----
+// ---- Memory, sorting, jumps ----
 
 static int compare(const void *a, const void *b)
 {
@@ -168,8 +169,8 @@ static void test_memory(void)
 {
     static char *p[300];
     int ok = 1;
-    for (int round = 0; round < 3; round++) {       // Muster schreiben,
-        for (int i = 0; i < 300; i++) {             // Lücken füllen
+    for (int round = 0; round < 3; round++) {       // write patterns,
+        for (int i = 0; i < 300; i++) {             // fill gaps
             if (p[i]) continue;
             p[i] = malloc(i * 7 + 1);
             if (p[i]) memset(p[i], i, i * 7 + 1);
@@ -192,10 +193,10 @@ static void test_memory(void)
     for (int i = 0; i < 300; i++) free(p[i]);
 
     CHECK(malloc(1UL << 40) == 0 && errno == ENOMEM);
-    char *big = malloc(1500000);                    // alles wieder frei?
+    char *big = malloc(1500000);                    // everything free again?
     CHECK(big != 0);
     free(big);
-    // Viele kleine Blöcke, zusammen mehr als die 2 MB des Programms
+    // Many small blocks, together more than the 2 MB of the program
     char **many = malloc(5000 * sizeof *many);
     int count = 0, same = 1;
     for (; count < 5000 && (many[count] = malloc(1000)); count++)
@@ -206,7 +207,7 @@ static void test_memory(void)
     CHECK(same);
     for (int i = 0; i < count; i++) free(many[i]);
     free(many);
-    // Mehr als die 2 MB des Programms, das kommt von Funktion 48h
+    // More than the 2 MB of the program, this comes from function 48h
     big = malloc(100000000);
     CHECK(big != 0);
     if (big) {
@@ -255,7 +256,7 @@ static void test_jump(void)
     CHECK(r == 5 && before == 4);
 }
 
-// ---- Dateien ----
+// ---- Files ----
 
 static void test_files(void)
 {
@@ -267,7 +268,7 @@ static void test_files(void)
     for (int i = 0; i < 500; i++) fprintf(f, "Zeile %d\n", i);
     CHECK(fclose(f) == 0);
 
-    f = fopen(name, "rb");                  // auf der Platte steht \r\n
+    f = fopen(name, "rb");                  // the disk has \r\n
     CHECK(fread(line, 1, 9, f) == 9 && memcmp(line, "Zeile 0\r\n", 9) == 0);
     fseek(f, 0, SEEK_END);
     CHECK(ftell(f) == 10 * 9 + 90 * 10 + 400 * 11);
@@ -292,7 +293,7 @@ static void test_files(void)
     f = fopen(name, "a");
     fputs("Ende\n", f);
     fclose(f);
-    f = fopen(name, "r+b");                 // lesen und schreiben gemischt
+    f = fopen(name, "r+b");                 // reading and writing mixed
     fseek(f, -6, SEEK_END);
     CHECK(fgetc(f) == 'E');
     fputc('N', f);
@@ -304,7 +305,7 @@ static void test_files(void)
     f = fopen(name, "wb");
     fputs("abc\x1A" "def", f);
     fclose(f);
-    f = fopen(name, "r");                   // Strg-Z beendet einen Text
+    f = fopen(name, "r");                   // Ctrl-Z ends a text
     CHECK(fread(line, 1, 80, f) == 3);
     fclose(f);
 
@@ -312,7 +313,7 @@ static void test_files(void)
     CHECK(errno == ENOENT);
     CHECK(remove("ctest2.$$$") == 0 && remove("ctest2.$$$") != 0);
 
-    // Nur echte Programme starten, siehe program.h
+    // Only start real programs, see program.h
     f = fopen("ctest.$$$", "w");
     fputs("Das ist ein Text und kein Programm, auch wenn er lang ist", f);
     fclose(f);
@@ -325,12 +326,12 @@ static void test_files(void)
 
 static void test_time(void)
 {
-    time_t t = 951782400;                           // 29.02.2000
+    time_t t = 951782400;                           // 2000-02-29
     struct tm *d = localtime(&t);
     CHECK(d->tm_year == 100 && d->tm_mon == 1 && d->tm_mday == 29);
     CHECK(d->tm_wday == 2 && d->tm_yday == 59);
     CHECK(mktime(d) == t);
-    t = 1767225599;                                 // Ende von 2025
+    t = 1767225599;                                 // end of 2025
     CHECK(strcmp(ctime(&t), "Wed Dec 31 23:59:59 2025\n") == 0);
     CHECK(time(0) > t);
 }
@@ -342,7 +343,7 @@ static void goodbye(void)
 
 int main(int argc, char **argv)
 {
-    if (argc > 1 && stricmp(argv[1], "/i") == 0) {  // Eingabe lesen
+    if (argc > 1 && stricmp(argv[1], "/i") == 0) {  // read input
         char line[100];
         printf("Wie heißt du? ");
         if (fgets(line, sizeof line, stdin)) printf("Hallo %s", line);

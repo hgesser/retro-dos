@@ -6,49 +6,49 @@
 #include "devices.h"
 #include "image.h"
 
-// Gerätenummern für read_block
+// Device numbers for read_block
 #define DEV_RAMDISK 0
 #define DEV_SD      1
-#define DEV_USB     2           // erster USB-Datenträger, weitere folgen
-#define USB_DISKS   32          // so viele höchstens
+#define DEV_USB     2           // first USB medium, others follow
+#define USB_DISKS   32          // at most this many
 
 struct bios {
     void (*conout)(char c);
     char (*conin)(void);
-    int  (*conready)(void);     // 1 = conin hat ein Zeichen und wartet nicht
-    void (*init)(void);         // Schnittstelle und Bildschirm
-    void (*find_devices)(void); // SD-Karte, PCI und USB, listet alles auf
-    // Nachsehen, ob Datenträger gekommen oder gegangen sind
+    int  (*conready)(void);     // 1 = conin has a character and will not wait
+    void (*init)(void);         // serial port and screen
+    void (*find_devices)(void); // SD card, PCI and USB, lists everything
+    // Check whether media have come or gone
     void (*poll_devices)(void);
-    // Nummer des Mediums, jedes neue bekommt eine andere. 0 = keines da
+    // Number of the medium, every new one gets a different one. 0 = none there
     uint32_t (*medium)(int dev);
-    // Auskunft über das Gerät Nummer n in der Liste, ab 0. -1 = Ende
+    // Information about device number n in the list, from 0. -1 = end
     int  (*pci_device)(uint32_t n, struct pci_info *info);
     int  (*usb_device)(uint32_t n, struct usb_info *info);
-    // Speicher, den Kernel, Programme und RAM-Disk nicht brauchen
+    // Memory not needed by the kernel, the programs and the RAM disk
     void (*free_memory)(uint64_t *start, uint64_t *end);
-    int  (*read_block)(int dev, uint32_t block, void *buf);  // 0 = in Ordnung
+    int  (*read_block)(int dev, uint32_t block, void *buf);  // 0 = OK
     int  (*write_block)(int dev, uint32_t block, const void *buf);
-    int  (*column)(void);       // Spalte des Cursors, 80 = Zeile ist voll
-    int  (*graphics)(int on);   // Grafik an oder aus, liefert den alten Wert
-    void (*draw)(const struct image *image);    // nur bei Grafik
-    int  (*read_text)(uint16_t *cells);         // Text vom Bildschirm holen
+    int  (*column)(void);       // column of the cursor, 80 = line is full
+    int  (*graphics)(int on);   // graphics on or off, returns the old value
+    void (*draw)(const struct image *image);    // only in graphics mode
+    int  (*read_text)(uint16_t *cells);         // get text from the screen
 };
 
 extern const struct bios bios;
 
-// Register lesen, das es vielleicht nicht gibt: 1 = gelesen, 0 = nicht da
+// Read a register that may not exist: 1 = read, 0 = not there
 int probe_read(uintptr_t address, uint32_t *value);
 
-// Meldungen des Kernels. Läuft gerade ein Programm, würden sie dessen
-// Bildschirm stören. Mit print_later(1) sammeln wir sie darum und zeigen
-// sie, sobald COMMAND.COM auf einen Befehl wartet
+// Messages of the kernel. While a program is running, they would disturb its
+// screen. So with print_later(1) we collect them and show them as soon as
+// COMMAND.COM waits for a command
 void print_later(int on);
-int  print_waiting(void);       // liegt etwas bereit?
-void print_collected(void);     // und jetzt zeigen
+int  print_waiting(void);       // is anything waiting?
+void print_collected(void);     // and show it now
 void print(const char *s);
-void print_hex(uint32_t v);                 // immer 8 Stellen
-void print_digits(uint32_t v, int digits);  // hexadezimal, klein
-void print_decimal(uint32_t v);              // dezimal
+void print_hex(uint32_t v);                 // always 8 digits
+void print_digits(uint32_t v, int digits);  // hexadecimal, lower case
+void print_decimal(uint32_t v);              // decimal
 
 

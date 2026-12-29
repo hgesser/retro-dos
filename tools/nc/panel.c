@@ -2,7 +2,7 @@
  * This Source Code Form is subject to the terms of the Mozilla Public License,
  * v. 2.0. If a copy of the MPL was not distributed with this file, You can
  * obtain one at https://mozilla.org/MPL/2.0/. */
-/* Für Retro-DOS geändert (Dezember 2026), siehe README.md */
+/* Changed for Retro-DOS (December 2026), see README.md */
 /*
  * Dateipanels im Stil des Norton Commanders: Brief (3 Spalten), Full (Name,
  * Größe, Datum, Zeit), Wide (2 Spalten lange Namen), Info und Quick view.

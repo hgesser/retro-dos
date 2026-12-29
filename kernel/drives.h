@@ -1,12 +1,12 @@
 // Retro-DOS
-// drives.h: Datenträger zu Laufwerken machen
+// drives.h: turn media into drives
 
 #pragma once
 #include "devices.h"
 
-void ramdisk_init(void);        // A:, geht vor allen anderen Geräten
-// Alle anderen: neue Datenträger einbinden, fehlende vergessen. Gilt auch
-// für den Start, bios.find_devices() muss dann schon gelaufen sein
+void ramdisk_init(void);        // A:, comes before all other devices
+// All others: mount new media, forget missing ones. Also used at boot,
+// bios.find_devices() must have run before
 void drives_update(void);
-// Wo liegt das Laufwerk (0 = A:)? -1 = gibt es nicht
+// Where is the drive (0 = A:)? -1 = does not exist
 int  drive_place(int drive, struct drive_place *place);

@@ -1,9 +1,9 @@
 // Retro-DOS
-// drives.c: Datenträger untersuchen und ihre Partitionen zu Laufwerken machen
+// drives.c: examine media and turn their partitions into drives
 //
-// A: ist die RAM-Disk, C: die SD-Karte. Ab D: folgt zuerst von jedem
-// USB-Datenträger die erste Partition mit FAT32, danach kommen alle
-// weiteren. So ändert eine zweite Partition nichts an den anderen Buchstaben
+// A: is the RAM disk, C: the SD card. From D: on, the first FAT32 partition of
+// every USB medium comes first, then all the others. This way a second
+// partition does not change the other letters
 
 #include "bios.h"
 #include "drives.h"
@@ -12,12 +12,12 @@
 #include "path.h"
 #include "usb.h"
 
-#define PARTITIONS 32           // so viele höchstens pro Datenträger
+#define PARTITIONS 32           // at most this many per medium
 #define DRIVE_SD   2
 #define DRIVE_USB  3
 #define DEVICES    (DEV_USB + USB_DISKS)
 
-// ---- Meldungen ----
+// ---- Messages ----
 
 static void print_size(const struct volume *v)
 {
@@ -81,7 +81,7 @@ static void print_drive(int drive, int dev, const struct partition *p)
     print("\r\n");
 }
 
-// Auf dem Datenträger war nichts für uns: warum?
+// There was nothing for us on the medium: why?
 static void explain(int dev, const struct partition *list, int count)
 {
     if (count == PART_UNREADABLE) {
@@ -105,12 +105,12 @@ static void explain(int dev, const struct partition *list, int count)
     }
 }
 
-// ---- Einbinden ----
+// ---- Mounting ----
 
 static struct partition list[PARTITIONS];
-static uint32_t partition_of[MAX_DRIVES];   // Nummer der Partition
+static uint32_t partition_of[MAX_DRIVES];   // number of the partition
 
-// nächster freier Buchstabe ab first, -1 = alle vergeben
+// next free letter from first on, -1 = all taken
 static int free_drive(int first)
 {
     for (int d = first; d < MAX_DRIVES; d++)
@@ -118,7 +118,7 @@ static int free_drive(int first)
     return -1;
 }
 
-// Partition einbinden, 0 = in Ordnung, -1 = kein FAT32
+// Mount a partition, 0 = OK, -1 = not FAT32
 static int add(int first, int dev, const struct partition *p)
 {
     int drive = free_drive(first);
@@ -163,7 +163,7 @@ int drive_place(int drive, struct drive_place *place)
     return 0;
 }
 
-// Alles vergessen, was zu einem Gerät gehört
+// Forget everything that belongs to a device
 static void remove(int dev)
 {
     for (int d = 1; d < MAX_DRIVES; d++) {
@@ -178,8 +178,8 @@ static void remove(int dev)
 
 void drives_update(void)
 {
-    static uint32_t known[DEVICES];     // Nummern der Medien vom letzten Mal
-    uint32_t done[DEVICES];             // Beginn der ersten Partition + 1
+    static uint32_t known[DEVICES];     // numbers of the media from last time
+    uint32_t done[DEVICES];             // start of the first partition + 1
     int changed = 0;
 
     for (int dev = DEV_SD; dev < DEVICES; dev++)
@@ -188,7 +188,7 @@ void drives_update(void)
     for (int dev = DEV_SD; dev < DEVICES; dev++) {
         uint32_t medium = bios.medium(dev);
         done[dev] = 0;
-        if (medium == known[dev]) medium = 0;       // nichts Neues
+        if (medium == known[dev]) medium = 0;       // nothing new
         else                      known[dev] = medium;
         if (!medium) continue;
 

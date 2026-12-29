@@ -2,7 +2,7 @@
  * This Source Code Form is subject to the terms of the Mozilla Public License,
  * v. 2.0. If a copy of the MPL was not distributed with this file, You can
  * obtain one at https://mozilla.org/MPL/2.0/. */
-/* Für Retro-DOS geändert (Dezember 2026), siehe README.md */
+/* Changed for Retro-DOS (December 2026), see README.md */
 /*
  * Zeichensätze: UTF-8 (so liefert der Server Dateinamen) <-> DOS-Codepage des
  * Bildschirms (437 USA, 850 Westeuropa). Tabellen in codepage_tables.h,
@@ -20,7 +20,7 @@ static int exact = 1;           /* die Tabelle gehört wirklich zur Codepage von
 
 void cp_init(void)
 {
-        /* Retro-DOS: immer 437 */
+        /* Retro-DOS: always 437 */
 }
 
 int cp_active(void)

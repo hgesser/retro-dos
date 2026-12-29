@@ -17,7 +17,7 @@ SECTIONS {
     __bss_start = .;
     *(.bss)
     *(COMMON)
-    /* Was Geräte selbst lesen und schreiben, siehe mmu.h */
+    /* What devices read and write themselves, see mmu.h */
     . = ALIGN(4096);
     __devices_start = .;
     *(.bss.devices)

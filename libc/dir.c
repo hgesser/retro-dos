@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// dir.c: Verzeichnisse, Pfade und Programme starten
+// Retro-DOS, C library
+// dir.c: directories, paths and starting programs
 
 #include <dir.h>
 #include <errno.h>
@@ -16,7 +16,7 @@ static int result(int64_t r)
     return r < 0 ? __set_errno(r) : 0;
 }
 
-// Fund übernehmen, Unerwünschtes überspringen
+// Copy what was found, skip what is not wanted
 static int take(struct ffblk *f, int64_t r)
 {
     while (r == 0) {
@@ -65,7 +65,7 @@ int fnsplit(const char *path, char *drive, char *dir, char *name, char *ext)
     for (const char *s = p; *s; s++)
         if (*s == '\\' || *s == '/') file = s + 1;
     if (strcmp(file, ".") == 0 || strcmp(file, "..") == 0)
-        file += strlen(file);                   // das sind Verzeichnisse
+        file += strlen(file);                   // these are directories
     copy_part(dir, p, file, MAXDIR);
     if (file != p) found |= DIRECTORY;
 

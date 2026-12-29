@@ -1,25 +1,25 @@
-// Retro-DOS, C-Bibliothek
+// Retro-DOS, C library
 #pragma once
 
 extern int errno;
 
-#define ENOENT  2       // Datei oder Pfad nicht gefunden
+#define ENOENT  2       // file or path not found
 #define ESRCH   3
-#define EINTR   4       // kommt hier nie vor
+#define EINTR   4       // never happens here
 #define EIO     5
-#define ENOEXEC 8       // kein Programm für Retro-DOS
+#define ENOEXEC 8       // not a Retro-DOS program
 #define EBADF   9
 #define ENOMEM  12
 #define EACCES  13
 #define EEXIST  17
-#define EXDEV   18      // anderes Laufwerk
+#define EXDEV   18      // different drive
 #define ENODEV  19
 #define EINVAL  22
-#define EMFILE  24      // zu viele offene Dateien
+#define EMFILE  24      // too many open files
 #define ENOSPC  28
 #define ESPIPE  29
 #define EDOM    33
 #define ERANGE  34
-#define ENOSYS  38      // gibt es hier nicht
+#define ENOSYS  38      // does not exist here
 #define EFAULT  14
-#define ENOTEMPTY 39    // Verzeichnis ist nicht leer
+#define ENOTEMPTY 39    // directory is not empty

@@ -1,6 +1,6 @@
-// Retro-DOS, C-Bibliothek
-// wctype.h: Art eines Zeichens. Anders als in ctype.h zählt bei iswprint und
-// iswgraph der ganze Zeichensatz, also auch Umlaute
+// Retro-DOS, C library
+// wctype.h: kind of a character. Unlike in ctype.h, iswprint and iswgraph cover
+// the whole character set, so also umlauts
 #pragma once
 #include <wchar.h>
 
@@ -21,5 +21,5 @@ int iswxdigit(wint_t c);
 
 wint_t   towlower(wint_t c);
 wint_t   towupper(wint_t c);
-wctype_t wctype(const char *name);          // "alpha", "digit" und so weiter
+wctype_t wctype(const char *name);          // "alpha", "digit" and so on
 int      iswctype(wint_t c, wctype_t type);

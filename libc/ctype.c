@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// ctype.c: Arten von Zeichen
+// Retro-DOS, C library
+// ctype.c: kinds of characters
 
 #include <ctype.h>
 

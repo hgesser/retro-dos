@@ -1,26 +1,26 @@
-// Retro-DOS, C-Bibliothek
-// regex.h: reguläre Ausdrücke. Der Aufbau muss zu libc/regex passen
+// Retro-DOS, C library
+// regex.h: regular expressions. The layout must match libc/regex
 #pragma once
 #include <stddef.h>
 
 typedef long regoff_t;
 
 typedef struct {
-    size_t re_nsub;                 // Zahl der Klammern
+    size_t re_nsub;                 // number of parentheses
     void  *__opaque, *__padding[4];
     size_t __nsub2;
     char   __padding2;
 } regex_t;
 
 typedef struct {
-    regoff_t rm_so, rm_eo;          // Anfang und Ende, -1 = nichts
+    regoff_t rm_so, rm_eo;          // start and end, -1 = nothing
 } regmatch_t;
 
-#define REG_EXTENDED 1              // für regcomp
+#define REG_EXTENDED 1              // for regcomp
 #define REG_ICASE    2
 #define REG_NEWLINE  4
 #define REG_NOSUB    8
-#define REG_NOTBOL   1              // für regexec
+#define REG_NOTBOL   1              // for regexec
 #define REG_NOTEOL   2
 
 #define REG_OK       0

@@ -1,9 +1,9 @@
 // Retro-DOS
-// partition.c: Partitionen eines Datenträgers finden
+// partition.c: find the partitions of a medium
 //
-// Der klassische MBR in Block 0 hat vier Einträge. Einer davon darf eine
-// erweiterte Partition sein, sie enthält eine Kette weiterer Tabellen.
-// Neuere Datenträger benutzen GPT und haben im MBR nur einen Platzhalter
+// The classic MBR in block 0 has four entries. One of them may be an extended
+// partition, which contains a chain of further tables. Newer media use GPT and
+// only have a placeholder in the MBR
 
 #include "bios.h"
 #include "fat.h"
@@ -28,7 +28,7 @@ static int same(const uint8_t *p, const char *s)
     return 1;
 }
 
-// Block lesen, 0 = in Ordnung
+// Read a block, 0 = OK
 static int load(int dev, uint32_t n)
 {
     return bios.read_block(dev, n, block);
@@ -42,8 +42,8 @@ static int is_extended(uint8_t type)
     return type == 0x05 || type == 0x0F || type == 0x85;
 }
 
-// Kette der erweiterten Partition: jede Tabelle nennt eine Partition und
-// die nächste Tabelle
+// Chain of the extended partition: every table names one partition and the next
+// table
 static int find_logical(int dev, uint32_t first, struct partition *list,
                         int count, int max)
 {
@@ -75,8 +75,8 @@ static int find_gpt(int dev, struct partition *list, int max)
         if (i % (512 / size) == 0 && load(dev, table + i / (512 / size)) != 0)
             break;
         const uint8_t *e = &block[i % (512 / size) * size];
-        // Die ersten 16 Bytes sind die Art, lauter Nullen = unbenutzt. Wir
-        // rechnen mit 32 Bits, also bis 2 TB
+        // The first 16 bytes are the type, all zeros = unused. We calculate
+        // with 32 bits, so up to 2 TB
         if (get32(e) == 0 && get32(e + 4) == 0) continue;
         if (get32(e + 36) != 0) continue;
         int efi = get32(e) == 0xC12A7328 && get32(e + 4) == 0x11D2F81F;
@@ -88,7 +88,7 @@ static int find_gpt(int dev, struct partition *list, int max)
 int partitions_find(int dev, struct partition *list, int max)
 {
     if (load(dev, 0) != 0) return PART_UNREADABLE;
-    if (fat_is_boot(block)) {       // nicht partitioniert, wie eine Diskette
+    if (fat_is_boot(block)) {       // not partitioned, like a floppy disk
         list[0] = (struct partition){ 0, 0, 0, 0 };
         return 1;
     }
@@ -99,8 +99,8 @@ int partitions_find(int dev, struct partition *list, int max)
     for (int i = 0; i < 4; i++)
         if (table[i * 16 + 4] == TYPE_GPT) return find_gpt(dev, list, max);
 
-    // Exfat und andere ohne Partitionen haben an dieser Stelle Programmcode.
-    // In einer echten Tabelle ist das erste Byte 0 oder 80
+    // exFAT and others without partitions have program code at this place. In a
+    // real table the first byte is 0 or 80
     for (int i = 0; i < 4; i++)
         if (table[i * 16] & 0x7F) return PART_NONE;
 

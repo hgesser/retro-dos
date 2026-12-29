@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// stat.c: Größe, Zeit und Art einer Datei
+// Retro-DOS, C library
+// stat.c: size, time and kind of a file
 
 #include <dir.h>
 #include <errno.h>

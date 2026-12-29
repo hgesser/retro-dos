@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// wchar.c: Zeichen als wchar_t, siehe wchar.h
+// Retro-DOS, C library
+// wchar.c: characters as wchar_t, see wchar.h
 
 #include <ctype.h>
 #include <stdlib.h>
@@ -8,7 +8,7 @@
 
 int mbtowc(wchar_t *dst, const char *s, size_t n)
 {
-    if (!s) return 0;                       // Zustand gibt es keinen
+    if (!s) return 0;                       // there is no state
     if (n == 0) return -1;
     if (dst) *dst = (unsigned char)*s;
     return *s != 0;
@@ -24,7 +24,7 @@ int wcwidth(wchar_t c)
     return c == 0 ? 0 : iswprint(c) ? 1 : -1;
 }
 
-// ctype.h kennt nur ASCII, darüber gehört nichts zu einer Klasse
+// ctype.h only knows ASCII, nothing above that belongs to a class
 #define CLASS(name) \
     int isw##name(wint_t c) { return c < 128 && is##name(c); }
 CLASS(alnum) CLASS(alpha) CLASS(blank) CLASS(cntrl) CLASS(digit)

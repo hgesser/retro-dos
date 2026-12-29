@@ -1,12 +1,12 @@
 // Retro-DOS
-// line.c: eine Zeile eingeben und dabei bearbeiten
+// line.c: enter a line and edit it
 //
-//   Pfeil links, rechts   Zeichen vor, zurück
-//   Pos1, Ende            an den Anfang, ans Ende
-//   Backspace, Entf       Zeichen links oder unter dem Cursor löschen
-//   Pfeil hoch, runter    frühere Zeilen
-//   Tab, Umschalt+Tab     Namen ergänzen, nächster und voriger
-//   Esc                   Zeile leeren
+//   Left, Right           one character back, forward
+//   Home, End             to the start, to the end
+//   Backspace, Del        delete the character left of or under the cursor
+//   Up, Down              earlier lines
+//   Tab, Shift+Tab        complete names, next and previous
+//   Esc                   clear the line
 
 #include "bios.h"
 #include "bdos.h"
@@ -15,19 +15,19 @@
 #define COLUMNS 80
 #define MAX     256
 
-// Frühere Zeilen im Kreis, die neueste steht vor history_next
+// Earlier lines in a ring, the newest one is before history_next
 #define HISTORY 32
 static char history[HISTORY][MAX];
 static int  history_next = 0, history_count = 0;
 
-static char    *text;           // die Zeile, ohne Ende-Null
+static char    *text;           // the line, without a final 0
 static int      length;
-static int      cursor;         // vor diesem Zeichen steht der Cursor
-static int      start;          // Spalte, in der die Zeile beginnt
-static int      cell;           // wo er auf dem Bildschirm steht, gezählt
-                                // ab Spalte 0 der ersten Bildschirmzeile
+static int      cursor;         // the cursor is before this character
+static int      start;          // column in which the line starts
+static int      cell;           // where it is on the screen, counted
+                                // from column 0 of the first screen line
 
-// ---- Anzeige ----
+// ---- Display ----
 
 static void print_number(int n)
 {
@@ -55,8 +55,8 @@ static void go_to(int target)
     cell = target;
 }
 
-// Am Zeilenende selbst umbrechen. So stimmt die Rechnung auch, wenn das
-// Fenster eines Terminals breiter ist
+// Break the line ourselves at the end. This way the calculation is right even
+// if the window of a terminal is wider
 static void show(char c)
 {
     bios.conout(c);
@@ -65,7 +65,7 @@ static void show(char c)
 
 static int width(char c)
 {
-    return c == 0x1A ? 2 : 1;           // Strg-Z erscheint als ^Z
+    return c == 0x1A ? 2 : 1;           // Ctrl-Z appears as ^Z
 }
 
 static int cell_of(int position)
@@ -75,7 +75,7 @@ static int cell_of(int position)
     return n;
 }
 
-// Ab Zeichen from neu zeichnen, die Zeile endete vorher bei old_end
+// Redraw from character from on, the line used to end at old_end
 static void redraw(int from, int old_end)
 {
     go_to(cell_of(from));
@@ -91,7 +91,7 @@ static void redraw(int from, int old_end)
     go_to(cell_of(cursor));
 }
 
-// ---- Ändern ----
+// ---- Editing ----
 
 static void insert(char c, int max)
 {
@@ -116,14 +116,14 @@ static void delete(int position)
 static void replace(const char *s, int max)
 {
     int old_end = cell_of(length);
-    go_to(start);                       // solange cell_of noch stimmt
+    go_to(start);                       // while cell_of is still correct
     for (length = 0; s[length] && length < max; length++)
         text[length] = s[length];
     cursor = length;
     redraw(0, old_end);
 }
 
-// Name vor dem Cursor ergänzen
+// Complete the name before the cursor
 static void complete(struct completion *c, int again, int direction, int max)
 {
     char s[MAX];
@@ -133,7 +133,7 @@ static void complete(struct completion *c, int again, int direction, int max)
 
     int n = 0, old_end = cell_of(length), rest = length - cursor;
     while (s[n]) n++;
-    int to = c->start + n;              // hierhin rückt, was dahinter steht
+    int to = c->start + n;              // what follows moves here
     if (to > cursor)
         for (int i = rest - 1; i >= 0; i--) text[to + i] = text[cursor + i];
     else
@@ -144,9 +144,9 @@ static void complete(struct completion *c, int again, int direction, int max)
     redraw(c->start, old_end);
 }
 
-// ---- Frühere Zeilen ----
+// ---- Earlier lines ----
 
-// die wievielte von hinten, 1 = die neueste
+// which one counted from the end, 1 = the newest
 static char *old_line(int back)
 {
     return history[(history_next - back + HISTORY) % HISTORY];
@@ -161,7 +161,7 @@ static void copy(char *to)
 static void remember(void)
 {
     if (length == 0) return;
-    if (history_count > 0) {            // zweimal dasselbe nur einmal merken
+    if (history_count > 0) {            // remember the same line only once
         const char *last = old_line(1);
         int i = 0;
         while (i < length && last[i] == text[i]) i++;
@@ -172,16 +172,16 @@ static void remember(void)
     if (history_count < HISTORY) history_count++;
 }
 
-// ---- Tasten ----
+// ---- Keys ----
 
 enum { OTHER, BACKTAB, UP, DOWN, LEFT, RIGHT, HOME, END, DELETE, ESCAPE };
 
-// Rest einer ESC-Folge lesen
+// Read the rest of an ESC sequence
 static int special_key(void)
 {
     char c = next_sequence_key();
     if (c == 0) return ESCAPE;
-    if (c != '[' && c != 'O') return OTHER;     // Alt mit einer Taste
+    if (c != '[' && c != 'O') return OTHER;     // Alt with a key
 
     int number = 0, first = 1;
     while ((c = next_sequence_key()) != 0 && c < '@') {
@@ -208,20 +208,20 @@ static int special_key(void)
 int read_line(uint8_t *buf, int in_shell)
 {
     static struct completion completion;
-    int again = 0;                      // letzte Taste war auch Tab
-    static char draft[MAX];             // was vor dem Blättern da stand
-    int back = 0;                       // 0 = diese Zeile, 1 = vorige, ...
-    int max = buf[0] - 1;               // ohne Ende-Null
+    int again = 0;                      // last key was Tab, too
+    static char draft[MAX];             // what was there before browsing
+    int back = 0;                       // 0 = this line, 1 = previous, ...
+    int max = buf[0] - 1;               // without a final 0
 
     if (buf[0] == 0) return 0;
     text   = (char *)&buf[2];
     length = cursor = 0;
     start  = cell = bios.column();
-    if (start == COLUMNS) print("\r\n");        // Prompt füllt die Zeile
+    if (start == COLUMNS) print("\r\n");        // prompt fills the line
 
     for (;;) {
-        // Meldungen nur zeigen, solange noch nichts getippt ist. Danach gilt
-        // die Zeile als leer, und COMMAND.COM zeigt den Prompt noch einmal
+        // Only show messages while nothing has been typed yet. After that the
+        // line counts as empty, and COMMAND.COM shows the prompt again
         if (in_shell && length == 0 && !key_or_message()) {
             buf[1] = buf[2] = 0;
             print("\r\n");

@@ -1,17 +1,17 @@
 // Retro-DOS
-// pci.c: Geräte am PCI-Bus auflisten, in der Form von "lspci -nn"
+// pci.c: list devices on the PCI bus, in the form of "lspci -nn"
 
 #include "bios.h"
 #include "ids.h"
 #include "pcie.h"
 
-// Konfiguration, für alle Geräte gleich
-#define PCI_ID     0x00         // Hersteller, darüber Gerät
-#define PCI_CLASS  0x08         // Version, darüber 24 Bits Klasse
+// Configuration, the same for all devices
+#define PCI_ID     0x00         // vendor, device above it
+#define PCI_CLASS  0x08         // revision, above it 24 bits of class
 #define PCI_HEADER 0x0C
 #define MANY_FUNCTIONS (1u << 23)
 
-// Beschreibung einer Funktion lesen und die Namen dazu nachschlagen
+// Read the description of a function and look up its names
 static void describe(uint32_t bus, uint32_t device, uint32_t function,
                      struct pci_info *p)
 {

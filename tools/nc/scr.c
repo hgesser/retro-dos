@@ -2,7 +2,7 @@
  * This Source Code Form is subject to the terms of the Mozilla Public License,
  * v. 2.0. If a copy of the MPL was not distributed with this file, You can
  * obtain one at https://mozilla.org/MPL/2.0/. */
-/* Für Retro-DOS geändert (Dezember 2026), siehe README.md */
+/* Changed for Retro-DOS (December 2026), see README.md */
 /*
  * Bildschirm: Alles wird in einen Puffer im Speicher gezeichnet und mit
  * scr_flush() auf einmal in den Videospeicher kopiert (kein Flackern).
@@ -53,7 +53,7 @@ alloc_buffers (void)
 static void
 need_80_columns (void)
 {
-    /* Retro-DOS: immer 80 x 30 */
+    /* Retro-DOS: always 80 x 30 */
 }
 
 void

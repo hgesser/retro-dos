@@ -1,8 +1,8 @@
-// Retro-DOS, C-Bibliothek
+// Retro-DOS, C library
 #pragma once
 
-#define P_WAIT 0                    // etwas anderes gibt es nicht
+#define P_WAIT 0                    // there is nothing else
 
-// Programm mit vollem Pfad starten. Die Liste beginnt mit argv[0] und
-// endet mit NULL. Liefert den Rückgabewert, -1 = nicht gefunden
+// Start a program by its full path. The list begins with argv[0] and ends with
+// NULL. Returns the exit code, -1 = not found
 int spawnl(int mode, const char *program, const char *arg0, ...);

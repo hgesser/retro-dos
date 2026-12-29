@@ -1,18 +1,18 @@
 // Retro-DOS
-// more.c: Text seitenweise anzeigen
+// more.c: show text page by page
 //
-// more Datei   oder   dir | more
-// Leertaste = nächste Seite, Enter = nächste Zeile, q oder Esc = Ende
+// more file   or   dir | more
+// Space = next page, Enter = next line, q or Esc = quit
 
 #include "util.h"
 
-#define ROWS    29              // der Bildschirm hat 30, eine für die Meldung
+#define ROWS    29              // the screen has 30, one is for the message
 #define COLUMNS 80
 
 static struct reader reader;
 
-// Auf eine Taste warten. Handle 0 ist meist umgeleitet, darum legen wir
-// es kurz auf die Tastatur zurück
+// Wait for a key. Handle 0 is usually redirected, so we briefly point it back
+// to the keyboard
 static char wait_key(void)
 {
     out_err("-- Fortsetzung --");
@@ -34,7 +34,7 @@ uint64_t dos_main(const char *args)
     reader_start(&reader, handle);
 
     while ((c = read_char(&reader)) >= 0) {
-        // Zeilenende vom Mac: \n ohne \r
+        // Line end of the Mac: \n without \r
         if (c == '\n' && last != '\r') text[used++] = '\r';
         last = c;
         if (c == '\t') {
@@ -47,7 +47,7 @@ uint64_t dos_main(const char *args)
             if (c == '\r') column = 0;
             else if (c != '\n') column++;
         }
-        if (c == '\n' || column >= COLUMNS) {   // eine Bildschirmzeile voll
+        if (c == '\n' || column >= COLUMNS) {   // one screen line is full
             column = 0;
             left--;
         }
@@ -56,7 +56,8 @@ uint64_t dos_main(const char *args)
         bdos_call3(0x40, HANDLE_OUT, (uint64_t)text, used);
         used = 0;
         if (left <= 0) {
-            c = read_char(&reader);             // kommt überhaupt noch etwas?
+            c = read_char(&reader);             // is there anything left at
+                                                // all?
             if (c < 0) break;
             reader.pos--;
             char key = wait_key();

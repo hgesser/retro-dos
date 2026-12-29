@@ -1,5 +1,5 @@
 // Retro-DOS
-// complete.c: Namen von Dateien und Verzeichnissen ergänzen
+// complete.c: complete names of files and directories
 
 #include "complete.h"
 #include "path.h"
@@ -24,7 +24,7 @@ static void copy(char *to, const char *from)
         ;
 }
 
-// Steht ab text[i] ein Befehl, zu dem nur Verzeichnisse passen?
+// Is there a command at text[i] that only takes directories?
 static int wants_dir(const char *text, int i, int end)
 {
     static const char *const commands[] = { "cd", "chdir", "rd", "rmdir" };
@@ -33,7 +33,7 @@ static int wants_dir(const char *text, int i, int end)
     while (i < end && text[i] == ' ') i++;
     while (i < end && text[i] != ' ' && n < 7) w[n++] = text[i++];
     w[n] = 0;
-    if (i == end) return 0;             // das ist noch der Befehl selbst
+    if (i == end) return 0;             // this is still the command itself
     for (unsigned k = 0; k < sizeof commands / sizeof *commands; k++)
         if (same_name(w, commands[k])) return 1;
     return 0;
@@ -66,7 +66,7 @@ int complete_next(struct completion *c, int direction, char *out, int size)
     struct dir_pos p;
     struct fat_entry f;
     const char *last;
-    if (c->word[0] == '/') return -1;           // Schalter wie /w
+    if (c->word[0] == '/') return -1;           // switches such as /w
     if (path_walk(c->word, &l, &last) != 0) return -1;
 
     char pattern[WORD_SIZE];
@@ -78,8 +78,8 @@ int complete_next(struct completion *c, int direction, char *out, int size)
     pattern[n++] = '*';
     pattern[n]   = 0;
 
-    // Das Verzeichnis ist nicht sortiert. Gesucht ist der nächste Name
-    // nach dem letzten, und falls es keinen gibt, der erste überhaupt
+    // The directory is not sorted. We want the next name after the last one,
+    // and if there is none, the very first
     char next[WORD_SIZE], first[WORD_SIZE];
     next[0] = first[0] = 0;
     fat_first(l.dir, &p);
@@ -98,7 +98,7 @@ int complete_next(struct completion *c, int direction, char *out, int size)
     const char *found = next[0] ? next : first;
     if (!found[0]) return -1;
 
-    // Pfad davor bleibt, wie er getippt war
+    // the path in front stays as it was typed
     int before = last - c->word, length = 0, quote = 0;
     for (int i = 0; i < before; i++) if (c->word[i] == ' ') quote = 1;
     for (; found[length]; length++)  if (found[length] == ' ') quote = 1;

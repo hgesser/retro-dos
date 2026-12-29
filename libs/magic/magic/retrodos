@@ -1,6 +1,6 @@
-# Retro-DOS: eigene Regel, gehört nicht zu file
-# Kopf eines Programms, siehe program.h: ein Sprungbefehl, die Kennung, die
-# Version des Formats, die Größe der Datei und die im Speicher
+# Retro-DOS: our own rule, not part of file
+# Header of a program, see program.h: a jump instruction, the signature, the
+# version of the format, the size of the file and that in memory
 4	string	RETRODOS
 >3	byte&0xfc	0x14	Retro-DOS program for AArch64
 >>12	lelong	x	\b, format %d

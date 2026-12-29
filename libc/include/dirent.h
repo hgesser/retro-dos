@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// dirent.h: Verzeichnisse lesen wie unter Unix, siehe auch dir.h
+// Retro-DOS, C library
+// dirent.h: read directories as in Unix, see also dir.h
 #pragma once
 
 struct dirent {
@@ -8,6 +8,6 @@ struct dirent {
 
 typedef struct __dir DIR;
 
-DIR           *opendir(const char *path);   // NULL = Fehler
-struct dirent *readdir(DIR *d);             // NULL = Ende
+DIR           *opendir(const char *path);   // NULL = error
+struct dirent *readdir(DIR *d);             // NULL = end
 int            closedir(DIR *d);

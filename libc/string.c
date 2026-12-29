@@ -1,19 +1,19 @@
-// Retro-DOS, C-Bibliothek
-// string.c: Zeichenketten. memcpy und memset stehen in lib.c
+// Retro-DOS, C library
+// string.c: strings. memcpy and memset are in lib.c
 
 #include <ctype.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
-// sonst macht GCC aus den Schleifen Aufrufe derselben Funktion
+// otherwise GCC turns the loops into calls of the same function
 #pragma GCC optimize ("no-tree-loop-distribute-patterns")
 
 void *memmove(void *dst, const void *src, size_t n)
 {
     uint8_t *d = dst;
     const uint8_t *s = src;
-    // Große Blöcke in Schritten von 8 Bytes, wenn beide Adressen passen
+    // Large blocks in steps of 8 bytes, if both addresses allow it
     if (d < s && (((uintptr_t)d | (uintptr_t)s) & 7) == 0)
         for (; n >= 8; n -= 8, d += 8, s += 8)
             *(uint64_t *)d = *(const uint64_t *)s;

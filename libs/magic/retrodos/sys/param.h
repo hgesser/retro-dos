@@ -1,1 +1,1 @@
-// Retro-DOS: libmagic sucht diese Datei, braucht aber nichts daraus
+// Retro-DOS: libmagic looks for this file but needs nothing from it

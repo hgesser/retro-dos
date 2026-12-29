@@ -1,18 +1,18 @@
 // Retro-DOS
-// lib.c: Funktionen, die GCC auch ohne C-Bibliothek voraussetzt,
-// zum Beispiel beim Kopieren ganzer Strukturen
+// lib.c: functions that GCC expects even without a C library, for example when
+// copying whole structures
 
 #include <stddef.h>
 #include <stdint.h>
 
-// sonst macht GCC aus den Schleifen wieder Aufrufe von memcpy
+// otherwise GCC turns the loops back into calls of memcpy
 #pragma GCC optimize ("no-tree-loop-distribute-patterns")
 
 void *memcpy(void *dst, const void *src, size_t n)
 {
     uint8_t *d = dst;
     const uint8_t *s = src;
-    // Große Blöcke in Schritten von 8 Bytes, wenn beide Adressen passen
+    // Large blocks in steps of 8 bytes, if both addresses allow it
     if (((uintptr_t)d - (uintptr_t)s) % 8 == 0) {
         for (; n > 0 && (uintptr_t)d % 8; n--)
             *d++ = *s++;

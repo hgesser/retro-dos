@@ -1,10 +1,10 @@
 // Retro-DOS
-// xhci.c: USB-Controller nach dem xHCI-Standard, ohne Interrupts
+// xhci.c: USB controller following the xHCI standard, without interrupts
 //
-// Wir schreiben Aufträge in Ringe im Speicher und "klingeln" bei ihm. Der
-// Controller arbeitet sie selbst ab und legt Antworten in einen eigenen
-// Ring, den Ereignisring. Weil die Caches aus sind, sehen beide Seiten
-// immer dasselbe
+// We write requests to rings in memory and "ring the doorbell". The controller
+// works through them by itself and puts the answers into a ring of their own,
+// the event ring. All of this memory is uncached (see mmu.h), so both sides
+// always see the same
 
 #include "mmu.h"
 #include "timer.h"
@@ -13,23 +13,23 @@
 static uintptr_t base, operational, runtime, doorbells;
 #define REG(address) (*(volatile uint32_t *)(address))
 
-// feste Eigenschaften, ab base
-#define STRUCTURE1  0x04        // Plätze für Geräte, Anschlüsse
-#define STRUCTURE2  0x08        // Arbeitsspeicher, den er will
+// fixed properties, from base
+#define STRUCTURE1  0x04        // slots for devices, ports
+#define STRUCTURE2  0x08        // working memory it wants
 #define CAPABILITY  0x10
 #define DOORBELLS   0x14
 #define RUNTIME     0x18
 
-// Betrieb, ab operational
+// operation, from operational
 #define COMMAND     0x00
 #define STATUS      0x04
 #define PAGE_SIZE   0x08
-#define COMMANDS    0x18        // Adresse des Befehlsrings
-#define DEVICES     0x30        // Adresse der Gerätetabelle
+#define COMMANDS    0x18        // address of the command ring
+#define DEVICES     0x30        // address of the device table
 #define CONFIG      0x38
 #define PORT(n)     (0x400 + ((n) - 1) * 16)
 
-// Ereignisring, ab runtime
+// event ring, from runtime
 #define EVENT_SIZE  0x28
 #define EVENT_TABLE 0x30
 #define EVENT_NEXT  0x38
@@ -43,12 +43,12 @@ static uintptr_t base, operational, runtime, doorbells;
 #define PORT_ENABLED   (1u << 1)
 #define PORT_RESET     (1u << 4)
 #define PORT_POWER     (1u << 9)
-#define PORT_CHANGES   (0x7Fu << 17)    // 1 schreiben löscht
-#define PORT_PLUGGED   (1u << 17)       // ein- oder ausgesteckt
+#define PORT_CHANGES   (0x7Fu << 17)    // writing 1 clears it
+#define PORT_PLUGGED   (1u << 17)       // plugged in or removed
 #define PORT_RESET_DONE (1u << 21)
-#define PORT_KEEP      0x4E00FFE9u & ~PORT_RESET    // beim Schreiben behalten
+#define PORT_KEEP      0x4E00FFE9u & ~PORT_RESET    // keep when writing
 
-// Arten von Aufträgen und Ereignissen
+// Types of requests and events
 #define TRB(type)        ((uint32_t)(type) << 10)
 #define TRB_TYPE(c)      ((c) >> 10 & 63)
 #define NORMAL           TRB(1)
@@ -68,18 +68,18 @@ static uintptr_t base, operational, runtime, doorbells;
 #define COMMAND_EVENT    33
 
 #define CYCLE            (1u << 0)
-#define TOGGLE           (1u << 1)      // LINK: Bit 0 kehrt sich um
-#define SHORT_EVENT      (1u << 2)      // melden, wenn weniger ankam
-#define REPORT           (1u << 5)      // melden, wenn fertig
-#define IMMEDIATE        (1u << 6)      // Daten stehen im Auftrag
+#define TOGGLE           (1u << 1)      // LINK: bit 0 is inverted
+#define SHORT_EVENT      (1u << 2)      // report if less arrived
+#define REPORT           (1u << 5)      // report when done
+#define IMMEDIATE        (1u << 6)      // the data is in the request
 #define TO_US            (1u << 16)
 
-// Ergebnisse
+// Results
 #define SUCCESS          1
 #define STALLED          6
 #define SHORT_PACKET     13
 
-// ---- Speicher, den der Controller liest und schreibt ----
+// ---- Memory the controller reads and writes ----
 
 #define MAX_SLOTS   32
 #define RING_SIZE   64
@@ -88,7 +88,7 @@ static uintptr_t base, operational, runtime, doorbells;
 #define PAGE        4096
 
 static FOR_DEVICES(PAGE) uint8_t scratch[MAX_SCRATCH][PAGE];
-static FOR_DEVICES(PAGE) uint8_t input[PAGE];               // Eingabe-Kontext
+static FOR_DEVICES(PAGE) uint8_t input[PAGE];               // input context
 static FOR_DEVICES(2048) uint8_t contexts[MAX_SLOTS + 1][2048];
 static FOR_DEVICES(1024) struct trb rings[MAX_SLOTS + 1][3][RING_SIZE];
 static FOR_DEVICES(1024) struct trb command_trbs[RING_SIZE];
@@ -99,7 +99,7 @@ static FOR_DEVICES(64)   uint32_t event_table[4];
 
 static struct ring commands;
 static uint32_t    event_next, event_cycle;
-static uint32_t    context_size;            // 32 oder 64 Bytes
+static uint32_t    context_size;            // 32 or 64 bytes
 static int         ports;
 
 static struct usb_device *devices[MAX_SLOTS + 1];
@@ -107,7 +107,7 @@ static struct usb_device *devices[MAX_SLOTS + 1];
 static struct {
     int      done;
     uint32_t code, slot;
-} answer;                                   // auf den letzten Befehl
+} answer;                                   // for the last command
 
 static void barrier(void)
 {
@@ -135,7 +135,7 @@ static int wait_for(uintptr_t address, uint32_t mask, uint32_t value,
     return 0;
 }
 
-// ---- Ringe ----
+// ---- Rings ----
 
 static void ring_init(struct ring *r, struct trb *trbs)
 {
@@ -145,7 +145,7 @@ static void ring_init(struct ring *r, struct trb *trbs)
     r->cycle = 1;
 }
 
-// Auftrag anhängen, liefert seine Adresse
+// Append a request, returns its address
 static uint64_t ring_add(struct ring *r, uint64_t address, uint32_t status,
                          uint32_t control)
 {
@@ -156,13 +156,13 @@ static uint64_t ring_add(struct ring *r, uint64_t address, uint32_t status,
     barrier();
     *(volatile uint32_t *)&t->control = control | r->cycle;
 
-    if (r->next == RING_SIZE - 1) {         // der letzte Platz ist der Verweis
+    if (r->next == RING_SIZE - 1) {         // the last slot is the link
         struct trb *l = &r->trbs[r->next];
         l->low    = (uintptr_t)r->trbs;
         l->high   = (uintptr_t)r->trbs >> 32;
         l->status = 0;
         barrier();
-        // Gehört noch ein Auftrag dazu, geht es ohne Pause weiter
+        // If another request belongs to it, it goes on without a pause
         *(volatile uint32_t *)&l->control = LINK | TOGGLE | r->cycle
                                             | (control & 1u << 4);
         r->next   = 0;
@@ -177,7 +177,7 @@ static void ring_bell(uint32_t slot, uint32_t target)
     REG(doorbells + slot * 4) = target;
 }
 
-// ---- Ereignisse ----
+// ---- Events ----
 
 static void handle_transfer(uint64_t address, uint32_t status,
                             uint32_t control)
@@ -196,7 +196,7 @@ static void handle_transfer(uint64_t address, uint32_t status,
             e->failed = 1;
             return;
         }
-        // Paket abliefern, dann den Puffer wieder einreihen
+        // Deliver a packet, then queue the buffer again
         const struct trb *t = (const struct trb *)(uintptr_t)address;
         uint64_t data = t->low | (uint64_t)t->high << 32;
         uint32_t size = t->status;
@@ -206,7 +206,7 @@ static void handle_transfer(uint64_t address, uint32_t status,
         ring_bell(slot, index);
         return;
     }
-    // Bei der Steuerung melden sich Daten und Abschluss getrennt
+    // For control transfers, data and completion report separately
     if (address != e->last && code == SHORT_PACKET) {
         e->left = status & 0xFFFFFF;
         return;
@@ -217,7 +217,7 @@ static void handle_transfer(uint64_t address, uint32_t status,
     e->done = 1;
 }
 
-// alle vorliegenden Ereignisse abholen
+// fetch all waiting events
 void xhci_poll(void)
 {
     int any = 0;
@@ -225,7 +225,7 @@ void xhci_poll(void)
         volatile struct trb *t = &events[event_next];
         uint32_t control = t->control;
         if ((control & CYCLE) != event_cycle) break;
-        barrier();                          // erst Bit 0, dann den Rest
+        barrier();                          // first bit 0, then the rest
         uint64_t address = t->low | (uint64_t)t->high << 32;
 
         if (TRB_TYPE(control) == TRANSFER_EVENT) {
@@ -241,11 +241,11 @@ void xhci_poll(void)
             event_cycle ^= 1;
         }
     }
-    if (any)                                // Bit 3 bestätigt den Empfang
+    if (any)                                // bit 3 acknowledges it
         write64(runtime + EVENT_NEXT, (uintptr_t)&events[event_next] | 1 << 3);
 }
 
-// Befehl an den Controller, 0 = in Ordnung
+// Command to the controller, 0 = OK
 static int command(uint64_t address, uint32_t control)
 {
     answer.done = 0;
@@ -259,7 +259,7 @@ static int command(uint64_t address, uint32_t control)
     return answer.code == SUCCESS ? 0 : -1;
 }
 
-// ---- Controller starten ----
+// ---- Starting the controller ----
 
 int xhci_init(uintptr_t registers)
 {
@@ -280,7 +280,7 @@ int xhci_init(uintptr_t registers)
     uint32_t slots = REG(base + STRUCTURE1) & 0xFF;
     REG(operational + CONFIG) = slots < MAX_SLOTS ? slots : MAX_SLOTS;
 
-    // Arbeitsspeicher für ihn, steht in Platz 0 der Gerätetabelle
+    // Working memory for it, slot 0 of the device table refers to it
     uint32_t s2 = REG(base + STRUCTURE2);
     uint32_t count = (s2 >> 21 & 31) << 5 | s2 >> 27;
     if (count > MAX_SCRATCH) return -1;
@@ -310,7 +310,7 @@ int xhci_init(uintptr_t registers)
     REG(operational + COMMAND) |= RUN;
     if (wait_for(operational + STATUS, HALTED, 0, 100000) != 0) return -1;
 
-    for (int i = 1; i <= ports; i++) {      // Strom an die Anschlüsse
+    for (int i = 1; i <= ports; i++) {      // power for the ports
         uintptr_t p = operational + PORT(i);
         REG(p) = (REG(p) & PORT_KEEP) | PORT_POWER;
     }
@@ -342,25 +342,24 @@ uint32_t xhci_reset_port(int port)
     uint32_t v = REG(p);
     if (!(v & PORT_CONNECTED)) return 0;
 
-    // Anschlüsse für USB 3 schalten sich selbst ein, die anderen erst
-    // nach einem Reset
+    // Ports for USB 3 enable themselves, the others only after a reset
     if (!(v & PORT_ENABLED)) {
         REG(p) = (v & PORT_KEEP) | PORT_CHANGES;
         REG(p) = (REG(p) & PORT_KEEP) | PORT_RESET;
         if (wait_for(p, PORT_RESET_DONE, PORT_RESET_DONE, 500000) != 0)
             return 0;
-        wait(20000);                        // Erholzeit für das Gerät
+        wait(20000);                        // recovery time for the device
     }
     v = REG(p);
     REG(p) = (v & PORT_KEEP) | PORT_CHANGES;
     return v & PORT_ENABLED ? v >> 10 & 15 : 0;
 }
 
-// ---- Geräte anmelden ----
+// ---- Registering devices ----
 
-// Ein Kontext beschreibt dem Controller ein Gerät: Teil 0 das Gerät selbst,
-// die Teile 1 bis 31 seine Endpunkte. Im Eingabe-Kontext steht davor noch
-// ein Teil, der sagt, was sich ändern soll
+// A context describes a device to the controller: part 0 is the device itself,
+// parts 1 to 31 its endpoints. The input context has one more part in front
+// that says what should change
 static uint32_t *input_part(uint32_t index)
 {
     return (uint32_t *)(input + (index + 1) * context_size);
@@ -371,14 +370,14 @@ static uint32_t *current_part(const struct usb_device *d, uint32_t index)
     return (uint32_t *)(contexts[d->slot] + index * context_size);
 }
 
-// Eingabe-Kontext mit den jetzigen Angaben zum Gerät vorbereiten
+// Prepare the input context with the current data of the device
 static void begin_input(const struct usb_device *d, uint32_t change)
 {
     clear(input, sizeof input);
     ((uint32_t *)input)[1] = change;
     uint32_t *to = input_part(0), *from = current_part(d, 0);
     for (int i = 0; i < 4; i++) to[i] = from[i];
-    to[3] = 0;                              // Zustand trägt er selbst ein
+    to[3] = 0;                              // it enters the state itself
 }
 
 static int send_input(const struct usb_device *d, uint32_t type)
@@ -387,17 +386,17 @@ static int send_input(const struct usb_device *d, uint32_t type)
     return command((uintptr_t)input, type | d->slot << 24);
 }
 
-// Endpunkt im Eingabe-Kontext beschreiben. type: 2 = Bulk hinaus,
-// 4 = Steuerung, 6 = Bulk herein, 7 = Interrupt herein
+// Describe an endpoint in the input context. type: 2 = bulk out, 4 = control, 6
+// = bulk in, 7 = interrupt in
 static void describe(const struct endpoint *e, uint32_t type,
                      uint32_t max_packet, uint32_t burst)
 {
     uint32_t *p = input_part(e->index);
     uint64_t start = (uintptr_t)&e->ring.trbs[e->ring.next] | e->ring.cycle;
-    p[1] = max_packet << 16 | burst << 8 | type << 3 | 3 << 1;  // 3 Versuche
+    p[1] = max_packet << 16 | burst << 8 | type << 3 | 3 << 1;  // 3 attempts
     p[2] = start;
     p[3] = start >> 32;
-    p[4] = type == 4 ? 8 : 1024;            // übliche Länge eines Auftrags
+    p[4] = type == 4 ? 8 : 1024;            // usual length of a request
 }
 
 int xhci_add_device(struct usb_device *d)
@@ -422,7 +421,7 @@ int xhci_add_device(struct usb_device *d)
     describe(&d->control, 4, d->speed == USB_HIGH  ? 64
                            : d->speed >= USB_SUPER ? 512 : 8, 0);
     if (send_input(d, ADDRESS_DEVICE) == 0) {
-        wait(10000);                        // Zeit für die neue Adresse
+        wait(10000);                        // time for the new address
         return 0;
     }
     xhci_remove_device(d);
@@ -465,7 +464,7 @@ int xhci_add_bulk(struct usb_device *d, struct endpoint *e,
 
     begin_input(d, 1u << 0 | 1u << e->index);
     uint32_t *p = input_part(0);
-    if (p[0] >> 27 < e->index)              // Nummer des letzten Endpunkts
+    if (p[0] >> 27 < e->index)              // number of the last endpoint
         p[0] = (p[0] & 0x07FFFFFF) | e->index << 27;
     describe(e, in ? 6 : 2, max_packet, burst);
     if (send_input(d, CONFIGURE) == 0) return 0;
@@ -476,8 +475,8 @@ int xhci_add_bulk(struct usb_device *d, struct endpoint *e,
 int xhci_add_interrupt(struct usb_device *d, uint32_t address,
                        uint32_t max_packet, uint32_t interval)
 {
-    // Der Controller rechnet in 2^n mal 125 Mikrosekunden. Langsame Geräte
-    // nennen Millisekunden, schnelle schon n + 1
+    // The controller counts in 2^n times 125 microseconds. Slow devices give
+    // milliseconds, fast ones already n + 1
     uint32_t n = interval > 0 ? interval - 1 : 0;
     if (d->speed == USB_FULL || d->speed == USB_LOW)
         for (n = 3; n < 10 && 2u << n <= interval * 8; n++)
@@ -502,10 +501,10 @@ int xhci_add_interrupt(struct usb_device *d, uint32_t address,
     return -1;
 }
 
-// ---- Übertragen ----
+// ---- Transfers ----
 
-// Nach einem Fehler hält der Endpunkt an. Alles Alte verwerfen und beim
-// nächsten freien Platz im Ring neu beginnen
+// After an error the endpoint stops. Discard everything old and start again at
+// the next free slot in the ring
 static void restart(struct usb_device *d, struct endpoint *e, uint32_t type)
 {
     uint32_t who = d->slot << 24 | e->index << 16;
@@ -514,7 +513,7 @@ static void restart(struct usb_device *d, struct endpoint *e, uint32_t type)
             SET_POSITION | who);
 }
 
-// auf den Auftrag e->last warten
+// wait for the request e->last
 static int finish(struct usb_device *d, struct endpoint *e, uint32_t n,
                   uint32_t timeout_ms)
 {
@@ -542,7 +541,7 @@ int xhci_control(struct usb_device *d, uint32_t type, uint32_t request,
     e->last = 0;
     e->done = 0;
     e->left = 0;
-    // Die 8 Bytes der Anfrage stehen direkt im Auftrag
+    // The 8 bytes of the setup packet are directly in the request
     uint64_t setup = type | request << 8 | value << 16
                      | (uint64_t)(index | n << 16) << 32;
     ring_add(&e->ring, setup, 8, SETUP_STAGE | IMMEDIATE

@@ -1,30 +1,29 @@
-# Bibliotheken
+# Libraries
 
-`pack` gehört zu Retro-DOS: eine gemeinsame Schnittstelle für die drei
-Kompressoren (`pack.h`), dazu Dateinamen (`names.h`), der Aufbau von ZIP-Dateien
-(`zip.h`) und das Hauptprogramm von `gzip`, `bzip2` und `xz`.
+`pack` belongs to Retro-DOS: a common interface for the three compressors
+(`pack.h`), plus file names (`names.h`), the structure of ZIP files (`zip.h`) and
+the main program of `gzip`, `bzip2` and `xz`.
 
-Der Rest ist übernommen, geholt am 29. Dezember 2026:
+The rest comes from others, fetched on December 29, 2026:
 
-| Ordner | Quelle | Lizenz |
+| Directory | Source | License |
 |---|---|---|
-| `zlib` | zlib 1.4, https://zlib.net | zlib-Lizenz, siehe `zlib/LICENSE` |
-| `bzip2` | bzip2 1.0.8, https://sourceware.org/bzip2/ | nach Art von BSD, siehe `bzip2/LICENSE` |
-| `xz` | liblzma aus den XZ Utils 5.8.5, https://tukaani.org/xz/ | 0BSD, siehe `xz/COPYING.0BSD` |
-| `magic` | file und libmagic 5.48, https://astron.com/pub/file/ | BSD, 2 Klauseln, siehe `magic/COPYING` |
+| `zlib` | zlib 1.4, https://zlib.net | zlib license, see `zlib/LICENSE` |
+| `bzip2` | bzip2 1.0.8, https://sourceware.org/bzip2/ | BSD-style, see `bzip2/LICENSE` |
+| `xz` | liblzma from XZ Utils 5.8.5, https://tukaani.org/xz/ | 0BSD, see `xz/COPYING.0BSD` |
+| `magic` | file and libmagic 5.48, https://astron.com/pub/file/ | 2-clause BSD, see `magic/COPYING` |
 
-Die übernommenen Dateien sind bis auf eine Zeile unverändert, es fehlen nur
-nicht gebrauchte. Von
-Retro-DOS stammen darin `zlib/gzguts.h`, `xz/config.h` und `xz/signal.h`.
+Except for one line these files are unchanged, only files that are not needed
+are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DOS.
 
 ## magic
 
-- Geändert ist in `file.h` die Zeile für `PATHSEP`: Mehrere Dateien mit Regeln
-  trennt hier ein Strichpunkt, weil der Doppelpunkt zum Laufwerk gehört.
-- `magic.h` ist `magic.h.in` mit eingesetzter Versionsnummer.
-- Von Retro-DOS stammen `config.h`, der Ordner `retrodos` und die Regel
-  `magic/retrodos`, an der `file` unsere Programme erkennt.
-- `magic/` enthält alle Regeln als Text. `make` baut `file` auch für den Mac und
-  übersetzt sie damit in `tools/file/magic.mgc`. Diese Datei kommt nach `\dos`.
-- `file.c` ist das eigentliche Programm. `tools/file/main.c` löst vorher
-  Platzhalter wie `*.txt` auf.
+- The line for `PATHSEP` in `file.h` is changed: several files with rules are
+  separated by a semicolon here, because the colon belongs to the drive.
+- `magic.h` is `magic.h.in` with the version number filled in.
+- `config.h`, the directory `retrodos` and the rule `magic/retrodos`, by which
+  `file` recognizes our programs, come from Retro-DOS.
+- `magic/` contains all rules as text. `make` also builds `file` for the Mac and
+  uses it to compile them into `tools/file/magic.mgc`. This file goes to `\dos`.
+- `file.c` is the actual program. Before that, `tools/file/main.c` expands
+  wildcards such as `*.txt`.

@@ -3,8 +3,8 @@
  * v. 2.0. If a copy of the MPL was not distributed with this file, You can
  * obtain one at https://mozilla.org/MPL/2.0/. */
 /*
- * Dateisystem-Schicht für Retro-DOS: lokale Laufwerke. Aus vfs.c von NCN 0.8,
- * die Zugriffe gehen hier direkt an das BDOS. Lange Namen kann es selbst.
+ * File system layer for Retro-DOS: local drives. Based on vfs.c of NCN 0.8,
+ * but here all accesses go directly to the BDOS, which can do long names.
  */
 #include <ctype.h>
 #include <dir.h>
@@ -18,7 +18,7 @@
 #include "internal.h"           /* __set_errno */
 #include "ncn.h"
 
-/* ------------------------------------------------------------------ Fehler */
+/* ------------------------------------------------------------------ Errors */
 
 static char err_text[300];
 
@@ -72,7 +72,7 @@ fail_errno (void)
     return -1;
 }
 
-/* Ergebnis eines BDOS-Aufrufs: ab 0 in Ordnung, sonst Text merken */
+/* Result of a BDOS call: OK from 0 on, otherwise remember the text */
 static long long
 result (uint64_t r)
 {
@@ -82,7 +82,7 @@ result (uint64_t r)
     return fail_errno ();
 }
 
-/* ------------------------------------------------------------------ lokal */
+/* ------------------------------------------------------------------ local */
 
 static time_t
 dos_to_time (unsigned date, unsigned tim)
@@ -100,18 +100,19 @@ dos_to_time (unsigned date, unsigned tim)
     return mktime (&tm);
 }
 
-/* Jede lokale Operation prüft ihren Pfad zuerst. Angenommen wird nur ein
- * vollständiger Pfad "X:\...". Abgewiesen werden:
- *  - leere und relative Pfade und PATH_INVALID von path_join: Ein leerer Pfad
- *    hieße für DOS "aktuelles Verzeichnis", und Löschen dort wäre verheerend.
- *  - Platzhalter und Zeichen, die DOS in Namen nicht kennt
- *  - Gerätenamen (CON, NUL, COM1 ...): DOS öffnet dafür in jedem Ordner das
- *    Gerät. Eine Datei "CON.TXT" von einer Freigabe würde sonst auf den
- *    Bildschirm, "COM1" auf die serielle Schnittstelle geschrieben.
- *  - Namen nur aus Punkten und Leerzeichen sowie Namen mit Punkt oder
- *    Leerzeichen am Ende: "." und ".." sind in einem fertigen Pfad längst
- *    aufgelöst, "..." heißt unter Windows 9x "zwei Ordner höher", und was am
- *    Ende steht, lässt DOS stillschweigend weg ("A." wäre die Datei "A"). */
+/* Every local operation checks its path first. Only a full path "X:\..." is
+ * accepted. Rejected are:
+ *  - empty and relative paths and PATH_INVALID from path_join: for DOS an
+ *    empty path would mean "current directory", and deleting there would be
+ *    disastrous.
+ *  - wildcards and characters that DOS does not know in names
+ *  - device names (CON, NUL, COM1 ...): DOS opens the device for them in any
+ *    directory. Otherwise a file "CON.TXT" from a network share would be
+ *    written to the screen and "COM1" to the serial port.
+ *  - names consisting only of dots and spaces, and names with a dot or space
+ *    at the end: "." and ".." have long been resolved in a finished path,
+ *    "..." means "two directories up" in Windows 9x, and DOS silently drops
+ *    what is at the end ("A." would be the file "A"). */
 static int
 loc_check (const char *path)
 {
@@ -155,7 +156,7 @@ loc_check (const char *path)
     return 0;
 }
 
-/* Eintrag zu einem Pfad ohne Platzhalter suchen, 0 = gefunden */
+/* Find the entry for a path without wildcards, 0 = found */
 static int
 find_entry (const char *path, struct find_data *d)
 {
@@ -197,7 +198,7 @@ loc_list (const char *dir, fentry **out, int *count)
             continue;
         if (n == cap)
         {
-            /* Der Speicher ist knapp: nicht verdoppeln */
+            /* Memory is scarce: do not double it */
             cap += 64;
             ne = realloc (e, (size_t) cap * sizeof (fentry));
             if (ne == NULL)
@@ -235,7 +236,7 @@ loc_stat (const char *path, fentry *fe)
     return 0;
 }
 
-/* Ein geöffnetes "h" ist die Nummer vom BDOS plus 1, damit es nie NULL ist */
+/* An open "h" is the number from the BDOS plus 1, so that it is never NULL */
 #define HANDLE(h) ((uint64_t) (uintptr_t) (h) - 1)
 
 static void *
@@ -296,8 +297,8 @@ loc_mkdir (const char *path)
     return result (bdos_call (0x39, (uint64_t) path)) < 0 ? -1 : 0;
 }
 
-/* Ein aktuelles Verzeichnis lässt das BDOS nicht löschen oder verschieben.
- * Hat nur NCN es für ein Programm dazu gemacht, geht es zurück zur Wurzel */
+/* The BDOS does not let us delete or move a current directory. If only NCN
+ * has made it the current one for a program, go back to the root */
 static int64_t
 leave_dir (const char *path, int64_t rc)
 {
@@ -335,7 +336,7 @@ loc_unlink (const char *path)
     return result (bdos_call (0x41, (uint64_t) path)) < 0 ? -1 : 0;
 }
 
-/* Ein vorhandenes Ziel ersetzt das BDOS nie */
+/* The BDOS never replaces an existing target */
 static int
 loc_rename (const char *from, const char *to)
 {
@@ -368,7 +369,7 @@ loc_settime (const char *path, time_t t)
     attr = result (bdos_call (0x43, (uint64_t) path));
     if (attr < 0)
         return -1;
-    /* Schreibgeschützte Dateien lassen sich nicht zum Schreiben öffnen */
+    /* Read-only files cannot be opened for writing */
     if ((attr & A_RDONLY) && loc_setattr (path, (unsigned) attr & ~A_RDONLY) != 0)
         return -1;
     h = (int64_t) bdos_call2 (0x3D, (uint64_t) path, OPEN_BOTH);
@@ -386,7 +387,7 @@ loc_settime (const char *path, time_t t)
     return result ((uint64_t) rc) < 0 ? -1 : 0;
 }
 
-/* Erst die Zeit: Das Schließen der Datei setzt das Archiv-Attribut */
+/* Time first: closing the file sets the archive attribute */
 static int
 loc_setmeta (const char *path, int is_dir, int set_attr, unsigned attr, time_t t)
 {
@@ -423,7 +424,7 @@ vfs_ops vfs_local = {
     loc_setmeta
 };
 
-/* Pfade im Netz (//server, ftp://) weist loc_check ab */
+/* loc_check rejects network paths (//server, ftp://) */
 vfs_ops *
 vfs_for (const char *path)
 {
@@ -431,10 +432,10 @@ vfs_for (const char *path)
     return &vfs_local;
 }
 
-/* ------------------------------------------------------------------ Namen */
+/* ------------------------------------------------------------------ Names */
 
-/* Pfad mit kurzen Namen: all = jeden Teil kürzen, sonst nur Namen mit
- * Zeichen, die auf der Befehlszeile etwas anderes bedeuten */
+/* Path with short names: all = shorten every part, otherwise only names with
+ * characters that mean something else on the command line */
 static int
 short_path (const char *path, char *out, int all)
 {
@@ -472,14 +473,14 @@ short_path (const char *path, char *out, int all)
     return 0;
 }
 
-/* Pfad, wie er in einen Befehl passt */
+/* Path in a form that fits into a command */
 int
 vfs_dos_path (const char *path, char *out)
 {
     return loc_check (path) != 0 ? -1 : short_path (path, out, 0);
 }
 
-/* Dieselbe Datei, auch über den kurzen Namen oder andere Schreibweise? */
+/* The same file, also through the short name or a different spelling? */
 int
 vfs_same_file (const char *a, const char *b)
 {
@@ -498,7 +499,7 @@ void vfs_long_path (char *path) { (void) path; }
 void vfs_local_changed (void) { }
 const char *vfs_local_note (void) { return ""; }
 
-/* ------------------------------------------------------------------ Laufwerke */
+/* ------------------------------------------------------------------ Drives */
 
 int
 getcwd_drive (int d, char *buf, int size)

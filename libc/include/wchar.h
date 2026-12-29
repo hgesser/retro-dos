@@ -1,6 +1,6 @@
-// Retro-DOS, C-Bibliothek
-// wchar.h: In CP437 ist jedes Zeichen ein Byte. Ein wchar_t enthält genau
-// dieses Byte, kein Unicode
+// Retro-DOS, C library
+// wchar.h: in CP437 every character is one byte. A wchar_t contains exactly
+// this byte, not Unicode
 #pragma once
 #include <stddef.h>
 

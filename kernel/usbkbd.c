@@ -1,9 +1,9 @@
 // Retro-DOS
-// usbkbd.c: USB-Tastatur
+// usbkbd.c: USB keyboard
 //
-// Die Tastatur schickt bei jeder Änderung einen Bericht mit 8 Bytes: die
-// Umschalttasten, ein leeres Byte und die Nummern von bis zu 6 gedrückten
-// Tasten. Die Nummer nennt nur den Platz der Taste, nicht das Zeichen
+// On every change the keyboard sends a report of 8 bytes: the modifier keys, an
+// empty byte and the numbers of up to 6 pressed keys. The number only tells the
+// place of the key, not the character
 
 #include "bios.h"
 #include "usbkbd.h"
@@ -11,26 +11,26 @@
 #include "timer.h"
 #include "usb.h"
 
-// Belegung: 0 = britisch, 1 = amerikanisch
+// Layout: 0 = British, 1 = American
 #define LAYOUT_US 1
 
 #define KEYBOARDS   2
-#define REPORTS     16          // so viele Berichte sammelt der Controller
+#define REPORTS     16          // the controller collects this many reports
 #define REPORT_SIZE 64
 
-#define CTRL  0x11              // Umschalttasten, links und rechts
+#define CTRL  0x11              // modifier keys, left and right
 #define SHIFT 0x22
 #define ALT   0x44
 
 #define KEY_CAPS_LOCK 57
 
-#define FIRST_REPEAT 500000     // Taste festhalten: Mikrosekunden bis zur
-#define NEXT_REPEAT  33000      // ersten und zu den weiteren Wiederholungen
+#define FIRST_REPEAT 500000     // holding a key: microseconds until the
+#define NEXT_REPEAT  33000      // first and until the further repeats
 
 static struct keyboard {
     struct usb_device *device;
     uint32_t interface, max_packet;
-    uint8_t  pressed[6];        // aus dem letzten Bericht
+    uint8_t  pressed[6];        // from the last report
     int      failures;
 } keyboards[KEYBOARDS];
 static int count = 0;
@@ -39,35 +39,35 @@ static FOR_DEVICES(4096)
     uint8_t reports[KEYBOARDS][REPORTS][REPORT_SIZE];
 static FOR_DEVICES(64) uint8_t leds;
 
-static char     queue[64];      // fertige Zeichen
+static char     queue[64];      // finished characters
 static unsigned queue_first = 0, queue_count = 0;
 
 static int      caps_lock = 0, leds_changed = 0;
-static uint8_t  held = 0, held_modifiers;       // Taste, die sich wiederholt
+static uint8_t  held = 0, held_modifiers;       // key that is repeating
 static uint64_t next_repeat;
 
-// ---- Von der Taste zum Zeichen ----
+// ---- From key to character ----
 
-// Tasten 30 bis 56: ohne und mit Umschalttaste. Die Tasten 40 bis 44 sind
-// Enter, Esc, Backspace, Tab und Leertaste
+// Keys 30 to 56: without and with Shift. Keys 40 to 44 are Enter, Esc,
+// Backspace, Tab and Space
 #if LAYOUT_US
 static const char plain[]   = "1234567890\r\x1b\x7f\t -=[]\\\\;'`,./";
 static const char shifted[] = "!@#$%^&*()\r\x1b\x7f\t _+{}||:\"~<>?";
 #else
 static const char plain[]   = "1234567890\r\x1b\x7f\t -=[]##;'`,./";
 static const char shifted[] = "!\"\x9c$%^&*()\r\x1b\x7f\t _+{}~~:@\xaa<>?";
-#endif                          // 9C ist das Pfund-Zeichen, AA das Nicht
+#endif                          // 9C is the pound sign, AA the not sign
 
-// Ziffernblock, Tasten 84 bis 99
+// Numeric keypad, keys 84 to 99
 static const char keypad[] = "/*-+\r1234567890.";
 
-// ESC [ Nummer ~, Tasten 58 bis 69: F1 bis F12
+// ESC [ number ~, keys 58 to 69: F1 to F12
 static const uint8_t function_keys[] = { 11, 12, 13, 14, 15, 17,
                                          18, 19, 20, 21, 23, 24 };
-// Tasten 73 bis 78: Einfg, Pos1, Bild hoch, Entf, Ende, Bild runter
+// Keys 73 to 78: Ins, Home, Page Up, Del, End, Page Down
 static const uint8_t edit_keys[] = { 2, 1, 5, 3, 4, 6 };
 
-// Zeichen einreihen, eine Folge ganz oder gar nicht
+// Queue characters, a sequence completely or not at all
 static void put(const char *s, unsigned n)
 {
     if (queue_count + n > sizeof queue) return;
@@ -75,7 +75,7 @@ static void put(const char *s, unsigned n)
         queue[(queue_first + queue_count++) % sizeof queue] = *s++;
 }
 
-// ESC-Folge: number 0 = Pfeiltaste, dann nennt end die Taste
+// ESC sequence: number 0 = arrow key, then end names the key
 static void put_special(int number, char end, int modifiers)
 {
     char s[8];
@@ -108,7 +108,7 @@ static void put_key(uint8_t key, int modifiers)
         put_special(edit_keys[key - 73], '~', modifiers);
         return;
     }
-    if (key >= 79 && key <= 82) {               // rechts, links, runter, hoch
+    if (key >= 79 && key <= 82) {               // right, left, down, up
         put_special(0, "CDBA"[key - 79], modifiers);
         return;
     }
@@ -119,7 +119,7 @@ static void put_key(uint8_t key, int modifiers)
         c = shift ? shifted[key - 30] : plain[key - 30];
     else if (key >= 84 && key <= 99)
         c = keypad[key - 84];
-    else if (key == 100)                        // links neben dem Z
+    else if (key == 100)                        // to the left of the Z
         c = shift ? '|' : '\\';
     else
         return;
@@ -142,7 +142,7 @@ static void put_key(uint8_t key, int modifiers)
     }
 }
 
-// ---- Berichte ----
+// ---- Reports ----
 
 static int contains(const uint8_t *keys, uint8_t key)
 {
@@ -151,7 +151,7 @@ static int contains(const uint8_t *keys, uint8_t key)
     return 0;
 }
 
-// Ruft der USB-Treiber auf, sobald ein Bericht da ist
+// Called by the USB driver as soon as a report is there
 static void report(struct endpoint *e, const uint8_t *data, uint32_t n)
 {
     struct keyboard *k = keyboards;
@@ -159,7 +159,7 @@ static void report(struct endpoint *e, const uint8_t *data, uint32_t n)
         k++;
     if (k == keyboards + KEYBOARDS || n < 8) return;
     k->failures = 0;
-    if (data[2] == 1) return;           // zu viele Tasten auf einmal
+    if (data[2] == 1) return;           // too many keys at once
 
     for (int i = 2; i < 8; i++) {
         uint8_t key = data[i];
@@ -187,7 +187,7 @@ static void poll(void)
     for (int i = 0; i < KEYBOARDS; i++) {
         struct keyboard *k = &keyboards[i];
         if (!k->device || !k->device->in.failed || k->failures >= 3) continue;
-        k->failures++;                  // nach 3 Fehlern ist sie wohl weg
+        k->failures++;                  // after 3 errors it is probably gone
         held = 0;
         usb_clear_halt(k->device, &k->device->in);
         xhci_listen(k->device, &k->device->in, reports[i], REPORTS,
@@ -203,7 +203,7 @@ static void poll(void)
                              keyboards[i].interface, &leds, 1);
     }
 
-    // Wiederholen nur, wenn das Programm mit dem Lesen nachkommt
+    // Only repeat if the program keeps up with reading
     if (held && queue_count == 0 && micros() > next_repeat) {
         put_key(held, held_modifiers);
         next_repeat = micros() + NEXT_REPEAT;
@@ -214,18 +214,18 @@ void keyboard_add(struct usb_device *d, uint32_t interface,
                   uint32_t max_packet)
 {
     if (count == KEYBOARDS || max_packet > REPORT_SIZE) return;
-    // einfache Berichte wie oben beschrieben, und nur bei Änderungen
+    // simple reports as described above, and only on changes
     if (xhci_control(d, 0x21, 0x0B, 0, interface, 0, 0) != 0) return;
     xhci_control(d, 0x21, 0x0A, 0, interface, 0, 0);
 
     int i = 0;
-    while (keyboards[i].device) i++;    // frei ist einer, siehe oben
+    while (keyboards[i].device) i++;    // one is free, see above
     keyboards[i] = (struct keyboard){ .device = d, .interface = interface,
                                       .max_packet = max_packet };
     d->in.report = report;
     xhci_listen(d, &d->in, reports[i], REPORTS, REPORT_SIZE, max_packet);
     count++;
-    leds_changed = 1;                   // Lämpchen passend zu caps_lock
+    leds_changed = 1;                   // light to match caps_lock
 }
 
 void keyboard_remove(struct usb_device *d)
@@ -234,7 +234,7 @@ void keyboard_remove(struct usb_device *d)
         if (keyboards[i].device == d) {
             keyboards[i].device = 0;
             count--;
-            held = 0;                   // keine Taste bleibt hängen
+            held = 0;                   // no key gets stuck
         }
 }
 

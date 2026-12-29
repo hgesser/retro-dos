@@ -1,10 +1,10 @@
-// Retro-DOS, C-Bibliothek
-// malloc.c: Speicher verteilen
+// Retro-DOS, C library
+// malloc.c: hand out memory
 //
-// Die Blöcke liegen lückenlos hintereinander, vor jedem steht seine
-// Größe. malloc nimmt den ersten freien, der groß genug ist. Sind die 2 MB des
-// Programms voll, kommt mehr vom BDOS: große Blöcke einzeln, für die kleinen
-// ein weiterer Bereich, der ebenso aufgeteilt wird
+// The blocks follow each other without gaps, each preceded by its size. malloc
+// takes the first free one that is large enough. When the 2 MB of the program
+// are full, more comes from the BDOS: large blocks one by one, for the small
+// ones another area that is divided in the same way
 
 #include <errno.h>
 #include <stdint.h>
@@ -13,17 +13,17 @@
 #include "internal.h"
 
 struct block {
-    size_t size;                    // ohne diesen Kopf, durch 16 teilbar
+    size_t size;                    // without this header, divisible by 16
     size_t used;
 };
 
-#define FROM_BDOS 2                 // Werte für used: ein einzelner Block
-#define END       3                 // hier endet der Bereich
-#define BIG       0x10000           // ab hier lohnt es sich einzeln
+#define FROM_BDOS 2                 // values for used: a single block
+#define END       3                 // the area ends here
+#define BIG       0x10000           // from here on worth its own block
 #define AREAS     24
-#define AREA_SIZE 0x100000          // 1 MB, jeder weitere wird größer
+#define AREA_SIZE 0x100000          // 1 MB, each further one gets larger
 
-static struct block *areas[AREAS];  // der erste liegt im Programm selbst
+static struct block *areas[AREAS];  // the first one is in the program itself
 static int           area_count;
 
 static struct block *next(struct block *b)
@@ -62,14 +62,14 @@ static int more_memory(void)
     return start != 0;
 }
 
-// freie Nachbarn dahinter dazunehmen
+// add free neighbors that follow
 static void merge(struct block *b)
 {
     for (struct block *n = next(b); !is_end(n) && !n->used; n = next(b))
         b->size += sizeof *n + n->size;
 }
 
-// Block auf size kürzen, wenn sich der Rest lohnt
+// Shorten a block to size if the rest is worth it
 static void split(struct block *b, size_t size)
 {
     if (b->size < size + sizeof *b + 16) return;
@@ -112,7 +112,7 @@ void *malloc(size_t size)
     void *p = 0;
     if (size <= SIZE_MAX / 2) {
         size = round_up(size);
-        // Im neuesten Bereich ist am ehesten etwas frei
+        // The newest area is most likely to have something free
         for (int i = area_count - 1; i >= 0 && !p; i--)
             p = malloc_from(areas[i], size);
         if (!p) p = malloc_big(size);
@@ -151,7 +151,7 @@ void *realloc(void *p, size_t size)
         if (size <= old) return p;
     } else if (size <= SIZE_MAX / 2) {
         size = round_up(size);
-        if (b->size < size) merge(b);       // vielleicht ist dahinter Platz
+        if (b->size < size) merge(b);       // maybe there is room after it
         if (b->size >= size) {
             split(b, size);
             return p;

@@ -2,105 +2,106 @@
 
 Retro DOS for the Raspberry Pi family
 
-Retro-DOS ist ein kleines Betriebssystem im Stil von MS-DOS, das ohne Linux
-direkt auf dem Raspberry Pi läuft. Es führt keine alten DOS-Programme aus:
-Kernel und Programme sind in C geschrieben und laufen als 64-Bit-Code (AArch64).
+*[Deutsche Fassung](README.de.md)*
 
-Getestet wird auf einem **Raspberry Pi 400** und in QEMU (`raspi4b`). Andere
-Modelle sind geplant, aber noch nicht umgesetzt.
+Retro-DOS is a small operating system in the style of MS-DOS that runs directly
+on the Raspberry Pi, without Linux. It does not run old DOS programs: kernel and
+programs are written in C and run as 64-bit code (AArch64).
 
-## Aufbau
+It is tested on a **Raspberry Pi 400** and in QEMU (`raspi4b`). Other models are
+planned but not supported yet.
 
-Wie bei CP/M und MS-DOS gibt es drei Schichten:
+## Structure
 
-| Schicht | Aufgabe |
+As in CP/M and MS-DOS there are three layers:
+
+| Layer | Purpose |
 |---|---|
-| **BIOS** (`kernel/bios.h`, `kernel/bios_pi4.c`) | alles, was vom Pi-Modell abhängt |
-| **BDOS** (`kernel/bdos.c`) | Dateien, Laufwerke, Ein- und Ausgabe, Programme starten |
-| **Programme** (`tools/`) | COMMAND.COM und alle anderen |
+| **BIOS** (`kernel/bios.h`, `kernel/bios_pi4.c`) | everything that depends on the Pi model |
+| **BDOS** (`kernel/bdos.c`) | files, drives, input and output, starting programs |
+| **Programs** (`tools/`) | COMMAND.COM and all others |
 
-Programme rufen das BDOS mit dem Befehl `SVC` auf. Die Nummern der Funktionen
-sind die von MS-DOS (`int 21h`), ab 100h folgen eigene.
+Programs call the BDOS with the `SVC` instruction. The function numbers are those
+of MS-DOS (`int 21h`), our own start at 100h.
 
-## Was es schon kann
+## What it can do
 
 ### Hardware
 
-- Bildschirm: 80 x 30 Zeichen in 16 Farben, Codepage 437, ANSI-Folgen für
-  Farben und Cursor. Programme können auf Grafik mit 640 x 480 Pixeln umschalten
-- USB-Tastaturen, mit amerikanischer oder britischer Belegung (`LAYOUT_US` in
-  `usbkbd.c`)
-- Serielle Schnittstelle zur Ein- und Ausgabe, mit Umlauten in UTF-8
-- SD-Karte, USB-Sticks und Kartenleser, zum Lesen und Schreiben
-- PCI-Express und USB 2 und 3, auch über Hubs
-- Datenträger, Hubs und Tastaturen lassen sich im laufenden Betrieb einstecken
-  und abziehen
-- Liste aller PCI- und USB-Geräte mit Namen beim Start
+- Screen: 80 x 30 characters in 16 colors, code page 437, ANSI sequences for
+  colors and cursor. Programs can switch to graphics with 640 x 480 pixels
+- USB keyboards with American or British layout (`LAYOUT_US` in
+  `kernel/usbkbd.c`)
+- Serial port for input and output, with umlauts in UTF-8
+- SD card, USB sticks and card readers, for reading and writing
+- PCI Express and USB 2 and 3, also through hubs
+- Storage devices, hubs and keyboards can be plugged in and removed at any time
+- List of all PCI and USB devices with their names at boot
 
-### Laufwerke und Dateien
+### Drives and files
 
-- FAT32 mit langen Dateinamen (VFAT)
-- Partitionen nach MBR (auch logische) und GPT, dazu Datenträger ohne Partitionen
-- Alle FAT32-Partitionen bekommen automatisch einen Buchstaben:
+- FAT32 with long file names (VFAT)
+- MBR partitions (including logical ones) and GPT, and media without partitions
+- All FAT32 partitions get a drive letter automatically:
 
-| Laufwerk | Datenträger |
+| Drive | Medium |
 |---|---|
-| A: | RAM-Disk aus `disk.img`, Änderungen gehen beim Ausschalten verloren |
-| C: | SD-Karte |
-| ab D: | USB-Datenträger und weitere Partitionen |
+| A: | RAM disk from `disk.img`, changes are lost when the power goes off |
+| C: | SD card |
+| D: and up | USB storage and further partitions |
 
 ### COMMAND.COM
 
-- Dateien: `copy`, `del`, `dir`, `move`, `ren`, `type`
-- Verzeichnisse: `cd`, `md`, `rd`
-- Batch-Dateien: `call`, `echo`, `goto`, `if`, `pause`, `rem`, `shift`, dazu
-  `autoexec.bat` beim Start
-- Sonstiges: `cls`, `color`, `date`, `exit`, `path`, `prompt`, `set`, `time`, `ver`
-- Umleitungen und Pipes: `<`, `>`, `>>` und `|`
-- Zeileneditor mit früheren Befehlen (Pfeiltasten) und Ergänzen von Namen (Tab)
-- Umgebungsvariablen, Abbruch mit Strg-C
+- Files: `copy`, `del`, `dir`, `move`, `ren`, `type`
+- Directories: `cd`, `md`, `rd`
+- Batch files: `call`, `echo`, `goto`, `if`, `pause`, `rem`, `shift`, and
+  `autoexec.bat` at startup
+- Others: `cls`, `color`, `date`, `exit`, `path`, `prompt`, `set`, `time`, `ver`
+- Redirections and pipes: `<`, `>`, `>>` and `|`
+- Line editor with earlier commands (arrow keys) and name completion (Tab)
+- Environment variables, Ctrl-C to cancel
 
-### Programme
+### Programs
 
-| Programm | Aufgabe |
+| Program | Purpose |
 |---|---|
-| `edit` | Texteditor, FreeDOS EDIT |
-| `nc` | Dateimanager im Stil des Norton Commander |
-| `gwbasic` | GW-BASIC mit Grafik (`SCREEN 1` und `2`), noch ohne Ton |
-| `gzip`, `bzip2`, `xz` | einzelne Dateien packen und entpacken |
-| `tar`, `zip`, `unzip` | Archive, `tar` kennt gzip, bzip2 und xz |
-| `file` | erkennt am Inhalt, was in einer Datei steckt |
-| `df` | Größe und freier Platz der Laufwerke |
-| `lspci`, `lsusb` | Geräte am PCI-Bus und am USB |
-| `find`, `more`, `sort` | Text durchsuchen, seitenweise zeigen, sortieren |
-| `touch` | Zeit einer Datei setzen |
-| `hello`, `ctest` | Beispiel und Test der C-Bibliothek |
+| `edit` | text editor, FreeDOS EDIT |
+| `nc` | file manager in the style of Norton Commander |
+| `gwbasic` | GW-BASIC with graphics (`SCREEN 1` and `2`), no sound yet |
+| `gzip`, `bzip2`, `xz` | pack and unpack single files |
+| `tar`, `zip`, `unzip` | archives, `tar` supports gzip, bzip2 and xz |
+| `file` | tells from the content what a file contains |
+| `df` | size and free space of the drives |
+| `lspci`, `lsusb` | devices on the PCI bus and on USB |
+| `find`, `more`, `sort` | search text, show it page by page, sort it |
+| `touch` | set the time of a file |
+| `hello`, `ctest` | example and test of the C library |
 
-### Für eigene Programme
+### For your own programs
 
-- C-Bibliothek in `libc/` mit `stdio`, `stdlib`, `string`, `math`, `time`,
-  regulären Ausdrücken und Funktionen für Bildschirm, Tastatur und Grafik
-- Jeder Ordner in `tools/` mit C-Dateien wird von selbst zu einem Programm
-- Bibliotheken zum Packen in `libs/`, mit gemeinsamer Schnittstelle (`pack.h`),
-  und zum Erkennen von Dateitypen (`magic.h`)
-- Ein Programm ist eine `.com`-Datei mit kleinem Kopf (`kernel/program.h`). Der Kernel
-  prüft ihn und startet nichts, was nicht für Retro-DOS gemacht ist
-- 2 MB Platz je Programm, mehr gibt es über `malloc`
-- MMU und Daten-Cache an, der Prozessor läuft mit vollem Takt
-- Bis zu acht Programme können sich gegenseitig aufrufen. Es läuft immer nur
-  das zuletzt gestartete
+- C library in `libc/` with `stdio`, `stdlib`, `string`, `math`, `time`, regular
+  expressions and functions for screen, keyboard and graphics
+- Every directory in `tools/` with C files automatically becomes a program
+- Compression libraries in `libs/` with a common interface (`pack.h`), and one
+  for recognizing file types (`magic.h`)
+- A program is a `.com` file with a small header (`kernel/program.h`). The kernel
+  checks it and starts nothing that was not made for Retro-DOS
+- 2 MB of space per program, more is available through `malloc`
+- MMU and data cache are on, the processor runs at full speed
+- Up to eight programs can call each other. Only the one started last is running
 
-### Was noch fehlt
+### What is still missing
 
-Unter anderem Ton, Netzwerk, Maus, eine deutsche Tastaturbelegung und die
-Unterstützung für andere Pi-Modelle.
+Among other things sound, network, mouse, a German keyboard layout and support
+for other Pi models.
 
-## Übersetzen und starten
+## Building and running
 
-Entwickelt wird auf macOS. Nötig sind `aarch64-elf-gcc` (benutzt wird Version
-16.2, wegen `#embed` mindestens 15), die passenden Binutils, `make` und QEMU.
+Development takes place on macOS. You need `aarch64-elf-gcc` (version 16.2 is
+used, at least 15 is necessary because of `#embed`), the matching binutils,
+`make` and QEMU.
 
-Das Image für Laufwerk A: liegt nicht im Repository. Einmal anlegen:
+The image for drive A: is not in the repository. Create it once:
 
 ```bash
 hdiutil create -size 64m -layout MBRSPUD -fs "MS-DOS FAT32" -volname RETRODOS -o disk.dmg
@@ -110,68 +111,68 @@ hdiutil create -size 64m -layout MBRSPUD -fs "MS-DOS FAT32" -volname RETRODOS -o
 mv disk.dmg disk.img
 ```
 
-Danach:
+After that:
 
-| Befehl | Wirkung |
+| Command | Effect |
 |---|---|
-| `make` | alles übersetzen, was sich geändert hat |
-| `make disk` | Programme und `autoexec.bat` in `disk.img` kopieren |
-| `make run` | in QEMU starten, Strg-Q beendet |
-| `make clean` | alles Übersetzte löschen, die Images bleiben |
+| `make` | build everything that has changed |
+| `make disk` | copy the programs and `autoexec.bat` to `disk.img` |
+| `make run` | start in QEMU, Ctrl-Q quits |
+| `make clean` | delete everything built, the images stay |
 
-QEMU bildet beim Pi 4 kein USB nach. Dort kommt die Eingabe über das Terminal.
+QEMU does not emulate USB for the Pi 4. There, input comes from the terminal.
 
-### Auf dem Pi
+### On the Pi
 
-Auf eine FAT32-Partition gehören:
+These files go on a FAT32 partition:
 
-- `start4.elf`, `fixup4.dat` und `bcm2711-rpi-400.dtb` aus der Firmware von
-  Raspberry Pi (Link unten)
-- `pi4_firmware/config.txt`, `kernel8.img` und `disk.img` aus diesem Projekt
+- `start4.elf`, `fixup4.dat` and `bcm2711-rpi-400.dtb` from the Raspberry Pi
+  firmware (link below)
+- `pi4_firmware/config.txt`, `kernel8.img` and `disk.img` from this project
 
-`ksync.sh` kopiert die letzten drei auf einen Stick mit dem Namen `RDOSBOOT`.
+`ksync.sh` copies the last three to a stick named `RDOSBOOT`.
 
-## Quellen
+## Sources
 
-### Übernommener Code und Daten
+### Code and data from others
 
-| Was | Quelle | Lizenz | Hier in |
+| What | Source | License | Here in |
 |---|---|---|---|
-| FreeDOS EDIT 0.9c, beruht auf D-Flat | [boeckmann/edit](https://github.com/boeckmann/edit) | GPL 2 | [`tools/edit`](tools/edit/README.md) |
-| GW-BASIC 2026 von Eremey Valetov | [evvaletov/gw-basic-2026](https://github.com/evvaletov/gw-basic-2026) | MIT | [`tools/gwbasic`](tools/gwbasic/README.md) |
-| NCN 0.8 (Network Commander for DOS) von Kopf2k | [dos-smb-commander](https://sourceforge.net/projects/dos-smb-commander/) | MPL 2.0 | [`tools/nc`](tools/nc/README.md) |
-| Mathematische Funktionen aus musl 1.1.21, ursprünglich FreeBSD und Sun | [musl.libc.org](https://musl.libc.org) | MIT und Sun-Lizenz | [`libc/math`](libc/math/README.md) |
-| Reguläre Ausdrücke: TRE von Ville Laurikari, aus musl 1.1.21 | [musl.libc.org](https://musl.libc.org) | BSD, 2 Klauseln, und MIT | [`libc/regex`](libc/regex/README.md) |
-| Kompression: zlib 1.4 von Jean-loup Gailly und Mark Adler | [zlib.net](https://zlib.net) | zlib-Lizenz | [`libs/zlib`](libs/README.md) |
-| Kompression: bzip2 1.0.8 von Julian Seward | [sourceware.org/bzip2](https://sourceware.org/bzip2/) | nach Art von BSD | [`libs/bzip2`](libs/README.md) |
-| Kompression: liblzma aus den XZ Utils 5.8.5 | [tukaani.org/xz](https://tukaani.org/xz/) | 0BSD | [`libs/xz`](libs/README.md) |
-| Dateitypen: file und libmagic 5.48 von Ian Darwin, Christos Zoulas und anderen | [astron.com](https://astron.com/pub/file/), [file/file](https://github.com/file/file) | BSD, 2 Klauseln | [`libs/magic`](libs/README.md) |
-| Schrift Spleen 8x16 von Frederic Cambus | [fcambus/spleen](https://github.com/fcambus/spleen) | BSD, 2 Klauseln | [`fonts`](fonts/LICENSE.spleen) |
-| Schrift font8x8 von Daniel Hepper | [dhepper/font8x8](https://github.com/dhepper/font8x8) | Public Domain | [`fonts`](fonts/README.font8x8) |
-| Namen der PCI-Geräte | [pci-ids.ucw.cz](https://pci-ids.ucw.cz/) | GPL ab 2 oder BSD, 3 Klauseln | [`ids`](ids/README.md) |
-| Namen der USB-Geräte | [linux-usb.org](http://www.linux-usb.org/usb-ids.html) | GPL ab 2 oder BSD, 3 Klauseln | [`ids`](ids/README.md) |
+| FreeDOS EDIT 0.9c, based on D-Flat | [boeckmann/edit](https://github.com/boeckmann/edit) | GPL 2 | [`tools/edit`](tools/edit/README.md) |
+| GW-BASIC 2026 by Eremey Valetov | [evvaletov/gw-basic-2026](https://github.com/evvaletov/gw-basic-2026) | MIT | [`tools/gwbasic`](tools/gwbasic/README.md) |
+| NCN 0.8 (Network Commander for DOS) by Kopf2k | [dos-smb-commander](https://sourceforge.net/projects/dos-smb-commander/) | MPL 2.0 | [`tools/nc`](tools/nc/README.md) |
+| Mathematical functions from musl 1.1.21, originally FreeBSD and Sun | [musl.libc.org](https://musl.libc.org) | MIT and Sun license | [`libc/math`](libc/math/README.md) |
+| Regular expressions: TRE by Ville Laurikari, from musl 1.1.21 | [musl.libc.org](https://musl.libc.org) | 2-clause BSD and MIT | [`libc/regex`](libc/regex/README.md) |
+| Compression: zlib 1.4 by Jean-loup Gailly and Mark Adler | [zlib.net](https://zlib.net) | zlib license | [`libs/zlib`](libs/README.md) |
+| Compression: bzip2 1.0.8 by Julian Seward | [sourceware.org/bzip2](https://sourceware.org/bzip2/) | BSD-style | [`libs/bzip2`](libs/README.md) |
+| Compression: liblzma from XZ Utils 5.8.5 | [tukaani.org/xz](https://tukaani.org/xz/) | 0BSD | [`libs/xz`](libs/README.md) |
+| File types: file and libmagic 5.48 by Ian Darwin, Christos Zoulas and others | [astron.com](https://astron.com/pub/file/), [file/file](https://github.com/file/file) | 2-clause BSD | [`libs/magic`](libs/README.md) |
+| Font Spleen 8x16 by Frederic Cambus | [fcambus/spleen](https://github.com/fcambus/spleen) | 2-clause BSD | [`fonts`](fonts/LICENSE.spleen) |
+| Font font8x8 by Daniel Hepper | [dhepper/font8x8](https://github.com/dhepper/font8x8) | public domain | [`fonts`](fonts/README.font8x8) |
+| Names of PCI devices | [pci-ids.ucw.cz](https://pci-ids.ucw.cz/) | GPL 2 or later, or 3-clause BSD | [`ids`](ids/README.md) |
+| Names of USB devices | [linux-usb.org](http://www.linux-usb.org/usb-ids.html) | GPL 2 or later, or 3-clause BSD | [`ids`](ids/README.md) |
 
-Was an den Programmen geändert wurde, steht jeweils in der README ihres Ordners.
-GW-BASIC 2026 beruht seinerseits auf den Assembler-Quellen, die
-[Microsoft veröffentlicht hat](https://github.com/microsoft/GW-BASIC).
+The README in the directory of each program tells what was changed in it.
+GW-BASIC 2026 is itself based on the assembly sources
+[published by Microsoft](https://github.com/microsoft/GW-BASIC).
 
-### Nötig, aber nicht enthalten
+### Required, but not included
 
-- Firmware des Raspberry Pi: [raspberrypi/firmware](https://github.com/raspberrypi/firmware/tree/master/boot)
+- Raspberry Pi firmware: [raspberrypi/firmware](https://github.com/raspberrypi/firmware/tree/master/boot)
 
-### Zum Nachschlagen
+### For reference
 
-Adressen, Register und Abläufe des Pi 4, die für die Treiber nötig waren,
-sind hier nachgelesen:
+Addresses, registers and procedures of the Pi 4 that were needed for the drivers
+were looked up here:
 
-- [Circle](https://github.com/rsta2/circle) von Rene Stange:
-  [SD-Karte](https://github.com/rsta2/circle/blob/master/addon/SDCard/emmc.cpp)
-  und [PCI-Express](https://github.com/rsta2/circle/blob/master/lib/bcmpciehostbridge.cpp)
-- Linux für den Raspberry Pi:
-  [SD-Controller](https://github.com/raspberrypi/linux/blob/rpi-6.6.y/drivers/mmc/host/sdhci-iproc.c)
-  und [PCI-Express](https://github.com/raspberrypi/linux/blob/rpi-5.10.y/drivers/pci/controller/pcie-brcmstb.c)
+- [Circle](https://github.com/rsta2/circle) by Rene Stange:
+  [SD card](https://github.com/rsta2/circle/blob/master/addon/SDCard/emmc.cpp)
+  and [PCI Express](https://github.com/rsta2/circle/blob/master/lib/bcmpciehostbridge.cpp)
+- Linux for the Raspberry Pi:
+  [SD controller](https://github.com/raspberrypi/linux/blob/rpi-6.6.y/drivers/mmc/host/sdhci-iproc.c)
+  and [PCI Express](https://github.com/raspberrypi/linux/blob/rpi-5.10.y/drivers/pci/controller/pcie-brcmstb.c)
 
-## Lizenz
+## License
 
-Für den eigenen Code von Retro-DOS ist noch keine Lizenz festgelegt. Für die
-übernommenen Teile gelten die Lizenzen aus der Tabelle oben.
+No license has been chosen yet for the code of Retro-DOS itself. The parts taken
+from others are covered by the licenses in the table above.

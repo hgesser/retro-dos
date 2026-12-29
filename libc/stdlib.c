@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// stdlib.c: Zahlen, Sortieren und Suchen
+// Retro-DOS, C library
+// stdlib.c: numbers, sorting and searching
 
 #include <ctype.h>
 #include <errno.h>
@@ -22,7 +22,8 @@ static int digit(char c)
     return 99;
 }
 
-// Betrag nach *n, liefert 1 bei Minuszeichen. *overflow = Zahl zu groß
+// Absolute value to *n, returns 1 for a minus sign. *overflow = number too
+// large
 static int parse(const char *s, char **end, int base, unsigned long *n,
                  int *overflow)
 {
@@ -118,8 +119,7 @@ char *itoa(int n, char *buf, int base)
     return base == 10 ? ltoa(n, buf, base) : ultoa((unsigned)n, buf, base);
 }
 
-// Heapsort: braucht keinen zusätzlichen Speicher und wird bei keiner
-// Reihenfolge langsam
+// Heapsort: needs no additional memory and does not get slow for any order
 static void swap(char *a, char *b, size_t size)
 {
     while (size--) {

@@ -1,34 +1,34 @@
 # NC
 
-Das ist NCN 0.8 (Network Commander for DOS), ein Dateimanager im Stil des
-Norton Commander 5.5, angepasst für Retro-DOS. Copyright 2026 Kopf2k.
+This is NCN 0.8 (Network Commander for DOS), a file manager in the style of
+Norton Commander 5.5, adapted for Retro-DOS. Copyright 2026 Kopf2k.
 
-Quelle: https://sourceforge.net/projects/dos-smb-commander/, Commit b598c4d
-vom 15. November 2026.
+Source: https://sourceforge.net/projects/dos-smb-commander/, commit b598c4d
+of November 15, 2026.
 
-**Lizenz:** Mozilla Public License 2.0, siehe `LICENSE`. Sie gilt für alles
-in diesem Ordner, auch für die Änderungen und die neuen Dateien.
+**License:** Mozilla Public License 2.0, see `LICENSE`. It covers everything in
+this directory, including the changes and the new files.
 
-## Änderungen für Retro-DOS (Dezember 2026)
+## Changes for Retro-DOS (December 2026)
 
-Es fehlen: Netzwerk (SMB und FTP), Archive (ZIP, 7z, RAR), Maus, Grafikmodi und
-der Disassembler für x86-Programme. Geänderte Dateien haben am Anfang einen
-Vermerk, die übrigen sind unverändert.
+Missing are: network (SMB and FTP), archives (ZIP, 7z, RAR), mouse, graphics modes
+and the disassembler for x86 programs. Changed files have a note at the
+beginning, the others are unchanged. Comments of the original are in German.
 
-- `retrodos.c`, `retrodos.h`: Bildschirm und Tastatur, statt `kbd.c` und
-  `gfx.c`. Dazu Platzhalter für das, was es hier nicht gibt
-- `vfs.c`: Zugriff auf die Laufwerke, neu geschrieben für das BDOS. Prüfung der
-  Pfade und Fehlertexte stammen aus dem Original
-- `dialogs.c`: Laufwerk wählen, Systeminformation, Konfiguration (aus `net.c`)
-- `hexview.c`: neue Hex-Ansicht statt `hiew.c`
-- `+`, `-` und `*` wählen Gruppen auch ohne Ziffernblock
-- Versteckte Dateien erscheinen erst, wenn die Konfiguration es sagt
+- `retrodos.c`, `retrodos.h`: screen and keyboard, instead of `kbd.c` and
+  `gfx.c`. Also placeholders for what does not exist here
+- `vfs.c`: access to the drives, rewritten for the BDOS. The path checks and
+  error texts come from the original
+- `dialogs.c`: choosing a drive, system information, configuration (from `net.c`)
+- `hexview.c`: new hex view instead of `hiew.c`
+- `+`, `-` and `*` select groups even without a numeric keypad
+- Hidden files only appear if the configuration says so
 
-## Weitere Dateien
+## Other files
 
-- `lang_en.inc`: englische Texte, im Original mit
-  `python3 tools/sprache.py bauen lang_en.inc` aus `nc/lang_en.txt` erzeugt.
-  Neue Texte stehen in `lang_en_retrodos.inc`
-- `ncn.mnu`, `ncn.ext`, `tools.mnu`: Benutzermenü (F2), Zuordnung von Endungen
-  zu Programmen und das Menü "Tools". Sie liegen auf dem Laufwerk neben `nc.com`,
-  dort entsteht beim Beenden auch `NCN.INI`
+- `lang_en.inc`: English texts, generated in the original from `nc/lang_en.txt`
+  with `python3 tools/sprache.py bauen lang_en.inc`. New texts are in
+  `lang_en_retrodos.inc`
+- `ncn.mnu`, `ncn.ext`, `tools.mnu`: user menu (F2), assignment of extensions to
+  programs and the "Tools" menu. On the drive they are next to `nc.com`, and
+  `NCN.INI` is created there on exit

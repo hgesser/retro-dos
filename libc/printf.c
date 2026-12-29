@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// printf.c: formatierte Ausgabe
+// Retro-DOS, C library
+// printf.c: formatted output
 
 #include <ctype.h>
 #include <math.h>
@@ -9,14 +9,14 @@
 #include <string.h>
 #include "internal.h"
 
-// Ziel der Ausgabe: eine Datei oder ein Puffer
+// Target of the output: a file or a buffer
 struct target {
     FILE  *file;
     char  *buf;
-    size_t size;            // Platz im Puffer
-    size_t count;           // so viele Zeichen wären es
+    size_t size;            // room in the buffer
+    size_t count;           // it would be this many characters
     int    failed;
-    char   part[128];       // Stück für die Datei
+    char   part[128];       // piece for the file
     int    part_len;
 };
 
@@ -44,7 +44,7 @@ static void repeat(struct target *t, char c, int n)
     while (n-- > 0) emit(t, c);
 }
 
-// Größe eines Parameters: hh, h, nichts, l, ll, z, j, t
+// Size of a parameter: hh, h, nothing, l, ll, z, j, t
 static int read_size(const char **format)
 {
     const char *f = *format;
@@ -57,13 +57,13 @@ static int read_size(const char **format)
     return size;
 }
 
-// Ziffer an einer Stelle, außerhalb der gespeicherten ist alles 0
+// Digit at a position, outside the stored ones everything is 0
 static char digit_at(const char *digits, int len, int i)
 {
     return i >= 0 && i < len ? digits[i] : '0';
 }
 
-// %f, %e und %g
+// %f, %e and %g
 static void format_float(struct target *t, double x, char kind, char sign,
                          int width, int precision, int left, int zero, int alt)
 {
@@ -82,7 +82,7 @@ static void format_float(struct target *t, double x, char kind, char sign,
         return;
     }
 
-    // Der Wert ist 0,ZIFFERN * 10 hoch point
+    // The value is 0.DIGITS * 10 to the power of point
     char digits[FLOAT_DIGITS];
     int len = 0, point = 1;
     if (precision < 0) precision = 6;
@@ -97,7 +97,7 @@ static void format_float(struct target *t, double x, char kind, char sign,
         int e = point - 1;
         kind = e < -4 || e >= precision ? 'e' : 'f';
         precision = kind == 'e' ? precision - 1 : precision - 1 - e;
-        if (!alt) {                     // Nullen am Ende fallen weg
+        if (!alt) {                     // zeros at the end are dropped
             int needed = kind == 'e' ? len - 1 : len - point;
             if (needed < 0) needed = 0;
             if (precision > needed) precision = needed;
@@ -115,7 +115,7 @@ static void format_float(struct target *t, double x, char kind, char sign,
         exponent[i] = 0;
         point = 1;
     }
-    int before = point > 0 ? point : 1;     // Stellen vor dem Punkt
+    int before = point > 0 ? point : 1;     // places before the point
     int dot = precision > 0 || alt;
     int fill = width - signs - before - dot - precision
              - (int)strlen(exponent);
@@ -245,7 +245,7 @@ static void format_all(struct target *t, const char *f, va_list args)
                 if (zeros < 0) zeros = 0;
                 break;
             }
-            default:                        // kennen wir nicht: so ausgeben
+            default:                        // unknown to us: print as it is
                 while (start < f) emit(t, *start++);
                 if (*f == 0) return;
                 emit(t, *f);

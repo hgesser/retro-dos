@@ -1,6 +1,6 @@
 // Retro-DOS
-// ids.h: Namen zu den Nummern von PCI- und USB-Geräten, aus den Dateien
-// a:\dos\pci.ids und a:\dos\usb.ids
+// ids.h: names for the numbers of PCI and USB devices, from the files
+// a:\dos\pci.ids and a:\dos\usb.ids
 
 #pragma once
 #include <stdint.h>
@@ -9,11 +9,11 @@
 #define IDS_PCI 0
 #define IDS_USB 1
 
-#define IDS_NAME DEVICE_NAME    // Platz für einen Namen mit Ende-Null
+#define IDS_NAME DEVICE_NAME    // room for a name including the final 0
 
-// Namen von Hersteller und Gerät, leer = steht nicht in der Datei
+// Names of vendor and device, empty = not in the file
 void ids_device(int database, uint32_t vendor, uint32_t device,
                 char *vendor_name, char *device_name);
-// Name einer Geräteklasse. Kennt die Datei die Unterklasse nicht, ist es
-// der Name der Klasse
+// Name of a device class. If the file does not know the subclass, it is the
+// name of the class
 void ids_class(int database, uint32_t class, uint32_t subclass, char *name);

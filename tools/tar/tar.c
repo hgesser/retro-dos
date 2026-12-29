@@ -1,11 +1,11 @@
 // Retro-DOS
-// tar.c: Dateien in ein Archiv packen und wieder herausholen
+// tar.c: pack files into an archive and get them out again
 //
-// tar c|x|t [fvkzjJ1-9] Archiv [-C Verzeichnis] [Datei ...]
+// tar c|x|t [fvkzjJ1-9] archive [-C directory] [file ...]
 //
-// Gepackt wird direkt mit libs/pack, ohne gzip, bzip2 und xz zu starten. Ein
-// Archiv besteht aus Blöcken zu 512 Bytes: vor jeder Datei ein Kopf mit Name
-// und Größe, am Ende zwei leere Blöcke
+// Packing is done directly with libs/pack, without starting gzip, bzip2 or xz.
+// An archive consists of blocks of 512 bytes: a header with name and size
+// before every file, two empty blocks at the end
 
 #include <dir.h>
 #include <io.h>
@@ -18,7 +18,7 @@
 
 #define BLOCK 512
 
-// Kopf im Format "ustar", Zahlen stehen als Text zur Basis 8 darin
+// Header in "ustar" format, numbers are text in base 8
 struct header {
     char name[100], mode[8], uid[8], gid[8], size[12], time[12], sum[8];
     char type;
@@ -33,8 +33,8 @@ static const struct pack_format *const formats[] = {
 
 static const struct pack_format *format = 0;
 static int  level = 0, verbose = 0, keep = 0, failed = 0;
-static FILE *messages;          // Liste, geht an stderr, wenn das Archiv
-                                // selbst auf die Ausgabe kommt
+static FILE *messages;          // list, goes to stderr if the archive
+                                // itself goes to the output
 static struct pack_file *archive;
 static uint8_t buffer[65536];
 
@@ -58,11 +58,11 @@ static int usage(void)
     return 2;
 }
 
-// ---- Anlegen ----
+// ---- Creating ----
 
 static uint32_t sum_of(const struct header *h)
 {
-    // Das Feld selbst zählt dabei als acht Leerzeichen
+    // The field itself counts as eight spaces here
     const uint8_t *p = (const uint8_t *)h;
     uint32_t sum = 8 * ' ';
     for (int i = 0; i < BLOCK; i++) sum += p[i];
@@ -96,8 +96,8 @@ static int fill_block(int64_t size)
     return rest ? pack_write(archive, zero, BLOCK - rest) : 0;
 }
 
-// Name in den Kopf schreiben. Lange und solche mit Umlauten bekommen vorher
-// einen eigenen Eintrag vom Typ x: "Länge path=Name", die Länge zählt mit
+// Write the name to the header. Long ones and those with umlauts first get an
+// entry of their own of type x: "length path=name", the length includes itself
 static int write_name(struct header *h, const char *name, time_t time)
 {
     int length = strlen(name), plain = 1;
@@ -108,7 +108,7 @@ static int write_name(struct header *h, const char *name, time_t time)
         return 0;
     }
     if (plain && length <= 255) {
-        // Vorderer Teil nach prefix, geteilt wird an einem /
+        // Front part to prefix, the split is at a /
         for (const char *s = strchr(name, '/'); s; s = strchr(s + 1, '/')) {
             int front = s - name, back = length - front - 1;
             if (front > 155) break;
@@ -120,7 +120,7 @@ static int write_name(struct header *h, const char *name, time_t time)
     }
 
     char record[ARCHIVE_NAME + 32];
-    int size = length + 7, digits = 1;          // " path=" und "\n"
+    int size = length + 7, digits = 1;          // " path=" and "\n"
     for (int limit = 10; size + digits >= limit; limit *= 10) digits++;
     size += digits;
     snprintf(record, sizeof record, "%d path=%s\n", size, name);
@@ -129,7 +129,7 @@ static int write_name(struct header *h, const char *name, time_t time)
     if (!r) r = pack_write(archive, record, size);
     if (!r) r = fill_block(size);
     memset(h, 0, sizeof *h);
-    // Für Programme, die den Eintrag nicht kennen
+    // For programs that do not know this entry
     for (int i = 0; i < 100 && name[i]; i++)
         h->name[i] = name[i] & 0x80 ? '_' : name[i];
     return r;
@@ -158,7 +158,7 @@ static int add_file(const struct found *f)
     int r = write_name(&h, name, time);
     if (!r) r = write_header(&h, '0', f->size, time);
 
-    // Im Kopf steht die Größe schon, genau so viel muss auch kommen
+    // The size is already in the header, so exactly that much must come
     int64_t left = f->size;
     int short_file = 0;
     while (left > 0 && !r) {
@@ -195,14 +195,14 @@ static int create(const char *name, int handle, char **args)
         if (n == 0) complain(*args, "Datei nicht gefunden");
     }
 
-    // Mit der ungefähren Größe braucht xz bei kleinen Archiven wenig Speicher
+    // Knowing the approximate size, xz needs little memory for small archives
     struct pack_info info = { .level = level, .size = 2 * BLOCK };
     for (int i = 0; i < files.count; i++)
         info.size += files.list[i].size + 2 * BLOCK;
     archive = pack_writer(handle, format, &info);
     if (!archive) return PACK_MEMORY;
     for (int i = 0; i < files.count && !error; i++) {
-        // Das Archiv kann im selben Verzeichnis liegen
+        // The archive may be in the same directory
         if (name && name_same_file(name, files.list[i].path)) continue;
         error = add_file(&files.list[i]);
     }
@@ -212,7 +212,7 @@ static int create(const char *name, int handle, char **args)
     return error ? error : r;
 }
 
-// ---- Lesen ----
+// ---- Reading ----
 
 struct entry {
     char    name[ARCHIVE_NAME];
@@ -221,7 +221,7 @@ struct entry {
     time_t  time;
 };
 
-// n Bytes, liefert PACK_END am Ende des Archivs
+// n bytes, returns PACK_END at the end of the archive
 static int read_all(void *data, size_t n)
 {
     int64_t r = pack_read(archive, data, n);
@@ -246,7 +246,7 @@ static int skip(int64_t n)
     return 0;
 }
 
-// Zahl zur Basis 8. Sehr große stehen binär da, dann ist Bit 7 gesetzt
+// Number in base 8. Very large ones are binary, then bit 7 is set
 static int64_t number(const char *s, int size)
 {
     int64_t v = 0;
@@ -260,7 +260,7 @@ static int64_t number(const char *s, int size)
     return v;
 }
 
-// Inhalt eines besonderen Eintrags als Text, 0 = in Ordnung
+// Content of a special entry as text, 0 = OK
 static int read_text(char *text, size_t room, int64_t size)
 {
     size_t n = size < (int64_t)room - 1 ? size : (int64_t)room - 1;
@@ -270,7 +270,7 @@ static int read_text(char *text, size_t room, int64_t size)
     return skip(rounded(size) - n);
 }
 
-// Zeilen "Länge Schlüssel=Wert\n" auswerten
+// Evaluate lines "length key=value\n"
 static void read_records(char *text, struct entry *e, int64_t *size)
 {
     for (char *s = text; *s; ) {
@@ -292,7 +292,7 @@ static void read_records(char *text, struct entry *e, int64_t *size)
     }
 }
 
-// Nächsten Eintrag lesen: 0, PACK_END oder Fehler
+// Read the next entry: 0, PACK_END or an error
 static int next_entry(struct entry *e)
 {
     static char text[16384];
@@ -310,16 +310,16 @@ static int next_entry(struct entry *e)
         e->size = number(h.size, 12);
         if (e->size < 0) return PACK_DAMAGED;
         switch (h.type) {
-            case 'x':                           // gilt für den nächsten
+            case 'x':                           // applies to the next one
                 r = read_text(text, sizeof text, e->size);
                 if (r) return r;
                 read_records(text, e, &size);
                 continue;
-            case 'L':                           // langer Name nach Art von GNU
+            case 'L':                           // long name the GNU way
                 r = read_text(e->name, sizeof e->name, e->size);
                 if (r) return r;
                 continue;
-            case 'K': case 'g': case 'V':       // brauchen wir nicht
+            case 'K': case 'g': case 'V':       // we do not need it
                 r = skip(rounded(e->size));
                 if (r) return r;
                 continue;
@@ -329,14 +329,14 @@ static int next_entry(struct entry *e)
     if (size >= 0) e->size = size;
     if (e->time == -1) e->time = number(h.time, 12);
     if (!e->name[0]) {
-        // "ustar" mit Ende-Null hat das Feld prefix, die Form von GNU nicht
+        // "ustar" with a final 0 has the prefix field, the GNU form does not
         int has_prefix = memcmp(h.magic, "ustar", 6) == 0 && h.prefix[0];
         snprintf(e->name, sizeof e->name, "%.*s%s%.100s",
                  has_prefix ? 155 : 0, h.prefix, has_prefix ? "/" : "", h.name);
     }
     size_t n = strlen(e->name);
     if ((e->type == 0 || e->type == '0') && n && e->name[n - 1] == '/')
-        e->type = '5';                          // sehr alte Archive
+        e->type = '5';                          // very old archives
     if (e->type == '1' || e->type == '2' || e->type == '5') e->size = 0;
     return 0;
 }
@@ -354,8 +354,8 @@ static void show(const struct entry *e, const char *name)
            d >> 5 & 15, (d >> 9) + 1980, t >> 11, t >> 5 & 63, name);
 }
 
-// Eine Datei auspacken. Fehler dieser einen melden wir selbst, zurück kommen
-// nur solche des Archivs
+// Unpack one file. We report errors of this file ourselves, only those of the
+// archive are returned
 static int extract_file(const struct entry *e, const char *path)
 {
     make_parents(path);
@@ -384,7 +384,8 @@ static int extract_file(const struct entry *e, const char *path)
     bdos_call3(0x57, out, d, t);
     if ((int64_t)bdos_call(0x3E, out) < 0 && !error) error = PACK_WRITE;
     if (error) {
-        remove(path);                           // nichts Halbes liegen lassen
+        remove(path);                           // leave nothing half-finished
+                                                // behind
         if (full) complain(path, "passt nicht mehr auf den Datenträger");
         return error;
     }
@@ -411,7 +412,7 @@ static int read_archive(int handle, int extract, char **args)
     char path[2 * PATH_SIZE], *name = path;
     int r, count = 0;
 
-    // Zielverzeichnis vor jeden Namen setzen
+    // Put the target directory in front of every name
     path[0] = 0;
     for (char **a = args; extract && *a; a++)
         if (strcmp(*a, "-C") == 0 && a[1]) {
@@ -428,7 +429,7 @@ static int read_archive(int handle, int extract, char **args)
     while ((r = next_entry(&e)) == 0) {
         count++;
         if (name_from_archive(name, path + PATH_SIZE - name, e.name, -1) != 0) {
-            // "./" ist nur das Verzeichnis selbst
+            // "./" is just the directory itself
             if (strcmp(e.name, "./") != 0 && strcmp(e.name, ".") != 0)
                 complain(e.name, "Name nicht erlaubt, übersprungen");
         } else if (wanted(args, name)) {
@@ -458,7 +459,7 @@ static int read_archive(int handle, int extract, char **args)
         if ((r = skip(rounded(e.size)))) break;
     }
     if (r == PACK_END) {
-        // Bis zum Schluss lesen, erst dort steht die Prüfsumme
+        // Read to the very end, the checksum is only there
         int64_t n;
         while ((n = pack_read(archive, buffer, sizeof buffer)) > 0)
             ;
@@ -472,7 +473,7 @@ static int read_archive(int handle, int extract, char **args)
     return r < 0 ? r : finish;
 }
 
-// ---- Aufruf ----
+// ---- Command line ----
 
 static int ends_with(const char *s, const char *end)
 {
@@ -490,7 +491,7 @@ int main(int argc, char **argv)
     messages = stdout;
     for (int i = 1; i < argc; i++) {
         const char *o = argv[i];
-        // Der erste Parameter braucht keinen Strich davor
+        // The first parameter needs no dash in front
         if (i > 1 && (o[0] != '-' || o[1] == 0)) {
             args[count++] = argv[i];
             continue;
@@ -504,7 +505,7 @@ int main(int argc, char **argv)
                     break;
                 case 'f':
                     if (i + 1 >= argc) return usage();
-                    // Es darf auch gleich folgen: -fspiele.tar
+                    // It may also follow directly: -fgames.tar
                     if (argv[i][0] == '-' && o[1]) {
                         name = o + 1;
                         o += strlen(o) - 1;

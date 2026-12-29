@@ -1,14 +1,14 @@
 // Retro-DOS
-// ids.c: Namen zu den Nummern von PCI- und USB-Geräten
+// ids.c: names for the numbers of PCI and USB devices
 //
-// So sehen beide Dateien aus, eingerückt wird mit Tabs:
+// This is what both files look like, indented with tabs:
 //     1106  VIA Technologies, Inc.
 //         3483  VL805/806 xHCI USB 3.0 Controller
-//     C 0c  Serial bus controller          (Klassen, hinter den Herstellern)
+//     C 0c  Serial bus controller          (classes, after the vendors)
 //         03  USB controller
-// Hersteller und Klassen sind sortiert. Darum genügt es, immer wieder in der
-// Mitte des Rests nachzusehen, statt die ganze Datei zu lesen. Kommentare und
-// Zeilen mit zwei Tabs lässt das Makefile weg
+// Vendors and classes are sorted. So it is enough to look at the middle of what
+// is left again and again instead of reading the whole file. The Makefile drops
+// comments and lines with two tabs
 
 #include "cp437.h"
 #include "ids.h"
@@ -16,10 +16,10 @@
 
 static struct database {
     const char          *path;
-    int                  state;     // 0 = noch nicht geöffnet, -1 = fehlt
+    int                  state;     // 0 = not opened yet, -1 = missing
     const struct volume *volume;
     struct fat_cursor    file;
-    uint32_t             block;     // dieser Teil der Datei steht in data
+    uint32_t             block;     // this part of the file is in data
     uint8_t              data[512];
 } databases[] = {
     { .path = "a:\\dos\\pci.ids" },
@@ -42,7 +42,7 @@ static int open(struct database *b)
     return b->state > 0;
 }
 
-// Zeichen an der Stelle pos, -1 = Ende der Datei
+// Character at position pos, -1 = end of file
 static int char_at(struct database *b, uint32_t pos)
 {
     if (pos >= b->file.size) return -1;
@@ -66,7 +66,7 @@ static uint32_t next_line(struct database *b, uint32_t pos)
     return pos;
 }
 
-// Hexadezimalzahl mit fester Länge und zwei Leerzeichen dahinter, -1 = keine
+// Hexadecimal number of fixed length followed by two spaces, -1 = none
 static int number_at(struct database *b, uint32_t pos, int digits)
 {
     int v = 0;
@@ -79,10 +79,10 @@ static int number_at(struct database *b, uint32_t pos, int digits)
     return char_at(b, pos) == ' ' && char_at(b, pos + 1) == ' ' ? v : -1;
 }
 
-#define KEY_CLASS 0x10000           // Klassen kommen nach allen Herstellern
-#define KEY_OTHER 0x20000           // und danach Listen, die wir nicht nutzen
+#define KEY_CLASS 0x10000           // classes come after all vendors
+#define KEY_OTHER 0x20000           // followed by lists we do not use
 
-// Wonach die Zeile einsortiert ist, -1 = eingerückt, leer oder Kommentar
+// What the line is sorted by, -1 = indented, empty or a comment
 static int key_at(struct database *b, uint32_t pos)
 {
     int c = char_at(b, pos);
@@ -96,7 +96,7 @@ static int key_at(struct database *b, uint32_t pos)
     return KEY_OTHER;
 }
 
-// Anfang der Zeile mit diesem Schlüssel suchen, 1 = gefunden
+// Find the start of the line with this key, 1 = found
 static int find(struct database *b, int key, uint32_t *line)
 {
     uint32_t low = 0, high = b->file.size;
@@ -110,7 +110,7 @@ static int find(struct database *b, int key, uint32_t *line)
         else                        high = middle;
     }
 
-    // Den Rest der Reihe nach
+    // The rest one after the other
     for (uint32_t pos = low; pos < b->file.size; pos = next_line(b, pos)) {
         int k = key_at(b, pos);
         if (k == key) {
@@ -122,13 +122,13 @@ static int find(struct database *b, int key, uint32_t *line)
     return 0;
 }
 
-// Dasselbe eine Ebene tiefer, unter der Zeile *line
+// The same one level deeper, below the line *line
 static int find_below(struct database *b, int number, int digits,
                       uint32_t *line)
 {
     for (uint32_t pos = next_line(b, *line); pos < b->file.size;
          pos = next_line(b, pos)) {
-        if (key_at(b, pos) >= 0) break;             // der nächste Hersteller
+        if (key_at(b, pos) >= 0) break;             // the next vendor
         if (char_at(b, pos) == '\t'
             && number_at(b, pos + 1, digits) == number) {
             *line = pos + 1;
@@ -138,7 +138,7 @@ static int find_below(struct database *b, int number, int digits,
     return 0;
 }
 
-// Name ab pos bis zum Ende der Zeile, von UTF-8 in CP437 umgewandelt
+// Name from pos to the end of the line, converted from UTF-8 to CP437
 static void copy_name(struct database *b, uint32_t pos, char *name)
 {
     int n = 0, c;

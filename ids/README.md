@@ -1,14 +1,14 @@
-# Namen von PCI- und USB-Geräten
+# Names of PCI and USB devices
 
-Unveränderte Kopien, geholt am 29. Dezember 2026:
+Unchanged copies, fetched on December 29, 2026:
 
-- `pci.ids`: https://pci-ids.ucw.cz/v2.2/pci.ids, Version 2026.12.27
-- `usb.ids`: http://www.linux-usb.org/usb.ids, Version 2026.12.25
+- `pci.ids`: https://pci-ids.ucw.cz/v2.2/pci.ids, version 2026.12.27
+- `usb.ids`: http://www.linux-usb.org/usb.ids, version 2026.12.25
 
-**Lizenz:** wahlweise GNU General Public License ab Version 2 oder
-3-Klausel-BSD-Lizenz.
+**License:** either the GNU General Public License, version 2 or later, or the
+3-clause BSD license.
 
-`make disk` kopiert beide nach `\dos` auf Laufwerk A:, ohne Kommentare und ohne
-die Varianten einzelner Geräte (Zeilen mit zwei Tabs). Der Kernel schlägt beim
-Start und für `lspci` und `lsusb` darin nach (`kernel/ids.c`). Fehlen sie, zeigt er nur die Nummern. Zum
-Aktualisieren genügt es, die Dateien hier zu ersetzen.
+`make disk` copies both to `\dos` on drive A:, without comments and without the
+variants of single devices (lines with two tabs). The kernel looks up names there
+at boot and for `lspci` and `lsusb` (`kernel/ids.c`). If the files are missing, it
+only shows the numbers. To update them, just replace the files here.

@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// io.c: Dateien ohne Puffer, direkt über das BDOS
+// Retro-DOS, C library
+// io.c: files without a buffer, directly through the BDOS
 
 #include <fcntl.h>
 #include <io.h>
@@ -15,7 +15,7 @@ int open(const char *path, int flags, ...)
         return __set_errno(ERR_EXISTS);
     }
     if (r >= 0 && (flags & O_TRUNC)) {
-        bdos_call(0x3E, r);                 // neu anlegen leert sie
+        bdos_call(0x3E, r);                 // creating it anew truncates it
         r = bdos_call2(0x3C, (uint64_t)path, 0);
     } else if (r == ERR_NOT_FOUND && (flags & O_CREAT)) {
         r = bdos_call2(0x3C, (uint64_t)path, 0);
@@ -49,7 +49,7 @@ int close(int handle)
     return r < 0 ? __set_errno(r) : 0;
 }
 
-// Die Zeit einer offenen Datei verrät das BDOS nicht, st_mtime bleibt 0
+// The BDOS does not tell the time of an open file, st_mtime stays 0
 int fstat(int handle, struct stat *s)
 {
     memset(s, 0, sizeof *s);

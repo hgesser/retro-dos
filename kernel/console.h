@@ -1,35 +1,35 @@
 // Retro-DOS
-// console.h: Textbildschirm mit 80 x 30 Zeichen in einem Framebuffer.
-// Gehört zum BIOS, hängt aber nicht vom Pi-Modell ab
+// console.h: text screen with 80 x 30 characters in a framebuffer. Part of the
+// BIOS, but independent of the Pi model
 
 #pragma once
 #include <stdint.h>
 #include "image.h"
 
-// fb = Framebuffer mit 640 x 480 Pixeln zu 32 Bit, stride = Pixel pro Zeile
+// fb = framebuffer with 640 x 480 pixels of 32 bits, stride = pixels per line
 void console_init(volatile uint32_t *fb, uint32_t stride);
 
-// Zeichen ausgeben. Versteht \r, \n, \b und diese ANSI-Folgen:
-//   ESC[...m                Farben: 0, 1, 5, 7, 22, 25, 27, 30-37, 39,
+// Print a character. Understands \r, \n, \b and these ANSI sequences:
+//   ESC[...m                colors: 0, 1, 5, 7, 22, 25, 27, 30-37, 39,
 //                           40-47, 49, 90-97, 100-107
-//   ESC[z;sH  ESC[z;sf      Cursor in Zeile z und Spalte s, ab 1
-//   ESC[nA B C D            Cursor hoch, runter, rechts, links
-//   ESC[nJ                  löschen: 0 = bis Ende, 1 = ab Anfang, 2 = alles
-//   ESC[nK                  dasselbe für die Zeile
-//   ESC[o;ur               nur die Zeilen o bis u rollen, ESC[r = alle
-//   ESC[s  ESC[u            Position merken und zurückkehren
-//   ESC[?25l  ESC[?25h      Cursor aus und an
+//   ESC[r;cH  ESC[r;cf      cursor to row r and column c, from 1
+//   ESC[nA B C D            cursor up, down, right, left
+//   ESC[nJ                  erase: 0 = to the end, 1 = from the start, 2 = all
+//   ESC[nK                  the same for the line
+//   ESC[t;br                scroll only the lines t to b, ESC[r = all
+//   ESC[s  ESC[u            remember the position and return to it
+//   ESC[?25l  ESC[?25h      cursor off and on
 void console_put(char c);
 
-// Cursor zeigen oder wegnehmen, solange auf eine Taste gewartet wird
+// Show or hide the cursor while waiting for a key
 void console_cursor(int on);
-int  console_column(void);      // 0 bis 79, 80 = Zeile ist voll
+int  console_column(void);      // 0 to 79, 80 = line is full
 
-// Alle 80 x 30 Zellen kopieren: Zeichen in den unteren 8 Bits, darüber die
-// Farbe. Liefert die Stelle des Cursors, Zeile * 256 + Spalte
+// Copy all 80 x 30 cells: characters in the lower 8 bits, the color above.
+// Returns the position of the cursor, row * 256 + column
 int  console_read(uint16_t *cells);
 
-// Grafik an: Der Framebuffer gehört dem Programm. Text kommt nur noch in den
-// Textpuffer und erscheint, wenn die Grafik wieder aus ist
-int  console_graphics(int on);  // liefert den alten Wert
+// Graphics on: the framebuffer belongs to the program. Text only goes to the
+// text buffer and appears when graphics is off again
+int  console_graphics(int on);  // returns the old value
 void console_draw(const struct image *image);

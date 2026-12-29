@@ -1,7 +1,7 @@
 // Retro-DOS
-// lsusb.c: Geräte am USB auflisten
+// lsusb.c: list USB devices
 //
-// lsusb [-t]       -t = als Baum, mit Anschlüssen und Geschwindigkeit
+// lsusb [-t]       -t = as a tree, with ports and speed
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -52,8 +52,8 @@ static void print_list(void)
     }
 }
 
-// Das Gerät, das an diesem Hub hinter dem Anschluss port als nächstes
-// kommt, 0 = keines mehr. hub = 0 ist der Controller selbst
+// The next device after port on this hub, 0 = no more. hub = 0 is the
+// controller itself
 static const struct usb_info *next_on(uint32_t bus, uint32_t hub,
                                       uint32_t port)
 {
@@ -67,7 +67,7 @@ static const struct usb_info *next_on(uint32_t bus, uint32_t hub,
     return best;
 }
 
-// lines sind die senkrechten Striche der Ebenen darüber
+// lines are the vertical lines of the levels above
 static void print_tree(uint32_t bus, uint32_t hub, const char *lines)
 {
     const struct usb_info *d = next_on(bus, hub, 0), *next;
@@ -100,7 +100,7 @@ int main(int argc, char **argv)
         }
     }
 
-    bdos_call(0x103, 0);            // eben Eingestecktes soll dabei sein
+    bdos_call(0x103, 0);            // include what was just plugged in
     while (count < MAX_DEVICES
            && (int64_t)bdos_call2(0x105, count, (uint64_t)&devices[count])
               == 0)

@@ -1,28 +1,28 @@
 // Retro-DOS
-// mmu.h: Speicherverwaltung und Daten-Cache
+// mmu.h: memory management and data cache
 
 #pragma once
 #include <stdint.h>
 
-// Was für Speicher das ist
-#define MMU_MEMORY 0    // RAM mit Cache, auch für Programme
-#define MMU_CODE   1    // Kernel-Code, nur lesen und ausführen
-#define MMU_SCREEN 2    // ohne Cache, der Prozessor darf Zugriffe bündeln
-#define MMU_DEVICE 3    // Register: jeder Zugriff einzeln und der Reihe nach
+// What kind of memory this is
+#define MMU_MEMORY 0    // RAM with cache, also for programs
+#define MMU_CODE   1    // kernel code, only read and execute
+#define MMU_SCREEN 2    // no cache, the processor may combine accesses
+#define MMU_DEVICE 3    // registers: every access separately and in order
 
-// Puffer, auf die auch Geräte selbst zugreifen (DMA). Sie sehen unseren Cache
-// nicht, darum liegen diese Variablen in eigenen Seiten vom Typ MMU_DEVICE
+// Buffers that devices access themselves (DMA). They do not see our cache, so
+// these variables are in pages of their own of type MMU_DEVICE
 #define FOR_DEVICES(alignment) \
     __attribute__((aligned(alignment), section(".bss.devices")))
 
-// Bereich eintragen, die Adressen bleiben dieselben. Die Grenzen müssen
-// durch 4096 teilbar sein. Spätere Einträge ersetzen frühere
+// Enter an area, the addresses stay the same. The limits must be divisible by
+// 4096. Later entries replace earlier ones
 void mmu_map(uint64_t start, uint64_t end, int kind);
 
-// Einschalten. Kernel-Code und FOR_DEVICES trägt es selbst ein. Was in keinem
-// Bereich liegt, löst danach beim Zugriff eine Ausnahme aus
+// Switch on. It enters kernel code and FOR_DEVICES itself. Accessing anything
+// outside all areas raises an exception afterwards
 void mmu_start(void);
 
-// Nach dem Laden eines Programms: Seine Befehle stehen erst im Daten-Cache,
-// geholt werden sie über den Befehls-Cache
+// After loading a program: its instructions are only in the data cache so far,
+// but they are fetched through the instruction cache
 void mmu_code_loaded(uint64_t start, uint64_t size);

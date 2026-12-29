@@ -1,4 +1,4 @@
-// Retro-DOS, C-Bibliothek
+// Retro-DOS, C library
 #pragma once
 #include <stddef.h>
 
@@ -26,8 +26,8 @@ char  *strdup(const char *s);
 char  *strndup(const char *s, size_t n);
 char  *strerror(int error);
 
-// gehören nicht zum Standard, gab es aber in jedem DOS-Compiler
-int    stricmp(const char *a, const char *b);       // ohne Groß und Klein
+// not part of the standard, but every DOS compiler had them
+int    stricmp(const char *a, const char *b);       // ignores case
 int    strnicmp(const char *a, const char *b, size_t n);
 char  *strupr(char *s);
 char  *strlwr(char *s);

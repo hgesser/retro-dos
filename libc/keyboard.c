@@ -1,12 +1,12 @@
-// Retro-DOS, C-Bibliothek
-// keyboard.c: macht aus den ESC-Folgen eines Terminals wieder Tasten
+// Retro-DOS, C library
+// keyboard.c: turns the ESC sequences of a terminal back into keys
 
 #include <string.h>
 #include <time.h>
 #include "internal.h"
 #include "keyboard.h"
 
-static int      waiting = 0;        // key und shift gelten
+static int      waiting = 0;        // key and shift are valid
 static unsigned key;
 static int      shift;
 
@@ -15,8 +15,8 @@ static int input_ready(void)
     return bdos_call(0x0B, 0) != 0;
 }
 
-// Nächstes Zeichen einer Folge. Sie kommt in einem Stück, nach einer
-// kurzen Pause war es also eine einzelne Taste: -1
+// Next character of a sequence. A sequence arrives in one piece, so after a
+// short pause it was a single key: -1
 static int next_char(void)
 {
     clock_t start = clock();
@@ -40,7 +40,7 @@ static int letter_scan(int c)
     return 0x10 + ((const char *)memchr(rows, c, sizeof rows) - rows);
 }
 
-// Sondertaste mit Umschalttasten, plain = Scancode ohne
+// Special key with modifier keys, plain = scan code without them
 static void special(int plain, int modifiers)
 {
     static const uint8_t with_ctrl[][2] = {
@@ -49,7 +49,7 @@ static void special(int plain, int modifiers)
         { 0x52, 0x92 }, { 0x53, 0x93 },
     };
     int scan = plain;
-    if (plain >= 0x3B && plain <= 0x44) {               // F1 bis F10
+    if (plain >= 0x3B && plain <= 0x44) {               // F1 to F10
         if      (modifiers & KEY_ALT)   scan += 0x68 - 0x3B;
         else if (modifiers & KEY_CTRL)  scan += 0x5E - 0x3B;
         else if (modifiers & KEY_SHIFT) scan += 0x54 - 0x3B;
@@ -60,10 +60,10 @@ static void special(int plain, int modifiers)
     set(scan, 0, modifiers);
 }
 
-// ESC [ Zahlen Buchstabe, die zweite Zahl nennt die Umschalttasten
+// ESC [ numbers letter, the second number tells the modifier keys
 static void control_sequence(void)
 {
-    static const uint8_t numbered[] = {     // ESC [ Nummer ~
+    static const uint8_t numbered[] = {     // ESC [ number ~
         0, 0x47, 0x52, 0x53, 0x4F, 0x49, 0x51, 0x47, 0x4F, 0, 0,
         0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0, 0x40, 0x41, 0x42, 0x43, 0x44,
     };
@@ -77,17 +77,17 @@ static void control_sequence(void)
     int modifiers = (bits & 1 ? KEY_SHIFT & 2 : 0) | (bits & 2 ? KEY_ALT : 0)
                   | (bits & 4 ? KEY_CTRL : 0);
     switch (c) {
-        case 'A': special(0x48, modifiers); break;      // hoch
-        case 'B': special(0x50, modifiers); break;      // runter
-        case 'C': special(0x4D, modifiers); break;      // rechts
-        case 'D': special(0x4B, modifiers); break;      // links
-        case 'H': special(0x47, modifiers); break;      // Pos1
-        case 'F': special(0x4F, modifiers); break;      // Ende
-        case 'P':                                       // F1 bis F4
+        case 'A': special(0x48, modifiers); break;      // up
+        case 'B': special(0x50, modifiers); break;      // down
+        case 'C': special(0x4D, modifiers); break;      // right
+        case 'D': special(0x4B, modifiers); break;      // left
+        case 'H': special(0x47, modifiers); break;      // Home
+        case 'F': special(0x4F, modifiers); break;      // End
+        case 'P':                                       // F1 to F4
         case 'Q':
         case 'R':
         case 'S': special(0x3B + c - 'P', modifiers); break;
-        case 'Z': set(0x0F, 0, KEY_SHIFT & 2); break;   // Shift-Tab
+        case 'Z': set(0x0F, 0, KEY_SHIFT & 2); break;   // Shift+Tab
         case '~':
             if (n[0] < (int)sizeof numbered && numbered[n[0]])
                 special(numbered[n[0]], modifiers);
@@ -101,7 +101,7 @@ static void escape(void)
         set(0x01, 0x1B, 0);
     } else if (c == '[') {
         control_sequence();
-    } else if (c == 'O') {                              // F1 bis F4, Pfeile
+    } else if (c == 'O') {                              // F1 to F4, arrows
         c = next_char();
         if (c >= 'P' && c <= 'S') special(0x3B + c - 'P', 0);
         if (c == 'A') special(0x48, 0);
@@ -111,7 +111,7 @@ static void escape(void)
         if (c == 'H') special(0x47, 0);
         if (c == 'F') special(0x4F, 0);
         if (c < 0) set(letter_scan('o'), 0, KEY_ALT);
-    } else if (letter_scan(c)) {                        // Alt schickt ESC
+    } else if (letter_scan(c)) {                        // Alt sends ESC
         set(letter_scan(c), 0, KEY_ALT);
     } else if (c >= '1' && c <= '9') {
         set(0x78 + c - '1', 0, KEY_ALT);
@@ -124,7 +124,7 @@ static void escape(void)
     }
 }
 
-// Ab jetzt meldet das BDOS Strg-C, statt das Programm zu beenden
+// From now on the BDOS reports Ctrl-C instead of ending the program
 static void take_break(void)
 {
     static int started = 0;
@@ -158,7 +158,7 @@ int key_ready(void)
 
     int c = bdos_call(0x08, 0);
     if (c == 0x1B) {
-        escape();                   // eine unbekannte Folge fällt weg
+        escape();                   // an unknown sequence is dropped
     } else if (c == 0x7F || c == '\b') {
         set(0x0E, '\b', 0);
     } else if (c == '\r') {

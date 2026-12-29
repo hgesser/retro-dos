@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// dirent.c: Verzeichnisse lesen, beruht auf findfirst und findnext
+// Retro-DOS, C library
+// dirent.c: read directories, based on findfirst and findnext
 
 #include <dir.h>
 #include <dirent.h>
@@ -11,7 +11,7 @@
 
 struct __dir {
     struct ffblk  found;
-    int           more;             // in found steht ein Name
+    int           more;             // found contains a name
     struct dirent entry;
 };
 
@@ -26,7 +26,7 @@ DIR *opendir(const char *path)
     }
     DIR *d = malloc(sizeof *d);
     if (!d) return 0;
-    // Ein leeres Hauptverzeichnis hat nicht einmal "." und ".."
+    // An empty root directory does not even have "." and ".."
     d->more = findfirst(pattern, &d->found, FA_DIREC | FA_HIDDEN) == 0;
     if (!d->more && access(path, 0) != 0) {
         free(d);

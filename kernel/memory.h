@@ -1,10 +1,10 @@
 // Retro-DOS
-// memory.h: Speicher, den Programme zusätzlich zu ihrem Platz anfordern
+// memory.h: memory that programs request in addition to their own slot
 
 #pragma once
 #include <stdint.h>
 
-// Adresse eines freien Bereichs, durch 4096 teilbar. 0 = kein Platz
+// Address of a free area, divisible by 4096. 0 = no room
 uint64_t memory_allocate(uint64_t bytes);
-int      memory_free(uint64_t address);         // 0 = in Ordnung
-void     memory_free_all(unsigned owner);       // alles eines Programms
+int      memory_free(uint64_t address);         // 0 = OK
+void     memory_free_all(unsigned owner);       // everything of one program

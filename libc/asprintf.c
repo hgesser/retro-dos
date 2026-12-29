@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// asprintf.c: Text in neuen Speicher schreiben
+// Retro-DOS, C library
+// asprintf.c: write text to new memory
 
 #include <stdio.h>
 #include <stdlib.h>

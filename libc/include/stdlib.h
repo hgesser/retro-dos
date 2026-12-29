@@ -1,4 +1,4 @@
-// Retro-DOS, C-Bibliothek
+// Retro-DOS, C library
 #pragma once
 #include <stddef.h>
 
@@ -15,20 +15,21 @@ void *realloc(void *p, size_t size);
 void  free(void *p);
 
 [[noreturn]] void exit(int code);
-[[noreturn]] void _exit(int code);          // ohne atexit und fflush
+[[noreturn]] void _exit(int code);          // without atexit and fflush
 [[noreturn]] void abort(void);
 int   atexit(void (*function)(void));
 char *getenv(const char *name);
 int   setenv(const char *name, const char *value, int overwrite);
-int   system(const char *command);          // mit COMMAND.COM, NULL = geht das?
+int   system(const char *command);          // with COMMAND.COM, NULL = is it
+                                            // possible?
 
 int   atoi(const char *s);
 long  atol(const char *s);
 long  strtol(const char *s, char **end, int base);
 unsigned long strtoul(const char *s, char **end, int base);
-#define strtoll  strtol              // long hat schon 64 Bits
+#define strtoll  strtol              // long already has 64 bits
 #define strtoull strtoul
-// Ein Zeichen ist immer ein Byte, siehe wchar.h
+// A character is always one byte, see wchar.h
 #define MB_CUR_MAX 1
 int    mbtowc(wchar_t *dst, const char *s, size_t n);
 
@@ -48,10 +49,10 @@ void  qsort(void *base, size_t count, size_t size,
 void *bsearch(const void *key, const void *base, size_t count, size_t size,
               int (*compare)(const void *, const void *));
 
-// gehören nicht zum Standard, gab es aber in jedem DOS-Compiler
+// not part of the standard, but every DOS compiler had them
 extern int    __argc;
 extern char **__argv;
-size_t coreleft(void);              // freier Speicher in Bytes
+size_t coreleft(void);              // free memory in bytes
 char *itoa(int n, char *buf, int base);
 char *ltoa(long n, char *buf, int base);
 char *ultoa(unsigned long n, char *buf, int base);

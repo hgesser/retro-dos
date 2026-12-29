@@ -1,6 +1,7 @@
 // Retro-DOS
-// usbdisk.c: USB-Sticks und Kartenleser. Sie verstehen SCSI-Befehle, jeder in drei
-// Schritten: Umschlag mit dem Befehl (31 Bytes), Daten, Quittung (13 Bytes)
+// usbdisk.c: USB sticks and card readers. They understand SCSI commands, each
+// in three steps: a wrapper with the command (31 bytes), data, status (13
+// bytes)
 
 #include "bios.h"
 #include "mmu.h"
@@ -12,19 +13,19 @@
 struct disk {
     struct usb_device *device;
     uint32_t interface;
-    uint32_t unit;                  // Schacht eines Kartenlesers, ab 0
-    int      units;                 // so viele hat das Gerät
-    uint32_t blocks;                // Zahl der Blöcke
-    int      gone;                  // antwortet nicht mehr
-    uint32_t medium;                // Nummer des Mediums, 0 = keines
-    int      unusable;              // eingelegt, aber nicht zu gebrauchen
+    uint32_t unit;                  // slot of a card reader, from 0
+    int      units;                 // the device has this many
+    uint32_t blocks;                // number of blocks
+    int      gone;                  // does not answer any more
+    uint32_t medium;                // number of the medium, 0 = none
+    int      unusable;              // inserted, but unusable
 };
 
-static struct disk disks[USB_DISKS];    // device = 0: frei
+static struct disk disks[USB_DISKS];    // device = 0: free
 static uint32_t    last_medium = 0;
-static uint32_t    tag = 0;         // Nummer des Befehls
+static uint32_t    tag = 0;         // number of the command
 
-// Speicher für den Controller. data liegt in einer eigenen Seite
+// Memory for the controller. data is in a page of its own
 static FOR_DEVICES(4096) uint8_t data[BLOCK];
 static FOR_DEVICES(64)   uint8_t envelope[31];
 static FOR_DEVICES(64)   uint8_t receipt[13];
@@ -35,9 +36,9 @@ static FOR_DEVICES(64)   uint8_t receipt[13];
 #define READ_BLOCKS   0x28
 #define WRITE_BLOCKS  0x2A
 
-// So ernst ist ein Fehler
-#define FAILED   -1                 // Befehl ging schief, Stick antwortet
-#define CONFUSED -2                 // Ablauf gestört
+// How serious an error is
+#define FAILED   -1                 // command failed, stick answers
+#define CONFUSED -2                 // sequence disturbed
 
 static uint32_t get32le(const uint8_t *p)
 {
@@ -60,7 +61,7 @@ static void lose(struct disk *k)
     k->medium = 0;
 }
 
-// Ablauf von vorn beginnen. Wer darauf gar nicht antwortet, ist weg
+// Restart the sequence. A device that does not answer this at all is gone
 static void recover(struct disk *k)
 {
     struct usb_device *d = k->device;
@@ -72,8 +73,7 @@ static void recover(struct disk *k)
     usb_clear_halt(d, &d->out);
 }
 
-// Befehl mit n Bytes in data ausführen, 0 = in Ordnung. argument ist die
-// Blocknummer
+// Execute a command with n bytes in data, 0 = OK. argument is the block number
 static int scsi(struct disk *k, uint32_t operation, uint32_t argument,
                 int in, uint32_t n)
 {
@@ -84,7 +84,7 @@ static int scsi(struct disk *k, uint32_t operation, uint32_t argument,
     put32le(&envelope[8], n);
     envelope[12] = in ? 0x80 : 0;
     envelope[13] = k->unit;
-    envelope[14] = 10;                              // Länge des Befehls
+    envelope[14] = 10;                              // length of the command
     uint8_t *c = &envelope[15];
     c[0] = operation;
     if (operation == REQUEST_SENSE) {
@@ -104,7 +104,7 @@ static int scsi(struct disk *k, uint32_t operation, uint32_t argument,
         struct endpoint *e = in ? &d->in : &d->out;
         moved = xhci_bulk(d, e, data, n, 10000);
         if (moved == USB_ERROR) return CONFUSED;
-        if (moved == USB_STALL) {                   // Quittung kommt trotzdem
+        if (moved == USB_STALL) {                   // the status comes anyway
             usb_clear_halt(d, e);
             moved = 0;
         }
@@ -122,27 +122,27 @@ static int scsi(struct disk *k, uint32_t operation, uint32_t argument,
     return operation == REQUEST_SENSE || moved == (int)n ? 0 : FAILED;
 }
 
-#define NO_MEDIUM -3                // Schacht ist leer
-#define CHANGED   -4                // es liegt ein anderes darin
+#define NO_MEDIUM -3                // slot is empty
+#define CHANGED   -4                // there is a different one in it
 
-// Nach FAILED fragen, was los war. Vorher nimmt mancher Stick nichts Neues an
+// After FAILED ask what was wrong. Some sticks accept nothing new before that
 static int reason(struct disk *k)
 {
     if (scsi(k, REQUEST_SENSE, 0, 1, 18) != 0) return FAILED;
     switch (data[12]) {
-        case 0x3A:                  // kein Medium
-        case 0x25: return NO_MEDIUM;    // diesen Schacht gibt es gar nicht
+        case 0x3A:                  // no medium
+        case 0x25: return NO_MEDIUM;    // this slot does not exist at all
         case 0x28: return CHANGED;
     }
     return FAILED;
 }
 
-// mit Wiederholung
+// with retries
 static int run(struct disk *k, uint32_t operation, uint32_t argument,
                int in, uint32_t n)
 {
     for (int i = 0; i < 3; i++) {
-        // Nicht erst auf eine Antwort warten, wenn nichts mehr steckt
+        // Do not wait for an answer if nothing is plugged in any more
         if (!xhci_connected(k->device->root_port)) lose(k);
         if (k->gone) return -1;
         int r = scsi(k, operation, argument, in, n);
@@ -152,20 +152,19 @@ static int run(struct disk *k, uint32_t operation, uint32_t argument,
         } else {
             r = reason(k);
             if (r == NO_MEDIUM || r == CHANGED) {
-                // Was über das alte Medium bekannt war, gilt nicht mehr
+                // What was known about the old medium is no longer valid
                 k->medium = 0;
                 return -1;
             }
         }
-        // Beim Schreiben liegt der Block noch in data, REQUEST_SENSE hat
-        // ihn aber überschrieben. Darum wiederholt das der Aufrufer
+        // When writing, the block is still in data, but REQUEST_SENSE has
+        // overwritten it. So the caller does the retry
         if (n > 0 && !in) return -1;
     }
     return -1;
 }
 
-// Nach dem Einschalten ist ein Stick oft noch nicht bereit. Ein leerer
-// Schacht wird es nie
+// After power-on a stick is often not ready yet. An empty slot never will be
 static int wait_ready(struct disk *k)
 {
     uint64_t start = micros();
@@ -175,7 +174,7 @@ static int wait_ready(struct disk *k)
         if (r == 0) return 0;
         if (r == CONFUSED) recover(k);
         else if (reason(k) == NO_MEDIUM && ++empty == 3)
-            return NO_MEDIUM;                       // dreimal, zur Sicherheit
+            return NO_MEDIUM;                       // three times, to be safe
         if (k->gone || micros() - start > 3000000) return FAILED;
         wait(100000);
     }
@@ -190,23 +189,23 @@ static void message(const struct disk *k, const char *s)
     print(s);
 }
 
-// Größe eines neuen Mediums lesen
+// Read the size of a new medium
 static void start_medium(struct disk *k)
 {
-    if (run(k, READ_CAPACITY, 0, 1, 8) != 0) return;    // nächstes Mal wieder
+    if (run(k, READ_CAPACITY, 0, 1, 8) != 0) return;    // again next time
     if (get32be(&data[4]) != BLOCK) {
         message(k, ": keine Blöcke mit 512 Bytes\r\n");
         k->unusable = 1;
         return;
     }
-    k->blocks = get32be(&data[0]);                  // Nummer des letzten
+    k->blocks = get32be(&data[0]);                  // number of the last one
     if (k->blocks != 0xFFFFFFFF) k->blocks++;
     k->medium = ++last_medium;
 }
 
 void usbdisk_add(struct usb_device *d, uint32_t interface)
 {
-    // Höchste Nummer eines Schachts. Viele Sticks lehnen die Frage ab
+    // Highest number of a slot. Many sticks refuse to answer
     int units = 1;
     if (xhci_control(d, 0xA1, 0xFE, 0, interface, data, 1) == 1
         && data[0] < 16)
@@ -238,7 +237,7 @@ void usbdisk_remove(struct usb_device *d)
         if (disks[i].device == d) disks[i] = (struct disk){ 0 };
 }
 
-// Kartenleser melden sich nicht, wenn jemand die Karte wechselt. Also fragen
+// Card readers do not report when someone changes the card. So ask
 void usbdisk_poll(void)
 {
     for (struct disk *k = disks; k < disks + USB_DISKS; k++) {
@@ -279,7 +278,7 @@ int usbdisk_write(int disk, uint32_t block, const void *buf)
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < BLOCK; j++) data[j] = p[j];
         if (run(&disks[disk], WRITE_BLOCKS, block, 0, BLOCK) == 0) return 0;
-        if (!usbdisk_medium(disk)) break;           // gewechselt
+        if (!usbdisk_medium(disk)) break;           // changed
     }
     return -1;
 }

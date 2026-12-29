@@ -1,8 +1,8 @@
-# Reguläre Ausdrücke
+# Regular expressions
 
-`locale_impl.h` und diese Datei gehören zu Retro-DOS. Alle anderen Dateien
-stammen unverändert aus **musl 1.1.21** (https://musl.libc.org), Ordner
-`src/regex`. Dieser Teil ist TRE von Ville Laurikari. Die Lizenzen (MIT und
-BSD, 2 Klauseln) stehen in `COPYRIGHT` und in den Dateien selbst.
+`locale_impl.h` and this file belong to Retro-DOS. All other files come unchanged
+from **musl 1.1.21** (https://musl.libc.org), directory `src/regex`. This part is
+TRE by Ville Laurikari. The licenses (MIT and 2-clause BSD) are in `COPYRIGHT` and
+in the files themselves.
 
-Benutzt wird er über `<regex.h>`. Ein Zeichen ist dabei immer ein Byte.
+Use it through `<regex.h>`. A character is always one byte.

@@ -1,4 +1,4 @@
-10 REM Grafik mit SCREEN 2: 640 x 200 Pixel, 2 Farben
+10 REM Graphics with SCREEN 2: 640 x 200 pixels, 2 colors
 20 SCREEN 2: KEY OFF: CLS
 30 WINDOW (-10, -1.2) - (10, 1.2)
 40 LINE (-10, 0) - (10, 0), , , &HCCCC

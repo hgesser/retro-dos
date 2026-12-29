@@ -2,7 +2,7 @@
  * This Source Code Form is subject to the terms of the Mozilla Public License,
  * v. 2.0. If a copy of the MPL was not distributed with this file, You can
  * obtain one at https://mozilla.org/MPL/2.0/. */
-/* Für Retro-DOS geändert (Dezember 2026), siehe README.md */
+/* Changed for Retro-DOS (December 2026), see README.md */
 /*
  * Sprache der Oberfläche, siehe lang.h. Die Tabelle lang_en.inc erzeugt
  * tools/sprache.py beim Bauen aus nc/lang_en.txt.
@@ -77,7 +77,7 @@ ncn_snprintf (char *buf, size_t size, const char *fmt, ...)
     return n;
 }
 
-/* Retro-DOS spricht Deutsch */
+/* Retro-DOS speaks German */
 static int
 german_country (void)
 {

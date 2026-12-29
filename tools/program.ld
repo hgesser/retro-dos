@@ -9,7 +9,7 @@ SECTIONS {
   .rodata : { *(.rodata .rodata.*) }
   .data   : { *(.data .data.* .got .got.plt) }
 
-  /* Liste der Stellen mit festen Adressen, crt0.S passt sie an */
+  /* List of the places with fixed addresses, crt0.S adjusts them */
   .rela.dyn ALIGN(8) : {
     __rela_start = .;
     *(.rela .rela.*)
@@ -24,6 +24,6 @@ SECTIONS {
     __bss_end = .;
   }
 
-  /* braucht nur, wer Bibliotheken zur Laufzeit lädt */
+  /* only needed when loading libraries at run time */
   /DISCARD/ : { *(.interp .dynamic .dynsym .dynstr .hash .gnu.hash) }
 }

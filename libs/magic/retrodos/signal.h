@@ -1,4 +1,4 @@
-// Retro-DOS: für libmagic, siehe unix.c. Signale gibt es hier nicht
+// Retro-DOS: for libmagic, see unix.c. There are no signals here
 #pragma once
 typedef void (*sig_t)(int);
 #define SIGPIPE 13

@@ -1,8 +1,8 @@
 // Retro-DOS
-// df.c: Größe und freien Platz der Laufwerke zeigen
+// df.c: show size and free space of the drives
 //
-// df [-h] [-k] [Laufwerk oder Datei ...]
-//   -h = Größen mit K, M, G und T,   -k = in Blöcken zu 1024 Bytes
+// df [-h] [-k] [drive or file ...]
+//   -h = sizes with K, M, G and T,   -k = in blocks of 1024 bytes
 
 #include <stdio.h>
 #include <string.h>
@@ -11,7 +11,7 @@
 #define DRIVES 26
 
 struct line {
-    char place[48];                 // auf welchem Datenträger
+    char place[48];                 // on which medium
     char total[24], used[24], free[24], percent[8];
     char drive[4];
 };
@@ -30,7 +30,7 @@ static void place_text(int drive, char *s, size_t size)
     if ((int64_t)bdos_call2(0x106, drive, (uint64_t)&p) != 0) return;
     if (p.type == PLACE_RAMDISK) {
         snprintf(s, size, "RAM-Disk");
-        return;                     // hat immer nur eine
+        return;                     // always has just one
     }
     n = p.type == PLACE_SD
         ? snprintf(s, size, "SD-Karte")
@@ -41,7 +41,7 @@ static void place_text(int drive, char *s, size_t size)
         snprintf(s + n, size - n, ", Partition %u", p.partition);
 }
 
-// Wie bei Unix wird immer aufgerundet
+// As in Unix we always round up
 static void size_text(uint64_t bytes, char *s, size_t size)
 {
     uint64_t unit = 1024;
@@ -67,7 +67,7 @@ static void size_text(uint64_t bytes, char *s, size_t size)
                  *letter);
 }
 
-// drive: 1 = A:, liefert 0 = in Ordnung
+// drive: 1 = A:, returns 0 = OK
 static int add(int drive)
 {
     struct drive_info info;
@@ -106,13 +106,13 @@ static void print_table(void)
     }
 }
 
-// Laufwerk, auf dem eine Datei liegt, 1 = A:. Negativ = Fehler
+// Drive that holds a file, 1 = A:. Negative = error
 static int drive_of(const char *path)
 {
     char full[PATH_SIZE];
     int64_t r = (int64_t)bdos_call2(0x60, (uint64_t)path, (uint64_t)full);
     if (r < 0) return (int)r;
-    // Das Hauptverzeichnis hat keinen Eintrag, nach dem man fragen könnte
+    // The root directory has no entry one could ask for
     if (full[3]) {
         r = (int64_t)bdos_call(0x43, (uint64_t)full);
         if (r < 0) return (int)r;
@@ -138,7 +138,7 @@ int main(int argc, char **argv)
     }
     strcpy(lines[0].total, human ? "Größe" : "1K-Blöcke");
 
-    bdos_call(0x103, 0);            // eben Eingestecktes soll dabei sein
+    bdos_call(0x103, 0);            // include what was just plugged in
     for (int i = 1; i < argc; i++) {
         if (argv[i][0] == '-') continue;
         named = 1;

@@ -1,5 +1,5 @@
 // Retro-DOS
-// zip.c: Aufbau von ZIP-Dateien lesen und schreiben
+// zip.c: read and write the structure of ZIP files
 
 #include <stdlib.h>
 #include <string.h>
@@ -57,7 +57,7 @@ struct zip_entry *zip_add(struct zip *z)
     return e;
 }
 
-// Das Ende suchen: dahinter kann noch ein Kommentar stehen
+// Find the end: a comment may follow it
 static int find_end(int handle, int64_t size, uint8_t *end)
 {
     int64_t n = size < 65535 + ZIP_END_SIZE ? size : 65535 + ZIP_END_SIZE;
@@ -153,7 +153,7 @@ static int write_all(int handle, const void *data, int64_t n)
     return (int64_t)bdos_call3(0x40, handle, (uint64_t)data, n) == n ? 0 : -1;
 }
 
-// Dieser Teil ist in beiden Köpfen gleich
+// This part is the same in both headers
 static uint8_t *put_common(uint8_t *p, const struct zip_entry *e)
 {
     p = put16(p, e->needs);
@@ -189,7 +189,7 @@ int zip_write_end(int handle, const struct zip *z)
         p = put_common(p, e);
         p = put16(p, e->extra_size);
         p = put16(p, e->comment_size);
-        p = put32(p, 0);                        // Nummer der Diskette, Art
+        p = put32(p, 0);                        // number of the disk, type
         p = put32(p, e->attr);
         put32(p, e->offset);
         if (write_all(handle, head, sizeof head) != 0

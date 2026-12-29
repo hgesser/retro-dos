@@ -1,11 +1,11 @@
-10 REM Grafik mit SCREEN 1: 320 x 200 Pixel, 4 Farben
+10 REM Graphics with SCREEN 1: 320 x 200 pixels, 4 colors
 20 SCREEN 1: COLOR 1, 0: KEY OFF: CLS
-30 REM Sonne
+30 REM Sun
 40 CIRCLE (262, 38), 22, 3: PAINT (262, 38), 3
 50 FOR W = 0 TO 6.2 STEP .5236
 60 LINE (262 + 28 * COS(W), 38 - 23 * SIN(W)) - (262 + 40 * COS(W), 38 - 33 * SIN(W)), 3
 70 NEXT
-80 REM Wiese und Haus
+80 REM Meadow and house
 90 LINE (0, 150) - (319, 199), 1, BF
 100 LINE (90, 90) - (190, 165), 2, BF
 110 LINE (80, 90) - (200, 90), 3: LINE - (140, 45), 3: LINE - (80, 90), 3
@@ -16,11 +16,11 @@
 160 LINE (X, 102) - STEP (18, 14), 0, BF: LINE (X, 102) - STEP (18, 14), 3, B
 170 LINE (X + 9, 102) - STEP (0, 14), 3: LINE (X, 109) - STEP (18, 0), 3
 180 NEXT
-190 REM Zaun
+190 REM Fence
 200 FOR X = 4 TO 76 STEP 12: DRAW "BM" + STR$(X) + ",170 C3 U16 E3 F3 D16": NEXT
 210 LINE (0, 160) - (82, 160), 3
 220 LOCATE 2, 2: PRINT "Retro-DOS mit GW-BASIC"
-230 REM Ein Ball rollt vorbei
+230 REM A ball rolls by
 240 DIM B%(100)
 250 CIRCLE (10, 185), 8, 3: PAINT (10, 185), 2, 3
 260 GET (0, 175) - (20, 195), B%

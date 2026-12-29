@@ -1,5 +1,5 @@
 // Retro-DOS
-// xz.c: xz-Dateien (.xz) packen und entpacken. Alles Weitere steht in libs/pack
+// xz.c: pack and unpack xz files (.xz). Everything else is in libs/pack
 
 #include "pack.h"
 

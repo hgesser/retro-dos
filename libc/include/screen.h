@@ -1,6 +1,6 @@
-// Retro-DOS, C-Bibliothek
-// screen.h: ganzer Bildschirm als Feld, für Programme, die unter DOS
-// direkt in den Bildspeicher (B800:0000) geschrieben haben
+// Retro-DOS, C library
+// screen.h: the whole screen as an array, for programs that wrote directly to
+// video memory (B800:0000) in DOS
 
 #pragma once
 #include <stdint.h>
@@ -8,18 +8,19 @@
 #define SCREEN_WIDTH  80
 #define SCREEN_HEIGHT 30
 
-// Zeichen in den unteren 8 Bits, darüber die Farbe: Hintergrund * 16 +
-// Vordergrund. Änderungen erscheinen erst mit screen_update()
+// Characters in the lower 8 bits, the color above: background * 16 +
+// foreground. Changes only appear with screen_update()
 extern uint16_t screen[SCREEN_HEIGHT][SCREEN_WIDTH];
 
-void screen_update(void);           // nur Geändertes ausgeben
+void screen_update(void);           // print only what changed
 void screen_cursor(int x, int y, int visible);
-void screen_scroll(int top, int bottom, int color); // Zeilen top bis bottom um
-                                    // eine nach oben, unten eine leere
-int  screen_read(uint16_t cells[SCREEN_HEIGHT][SCREEN_WIDTH]);  // holen, was
-                                    // jetzt zu sehen ist, auch von anderen
-                                    // Programmen. Cursor: Zeile * 256 + Spalte
-void screen_leave(void);            // wie screen_close(), der Bildschirm bleibt
-                                    // aber stehen
-void screen_close(void);            // Bildschirm leeren, zurück zu normalem
-                                    // Text. screen_update() beginnt neu
+void screen_scroll(int top, int bottom, int color); // move lines top to bottom
+                                                    // up
+                                    // by one, with an empty one below
+int  screen_read(uint16_t cells[SCREEN_HEIGHT][SCREEN_WIDTH]);  // get what is
+                                    // visible now, also from other programs.
+                                    // Cursor: row * 256 + column
+void screen_leave(void);            // like screen_close(), but the screen
+                                    // stays as it is
+void screen_close(void);            // clear the screen, back to normal text.
+                                    // screen_update() starts anew

@@ -1,14 +1,14 @@
 # Retro-DOS
-# build.mk: was FreeDOS EDIT über die üblichen Regeln hinaus braucht
+# build.mk: what FreeDOS EDIT needs beyond the usual rules
 
-# Älteres C, und die Texte im Quellcode sind schon CP437
+# Older C, and the texts in the source code are already CP437
 tools/edit/%.o: CFLAGS += -std=gnu11 -fexec-charset=UTF-8 -fno-strict-aliasing \
     -Wno-unused-parameter -Wno-sign-compare -Wno-parentheses -Wno-pointer-sign \
     -Wno-missing-field-initializers -Wno-implicit-fallthrough \
     -Wno-old-style-declaration -Wno-empty-body -Wno-misleading-indentation \
     -Wno-compare-distinct-pointer-types -Wno-address
 
-# Die Hilfe packen zwei Programme, die auf dem Mac laufen
+# Two programs that run on the Mac pack the help
 HELP = tools/edit/help
 HELP_CC = $(HOST_CC) -w -DNOGLOBALARGV -Itools/edit
 

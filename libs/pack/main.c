@@ -1,8 +1,8 @@
 // Retro-DOS
-// main.c: gemeinsames Hauptprogramm von gzip, bzip2 und xz
+// main.c: common main program of gzip, bzip2 and xz
 //
-// Wie unter Unix ersetzt das Ergebnis die ursprüngliche Datei. Ohne Dateien
-// wird gepackt, was über < oder | kommt
+// As in Unix the result replaces the original file. Without files it packs what
+// comes in through < or |
 
 #include <io.h>
 #include <stdio.h>
@@ -35,7 +35,7 @@ static int complain(const char *name, const char *text)
     return 1;
 }
 
-// Daten von in nach out. sizes: ursprüngliche und gepackte Größe
+// Data from in to out. sizes: original and packed size
 static int convert(int in, int out, const struct pack_info *info,
                    int64_t sizes[2])
 {
@@ -58,7 +58,7 @@ static int convert(int in, int out, const struct pack_info *info,
         if (!error) error = r;
     }
     if (to) {
-        // Bis zuletzt mitzählen, was wirklich geschrieben wurde
+        // Keep counting to the end what was really written
         int r = pack_finish(to);
         if (!error) error = r;
     }
@@ -83,7 +83,7 @@ static int ends_with(const char *s, const char *end)
     return n > m && stricmp(s + n - m, end) == 0;
 }
 
-// Name der neuen Datei, 0 = in Ordnung
+// Name of the new file, 0 = OK
 static int new_name(const char *name, char *dst)
 {
     size_t n = strlen(name);
@@ -142,7 +142,7 @@ static int do_file(const struct found *f)
     if (name[0]) {
         bdos_call3(0x57, out, f->date, f->time);
         if ((int64_t)bdos_call(0x3E, out) < 0 && !error) error = PACK_WRITE;
-        // Erst wenn alles sicher geschrieben ist, darf das Original weg
+        // The original may only go once everything is safely written
         if (error)      remove(name);
         else if (!keep && remove(f->path) != 0)
             complain(f->path, "lässt sich nicht löschen");
@@ -188,7 +188,7 @@ int pack_main(int argc, char **argv, const struct pack_format *f)
     if (!named) {
         struct pack_info info = { .level = level };
         int64_t sizes[2];
-        // Gepacktes auf dem Bildschirm oder von der Tastatur ist ein Versehen
+        // Packed data on the screen or from the keyboard is a mistake
         if (isatty(HANDLE_IN) || (!expand && isatty(HANDLE_OUT))) return usage();
         to_stdout = 1;
         int error = convert(HANDLE_IN, HANDLE_OUT, &info, sizes);

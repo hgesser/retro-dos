@@ -1,31 +1,31 @@
 # EDIT
 
-Das ist FreeDOS EDIT 0.9c, angepasst für Retro-DOS. Es beruht auf der
-Fensterbibliothek D-Flat (DFlat+). Die Autoren stehen in `contrib.txt`.
+This is FreeDOS EDIT 0.9c, adapted for Retro-DOS. It is based on the window
+library D-Flat (DFlat+). The authors are listed in `contrib.txt`.
 
-Quelle: https://github.com/boeckmann/edit, Commit 88b8960 vom 2. Juni 2025.
+Source: https://github.com/boeckmann/edit, commit 88b8960 of June 2, 2025.
 
-**Lizenz:** GNU General Public License, Version 2, siehe `COPYING`. Sie gilt
-für alles in diesem Ordner, auch für die Änderungen und für `retrodos.c`.
+**License:** GNU General Public License, version 2, see `COPYING`. It covers
+everything in this directory, including the changes and `retrodos.c`.
 
-## Änderungen für Retro-DOS (Dezember 2026)
+## Changes for Retro-DOS (December 2026)
 
-Geänderte Dateien haben am Anfang einen Vermerk, die meisten Änderungen
-stehen in `#ifdef __RETRODOS__`.
+Changed files have a note at the beginning, most changes are inside
+`#ifdef __RETRODOS__`.
 
-- `retrodos.c` ersetzt `console.c`, `mouse.c` und `portab.c`. Diese sprachen
-  direkt mit dem BIOS und dem Bildspeicher des PC. Jetzt laufen Bildschirm und
-  Tastatur über `screen.h` und `keyboard.h` aus der C-Bibliothek.
-- Der Bildschirm hat 80 x 30 Zeichen.
-- Pfade und Dateinamen dürfen lang sein.
-- Dateien dürfen 300.000 statt 64.000 Bytes groß sein.
-- Die Hilfedatei wird mit festen Zahlengrößen gelesen, denn `int` hatte
-  früher 16 Bit.
-- In `editbox.c` ist ein Zugriff vor den Anfang des Textes behoben.
-- Es gibt keine Maus, keinen Ton und keine Umschaltung der Zeilenzahl.
+- `retrodos.c` replaces `console.c`, `mouse.c` and `portab.c`, which talked
+  directly to the BIOS and the video memory of the PC. Now screen and keyboard
+  use `screen.h` and `keyboard.h` from the C library.
+- The screen has 80 x 30 characters.
+- Paths and file names may be long.
+- Files may have 300,000 instead of 64,000 bytes.
+- The help file is read with fixed number sizes, because `int` used to have
+  16 bits.
+- An access before the start of the text in `editbox.c` is fixed.
+- There is no mouse, no sound and no switching of the number of lines.
 
-## Dateien
+## Files
 
-- `build.mk`: Regeln für `make`, zusätzlich zu denen im Makefile
-- `help/edit.txt`: Text der Hilfe. `huffc` und `fixhelp` machen daraus beim
-  Übersetzen auf dem Mac `edit.hlp`
+- `build.mk`: rules for `make`, in addition to those in the Makefile
+- `help/edit.txt`: text of the help. When building on the Mac, `huffc` and
+  `fixhelp` turn it into `edit.hlp`

@@ -1,21 +1,21 @@
 // Retro-DOS
-// complete.h: Namen von Dateien und Verzeichnissen ergänzen
+// complete.h: complete names of files and directories
 
 #pragma once
 
 #define WORD_SIZE 256
 
-// Was ergänzt wird. Bleibt gleich, solange nur Tab gedrückt wird
+// What is being completed. Stays the same while only Tab is pressed
 struct completion {
-    int  start;                 // hier beginnt das Wort in der Zeile
+    int  start;                 // the word starts here in the line
     int  only_dirs;
-    char word[WORD_SIZE];       // wie getippt, ohne Anführungszeichen
-    char name[WORD_SIZE];       // zuletzt gefundener Name, leer = noch keiner
+    char word[WORD_SIZE];       // as typed, without quotes
+    char name[WORD_SIZE];       // last name found, empty = none yet
 };
 
-// Wort suchen, das vor Position cursor in der Zeile steht
+// Find the word in the line that ends at position cursor
 void complete_begin(struct completion *c, const char *text, int cursor);
-// Nächsten passenden Namen in der Reihenfolge des Alphabets nehmen, mit
-// direction = -1 den vorigen. out bekommt, was statt des Wortes in die
-// Zeile gehört, und hat Platz für size Zeichen. 0 = gefunden
+// Take the next matching name in alphabetical order, or the previous one with
+// direction = -1. out receives what replaces the word in the line, and has room
+// for size characters. 0 = found
 int  complete_next(struct completion *c, int direction, char *out, int size);

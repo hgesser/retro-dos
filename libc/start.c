@@ -1,6 +1,6 @@
-// Retro-DOS, C-Bibliothek
-// start.c: Anfang und Ende eines Programms mit main(argc, argv).
-// Programme mit eigenem dos_main() bekommen diese Datei nicht
+// Retro-DOS, C library
+// start.c: start and end of a program with main(argc, argv). Programs with a
+// dos_main() of their own do not get this file
 
 #include <errno.h>
 #include <process.h>
@@ -10,21 +10,21 @@
 
 #define MAX_ARGS   64
 #define MAX_EXIT   32
-#define STACK_SIZE 0x20000          // 128 KB, der Rest gehört malloc
+#define STACK_SIZE 0x20000          // 128 KB, the rest belongs to malloc
 
 int main(int argc, char **argv);
 
-extern char __bss_end[];            // hier hört das Programm auf
+extern char __bss_end[];            // the program ends here
 
 static const char *environment;
 static void (*exit_functions[MAX_EXIT])(void);
 static int exit_count = 0;
 
-// Zeile in Wörter zerlegen, "..." hält Leerzeichen zusammen.
-// Platzhalter wie *.txt löst jedes Programm selbst auf, wie unter DOS
+// Split the line into words, "..." keeps spaces together. Every program expands
+// wildcards such as *.txt itself, as in DOS
 static int split(char *s, char **argv)
 {
-    int argc = 1;                   // argv[0] ist der Programmpfad
+    int argc = 1;                   // argv[0] is the program path
     while (argc < MAX_ARGS) {
         while (*s == ' ' || *s == '\t') s++;
         if (*s == 0) break;
@@ -43,7 +43,7 @@ static int split(char *s, char **argv)
     return argc;
 }
 
-// Der Pfad des Programms steht hinter der Umgebung, siehe bdos.h
+// The path of the program follows the environment, see bdos.h
 static char *program_path(const char *env)
 {
     while (*env) env += strlen(env) + 1;
@@ -51,14 +51,14 @@ static char *program_path(const char *env)
 }
 
 int    __argc;
-char **__argv;                      // kennen viele DOS-Programme
+char **__argv;                      // known to many DOS programs
 
 uint64_t dos_main(const char *args, const char *env)
 {
     static char *argv[MAX_ARGS + 1];
     static char line[512];
 
-    // Über dem Stack liegt die Umgebung, unter ihm der freie Speicher
+    // The environment is above the stack, the free memory below it
     environment = env;
     __heap_init(__bss_end, (char *)env - STACK_SIZE);
     __clock_init();
@@ -78,8 +78,8 @@ char *getenv(const char *name)
     return 0;
 }
 
-// Ändert die Umgebung an ihrem Platz. Auch Programme, die dieses hier
-// startet, bekommen dann den neuen Wert. Ein leerer löscht die Variable
+// Changes the environment in place. Programs started by this one then get the
+// new value, too. An empty one deletes the variable
 int setenv(const char *name, const char *value, int overwrite)
 {
     static char copy[ENV_SIZE];
@@ -95,7 +95,7 @@ int setenv(const char *name, const char *value, int overwrite)
         strcpy(copy + used, s);
         used += strlen(s) + 1;
     }
-    const char *path = s + 3;           // dahinter 1, 0 und der Programmpfad
+    const char *path = s + 3;           // followed by 1, 0 and the program path
     if (used + n + strlen(value) + strlen(path) + 7 > ENV_SIZE) {
         errno = ENOMEM;
         return -1;

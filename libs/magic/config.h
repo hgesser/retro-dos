@@ -1,7 +1,7 @@
 // Retro-DOS
-// config.h: was es gibt und was nicht. Sonst erzeugt das Skript configure
-// diese Datei. Neben Retro-DOS brauchen wir sie auch für den Mac, dort
-// übersetzt mkmagic die Regeln
+// config.h: what exists and what does not. Normally the configure script
+// creates this file. Besides Retro-DOS we also need it for the Mac, where
+// mkmagic compiles the rules
 
 #define VERSION "5.48"
 #define BUILTIN_ELF 1
@@ -18,8 +18,8 @@
 
 #ifdef __RETRODOS__
 #define MAGIC "\\dos\\magic.mgc"
-#define HAVE_FORK 1             // nur dann entpackt er. fork selbst
-#define HAVE_SYS_WAIT_H 1       // misslingt immer, siehe retrodos/unix.c
+#define HAVE_FORK 1             // only then it unpacks. fork itself
+#define HAVE_SYS_WAIT_H 1       // always fails, see retrodos/unix.c
 #define HAVE_ZLIB_H 1
 #define ZLIBSUPPORT 1
 #define HAVE_BZLIB_H 1

@@ -2,7 +2,7 @@
  * This Source Code Form is subject to the terms of the Mozilla Public License,
  * v. 2.0. If a copy of the MPL was not distributed with this file, You can
  * obtain one at https://mozilla.org/MPL/2.0/. */
-/* Für Retro-DOS geändert (Dezember 2026), siehe README.md */
+/* Changed for Retro-DOS (December 2026), see README.md */
 /*
  * Einstellungen in NCN.INI im Programmordner (Text, Abschnitte nur zur
  * Übersicht; Schlüssel sind eindeutig).
@@ -30,7 +30,7 @@ defaults (void)
     snprintf (cfg.timezone, sizeof (cfg.timezone), "%s", tz_zones[0].tz);    /* Deutschland */
     cfg.lines = 30;
     cfg.icons = 1;
-    cfg.show_hidden = 0;        /* Retro-DOS: wie bei DIR */
+    cfg.show_hidden = 0;        /* Retro-DOS: same as DIR */
     cfg.lowercase = 1;
     cfg.confirm_delete = 1;
     cfg.confirm_overwrite = 1;
@@ -72,7 +72,7 @@ sanitize (void)
             *sorts[i] = PS_NAME;
     if (cfg.version < 0 || cfg.version > 3)
         cfg.version = 0;
-    cfg.lines = 30;             /* Retro-DOS: immer 30 Zeilen */
+    cfg.lines = 30;             /* Retro-DOS: always 30 lines */
     if (cfg.video != 800 && cfg.video != 1024 && cfg.video != 1280)
         cfg.video = 0;
     if (cfg.lfn < 0 || cfg.lfn > 2)

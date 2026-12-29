@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// unistd.h: Unix-Programme suchen hier, was unter DOS woanders steht
+// Retro-DOS, C library
+// unistd.h: Unix programs look here for what is elsewhere in DOS
 #pragma once
 #include <dir.h>
 #include <io.h>

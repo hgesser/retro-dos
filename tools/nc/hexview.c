@@ -1,7 +1,7 @@
-/* Retro-DOS, siehe README.md. SPDX-License-Identifier: MPL-2.0
+/* Retro-DOS, see README.md. SPDX-License-Identifier: MPL-2.0
  *
- * hexview.c: Datei als Hex-Zahlen zeigen und einzelne Bytes ändern. Ersetzt
- * hiew.c von NCN, das zusätzlich x86-Programme disassembliert. */
+ * hexview.c: show a file as hex numbers and change single bytes. Replaces
+ * hiew.c of NCN, which also disassembles x86 programs. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -55,14 +55,14 @@ is_changed (long long off)
     return 0;
 }
 
-/* Die geänderten Bytes an ihrem Platz in die Datei schreiben */
+/* Write the changed bytes to their places in the file */
 static int
 save (vfile *f, const char *path)
 {
     FILE *out;
     int i, ok = 1;
 
-    vf_close (f);               /* zum Lesen offen: Schreiben wäre gesperrt */
+    vf_close (f);               /* open for reading: writing would be locked */
     out = fopen (path, "r+b");
     if (out == NULL)
         ok = 0;
@@ -131,7 +131,7 @@ hex_digit (int k)
     return k >= 'a' && k <= 'f' ? k - 'a' + 10 : -1;
 }
 
-/* Liefert die letzte Stelle, *f10 = 1 nach F10 */
+/* Returns the last position, *f10 = 1 after F10 */
 long long
 hiew_view (const char *path, int start_edit, long long start, int start_hex, int *f10)
 {

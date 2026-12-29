@@ -1,5 +1,5 @@
 // Retro-DOS
-// pack.c: Dateien gepackt schreiben und entpackt lesen
+// pack.c: write files packed and read them unpacked
 
 #include <stdlib.h>
 #include <string.h>
@@ -11,15 +11,15 @@
 struct pack_file {
     int                       handle;
     int                       writing;
-    const struct pack_format *format;   // 0 = ungepackt
+    const struct pack_format *format;   // 0 = not packed
     struct pack_stream        s;
-    int     started;            // das Verfahren hat etwas aufzuräumen
+    int     started;            // the method has something to clean up
     int     error;
-    int     ended;              // beim Lesen: Ende der gepackten Daten
-    int     eof;                // beim Lesen: Ende der Datei
-    int64_t limit;              // so viele Bytes dürfen wir noch lesen
+    int     ended;              // when reading: end of the packed data
+    int     eof;                // when reading: end of the file
+    int64_t limit;              // we may still read this many bytes
     int64_t bytes;
-    uint8_t buffer[BUFFER];     // immer die gepackte Seite
+    uint8_t buffer[BUFFER];     // always the packed side
 };
 
 const char *pack_error(int error)
@@ -57,7 +57,7 @@ static struct pack_file *start(int handle, const struct pack_format *format)
     return p;
 }
 
-// ---- Schreiben ----
+// ---- Writing ----
 
 static int put(struct pack_file *p, const void *data, size_t n)
 {
@@ -68,7 +68,7 @@ static int put(struct pack_file *p, const void *data, size_t n)
     return done < (int64_t)n ? PACK_FULL : PACK_OK;
 }
 
-// Puffer wegschreiben und wieder leeren
+// Write out the buffer and empty it
 static int flush(struct pack_file *p)
 {
     size_t n = BUFFER - p->s.out_left;
@@ -97,7 +97,7 @@ int pack_write(struct pack_file *p, const void *data, size_t n)
 {
     if (p->error) return p->error;
     if (!p->format) {
-        // Kleine Stücke sammeln
+        // Collect small pieces
         const uint8_t *from = data;
         while (n > 0 && !p->error) {
             size_t part = n < p->s.out_left ? n : p->s.out_left;
@@ -118,9 +118,9 @@ int pack_write(struct pack_file *p, const void *data, size_t n)
     return p->error;
 }
 
-// ---- Lesen ----
+// ---- Reading ----
 
-// Puffer wieder füllen, Übriges bleibt am Anfang stehen
+// Fill the buffer again, leftovers stay at the start
 static int fill(struct pack_file *p)
 {
     if (pack_break()) return PACK_BREAK;
@@ -182,7 +182,7 @@ struct pack_file *pack_reader_part(int handle, const struct pack_format *format,
     return p;
 }
 
-// Mehrere gepackte Dateien dürfen hintereinander stehen. 1 = es folgt eine
+// Several packed files may follow each other. 1 = there is another one
 static int next_member(struct pack_file *p)
 {
     if (!p->format->magic) return 0;
@@ -218,7 +218,7 @@ int64_t pack_read(struct pack_file *p, void *data, size_t n)
         else if (in == p->s.in_left && out == p->s.out_left && p->eof)
             p->error = PACK_SHORT;
     }
-    // Was vor einem Fehler herauskam, liefern wir noch ab
+    // What came out before an error is still delivered
     if (p->s.out_left < n) return n - p->s.out_left;
     return p->error;
 }

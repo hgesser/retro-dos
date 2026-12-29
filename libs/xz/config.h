@@ -1,6 +1,6 @@
 // Retro-DOS
-// config.h: welche Teile von liblzma wir haben. Sonst erzeugt das Skript
-// configure diese Datei
+// config.h: which parts of liblzma we have. Normally the configure script
+// creates this file
 #define HAVE_STDINT_H 1
 #define HAVE_STDBOOL_H 1
 #define HAVE_INTTYPES_H 1
@@ -27,7 +27,7 @@
 #define HAVE_MF_BT3 1
 #define HAVE_MF_BT4 1
 
-// Vorfilter für Programmdateien nur zum Entpacken
+// Filters for program files, only for unpacking
 #define HAVE_DECODER_X86 1
 #define HAVE_DECODER_ARM 1
 #define HAVE_DECODER_ARMTHUMB 1

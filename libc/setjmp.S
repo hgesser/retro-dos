@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// setjmp.S: Stelle merken und von irgendwo dorthin zurückspringen
+// Retro-DOS, C library
+// setjmp.S: remember a place and jump back to it from anywhere
 
 .global setjmp
 setjmp:
@@ -19,7 +19,7 @@ setjmp:
     ret
 
 .global longjmp
-longjmp:                    // x0 = Merkzettel, w1 = Rückgabewert von setjmp
+longjmp:                    // x0 = jmp_buf, w1 = return value of setjmp
     ldp x19, x20, [x0]
     ldp x21, x22, [x0, #16]
     ldp x23, x24, [x0, #32]
@@ -33,5 +33,5 @@ longjmp:                    // x0 = Merkzettel, w1 = Rückgabewert von setjmp
     ldp d12, d13, [x0, #144]
     ldp d14, d15, [x0, #160]
     cmp w1, #0
-    csinc w0, w1, wzr, ne   // aus 0 wird 1
+    csinc w0, w1, wzr, ne   // 0 becomes 1
     ret

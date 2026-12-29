@@ -1,20 +1,20 @@
 // Retro-DOS
-// partition.h: Partitionen eines Datenträgers finden
+// partition.h: find the partitions of a medium
 
 #pragma once
 #include <stdint.h>
 
 struct partition {
-    uint32_t start;             // erster Block
-    int      number;            // ab 1 wie unter Linux, 0 = ganzes Medium
-    int      type;              // Typ laut MBR, -1 = GPT
-    int      efi;               // gehört der Firmware eines PCs
+    uint32_t start;             // first block
+    int      number;            // from 1 as in Linux, 0 = whole medium
+    int      type;              // type according to the MBR, -1 = GPT
+    int      efi;               // belongs to the firmware of a PC
 };
 
-// Partitionen suchen, höchstens max. Liefert ihre Zahl oder PART_...
-#define PART_UNREADABLE -1      // Gerät fehlt oder lässt sich nicht lesen
-#define PART_NONE       -2      // keine Partitionstabelle
+// Find partitions, at most max. Returns their number or PART_...
+#define PART_UNREADABLE -1      // device is missing or cannot be read
+#define PART_NONE       -2      // no partition table
 int partitions_find(int dev, struct partition *list, int max);
 
-// Dateisystem einer Partition benennen, die wir nicht einbinden können
+// Name the file system of a partition we cannot mount
 const char *partition_system(int dev, const struct partition *p);

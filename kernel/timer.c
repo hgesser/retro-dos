@@ -1,5 +1,5 @@
 // Retro-DOS
-// timer.c: kurze Zeiten messen und warten
+// timer.c: measure and wait for short times
 
 #include "timer.h"
 

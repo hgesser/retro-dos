@@ -1,15 +1,16 @@
 // Retro-DOS
-// names.h: Dateinamen und Zeiten für Packprogramme
+// names.h: file names and times for archive programs
 
 #pragma once
 #include <stdint.h>
 #include <time.h>
 
-// ---- Dateien suchen ----
+// ---- Finding files ----
 
 struct found {
-    char    *path;              // zum Öffnen
-    int      skip;              // so viele Zeichen gehören nicht in das Archiv
+    char    *path;              // for opening
+    int      skip;              // this many characters do not go into the
+                                // archive
     uint8_t  attr;              // FA_...
     uint16_t date, time;
     uint32_t size;
@@ -20,36 +21,35 @@ struct names {
     int count, room;
 };
 
-// Alle passenden Dateien anhängen, base ist das Verzeichnis, von dem aus
-// gesucht wird, oder "". Mit recurse auch Verzeichnisse und ihren Inhalt.
-// Liefert die Zahl der Funde, -1 = zu wenig Speicher
+// Append all matching files, base is the directory to search from, or "". With
+// recurse also directories and their content. Returns the number found, -1 =
+// not enough memory
 int  names_find(struct names *n, const char *base, const char *pattern,
                 int recurse);
 
-// ---- Namen umwandeln ----
+// ---- Converting names ----
 
-#define ARCHIVE_NAME 1024       // Platz für einen Namen im Archiv
+#define ARCHIVE_NAME 1024       // room for a name in the archive
 
-// "spiele\\größe.txt" -> "spiele/größe.txt" in UTF-8
+// "games\\größe.txt" -> "games/größe.txt" in UTF-8
 void name_to_archive(char *dst, const char *path);
-// und zurück, unter FAT verbotene Zeichen werden zu _. utf8 = 0: Name ist in
-// CP437, -1 = nicht bekannt. 0 = in Ordnung, -1 = führt aus dem Verzeichnis
-// heraus oder ist zu lang
+// and back, characters forbidden in FAT become _. utf8 = 0: name is in CP437,
+// -1 = unknown. 0 = OK, -1 = leads out of the directory or is too long
 int  name_from_archive(char *dst, int size, const char *name, int utf8);
-// Passt ein Name im Archiv zu einem Muster? Ein Verzeichnis trifft auch
-// seinen Inhalt
+// Does a name in the archive match a pattern? A directory also matches its
+// content
 int  name_matches(const char *pattern, const char *name);
-// letzter Teil eines Pfads
+// last part of a path
 const char *name_last(const char *path);
-// Zeigen zwei Pfade auf dieselbe Datei?
+// Do two paths point to the same file?
 int  name_same_file(const char *a, const char *b);
 
-// alle Verzeichnisse bis vor den letzten Teil anlegen
+// create all directories up to the last part
 void make_parents(const char *path);
 
-// ---- Zeiten ----
+// ---- Times ----
 
-// Archive rechnen in Sekunden seit 1970 und nach UTC. DOS kennt keine
-// Zeitzone, wir nehmen darum an, dass beides dasselbe ist
+// Archives count in seconds since 1970 and in UTC. DOS knows no time zone, so
+// we assume that both are the same
 time_t time_from_fat(uint16_t date, uint16_t time);
 void   time_to_fat(time_t t, uint16_t *date, uint16_t *time);

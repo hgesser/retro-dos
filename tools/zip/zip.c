@@ -1,10 +1,10 @@
 // Retro-DOS
-// zip.c: ZIP-Archive anlegen und ändern
+// zip.c: create and change ZIP archives
 //
-// zip [-rjqd] [-0 bis -9] Archiv Datei ...
+// zip [-rjqd] [-0 to -9] archive file ...
 //
-// Ein vorhandenes Archiv wird ergänzt. Das neue entsteht in einer eigenen
-// Datei daneben und ersetzt das alte erst, wenn alles geklappt hat
+// An existing archive is extended. The new one is created in a file of its own
+// next to it and only replaces the old one when everything has worked
 
 #include <dir.h>
 #include <io.h>
@@ -49,13 +49,13 @@ static void go_to(int handle, int64_t pos)
     bdos_call3(0x42, handle, pos, SEEK_FROM_START);
 }
 
-// Eintrag samt Daten unverändert aus dem alten Archiv übernehmen
+// Copy an entry and its data unchanged from the old archive
 static int copy_entry(int from, int to, struct zip_entry *e)
 {
     int64_t data = zip_data(from, e), left = e->packed;
     if (data < 0) return PACK_DAMAGED;
     int64_t offset = position(to);
-    e->flags &= ~0x0008;                // die Größen stehen bei uns im Kopf
+    e->flags &= ~0x0008;                // we have the sizes in the header
     if (zip_write_local(to, e) != 0) return PACK_FULL;
     go_to(from, data);
     while (left > 0) {
@@ -72,7 +72,7 @@ static int copy_entry(int from, int to, struct zip_entry *e)
     return 0;
 }
 
-// PACK_..., Fehler beim Öffnen melden wir selbst
+// PACK_..., we report errors on opening ourselves
 static int add_file(int to, const struct found *f, const char *name)
 {
     int is_dir = f->attr & FA_DIREC;
@@ -93,10 +93,10 @@ static int add_file(int to, const struct found *f, const char *name)
     strcpy(e->name, name);
     for (const char *c = name; *c; c++) if (*c & 0x80) e->flags |= ZIP_UTF8;
     e->attr    = f->attr;
-    e->made_by = 20;                    // Version 2.0, Dateisystem FAT
+    e->made_by = 20;                    // version 2.0, file system FAT
     if (e->flags & ZIP_UTF8) {
-        // Das unzip von macOS hält Namen von FAT immer für CP437. Darum
-        // geben wir uns hier als Unix aus und nennen auch dessen Rechte
+        // The unzip of macOS always takes names from FAT for CP437. So here we
+        // pretend to be Unix and also give its permissions
         e->made_by |= 3 << 8;
         e->attr    |= (is_dir ? 040755u : 0100644u) << 16;
     }
@@ -107,8 +107,7 @@ static int add_file(int to, const struct found *f, const char *name)
     e->time    = f->time;
     e->offset  = offset;
 
-    // Prüfsumme und Größe kennen wir erst hinterher, dann schreiben wir den
-    // Kopf noch einmal
+    // We only know checksum and size afterwards, then we write the header again
     if (!quiet) printf("  %s", f->path + f->skip);
     if (zip_write_local(to, e) != 0) {
         if (in >= 0) bdos_call(0x3E, in);
@@ -181,7 +180,7 @@ int main(int argc, char **argv)
     strcpy(archive, argv[first++]);
     if (!strchr(name_last(archive), '.')) strcat(archive, ".zip");
 
-    // Daneben, damit es am Ende nur umbenannt werden muss
+    // Next to it, so that it only needs to be renamed in the end
     int n = name_last(archive) - archive;
     snprintf(temp, sizeof temp, "%.*szip0.$$$", n, archive);
     for (; access(temp, 0) == 0; temp[n + 3]++)
@@ -190,7 +189,7 @@ int main(int argc, char **argv)
             return 2;
         }
 
-    // Was drin war
+    // What was in it
     int64_t old = -1;
     if (access(archive, 0) == 0) {
         old = bdos_call2(0x3D, (uint64_t)archive, OPEN_READ);
@@ -232,7 +231,7 @@ int main(int argc, char **argv)
             if (found == 0) complain(argv[i], recurse ? "Datei nicht gefunden"
                        : "keine Datei gefunden (Verzeichnisse nur mit -r)");
         }
-        // Neues ersetzt Altes mit demselben Namen
+        // New entries replace old ones of the same name
         for (int i = 0; i < files.count; i++) {
             struct found *f = &files.list[i];
             if (name_same_file(archive, f->path)
@@ -280,7 +279,8 @@ int main(int argc, char **argv)
     if (!error && ((old >= 0 && remove(archive) != 0)
                    || rename(temp, archive) != 0)) {
         complain(archive, "lässt sich nicht ersetzen");
-        // Ist das alte schon weg, darf das neue nicht auch noch verschwinden
+        // If the old one is already gone, the new one must not disappear as
+        // well
         if (access(archive, 0) != 0) return 2;
         remove(temp);
         return 2;

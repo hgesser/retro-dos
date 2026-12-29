@@ -1,4 +1,4 @@
-10 REM Zahlenraten
+10 REM Guess the number
 20 RANDOMIZE TIMER
 30 Z = INT(RND * 100) + 1: N = 0
 40 PRINT "Ich denke mir eine Zahl von 1 bis 100."

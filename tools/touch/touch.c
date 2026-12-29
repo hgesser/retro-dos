@@ -1,12 +1,12 @@
 // Retro-DOS
-// touch.c: Dateien auf die jetzige Zeit setzen oder leer anlegen
+// touch.c: set files to the current time or create empty ones
 //
-// touch [-c] Datei ...     -c = fehlende Dateien nicht anlegen
+// touch [-c] file ...     -c = do not create missing files
 
 #include <stdint.h>
 #include "bdos.h"
 
-#define NAME_SIZE 512           // Pfad und langer Name
+#define NAME_SIZE 512           // path and long name
 
 static void out(const char *s)
 {
@@ -19,7 +19,7 @@ static void copy(char *dst, const char *src)
         ;
 }
 
-// nächstes Wort lesen, "..." hält Leerzeichen zusammen
+// read the next word, "..." keeps spaces together
 static const char *word(char *dst, const char *s)
 {
     int quoted = 0, n = 0;
@@ -39,7 +39,7 @@ static int has_wildcard(const char *s)
     return 0;
 }
 
-// Stelle hinter dem letzten \ oder : eines Pfads
+// Position after the last \ or : of a path
 static char *last_part(char *path)
 {
     char *last = path;
@@ -65,13 +65,13 @@ static void out_error(const char *name, int64_t error)
     out("\r\n");
 }
 
-// eine Datei, 0 = in Ordnung
+// one file, 0 = OK
 static int touch(const char *name, int create)
 {
     int64_t handle = bdos_call2(0x3D, (uint64_t)name, OPEN_WRITE);
     if (handle == ERR_NOT_FOUND) {
         if (!create) return 0;
-        handle = bdos_call2(0x3C, (uint64_t)name, 0);  // bekommt die jetzige Zeit
+        handle = bdos_call2(0x3C, (uint64_t)name, 0);  // gets the current time
     }
     if (handle < 0) {
         out_error(name, handle);
@@ -84,13 +84,13 @@ static int touch(const char *name, int create)
     uint64_t time = t.hour << 11 | t.minute << 5 | t.second / 2;
     int64_t error = bdos_call3(0x57, handle, date, time);
 
-    int64_t closed = bdos_call(0x3E, handle);       // schreibt den Eintrag
+    int64_t closed = bdos_call(0x3E, handle);       // writes the entry
     if (error == 0) error = closed;
     if (error != 0) out_error(name, error);
     return error != 0;
 }
 
-// Muster auflösen, das macht unter Unix die Shell
+// Expand patterns, in Unix the shell does this
 static int touch_all(char *pattern, int create)
 {
     struct find_data f;

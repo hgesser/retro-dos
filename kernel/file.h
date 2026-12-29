@@ -1,32 +1,32 @@
 // Retro-DOS
-// file.h: geöffnete Dateien
+// file.h: open files
 
 #pragma once
 #include <stdint.h>
 
-// Alle Funktionen liefern bei Fehlern einen negativen Wert (ERR_...)
+// On errors all functions return a negative value (ERR_...)
 int     file_open(const char *path, int mode);          // Handle
-int     file_create(const char *path, int attr);        // neu oder geleert
+int     file_create(const char *path, int attr);        // new or truncated
 int     file_delete(const char *path);
-int     file_rename(const char *from, const char *to);  // auch Verzeichnisse
-int     file_set_attr(const char *path, int attr);      // auch Verzeichnisse
+int     file_rename(const char *from, const char *to);  // also directories
+int     file_set_attr(const char *path, int attr);      // also directories
 int     dir_create(const char *path);
-int     dir_delete(const char *path);                   // nur leere
+int     dir_delete(const char *path);                   // only empty ones
 int     file_close(int handle);
 int     file_set_time(int handle, uint16_t date, uint16_t time);
-int64_t file_read(int handle, void *buf, uint64_t n);   // gelesene Bytes
+int64_t file_read(int handle, void *buf, uint64_t n);   // bytes read
 int64_t file_write(int handle, const void *buf, uint64_t n);
-int64_t file_seek(int handle, int64_t offset, int from);    // neue Position
+int64_t file_seek(int handle, int64_t offset, int from);    // new position
 
-// Umleitung: die Handles 0 bis 2 des laufenden Programms zeigen auf die
-// Konsole oder auf eine offene Datei
-int     file_redirect(int handle, int nr);      // liefert die alte Zuordnung
+// Redirection: handles 0 to 2 of the running program point to the console or to
+// an open file
+int     file_redirect(int handle, int nr);      // returns the old assignment
 int     file_is_console(int handle);
-void    file_inherit(unsigned level);           // vom Aufrufer übernehmen
+void    file_inherit(unsigned level);           // take over from the caller
 
-// Der Datenträger ist weg: seine Dateien liefern nur noch Fehler
+// The medium is gone: its files only return errors now
 struct volume;
 void    file_forget(const struct volume *v);
 
-// alle Dateien schließen, die ein Programm offen gelassen hat
+// close all files a program has left open
 void    file_close_all(unsigned owner);

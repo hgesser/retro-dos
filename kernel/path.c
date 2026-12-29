@@ -1,12 +1,12 @@
 // Retro-DOS
-// path.c: Laufwerke und Pfade
+// path.c: drives and paths
 
 #include "bios.h"
 #include "path.h"
 
 static struct volume volumes[MAX_DRIVES];
 
-// Jedes Laufwerk hat sein eigenes aktuelles Verzeichnis
+// Every drive has its own current directory
 static struct location current_dir[MAX_DRIVES];
 static int current_drive = 0;
 
@@ -21,8 +21,8 @@ int drive_mount(int drive, int dev, uint32_t start)
     return 0;
 }
 
-// Das aktuelle Laufwerk bleibt es auch dann. Stünden wir plötzlich auf A:,
-// träfe der nächste Befehl die falschen Dateien
+// The current drive stays the same even then. If we suddenly were on A:, the
+// next command would hit the wrong files
 void drive_unmount(int drive)
 {
     current_dir[drive].volume = 0;
@@ -62,7 +62,7 @@ static int length(const char *s)
     return n;
 }
 
-// src an dst anhängen, 0 = hat gepasst
+// append src to dst, 0 = it fit
 static int append(char *dst, const char *src)
 {
     int n = length(dst);
@@ -77,7 +77,7 @@ static int is_separator(char c)
     return c == '\\' || c == '/';
 }
 
-// in ein Unterverzeichnis wechseln, auch "." und ".."
+// change into a subdirectory, also "." and ".."
 static int step(struct location *l, const char *name)
 {
     struct fat_entry f;
@@ -86,10 +86,10 @@ static int step(struct location *l, const char *name)
     if (fat_find(l->volume, l->dir, name, &f) != 0) return -3;
     if (!(f.attr & ATTR_DIR)) return -3;
 
-    // ".." nennt für das Hauptverzeichnis den Cluster 0
+    // ".." names cluster 0 for the root directory
     l->dir = f.cluster ? f.cluster : l->volume->root_cluster;
 
-    if (same_name(name, "..")) {            // letzten Teil abschneiden
+    if (same_name(name, "..")) {            // cut off the last part
         int n = length(l->path);
         while (n > 0 && l->path[n] != '\\') n--;
         l->path[n] = 0;
@@ -103,13 +103,13 @@ int path_walk(const char *path, struct location *l, const char **last)
 {
     int drive = current_drive;
     if (path[0] && path[1] == ':') {
-        drive = (path[0] | 0x20) - 'a';     // auch Großbuchstaben
+        drive = (path[0] | 0x20) - 'a';     // also upper case
         path += 2;
     }
     if (!get_drive(drive)) return -2;
 
     *l = current_dir[drive];
-    if (is_separator(*path)) {              // beginnt ganz oben
+    if (is_separator(*path)) {              // starts at the very top
         l->dir = l->volume->root_cluster;
         l->path[0] = 0;
     }
@@ -155,14 +155,14 @@ int path_inside(const struct volume *v, uint32_t dir, uint32_t top)
 {
     struct fat_entry f;
 
-    // über ".." nach oben gehen, die Grenze gilt für kaputte Datenträger
+    // go up via "..", the limit is for damaged media
     for (int i = 0; i < PATH_SIZE; i++) {
         if (dir == top) return 1;
         if (dir == v->root_cluster) return 0;
         if (fat_find(v, dir, "..", &f) != 0) break;
         dir = f.cluster ? f.cluster : v->root_cluster;
     }
-    return 1;                               // unklar, also vorsichtig sein
+    return 1;                               // unclear, so be careful
 }
 
 int path_in_use(const struct volume *v, uint32_t dir)

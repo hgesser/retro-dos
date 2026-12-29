@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// sys/types.h: Typen, die Unix-Programme hier suchen
+// Retro-DOS, C library
+// sys/types.h: types that Unix programs look for here
 #pragma once
 #include <stddef.h>
 #include <time.h>

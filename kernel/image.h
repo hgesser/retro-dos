@@ -1,15 +1,15 @@
 // Retro-DOS
-// image.h: Bild aus einem Programm für den Grafikbildschirm. Der hat
-// 640 x 480 Pixel
+// image.h: image from a program for the graphics screen, which has 640 x 480
+// pixels
 
 #pragma once
 #include <stdint.h>
 
 struct image {
-    const uint8_t  *pixels;         // ein Byte pro Pixel, Nummer der Farbe
-    const uint32_t *palette;        // Farben als 0x00RRGGBB
-    uint32_t stride;                // Bytes von einer Zeile zur nächsten
-    uint32_t x, y;                  // Ziel auf dem Bildschirm
-    uint32_t width, height;         // Größe in Pixeln des Bildes
-    uint32_t scale_x, scale_y;      // jeder davon wird so breit und so hoch
+    const uint8_t  *pixels;         // one byte per pixel, number of the color
+    const uint32_t *palette;        // colors as 0x00RRGGBB
+    uint32_t stride;                // bytes from one line to the next
+    uint32_t x, y;                  // target on the screen
+    uint32_t width, height;         // size in pixels of the image
+    uint32_t scale_x, scale_y;      // each of them becomes this wide and high
 };

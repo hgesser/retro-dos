@@ -1,4 +1,4 @@
-10 REM Sinuskurve als Textgrafik, zum Ausprobieren der Gleitkommazahlen
+10 REM Sine curve as text graphics, to try out floating-point numbers
 20 CLS
 30 PI = 4 * ATN(1)
 40 FOR I = 0 TO 23

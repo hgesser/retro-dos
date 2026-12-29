@@ -1,10 +1,10 @@
 // Retro-DOS
-// find.c: Zeilen mit einem Text suchen
+// find.c: find lines containing a text
 //
-// find [/v] [/c] [/n] [/i] "Text" [Datei ...]
-//   /v = Zeilen ohne den Text, /c = nur zählen,
-//   /n = mit Zeilennummer,     /i = Groß und Klein ist gleich
-// Rückgabewert: 0 = gefunden, 1 = nichts gefunden, 2 = Fehler
+// find [/v] [/c] [/n] [/i] "text" [file ...]
+//   /v = lines without the text, /c = only count,
+//   /n = with line numbers,      /i = ignore case
+// Exit code: 0 = found, 1 = nothing found, 2 = error
 
 #include "util.h"
 
@@ -22,7 +22,7 @@ static int contains(const char *line, const char *text)
     }
 }
 
-// liefert die Zahl der Treffer
+// returns the number of matches
 static unsigned find(int64_t handle, const char *text, const char *name)
 {
     static char line[4096];

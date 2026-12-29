@@ -1,5 +1,5 @@
 // Retro-DOS
-// gzip.c: gzip-Dateien (.gz) packen und entpacken. Alles Weitere steht in libs/pack
+// gzip.c: pack and unpack gzip files (.gz). Everything else is in libs/pack
 
 #include "pack.h"
 

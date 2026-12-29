@@ -1,5 +1,5 @@
 // Retro-DOS
-// names.c: Dateinamen und Zeiten für Packprogramme
+// names.c: file names and times for archive programs
 
 #include <ctype.h>
 #include <dir.h>
@@ -23,7 +23,7 @@ const char *name_last(const char *path)
     return last;
 }
 
-// ---- Dateien suchen ----
+// ---- Finding files ----
 
 static int add(struct names *n, const char *path, int skip,
                const struct ffblk *f)
@@ -56,7 +56,7 @@ static int search(struct names *n, const char *pattern, int skip, int recurse)
 
     for (int r = findfirst(pattern, &f, FA_DIREC | FA_HIDDEN | FA_SYSTEM);
          r == 0; r = findnext(&f)) {
-        if (f.ff_attrib & 0x08) continue;               // Datenträgername
+        if (f.ff_attrib & 0x08) continue;               // volume label
         if (strcmp(f.ff_name, ".") == 0 || strcmp(f.ff_name, "..") == 0)
             continue;
         int is_dir = f.ff_attrib & FA_DIREC;
@@ -80,7 +80,7 @@ int names_find(struct names *n, const char *base, const char *pattern,
     int skip = 0, length = strlen(base);
     if (strlen(pattern) + length + 4 > PATH_SIZE) return 0;
 
-    // Ein Pfad mit Laufwerk oder ab dem Hauptverzeichnis braucht base nicht
+    // A path with a drive or from the root directory does not need base
     path[0] = 0;
     if (length && !is_separator(pattern[0]) && pattern[1] != ':') {
         strcpy(path, base);
@@ -90,7 +90,7 @@ int names_find(struct names *n, const char *base, const char *pattern,
     }
     strcat(path, pattern);
 
-    // "spiele\\" meint das Verzeichnis, "." und "c:" seinen ganzen Inhalt
+    // "games\\" means the directory, "." and "c:" its whole content
     length = strlen(path);
     while (length > skip + 1 && is_separator(path[length - 1])
            && path[length - 2] != ':')
@@ -111,7 +111,7 @@ int name_same_file(const char *a, const char *b)
            && stricmp(x, y) == 0;
 }
 
-// ---- Namen umwandeln ----
+// ---- Converting names ----
 
 static char *put_utf8(char *d, uint32_t u)
 {
@@ -130,7 +130,7 @@ static char *put_utf8(char *d, uint32_t u)
 
 void name_to_archive(char *dst, const char *path)
 {
-    // Laufwerk, führende \ und Teile wie ..\ haben im Archiv nichts verloren
+    // Drive, leading \ and parts such as ..\ have no place in an archive
     if (path[0] && path[1] == ':') path += 2;
     for (;;) {
         int n = path[0] == '.' ? path[1] == '.' ? 2 : 1 : 0;
@@ -144,7 +144,7 @@ void name_to_archive(char *dst, const char *path)
     *dst = 0;
 }
 
-// Nächstes Zeichen, 0xFFFFFFFF = kein gültiges UTF-8
+// Next character, 0xFFFFFFFF = not valid UTF-8
 static uint32_t get_utf8(const char **s)
 {
     const uint8_t *p = (const uint8_t *)*s;
@@ -167,7 +167,7 @@ static int is_utf8(const char *s)
     return 1;
 }
 
-// macOS zerlegt Umlaute in Buchstabe und Punkte, hier wieder zusammensetzen
+// macOS splits umlauts into letter and dots, put them together again
 static char combine(char c)
 {
     static const char plain[] = "aouAOU", umlaut[] = "äöüÄÖÜ";
@@ -177,7 +177,7 @@ static char combine(char c)
 
 int name_from_archive(char *dst, int size, const char *name, int utf8)
 {
-    int n = 0, start = 0;               // start = Beginn des aktuellen Teils
+    int n = 0, start = 0;               // start = start of the current part
     if (utf8 < 0) utf8 = is_utf8(name);
 
     for (;;) {
@@ -189,7 +189,7 @@ int name_from_archive(char *dst, int size, const char *name, int utf8)
                 u = '_';
                 name++;
             }
-            if (u >= 0x300 && u < 0x370) {          // Akzente
+            if (u >= 0x300 && u < 0x370) {          // accents
                 if (u == 0x308 && n > start) dst[n - 1] = combine(dst[n - 1]);
                 continue;
             }
@@ -205,21 +205,21 @@ int name_from_archive(char *dst, int size, const char *name, int utf8)
             continue;
         }
 
-        // Ein Teil ist zu Ende
+        // A part is complete
         dst[n] = 0;
         const char *part = &dst[start];
         if (strcmp(part, "..") == 0) return -1;
         if (strcmp(part, ".") == 0) n = start;
         while (n > start && (dst[n - 1] == '.' || dst[n - 1] == ' ')) n--;
         dst[n] = 0;
-        // Diese Namen gehören Geräten
+        // These names belong to devices
         if (stricmp(part, "con") == 0 || stricmp(part, "nul") == 0) {
             memmove(&dst[start + 1], &dst[start], n - start + 1);
             dst[start] = '_';
             n++;
         }
         if (u == 0) break;
-        if (n > start) dst[n++] = '\\';           // auch // ist nur einer
+        if (n > start) dst[n++] = '\\';           // // also counts as just one
         start = n;
     }
     if (n > 0 && dst[n - 1] == '\\') n--;
@@ -255,13 +255,13 @@ void make_parents(const char *path)
     for (int i = 0; path[i] && i < PATH_SIZE - 1; i++) {
         if (i > 0 && is_separator(path[i]) && path[i - 1] != ':') {
             part[i] = 0;
-            mkdir(part);                // gibt es meistens schon
+            mkdir(part);                // usually exists already
         }
         part[i] = path[i];
     }
 }
 
-// ---- Zeiten ----
+// ---- Times ----
 
 time_t time_from_fat(uint16_t date, uint16_t time)
 {
@@ -277,7 +277,7 @@ void time_to_fat(time_t seconds, uint16_t *date, uint16_t *time)
 {
     const struct tm *t = gmtime(&seconds);
     if (seconds < 0 || !t || t->tm_year < 80 || t->tm_year > 199) {
-        *date = 1 << 5 | 1;             // 1.1.1980
+        *date = 1 << 5 | 1;             // 1980-01-01
         *time = 0;
         return;
     }

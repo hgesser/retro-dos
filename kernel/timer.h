@@ -1,8 +1,8 @@
 // Retro-DOS
-// timer.h: kurze Zeiten messen und warten
+// timer.h: measure and wait for short times
 
 #pragma once
 #include <stdint.h>
 
-uint64_t micros(void);          // Mikrosekunden seit dem Einschalten
-void     wait(uint32_t us);     // so viele Mikrosekunden warten
+uint64_t micros(void);          // microseconds since power-on
+void     wait(uint32_t us);     // wait this many microseconds

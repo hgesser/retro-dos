@@ -1,7 +1,7 @@
 // Retro-DOS
-// unzip.c: ZIP-Archive auspacken
+// unzip.c: unpack ZIP archives
 //
-// unzip [-ltponjq] Archiv [Datei ...] [-d Verzeichnis]
+// unzip [-ltponjq] archive [file ...] [-d directory]
 
 #include <dir.h>
 #include <io.h>
@@ -16,7 +16,7 @@
 
 static struct zip z;
 static int list = 0, test = 0, to_stdout = 0, junk = 0, quiet = 0, failed = 0;
-static int overwrite = 0;               // 1 = immer, -1 = nie, 0 = fragen
+static int overwrite = 0;               // 1 = always, -1 = never, 0 = ask
 static uint8_t buffer[65536];
 
 static int usage(void)
@@ -43,7 +43,7 @@ static int is_directory(const struct zip_entry *e)
     return n > 0 && (e->name[n - 1] == '/' || e->name[n - 1] == '\\');
 }
 
-// Eintrag entpacken und prüfen, out = -1 prüft nur
+// Unpack and check an entry, out = -1 only checks
 static int expand(int in, int out, const struct zip_entry *e)
 {
     const struct pack_format *format = 0;
@@ -79,7 +79,7 @@ static int expand(int in, int out, const struct zip_entry *e)
     return error;
 }
 
-// 1 = Datei schreiben
+// 1 = write the file
 static int may_write(const char *path)
 {
     if (overwrite > 0 || access(path, 0) != 0) return 1;
@@ -116,7 +116,8 @@ static int extract(int in, const struct zip_entry *e, const char *path)
     bdos_call3(0x57, out, e->date, e->time);
     if ((int64_t)bdos_call(0x3E, out) < 0 && !error) error = PACK_WRITE;
     if (error) {
-        remove(path);                           // nichts Halbes liegen lassen
+        remove(path);                           // leave nothing half-finished
+                                                // behind
         complain(path, pack_error(error));
         return error;
     }
@@ -233,7 +234,7 @@ int main(int argc, char **argv)
                               strlen(name_last(local)) + 1);
             error = extract(in, e, path);
         }
-        // Eine beschädigte Datei hält die anderen nicht auf
+        // A damaged file does not stop the others
         if (error == PACK_FULL || error == PACK_BREAK) break;
     }
     bdos_call(0x3E, in);

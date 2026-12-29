@@ -2,7 +2,7 @@
  * This Source Code Form is subject to the terms of the Mozilla Public License,
  * v. 2.0. If a copy of the MPL was not distributed with this file, You can
  * obtain one at https://mozilla.org/MPL/2.0/. */
-/* Für Retro-DOS geändert (Dezember 2026), siehe README.md */
+/* Changed for Retro-DOS (December 2026), see README.md */
 /*
  * Dateioperationen: F5 Kopieren, F6 Umbenennen/Verschieben, F7 Ordner,
  * F8 Löschen, File attributes, Find file. Kopiert wird immer binär, mit
@@ -870,7 +870,7 @@ op_delete (void)
         panel_read (&pnl[1 - active], NULL);
 }
 
-/* Retro-DOS: Archive fehlen noch */
+/* Retro-DOS: no archives yet */
 void
 op_pack (void)
 {

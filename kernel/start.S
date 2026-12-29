@@ -9,41 +9,42 @@
 _start:
 	mrs x0, mpidr_el1
 	and x0, x0, #255
-	cbnz x0, sleep        // nur einen Core benutzen
+	cbnz x0, sleep        // use only one core
 
-    // Wechsel von EL2 nach EL1 vorbereiten
-    mov x0, #(1 << 31)      // Bit RW: EL1 läuft in 64 Bit
+    // Prepare the change from EL2 to EL1
+    mov x0, #(1 << 31)      // bit RW: EL1 runs in 64 bits
     msr hcr_el2, x0
 
-    mov x0, #0x33FF         // Gleitkomma-Befehle nicht nach EL2 melden
+    mov x0, #0x33FF         // do not report floating-point instructions to EL2
     msr cptr_el2, x0
 
-    ldr x0, =0x30D01800     // Befehls-Cache an, MMU und Daten-Cache folgen in mmu.c
+    ldr x0, =0x30D01800     // instruction cache on, MMU and data cache follow
+                            // in mmu.c
     msr sctlr_el1, x0
 
-    mov x0, #0x3C5          // Ziel: EL1 mit eigenem Stack, Interrupts gesperrt
+    mov x0, #0x3C5          // target: EL1 with its own stack, interrupts masked
     msr spsr_el2, x0
-    adr x0, el1_start       // dort geht es weiter
+    adr x0, el1_start       // execution continues there
     msr elr_el2, x0
     eret
 
 el1_start:
-    ic  iallu               // alten Inhalt des Befehls-Cache verwerfen
+    ic  iallu               // discard the old content of the instruction cache
     dsb nsh
     isb
 
-    // Gleitkomma einschalten, für die Programme. Der Kernel rechnet nur
-    // mit ganzen Zahlen und lässt die Register v0 bis v31 in Ruhe
+    // Turn on floating point, for the programs. The kernel only calculates with
+    // integers and leaves registers v0 to v31 alone
     mov x0, #(3 << 20)
     msr cpacr_el1, x0
     isb
 
-    // Vektortabelle eintragen
+    // Set the vector table
     ldr x0, =vectors
     msr vbar_el1, x0
     isb
 
-    // Stack einrichten
+    // Set up the stack
     mov sp, #0x80000
 
     ldr x0, =__bss_start

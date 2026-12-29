@@ -1,6 +1,6 @@
-// Retro-DOS, C-Bibliothek
-// basic.c: Funktionen, für die der Prozessor eigene Befehle hat, und
-// einfache Ergänzungen
+// Retro-DOS, C library
+// basic.c: functions for which the processor has its own instructions, and
+// simple additions
 
 #include <math.h>
 #include <stdint.h>
@@ -14,11 +14,11 @@
 
 ONE_INSTRUCTION(sqrt,  "fsqrt")
 ONE_INSTRUCTION(fabs,  "fabs")
-ONE_INSTRUCTION(floor, "frintm")        // zur nächsten ganzen Zahl abwärts
-ONE_INSTRUCTION(ceil,  "frintp")        // aufwärts
-ONE_INSTRUCTION(trunc, "frintz")        // zur Null
-ONE_INSTRUCTION(round, "frinta")        // zur nächsten, 0.5 weg von der Null
-ONE_INSTRUCTION(rint,  "frintx")        // zur nächsten, 0.5 zur geraden
+ONE_INSTRUCTION(floor, "frintm")        // down to the next integer
+ONE_INSTRUCTION(ceil,  "frintp")        // up
+ONE_INSTRUCTION(trunc, "frintz")        // towards zero
+ONE_INSTRUCTION(round, "frinta")        // to the nearest, 0.5 away from zero
+ONE_INSTRUCTION(rint,  "frintx")        // to the nearest, 0.5 to the even one
 
 long lround(double x) { return (long)round(x); }
 
@@ -42,7 +42,7 @@ double modf(double x, double *whole)
     return copysign(isinf(x) ? 0 : x - *whole, x);
 }
 
-// Größere Zahl ausklammern, damit das Quadrat nicht überläuft
+// Factor out the larger number, so that the square does not overflow
 double hypot(double a, double b)
 {
     a = fabs(a);
@@ -54,7 +54,7 @@ double hypot(double a, double b)
     return big * sqrt(1 + small * small);
 }
 
-// Mit float rechnet hier niemand schneller
+// With float nobody computes faster here
 float sqrtf(float x)          { return (float)sqrt(x); }
 float fabsf(float x)          { return (float)fabs(x); }
 float floorf(float x)         { return (float)floor(x); }

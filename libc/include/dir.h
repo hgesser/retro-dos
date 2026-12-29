@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// dir.h: Verzeichnisse und Pfade, Namen wie bei Turbo C
+// Retro-DOS, C library
+// dir.h: directories and paths, names as in Turbo C
 
 #pragma once
 #include <stdint.h>
@@ -8,7 +8,7 @@
 #define MAXPATH  PATH_SIZE
 #define MAXDRIVE 3
 #define MAXDIR   PATH_SIZE
-#define MAXFILE  256                // lange Namen, nicht nur 8.3
+#define MAXFILE  256                // long names, not just 8.3
 #define MAXEXT   256
 
 #define FA_RDONLY 0x01
@@ -22,15 +22,15 @@ struct ffblk {
     unsigned short ff_ftime, ff_fdate;
     long           ff_fsize;
     char           ff_name[256];
-    int            ff_wanted;       // Attribute aus findfirst
+    int            ff_wanted;       // attributes from findfirst
     struct find_data ff_data;
 };
 
-// Verzeichnisse und Verstecktes nur, wenn attr sie nennt. 0 = gefunden
+// Directories and hidden files only if attr names them. 0 = found
 int findfirst(const char *pattern, struct ffblk *f, int attr);
 int findnext(struct ffblk *f);
 
-// Pfad zerlegen und zusammensetzen
+// Take a path apart and put it together
 #define WILDCARDS 0x01
 #define EXTENSION 0x02
 #define FILENAME  0x04
@@ -41,9 +41,9 @@ void fnmerge(char *path, const char *drive, const char *dir,
              const char *name, const char *ext);
 
 int   getdisk(void);                // 0 = A:
-int   setdisk(int drive);           // liefert die Zahl der Laufwerke
-char *getcwd(char *buf, int size);  // mit Laufwerk, "A:\DOS"
+int   setdisk(int drive);           // returns the number of drives
+char *getcwd(char *buf, int size);  // with drive, "A:\DOS"
 int   chdir(const char *path);
 int   mkdir(const char *path);
 int   rmdir(const char *path);
-int   setattr(const char *path, int attr);  // FA_..., auch für Verzeichnisse
+int   setattr(const char *path, int attr);  // FA_..., also for directories

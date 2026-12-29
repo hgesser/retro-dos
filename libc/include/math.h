@@ -1,11 +1,11 @@
-// Retro-DOS, C-Bibliothek
+// Retro-DOS, C library
 #pragma once
 
 typedef float  float_t;
 typedef double double_t;
 
 #define HUGE_VAL __builtin_huge_val()
-#ifndef INFINITY                        // stehen auch in float.h
+#ifndef INFINITY                        // also in float.h
 #define INFINITY (__builtin_inff())
 #define NAN      (__builtin_nanf(""))
 #endif
@@ -52,7 +52,7 @@ long   lround(double x);
 double fmod(double x, double y);
 double modf(double x, double *whole);
 double frexp(double x, int *exponent);
-double ldexp(double x, int n);          // x * 2 hoch n
+double ldexp(double x, int n);          // x * 2 to the power of n
 double scalbn(double x, int n);
 double copysign(double x, double y);
 double fmin(double a, double b);
@@ -72,7 +72,7 @@ float  logf(float x);
 float  powf(float x, float y);
 float  fmodf(float x, float y);
 
-// Vergleiche, die auch mit NAN keinen Fehler melden
+// Comparisons that report no error even with NAN
 #define isunordered(x, y)    __builtin_isunordered(x, y)
 #define isgreater(x, y)      __builtin_isgreater(x, y)
 #define isgreaterequal(x, y) __builtin_isgreaterequal(x, y)

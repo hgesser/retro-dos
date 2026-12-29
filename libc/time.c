@@ -1,13 +1,13 @@
-// Retro-DOS, C-Bibliothek
-// time.c: Datum und Uhrzeit
+// Retro-DOS, C library
+// time.c: date and time
 
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
 #include "internal.h"
 
-// Tage vom 01.01.1970 bis zum Datum. Das Jahr beginnt hier im März,
-// dann liegt der Schalttag am Ende
+// Days from 1970-01-01 to the date. Here the year starts in March, so that the
+// leap day is at the end
 static long days_from_date(long y, int m, int d)
 {
     if (m <= 2) y--;
@@ -17,7 +17,7 @@ static long days_from_date(long y, int m, int d)
     return era * 146097 + year * 365 + year / 4 - year / 100 + day - 719468;
 }
 
-static long clock_now(void)             // Hundertstel seit 1970
+static long clock_now(void)             // hundredths since 1970
 {
     struct date_time t;
     bdos_call(0x2A, (uint64_t)&t);
@@ -64,9 +64,9 @@ struct tm *localtime(const time_t *t)
     r.tm_hour = rest / 3600;
     r.tm_min  = rest / 60 % 60;
     r.tm_sec  = rest % 60;
-    r.tm_wday = ((days + 4) % 7 + 7) % 7;       // 01.01.1970: Donnerstag
+    r.tm_wday = ((days + 4) % 7 + 7) % 7;       // 1970-01-01: Thursday
 
-    long year = 1970 + days / 366;              // höchstens zu klein
+    long year = 1970 + days / 366;              // at most too small
     if (days < 0) year = 1970 + days / 365 - 1;
     while (days_from_date(year + 1, 1, 1) <= days) year++;
     int month = 1;
@@ -86,7 +86,7 @@ struct tm *gmtime(const time_t *t)
 
 time_t mktime(struct tm *t)
 {
-    long months = t->tm_year * 12L + t->tm_mon;     // auch Monat 13 geht
+    long months = t->tm_year * 12L + t->tm_mon;     // month 13 works, too
     long year = months / 12, month = months % 12;
     if (month < 0) {
         month += 12;
@@ -128,7 +128,7 @@ size_t strftime(char *buf, size_t size, const char *format, const struct tm *t)
 
     for (; *format; format++) {
         char part[128];
-        const char *all = 0;            // steht für mehrere andere
+        const char *all = 0;            // stands for several others
         if (*format != '%') {
             part[0] = *format;
             part[1] = 0;
@@ -158,7 +158,7 @@ size_t strftime(char *buf, size_t size, const char *format, const struct tm *t)
             case 'y': PART("%02d", year % 100);
             case 'Y': PART("%d", year);
             case 'z': PART("+0000");
-            case 'Z': PART("%s", "");   // eine Zeitzone kennen wir nicht
+            case 'Z': PART("%s", "");   // we do not know any time zone
             case '%': PART("%%");
             case 'c': all = "%a %b %e %H:%M:%S %Y"; break;
             case 'D':
@@ -172,7 +172,7 @@ size_t strftime(char *buf, size_t size, const char *format, const struct tm *t)
         }
         if (all) strftime(part, sizeof part, all, t);
         size_t n = strlen(part);
-        if (used + n >= size) return 0;     // passt nicht
+        if (used + n >= size) return 0;     // does not fit
         memcpy(buf + used, part, n);
         used += n;
     }

@@ -16,7 +16,7 @@ static void copy_str(char *dst, const char *src)
         ;
 }
 
-// Zählung der Funktionen 36h und 47h: 0 = aktuelles, 1 = A:, ...
+// Functions 36h and 47h count like this: 0 = current drive, 1 = A:, ...
 static int drive_number(uint64_t drive)
 {
     return drive == 0 ? get_current_drive() : (int)drive - 1;
@@ -27,7 +27,7 @@ static uint64_t drive_info(uint64_t drive, struct drive_info *d)
     struct volume *v = get_drive(drive_number(drive));
     if (!v) return (uint64_t)-2;
 
-    uint64_t bytes = v->cluster_size * 512;     // pro Cluster
+    uint64_t bytes = v->cluster_size * 512;     // per cluster
     fat_label(v, d->label);
     d->total = v->cluster_count * bytes;
     d->free  = fat_free(v) * bytes;
@@ -39,12 +39,12 @@ static uint64_t find_next(struct find_data *d)
     struct dir_pos p = { d->cluster, d->index };
     struct fat_entry f;
 
-    // Seit dem letzten Aufruf kann der Datenträger entfernt worden sein
+    // The medium may have been removed since the last call
     const struct volume *v = find_volume(d->mount);
     if (!v) return (uint64_t)-1;
     while (fat_next(v, &p, &f)) {
-        // Den kurzen Namen zeigt dir nicht an, er zählt darum nur, wenn
-        // er genau dasteht. Sonst träfe "del *1.txt" auch "NAME~1.TXT"
+        // dir does not show the short name, so it only counts when it is given
+        // exactly. Otherwise "del *1.txt" would also match "NAME~1.TXT"
         if (!match_name(d->pattern, f.name)
             && !same_name(d->pattern, f.short_name))
             continue;
@@ -58,14 +58,14 @@ static uint64_t find_next(struct find_data *d)
         d->size = f.size;
         return 0;
     }
-    d->cluster = 0;                 // auch weitere Aufrufe finden nichts
+    d->cluster = 0;                 // further calls find nothing either
     return (uint64_t)-1;
 }
 
 static uint64_t find_first(const char *pattern, struct find_data *d)
 {
     struct location l;
-    const char *last;                   // Muster hinter dem Pfad
+    const char *last;                   // pattern after the path
 
     d->cluster = 0;
     int r = path_walk(pattern, &l, &last);
@@ -84,7 +84,7 @@ static uint64_t find_first(const char *pattern, struct find_data *d)
     return find_next(d);
 }
 
-// Attribute einer Datei oder eines Verzeichnisses
+// Attributes of a file or directory
 static uint64_t get_attr(const char *path)
 {
     struct location l;
@@ -93,14 +93,14 @@ static uint64_t get_attr(const char *path)
     return r == 0 ? f.attr : (uint64_t)r;
 }
 
-// immer auf die Konsole, auch bei umgeleiteter Ausgabe
+// always to the console, even if output is redirected
 static void print_str(const char *s)
 {
     while (*s)
         bios.conout(*s++);
 }
 
-// Ausgabe des Programms, geht an Handle 1
+// output of the program, goes to handle 1
 static void put_str(const char *s)
 {
     uint64_t n = 0;
@@ -113,16 +113,16 @@ static void put_char(char c)
     file_write(HANDLE_OUT, &c, 1);
 }
 
-// Vorausgetippte Zeichen. Wir holen sie auch zwischendurch ab, denn
-// nur so fällt Strg-C auf, während ein Programm rechnet und ausgibt
+// Characters typed ahead. We also fetch them in between, because only then do
+// we notice Ctrl-C while a program is computing and printing
 static char     keys[64];
 static unsigned key_first = 0, key_count = 0;
 static int      break_seen = 0;
 
-// Auf die nächste Taste zu warten ist der richtige Moment, um nach neuen
-// Datenträgern zu sehen: Kein Befehl ist mittendrin. Kurz nach einer Taste
-// noch nicht, damit das Tippen nicht stockt
-#define CHECK_INTERVAL 1000000          // Mikrosekunden
+// Waiting for the next key is the right moment to look for new media: no
+// command is halfway through. Not shortly after a key though, so that typing
+// does not stutter
+#define CHECK_INTERVAL 1000000          // microseconds
 static uint64_t last_check = 0;
 
 static void check_devices(void)
@@ -145,7 +145,7 @@ static void poll_keys(void)
         char c = bios.conin();
         last_check = micros();
         if (c == CTRL_C) {
-            key_count = 0;              // auch Vorausgetipptes verwerfen
+            key_count = 0;              // also discard what was typed ahead
             break_seen = 1;
         } else {
             keys[(key_first + key_count++) % sizeof keys] = c;
@@ -153,8 +153,8 @@ static void poll_keys(void)
     }
 }
 
-// Programm beenden, wenn Strg-C gedrückt wurde. COMMAND.COM fragt
-// stattdessen selbst nach, siehe 33h
+// End the program if Ctrl-C was pressed. COMMAND.COM asks for this itself
+// instead, see 33h
 static void check_break(void)
 {
     poll_keys();
@@ -188,8 +188,8 @@ char read_key(void)
     return c;
 }
 
-// Nächstes Zeichen einer ESC-Folge. Sie kommt in einem Stück, nach einer
-// kurzen Pause war es also die Taste Esc: 0
+// Next character of an ESC sequence. A sequence arrives in one piece, so after
+// a short pause it was the Esc key: 0
 char next_sequence_key(void)
 {
     uint64_t start = micros();
@@ -200,7 +200,7 @@ char next_sequence_key(void)
     return 0;
 }
 
-// Zeichen von Handle 0, am Ende einer Datei Strg-Z
+// Character from handle 0, Ctrl-Z at the end of a file
 static char input_char(int echo)
 {
     char c;
@@ -215,12 +215,12 @@ static char input_char(int echo)
     return c;
 }
 
-// Zeile von Handle 0. Aus einer Datei gelesen, erscheint sie auch in der
-// Ausgabe, als wäre sie getippt. Was nicht in den Puffer passt, fällt weg
+// Line from handle 0. When read from a file, it also appears in the output as
+// if it had been typed. What does not fit into the buffer is dropped
 static int input_line(uint8_t *buf)
 {
-    // Frühere Zeilen und Tab nur in COMMAND.COM, das Strg-C selbst behandelt, und
-    // nicht bei kurzen Feldern wie dem Datum
+    // Earlier lines and Tab only in COMMAND.COM, which handles Ctrl-C itself,
+    // and not for short fields such as the date
     if (file_is_console(HANDLE_IN))
         return read_line(buf, *exec_handles_break() && buf[0] >= 80);
 
@@ -242,181 +242,181 @@ static int input_line(uint8_t *buf)
 void bdos(struct frame *f)
 {
     switch (f->x[8]) {
-        case 0x01:          // Zeichen lesen, mit Echo
+        case 0x01:          // read a character, with echo
             f->x[0] = (uint8_t)input_char(1);
             break;
-        case 0x02:          // Zeichen ausgeben
+        case 0x02:          // print a character
             check_break();
             put_char((char)f->x[0]);
             break;
-        case 0x08:          // Zeichen lesen, ohne Echo
+        case 0x08:          // read a character, no echo
             f->x[0] = (uint8_t)input_char(0);
             break;
-        case 0x09:          // Text ausgeben, endet mit 0
+        case 0x09:          // print text, ends with 0
             check_break();
             put_str((const char *)f->x[0]);
             break;
-        case 0x0A:          // Zeile lesen, x0 = Puffer
+        case 0x0A:          // read a line, x0 = buffer
             check_break();
             f->x[0] = (uint64_t)input_line((uint8_t *)f->x[0]);
             break;
-        case 0x0B:          // wartet ein Zeichen? 1 = ja
+        case 0x0B:          // is a character waiting? 1 = yes
             check_break();
             f->x[0] = key_count > 0 || break_seen
                       || !file_is_console(HANDLE_IN);
             if (f->x[0] == 0) idle();
             break;
-        case 0x33:          // Strg-C, siehe BREAK_...
+        case 0x33:          // Ctrl-C, see BREAK_...
             if (f->x[0] == BREAK_HANDLE) *exec_handles_break() = 1;
             if (f->x[0] == BREAK_CLEAR)  break_seen = 0;
             check_break();
             f->x[0] = break_seen;
             break;
-        case 0x0E:          // aktuelles Laufwerk setzen, 0 = A:
+        case 0x0E:          // set current drive, 0 = A:
             f->x[0] = (uint64_t)set_current_drive((int)f->x[0]);
             break;
-        case 0x19:          // aktuelles Laufwerk abfragen
+        case 0x19:          // get current drive
             f->x[0] = (uint64_t)get_current_drive();
             break;
-        case 0x2A:          // Datum und Uhrzeit abfragen, x0 = Ziel.
-        case 0x2C:          // Beide Nummern füllen alle Felder
+        case 0x2A:          // get date and time, x0 = target.
+        case 0x2C:          // Both numbers fill all fields
             clock_get((struct date_time *)f->x[0]);
             break;
-        case 0x2B:          // Datum setzen
+        case 0x2B:          // set date
             f->x[0] = (uint64_t)clock_set_date((struct date_time *)f->x[0]);
             break;
-        case 0x2D:          // Uhrzeit setzen
+        case 0x2D:          // set time
             f->x[0] = (uint64_t)clock_set_time((struct date_time *)f->x[0]);
             break;
-        case 0x36:          // Name, Größe und freier Platz eines Laufwerks
+        case 0x36:          // name, size and free space of a drive
             f->x[0] = drive_info(f->x[0], (struct drive_info *)f->x[1]);
             break;
-        case 0x4E:          // erste passende Datei suchen
+        case 0x4E:          // find first matching file
             f->x[0] = find_first((const char *)f->x[0],
                                  (struct find_data *)f->x[1]);
             break;
-        case 0x4F:          // nächste passende Datei
+        case 0x4F:          // next matching file
             f->x[0] = find_next((struct find_data *)f->x[0]);
             break;
-        case 0x3B:          // aktuelles Verzeichnis setzen
+        case 0x3B:          // set current directory
             f->x[0] = (uint64_t)path_change((const char *)f->x[0]);
             break;
-        case 0x39:          // Verzeichnis anlegen: x0 = Pfad
+        case 0x39:          // create directory: x0 = path
             f->x[0] = (uint64_t)dir_create((const char *)f->x[0]);
             break;
-        case 0x3A:          // leeres Verzeichnis löschen: x0 = Pfad
+        case 0x3A:          // remove empty directory: x0 = path
             f->x[0] = (uint64_t)dir_delete((const char *)f->x[0]);
             break;
-        case 0x3C:          // Datei anlegen oder leeren: x0 = Pfad,
-                            // x1 = Attribute einer neuen Datei
+        case 0x3C:          // create or truncate file: x0 = path,
+                            // x1 = attributes of a new file
             f->x[0] = (uint64_t)file_create((const char *)f->x[0],
                                             (int)f->x[1]);
             break;
-        case 0x3D:          // Datei öffnen: x0 = Pfad, x1 = Modus
+        case 0x3D:          // open file: x0 = path, x1 = mode
             f->x[0] = (uint64_t)file_open((const char *)f->x[0],
                                           (int)f->x[1]);
             break;
-        case 0x3E:          // Datei schließen: x0 = Handle
+        case 0x3E:          // close file: x0 = handle
             f->x[0] = (uint64_t)file_close((int)f->x[0]);
             break;
-        case 0x3F:          // lesen: x0 = Handle, x1 = Puffer, x2 = Anzahl
+        case 0x3F:          // read: x0 = handle, x1 = buffer, x2 = count
             check_break();
             f->x[0] = (uint64_t)file_read((int)f->x[0], (void *)f->x[1],
                                           f->x[2]);
             break;
-        case 0x40:          // schreiben, Parameter wie bei 3Fh
+        case 0x40:          // write, parameters as for 3Fh
             check_break();
             f->x[0] = (uint64_t)file_write((int)f->x[0],
                                            (const void *)f->x[1], f->x[2]);
             break;
-        case 0x41:          // Datei löschen: x0 = Pfad
+        case 0x41:          // delete file: x0 = path
             f->x[0] = (uint64_t)file_delete((const char *)f->x[0]);
             break;
-        case 0x42:          // springen: x0 = Handle, x1 = Abstand, x2 = ab wo
+        case 0x42:          // seek: x0 = handle, x1 = offset, x2 = from where
             f->x[0] = (uint64_t)file_seek((int)f->x[0], (int64_t)f->x[1],
                                           (int)f->x[2]);
             break;
-        case 0x43:          // Attribute lesen, negativ = nicht gefunden
+        case 0x43:          // get attributes, negative = not found
             f->x[0] = get_attr((const char *)f->x[0]);
             break;
-        case 0x7143:        // Attribute setzen: x0 = Pfad, x1 = Attribute
+        case 0x7143:        // set attributes: x0 = path, x1 = attributes
             f->x[0] = (uint64_t)file_set_attr((const char *)f->x[0],
                                               (int)f->x[1]);
             break;
-        case 0x44:          // Handle x0: 1 = Konsole, 0 = Datei oder NUL
+        case 0x44:          // handle x0: 1 = console, 0 = file or NUL
             f->x[0] = (uint64_t)file_is_console((int)f->x[0]);
             break;
-        case 0x46:          // umleiten: x1 = 0 bis 2 zeigt künftig auf x0.
-                            // Liefert die alte Zuordnung
+        case 0x46:          // redirect: x1 = 0 to 2 now refers to x0.
+                            // Returns the old assignment
             f->x[0] = (uint64_t)file_redirect((int)f->x[0], (int)f->x[1]);
             break;
-        case 0x47:          // aktuelles Verzeichnis eines Laufwerks,
-                            // ohne "A:\" davor
+        case 0x47:          // current directory of a drive,
+                            // without the leading "A:\"
             f->x[0] = (uint64_t)path_current(drive_number(f->x[0]),
                                              (char *)f->x[1]);
             break;
-        case 0x56:          // umbenennen, verschieben: x0 = alt, x1 = neu
+        case 0x56:          // rename, move: x0 = old, x1 = new
             f->x[0] = (uint64_t)file_rename((const char *)f->x[0],
                                             (const char *)f->x[1]);
             break;
-        case 0x57:          // Zeit setzen: x0 = Handle, x1 = Datum, x2 = Zeit
+        case 0x57:          // set time: x0 = handle, x1 = date, x2 = time
             f->x[0] = (uint64_t)file_set_time((int)f->x[0],
                                               (uint16_t)f->x[1],
                                               (uint16_t)f->x[2]);
             break;
-        case 0x60:          // vollständigen Pfad bilden
+        case 0x60:          // build a full path
             f->x[0] = (uint64_t)path_full((const char *)f->x[0],
                                           (char *)f->x[1]);
             break;
-        case 0x48:          // Speicher anfordern: x0 = Bytes. Liefert die
-                            // Adresse, 0 = so viel ist nicht frei
+        case 0x48:          // allocate memory: x0 = bytes. Returns the
+                            // address, 0 = not that much is free
             f->x[0] = memory_allocate(f->x[0]);
             break;
-        case 0x49:          // und zurückgeben: x0 = Adresse
+        case 0x49:          // and give it back: x0 = address
             f->x[0] = (uint64_t)memory_free(f->x[0]);
             break;
-        case 0x4B:          // Programm starten: x0 = Name, x1 = Parameter,
-                            // x2 = Umgebung oder 0. Liefert 0 oder ERR_...
+        case 0x4B:          // start a program: x0 = name, x1 = parameters,
+                            // x2 = environment or 0. Returns 0 or ERR_...
             f->x[0] = (uint64_t)exec((const char *)f->x[0],
                                      (const char *)f->x[1],
                                      (const char *)f->x[2]);
             break;
-        case 0x4D:          // Rückgabewert des letzten Programms
+        case 0x4D:          // exit code of the last program
             f->x[0] = exec_code();
             break;
-        case 0x4C:          // Programm beenden, Code in x0
+        case 0x4C:          // end the program, code in x0
             exit_user(f->x[0]);
-        // Ab 100h: Bildschirm, bei DOS Sache des BIOS (int 10h)
-        case 0x100:         // Grafik an oder aus, liefert den alten Wert
+        // From 100h: screen, which in DOS is the job of the BIOS (int 10h)
+        case 0x100:         // graphics on or off, returns the old value
             f->x[0] = (uint64_t)bios.graphics(f->x[0] != 0);
             break;
-        case 0x101:         // Bild zeichnen: x0 = Zeiger, siehe image.h
+        case 0x101:         // draw an image: x0 = pointer, see image.h
             bios.draw((const struct image *)f->x[0]);
             break;
-        case 0x102:         // Text vom Bildschirm holen: x0 = Platz für
-                            // 80 x 30 Zellen zu 16 Bits, siehe console.h
+        case 0x102:         // get text from the screen: x0 = room for
+                            // 80 x 30 cells of 16 bits, see console.h
             f->x[0] = (uint64_t)bios.read_text((uint16_t *)f->x[0]);
             break;
-        // Geräte und Laufwerke, siehe devices.h
-        case 0x103:         // jetzt nachsehen, ob sich etwas geändert hat
+        // Devices and drives, see devices.h
+        case 0x103:         // check now whether anything has changed
             check_devices();
             f->x[0] = 0;
             break;
-        case 0x104:         // PCI-Gerät: x0 = Nummer ab 0, x1 = Zeiger.
-                            // Negativ = keines mehr, ebenso bei 105h
+        case 0x104:         // PCI device: x0 = number from 0, x1 = pointer.
+                            // Negative = no more, same for 105h
             f->x[0] = (uint64_t)bios.pci_device(f->x[0],
                                                 (struct pci_info *)f->x[1]);
             break;
-        case 0x105:         // USB-Gerät, Parameter wie bei 104h
+        case 0x105:         // USB device, parameters as for 104h
             f->x[0] = (uint64_t)bios.usb_device(f->x[0],
                                                 (struct usb_info *)f->x[1]);
             break;
-        case 0x106:         // Ort eines Laufwerks: x0 wie bei 36h, x1 = Zeiger
+        case 0x106:         // place of a drive: x0 as for 36h, x1 = pointer
             f->x[0] = drive_place(drive_number(f->x[0]),
                                   (struct drive_place *)f->x[1]) == 0
                       ? 0 : (uint64_t)ERR_DRIVE;
             break;
-        default:            // unbekannte Funktion
+        default:            // unknown function
             f->x[0] = (uint64_t)-1;
     }
 }

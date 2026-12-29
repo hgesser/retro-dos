@@ -1,12 +1,12 @@
 // Retro-DOS
-// gzip.c: Verfahren "deflate" mit zlib, für gzip-Dateien und für ZIP
+// gzip.c: the "deflate" method with zlib, for gzip files and for ZIP
 
 #include <stdlib.h>
 #include <string.h>
 #include <zlib.h>
 #include "pack.h"
 
-// So viele Bits hat die Reichweite. zlib erkennt am Wert auch die Verpackung
+// Number of bits of the window. zlib also takes the wrapper from this value
 #define WINDOW_GZIP (15 + 16)
 #define WINDOW_RAW  (-15)
 
@@ -20,7 +20,7 @@ static int result(int r)
 {
     switch (r) {
         case Z_OK:
-        case Z_BUF_ERROR:  return PACK_OK;      // braucht nur mehr Platz
+        case Z_BUF_ERROR:  return PACK_OK;      // just needs more room
         case Z_STREAM_END: return PACK_END;
         case Z_MEM_ERROR:  return PACK_MEMORY;
         default:           return PACK_DAMAGED;
@@ -54,8 +54,8 @@ static int start_deflate(struct pack_stream *s, const struct pack_info *i,
         return result(r);
     }
     if (window == WINDOW_GZIP) {
-        // Im Kopf gilt ein anderer Zeichensatz, Namen mit Umlauten lassen
-        // wir darum weg
+        // The header uses a different character set, so we leave out names with
+        // umlauts
         const char *c = i->name ? i->name : "";
         int plain = *c && strlen(c) < sizeof t->name;
         for (; *c; c++) if (*c & 0x80) plain = 0;

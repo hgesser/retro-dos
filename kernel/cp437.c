@@ -1,9 +1,9 @@
 // Retro-DOS
-// cp437.c: Zeichen zwischen CP437 und Unicode umwandeln
+// cp437.c: convert characters between CP437 and Unicode
 
 #include "cp437.h"
 
-// Unicode-Werte der CP437-Zeichen 0x80 bis 0xFF
+// Unicode values of the CP437 characters 0x80 to 0xFF
 static const uint16_t upper_half[128] = {
     0x00C7, 0x00FC, 0x00E9, 0x00E2, 0x00E4, 0x00E0, 0x00E5, 0x00E7,
     0x00EA, 0x00EB, 0x00E8, 0x00EF, 0x00EE, 0x00EC, 0x00C4, 0x00C5,
@@ -23,7 +23,7 @@ static const uint16_t upper_half[128] = {
     0x00B0, 0x2219, 0x00B7, 0x221A, 0x207F, 0x00B2, 0x25A0, 0x00A0,
 };
 
-// Auf den Plätzen der Steuerzeichen hat CP437 auch Symbole
+// CP437 also has symbols in the places of the control characters
 static const uint16_t symbols[32] = {
     0x0020, 0x263A, 0x263B, 0x2665, 0x2666, 0x2663, 0x2660, 0x2022,
     0x25D8, 0x25CB, 0x25D9, 0x2642, 0x2640, 0x266A, 0x266B, 0x263C,

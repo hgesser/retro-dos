@@ -1,11 +1,11 @@
 // Retro-DOS
-// sort.c: Zeilen sortieren
+// sort.c: sort lines
 //
-// sort [/r] [/+n] [Datei]      /r = rückwärts, /+n = ab Spalte n
+// sort [/r] [/+n] [file]      /r = reverse, /+n = from column n
 
 #include "util.h"
 
-#define TEXT_SIZE 0x100000      // 1 MB Text
+#define TEXT_SIZE 0x100000      // 1 MB of text
 #define MAX_LINES 32768
 
 static struct reader reader;
@@ -15,7 +15,7 @@ static char *merged[MAX_LINES];
 
 static int column = 0, reverse = 0;
 
-// Umlaute neben ihren Grundbuchstaben, Groß und Klein ist gleich
+// Umlauts next to their base letters, ignore case
 static uint8_t sort_key(char c)
 {
     c = lower(c);
@@ -46,7 +46,7 @@ static int compare(const char *a, const char *b)
     return reverse ? -d : d;
 }
 
-// Mergesort: gleiche Zeilen behalten ihre Reihenfolge
+// Merge sort: equal lines keep their order
 static void sort(int count)
 {
     for (int width = 1; width < count; width *= 2) {

@@ -1,14 +1,13 @@
 // Retro-DOS
-// mmu.c: Speicherverwaltung und Daten-Cache
+// mmu.c: memory management and data cache
 //
-// Retro-DOS braucht die MMU nicht zum Umrechnen von Adressen. Ohne sie hält
-// der Prozessor aber den ganzen Speicher für Geräteregister, und bei denen
-// ist der Cache verboten. In den Tabellen steht darum zu jedem Bereich nur,
-// was dort liegt.
+// Retro-DOS does not need the MMU to translate addresses. But without it the
+// processor takes all memory for device registers, for which the cache is
+// forbidden. So the tables only say for each area what is there.
 //
-// Eine Tabelle hat 512 Einträge. In der ersten (Stufe 1) steht jeder für
-// 1 GB, in Stufe 2 für 2 MB und in Stufe 3 für 4 KB. Ein Eintrag beschreibt
-// entweder den ganzen Block oder verweist auf eine Tabelle der nächsten Stufe
+// A table has 512 entries. In the first one (level 1) each stands for 1 GB, in
+// level 2 for 2 MB and in level 3 for 4 KB. An entry either describes the whole
+// block or refers to a table of the next level
 
 #include "bios.h"
 #include "mmu.h"
@@ -17,18 +16,18 @@
 #define TABLES     10
 
 #define VALID      (1UL << 0)
-#define TABLE      (1UL << 1)       // Verweis, in Stufe 3: Seite
-#define ATTR(n)    ((uint64_t)(n) << 2)     // Nummer in MAIR
-#define FOR_ALL    (1UL << 6)       // auch Programme (EL0) dürfen zugreifen
+#define TABLE      (1UL << 1)       // reference, in level 3: page
+#define ATTR(n)    ((uint64_t)(n) << 2)     // number in MAIR
+#define FOR_ALL    (1UL << 6)       // programs (EL0) may access it, too
 #define READ_ONLY  (1UL << 7)
 #define SHARED     (3UL << 8)
-#define USED       (1UL << 10)      // sonst meldet er den ersten Zugriff
-#define NO_EXEC    (3UL << 53)      // weder Kernel noch Programme
+#define USED       (1UL << 10)      // otherwise it reports the first access
+#define NO_EXEC    (3UL << 53)      // neither kernel nor programs
 #define NO_EXEC_KERNEL (1UL << 53)
 
 #define ADDRESS    0x0000FFFFFFFFF000UL
 
-// Arten von Speicher: 0 = Register, 1 = ohne Cache, 2 = mit Cache
+// Types of memory: 0 = registers, 1 = no cache, 2 = with cache
 #define MAIR 0xFF4400UL
 
 static const uint64_t kinds[] = {
@@ -39,13 +38,13 @@ static const uint64_t kinds[] = {
 };
 
 static uint64_t tables[TABLES][512] __attribute__((aligned(4096)));
-static int      tables_used = 1;            // die erste ist Stufe 1
+static int      tables_used = 1;            // the first one is level 1
 
-extern char __code_start[], __code_end[];   // aus linker.ld
+extern char __code_start[], __code_end[];   // from linker.ld
 extern char __devices_start[], __devices_end[];
 
-// Tabelle unter diesem Eintrag. Beschreibt er bisher einen ganzen Block,
-// dann sagt die neue Tabelle zunächst dasselbe. size = Größe ihrer Blöcke
+// Table below this entry. If the entry has described a whole block so far, the
+// new table says the same at first. size = size of its blocks
 static uint64_t *table_below(uint64_t *entry, uint64_t size)
 {
     if ((*entry & (VALID | TABLE)) == (VALID | TABLE))
@@ -66,27 +65,27 @@ void mmu_map(uint64_t start, uint64_t end, int kind)
 {
     while (start < end) {
         uint64_t *t = tables[0], size = 1UL << 30;
-        // Den größten Block suchen, der hier passt
+        // Find the largest block that fits here
         while (size > PAGE && (start % size != 0 || end - start < size)) {
             t = table_below(&t[start / size % 512], size / 512);
             size /= 512;
         }
-        // Lag hier schon eine feinere Tabelle, wird sie nicht mehr gebraucht
+        // If there was a finer table here, it is no longer needed
         t[start / size % 512] = start | kinds[kind] | USED | VALID
                                 | (size == PAGE ? TABLE : 0);
         start += size;
     }
 }
 
-// Alles in den Daten-Caches für ungültig erklären, ohne es zu schreiben.
-// Bis hierher lief alles an ihnen vorbei, sie enthalten höchstens Altes.
-// Wie groß sie sind, sagt der Prozessor
+// Declare everything in the data caches invalid without writing it. Up to here
+// everything bypassed them, so at most they hold old data. The processor tells
+// how large they are
 static void forget_caches(void)
 {
     uint64_t levels;
     asm volatile("mrs %0, clidr_el1" : "=r"(levels));
     for (uint64_t level = 0; level < (levels >> 24 & 7); level++) {
-        if ((levels >> level * 3 & 7) < 2) continue;    // nur für Befehle
+        if ((levels >> level * 3 & 7) < 2) continue;    // only for instructions
         uint64_t shape;
         asm volatile("msr csselr_el1, %1; isb; mrs %0, ccsidr_el1"
                      : "=r"(shape) : "r"(level << 1));
@@ -107,8 +106,8 @@ void mmu_start(void)
     mmu_map((uint64_t)__code_start, (uint64_t)__code_end, MMU_CODE);
     mmu_map((uint64_t)__devices_start, (uint64_t)__devices_end, MMU_DEVICE);
 
-    // 39 Bit für Adressen, hinaus gehen bis zu 36. Auch die Tabellen selbst
-    // liest er über den Cache
+    // 39 bits for addresses, up to 36 go out. The tables themselves are read
+    // through the cache as well
     uint64_t control = 25 | 1UL << 8 | 1UL << 10 | 3UL << 12 | 1UL << 23
                        | 1UL << 32;
     asm volatile("dsb sy");
@@ -123,7 +122,7 @@ void mmu_start(void)
                  "isb               \n"
                  "mrs x3, sctlr_el1 \n"
                  "orr x3, x3, #1    \n"     // MMU
-                 "orr x3, x3, #4    \n"     // Daten-Cache
+                 "orr x3, x3, #4    \n"     // data cache
                  "msr sctlr_el1, x3 \n"
                  "isb"
                  : : "r"(MAIR), "r"(control), "r"(tables[0])

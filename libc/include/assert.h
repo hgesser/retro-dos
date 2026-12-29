@@ -1,4 +1,4 @@
-// Retro-DOS, C-Bibliothek
+// Retro-DOS, C library
 #undef assert
 #ifdef NDEBUG
 #define assert(x) ((void)0)

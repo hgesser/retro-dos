@@ -7,10 +7,10 @@
 #define OS_NAME "Retro DOS"
 #define OS_VERSION "0.1"
 
-#define LINE_SIZE 255           // Zeile mit Ende-Null, mehr kann 0Ah nicht
+#define LINE_SIZE 255           // line with final 0, 0Ah cannot do more
 #define SCREEN_WIDTH 80
 
-// Vergleich ohne Unterschied von Groß- und Kleinschreibung
+// Comparison that ignores upper and lower case
 static int equal(const char *a, const char *b)
 {
     for (;; a++, b++) {
@@ -34,30 +34,30 @@ static void copy(char *dst, const char *src)
         ;
 }
 
-// Ausgabe für Programme, geht über das BDOS
+// Output for programs, goes through the BDOS
 static void out(const char *s)
 {
     bdos_call(0x09, (uint64_t)s);
 }
 
-// Wurde Strg-C gedrückt? Bleibt so, bis die Hauptschleife es erledigt
+// Was Ctrl-C pressed? Stays that way until the main loop deals with it
 static int break_pressed(void)
 {
     return bdos_call(0x33, BREAK_QUERY) != 0;
 }
 
-// ---- Farben ----
+// ---- Colors ----
 
-// Nummern wie beim PC: 0 bis 15, Hintergrund * 16 + Vordergrund.
-// -1 = Grundfarbe, die kennt nur das BIOS oder das Terminal
+// Numbers as on the PC: 0 to 15, background * 16 + foreground. -1 = default
+// color, only the BIOS or the terminal knows it
 static int color = -1;
 
-#define COLOR_DIR "\x1b[1;36m"          // hellcyan
-#define COLOR_COM "\x1b[1;32m"          // hellgrün
-#define COLOR_BAT "\x1b[1;33m"          // gelb
+#define COLOR_DIR "\x1b[1;36m"          // bright cyan
+#define COLOR_COM "\x1b[1;32m"          // bright green
+#define COLOR_BAT "\x1b[1;33m"          // yellow
 
-// Geht die Ausgabe auf den Bildschirm? In Dateien und Pipes gehören
-// keine Farbcodes
+// Does the output go to the screen? Color codes do not belong in files and
+// pipes
 static int is_console(void)
 {
     return bdos_call(0x44, HANDLE_OUT) == 1;
@@ -65,14 +65,14 @@ static int is_console(void)
 
 static void out_color(int c, int bright, int dark)
 {
-    static const char ansi[] = "04261537";      // PC-Farbe -> ANSI-Farbe
+    static const char ansi[] = "04261537";      // PC color -> ANSI color
     int base = c & 8 ? bright : dark;
     if (base >= 100) bdos_call(0x02, '1');
     bdos_call(0x02, '0' + base / 10 % 10);
     bdos_call(0x02, ansi[c & 7]);
 }
 
-// zurück zur Farbe von color
+// back to the color set by color
 static void normal_color(void)
 {
     if (!is_console()) return;
@@ -92,7 +92,7 @@ static void spaces(int n)
         bdos_call(0x02, ' ');
 }
 
-// Zahl rechtsbündig mit Tausenderpunkten
+// Number, right-aligned with thousands separators
 static void out_num(uint64_t n, int width)
 {
     char buf[32];
@@ -110,14 +110,14 @@ static void out_num(uint64_t n, int width)
     out(p);
 }
 
-static void out_2(unsigned n)           // zwei Ziffern
+static void out_2(unsigned n)           // two digits
 {
     bdos_call(0x02, '0' + n / 10 % 10);
     bdos_call(0x02, '0' + n % 10);
 }
 
-// nächstes Wort nach dst kopieren, liefert den Rest der Zeile.
-// "..." hält Leerzeichen zusammen, ein / beginnt ein neues Wort
+// copy the next word to dst, returns the rest of the line. "..." keeps spaces
+// together, a / starts a new word
 static const char *word(char *dst, const char *s)
 {
     int quoted = 0, n = 0;
@@ -152,7 +152,7 @@ static int is_separator(char c)
     return c == '\\' || c == '/';
 }
 
-// Stelle hinter dem letzten \ oder : eines Pfads
+// Position after the last \ or : of a path
 static char *last_part(char *path)
 {
     char *last = path;
@@ -162,8 +162,8 @@ static char *last_part(char *path)
     return last;
 }
 
-// Muster für dir vervollständigen:
-// "" -> "*.*", "spiele" -> "spiele\*.*", "hello" -> "hello.*"
+// Complete the pattern for dir:
+// "" -> "*.*", "games" -> "games\*.*", "hello" -> "hello.*"
 static void complete_pattern(char *pattern)
 {
     char *last = last_part(pattern);
@@ -184,7 +184,7 @@ static void complete_pattern(char *pattern)
 
 static const char *extension(const char *path);
 
-// Name in der Farbe seiner Art, /w zeigt Verzeichnisse in [ ]
+// Name in the color of its kind, /w shows directories in [ ]
 static void dir_name(const struct find_data *f, int colors, int brackets)
 {
     const char *c = "";
@@ -200,7 +200,7 @@ static void dir_name(const struct find_data *f, int colors, int brackets)
     if (colors && *c) normal_color();
 }
 
-// eine Zeile: Datum, Uhrzeit, Größe, (kurzer Name,) Name
+// one line: date, time, size, (short name,) name
 static void dir_line(const struct find_data *f, int show_short, int colors)
 {
     out_2(f->date & 31);        out(".");
@@ -223,14 +223,14 @@ static void dir_line(const struct find_data *f, int show_short, int colors)
     out("\r\n");
 }
 
-// Breite eines Namens bei dir /w, Verzeichnisse stehen in [ ]
+// Width of a name in dir /w, directories are in [ ]
 static int wide_length(const struct find_data *f)
 {
     return length(f->name) + (f->attr & FILE_DIR ? 2 : 0);
 }
 
-// Versteckte Dateien zeigt dir nicht an. "." und ".." schon,
-// macOS markiert sie nur ebenfalls als versteckt
+// dir does not show hidden files. But it does show "." and "..", macOS just
+// marks them as hidden, too
 static int visible(const struct find_data *f)
 {
     return !(f->attr & FILE_HIDDEN) || equal(f->name, ".")
@@ -260,7 +260,7 @@ static void dir(const char *args)
         }
     }
 
-    // Kopf
+    // Header
     char full[PATH_SIZE];
     complete_pattern(pattern);
     int64_t error = bdos_call2(0x60, (uint64_t)pattern, (uint64_t)full);
@@ -270,7 +270,7 @@ static void dir(const char *args)
     }
     char letter[] = { full[0], 0 };
     char *end = last_part(full);
-    if (end > full + 3) end--;              // \ am Ende nur bei "A:\"
+    if (end > full + 3) end--;              // \ at the end only for "A:\"
     *end = 0;
 
     struct drive_info drive;
@@ -285,7 +285,7 @@ static void dir(const char *args)
 
     struct find_data f;
 
-    // Spaltenbreite für /w: der längste Name bestimmt sie
+    // Column width for /w: the longest name determines it
     int width = 16, columns = 1, column = 0;
     if (wide) {
         for (uint64_t r = find_first(pattern, &f); r == 0; r = find_next(&f))
@@ -338,7 +338,7 @@ static void dir(const char *args)
     out(" Byte frei\r\n");
 }
 
-// aktuellen Pfad ausgeben, drive: 0 = aktuelles Laufwerk, 1 = A:, ...
+// print the current path, drive: 0 = current drive, 1 = A:, ...
 static void out_path(int drive)
 {
     char path[PATH_SIZE];
@@ -357,7 +357,7 @@ static int is_letter(char c)
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
 }
 
-// Laufwerk zu "b:", 1 = A:, ...; 0 = etwas anderes
+// Drive for "b:", 1 = A:, ...; 0 = something else
 static int drive_name(const char *s)
 {
     if (!is_letter(s[0]) || s[1] != ':' || s[2] != 0) return 0;
@@ -369,7 +369,7 @@ static void cd(const char *args)
     char path[LINE_SIZE];
     word(path, args);
 
-    if (path[0] == 0 || drive_name(path)) {     // nur anzeigen
+    if (path[0] == 0 || drive_name(path)) {     // only show
         out_path(drive_name(path));
         out("\r\n");
         return;
@@ -406,12 +406,12 @@ static void out_error(int64_t error)
     }
 }
 
-// Textdatei anzeigen
+// Show a text file
 static void type(const char *args)
 {
     char path[LINE_SIZE];
     char in[512], text[512 + 8];
-    int  used = 0;                      // Zeichen in text
+    int  used = 0;                      // characters in text
     int  column = 0;
     char last = 0;
     int64_t n = 0;
@@ -432,17 +432,17 @@ static void type(const char *args)
            && (n = bdos_call3(0x3F, handle, (uint64_t)in, sizeof in)) > 0) {
         for (int i = 0; i < n; i++) {
             char c = in[i];
-            if (c == 0x1A) {            // Strg-Z: Textende bei CP/M und DOS
+            if (c == 0x1A) {            // Ctrl-Z: end of text in CP/M and DOS
                 done = 1;
                 break;
             }
-            if (c == '\t') {            // bis zur nächsten Achterspalte
+            if (c == '\t') {            // to the next column divisible by 8
                 do {
                     text[used++] = ' ';
                     column++;
                 } while (column % 8 != 0);
             } else {
-                if (c == '\n' && last != '\r') {   // Zeilenende vom Mac
+                if (c == '\n' && last != '\r') {   // line end of the Mac
                     text[used++] = '\r';
                     column = 0;
                 }
@@ -476,7 +476,7 @@ static int has_wildcard(const char *s)
     return 0;
 }
 
-// Ein Verzeichnis als Quelle meint alles darin
+// A directory as source means everything in it
 static void add_all_files(char *path)
 {
     char *last = last_part(path);
@@ -484,7 +484,7 @@ static void add_all_files(char *path)
     else if (is_dir(path)) copy(path + length(path), "\\*.*");
 }
 
-// Frage mit einem Buchstaben beantworten, Ergebnis klein
+// Answer a question with one letter, result in lower case
 static char ask(const char *question)
 {
     out(question);
@@ -493,7 +493,7 @@ static char ask(const char *question)
     return c;
 }
 
-// Darf target überschrieben werden? *all merkt sich "Alle"
+// May target be overwritten? *all remembers "all"
 static int may_overwrite(const char *target, int *all)
 {
     if (*all) return 1;
@@ -503,7 +503,7 @@ static int may_overwrite(const char *target, int *all)
     return c == 'a' || c == 'j';
 }
 
-// eine Datei kopieren, f = Angaben zur Quelle oder 0. 0 = in Ordnung
+// copy one file, f = information about the source or 0. 0 = OK
 static int copy_file(const char *from, const char *to,
                      const struct find_data *f)
 {
@@ -529,7 +529,7 @@ static int copy_file(const char *from, const char *to,
         }
     }
     if (n < 0) error = n;
-    if (f && target > HANDLE_ERR)           // die Kopie behält die Zeit
+    if (f && target > HANDLE_ERR)           // the copy keeps the time
         bdos_call3(0x57, target, f->date, f->time);
     bdos_call(0x3E, in);
     int64_t closed = bdos_call(0x3E, target);
@@ -538,7 +538,7 @@ static int copy_file(const char *from, const char *to,
     if (error != 0) {
         out_error(error);
         if (target > HANDLE_ERR)
-            bdos_call(0x41, (uint64_t)to);  // halbe Kopie entfernen
+            bdos_call(0x41, (uint64_t)to);  // remove the half-finished copy
         return -1;
     }
     return 0;
@@ -551,7 +551,7 @@ static void copy_command(const char *args)
     char full_source[PATH_SIZE], full_target[PATH_SIZE];
     struct find_data f;
     unsigned copied = 0;
-    int all = 0;                            // nicht mehr nachfragen
+    int all = 0;                            // do not ask again
 
     args = word(from, args);
     args = word(to, args);
@@ -564,7 +564,7 @@ static void copy_command(const char *args)
         return;
     }
 
-    // Ziel: Verzeichnis (dann mit \ am Ende) oder Dateiname
+    // Target: directory (then with \ at the end) or file name
     int to_dir = *last_part(to) == 0;
     if (!to_dir && is_dir(to)) {
         copy(to + length(to), "\\");
@@ -607,7 +607,7 @@ static void copy_command(const char *args)
             out("Datei kann nicht auf sich selbst kopiert werden\r\n");
             continue;
         }
-        copy(source_name, f.short_name);    // der ist immer eindeutig
+        copy(source_name, f.short_name);    // it is always unique
         int64_t attr = bdos_call(0x43, (uint64_t)target);
         if (attr >= 0 && !(attr & FILE_DIR) && !may_overwrite(target, &all))
             continue;
@@ -662,7 +662,7 @@ static void del(const char *args)
     if (found == 0) out("Datei nicht gefunden\r\n");
 }
 
-// genau count Wörter lesen, liefert 0 und eine Meldung, wenn es nicht passt
+// read exactly count words, returns 0 and prints a message if it does not fit
 static int parameters(const char *args, int count, char *a, char *b)
 {
     args = word(a, args);
@@ -678,7 +678,7 @@ static int parameters(const char *args, int count, char *a, char *b)
     return 1;
 }
 
-// md und rd
+// md and rd
 static void dir_command(int function, const char *args)
 {
     char path[LINE_SIZE];
@@ -687,12 +687,12 @@ static void dir_command(int function, const char *args)
     if (error != 0) out_error(error);
 }
 
-// Kurze Namen aller Treffer. ren und move sammeln sie zuerst, sonst
-// könnte die Suche eine eben umbenannte Datei noch einmal finden
+// Short names of all matches. ren and move collect them first, otherwise the
+// search could find a file again that has just been renamed
 #define MAX_NAMES 4096
 static char names[MAX_NAMES][13];
 
-// Verzeichnisse zählen nur ohne Muster mit. Liefert die Anzahl
+// Directories only count without a pattern. Returns the number
 static int collect(const char *pattern)
 {
     struct find_data f;
@@ -715,8 +715,8 @@ static int collect(const char *pattern)
     return n;
 }
 
-// Muster auf einen Teil des Namens anwenden: * übernimmt den Rest,
-// ? ein Zeichen. Liefert das Ende von dst
+// Apply a pattern to a part of the name: * takes over the rest, ? one
+// character. Returns the end of dst
 static char *mask_part(char *dst, const char *mask, const char *mask_end,
                        const char *name, const char *name_end)
 {
@@ -733,8 +733,8 @@ static char *mask_part(char *dst, const char *mask, const char *mask_end,
     return dst;
 }
 
-// "*.bak" und "brief.txt" -> "brief.bak". Vor und hinter dem
-// letzten Punkt wird getrennt ersetzt
+// "*.bak" and "letter.txt" -> "letter.bak". The parts before and after the last
+// dot are replaced separately
 static void apply_mask(char *dst, const char *mask, const char *name)
 {
     const char *mask_end = mask + length(mask);
@@ -743,7 +743,7 @@ static void apply_mask(char *dst, const char *mask, const char *name)
 
     for (const char *s = mask; *s; s++)
         if (*s == '.') mask_dot = s;
-    if (mask_dot < mask_end)                // sonst zählt der ganze Name
+    if (mask_dot < mask_end)                // otherwise the whole name counts
         for (const char *s = name; *s; s++)
             if (*s == '.') name_dot = s;
 
@@ -768,12 +768,12 @@ static void ren(const char *args)
     struct find_data f;
 
     if (!parameters(args, 2, from, mask)) return;
-    if (last_part(mask) != mask) {          // dafür gibt es move
+    if (last_part(mask) != mask) {          // move exists for that
         out("Der neue Name darf keinen Pfad enthalten\r\n");
         return;
     }
     int n = collect(from);
-    int path = last_part(from) - from;      // Länge des Pfads
+    int path = last_part(from) - from;      // length of the path
     copy(source, from);
     copy(target, from);
     for (int i = 0; i < n; i++) {
@@ -789,7 +789,7 @@ static void ren(const char *args)
     }
 }
 
-// eine Datei oder ein Verzeichnis verschieben, 1 = verschoben
+// move a file or directory, 1 = moved
 static int move_file(const char *from, const char *to,
                      const struct find_data *f, int *all)
 {
@@ -851,9 +851,9 @@ static void move(const char *args)
     out(" Datei(en) oder Verzeichnis(se) verschoben\r\n");
 }
 
-// ---- Datum und Uhrzeit ----
+// ---- Date and time ----
 
-// Zahl lesen und hinter ihr weitermachen, -1 = keine Zahl
+// Read a number and continue after it, -1 = no number
 static int number(const char **s)
 {
     int n = 0;
@@ -863,8 +863,8 @@ static int number(const char **s)
     return n;
 }
 
-// Zahlen mit Trennzeichen dazwischen lesen, "29.12.2026" oder "15:36".
-// Liefert ihre Anzahl, 0 = falsch geschrieben
+// Read numbers with separators in between, "29.12.2026" or "15:36". Returns how
+// many, 0 = wrong format
 static int numbers(const char *s, const char *separators, int *value, int max)
 {
     for (int n = 0; n < max; ) {
@@ -925,7 +925,7 @@ static void out_time(const struct date_time *t)
     out_2(t->hundredth);
 }
 
-// date und time: ohne Angabe anzeigen und nachfragen, Enter ändert nichts
+// date and time: without a value show it and ask, Enter changes nothing
 static void date_time_command(const char *args, int is_date)
 {
     uint8_t buf[2 + 32];
@@ -955,16 +955,16 @@ static void date_time_command(const char *args, int is_date)
     }
 }
 
-// ---- Umgebungsvariablen ----
+// ---- Environment variables ----
 
-static char env[ENV_SIZE];              // Aufbau siehe bdos.h
+static char env[ENV_SIZE];              // for the layout see bdos.h
 
 static char upper(char c)
 {
     return c >= 'a' && c <= 'z' ? c - ('a' - 'A') : c;
 }
 
-// Eintrag "NAME=..." suchen, 0 = gibt es nicht
+// Find the entry "NAME=...", 0 = does not exist
 static char *find_env(const char *name)
 {
     for (char *p = env; *p; p += length(p) + 1) {
@@ -981,7 +981,7 @@ static const char *get_env(const char *name)
     return p ? p + length(name) + 1 : 0;
 }
 
-// Variable setzen, ein leerer Wert löscht sie
+// Set a variable, an empty value deletes it
 static void set_env(const char *name, const char *value)
 {
     int used = 0;
@@ -994,7 +994,7 @@ static void set_env(const char *name, const char *value)
         out("Kein Platz mehr für Umgebungsvariablen\r\n");
         return;
     }
-    if (old) {                          // die folgenden rücken auf
+    if (old) {                          // the following ones move up
         for (char *p = old; p + old_size <= env + used; p++)
             *p = p[old_size];
         used -= old_size;
@@ -1004,7 +1004,7 @@ static void set_env(const char *name, const char *value)
         while (*name) *p++ = upper(*name++);
         *p++ = '=';
         copy(p, value);
-        p[length(value) + 1] = 0;       // Ende der Liste
+        p[length(value) + 1] = 0;       // end of the list
     }
 }
 
@@ -1047,7 +1047,7 @@ static void path(const char *args)
     out("\r\n");
 }
 
-// Eingabeaufforderung nach der Variablen PROMPT
+// Prompt according to the variable PROMPT
 static void prompt(void)
 {
     struct date_time t;
@@ -1078,24 +1078,24 @@ static void prompt(void)
     }
 }
 
-// ---- Batch-Dateien ----
+// ---- Batch files ----
 
-#define MAX_BATCH 8                     // so tief darf call schachteln
+#define MAX_BATCH 8                     // call may nest this deep
 
-static int echo_on = 1;                 // Befehle vor dem Ausführen zeigen
-static int echo_before;                 // so war es vor der Batch-Datei
-static int calling = 0;                 // gerade läuft ein call
+static int echo_on = 1;                 // show commands before running them
+static int echo_before;                 // how it was before the batch file
+static int calling = 0;                 // a call is being executed
 
-// Die Datei ist nur offen, während eine Zeile gelesen wird. So darf ein
-// Befehl darin auch die Batch-Datei selbst ändern, wie bei DOS
+// The file is only open while a line is being read. So a command in it may even
+// change the batch file itself, as in DOS
 static struct batch {
-    char     path[PATH_SIZE];           // vollständig, cd stört also nicht
-    uint32_t pos;                       // hier beginnt die nächste Zeile
-    char     name[LINE_SIZE];           // %0, wie eingetippt
-    char     args[LINE_SIZE];           // daraus kommen %1 bis %9
-    int      shift;                     // so oft wurde verschoben
+    char     path[PATH_SIZE];           // complete, so cd does no harm
+    uint32_t pos;                       // the next line starts here
+    char     name[LINE_SIZE];           // %0, as typed
+    char     args[LINE_SIZE];           // source of %1 to %9
+    int      shift;                     // number of shifts
 } batches[MAX_BATCH];
-static int batch_count = 0;             // die letzte läuft gerade, 0 = keine
+static int batch_count = 0;             // the last one is running, 0 = none
 
 static struct batch *current_batch(void)
 {
@@ -1107,13 +1107,13 @@ static void start_batch(const char *path, const char *name, const char *args)
     if (batch_count == 0) {
         echo_before = echo_on;
         batch_count = 1;
-    } else if (calling) {               // danach geht es hier weiter
+    } else if (calling) {               // continues here afterwards
         if (batch_count == MAX_BATCH) {
             out("Zu viele verschachtelte Batch-Dateien\r\n");
             return;
         }
         batch_count++;
-    }                                   // sonst endet die alte damit
+    }                                   // otherwise this ends the old one
     struct batch *b = current_batch();
     copy(b->path, path);
     copy(b->name, name);
@@ -1127,7 +1127,7 @@ static void end_batch(void)
     if (--batch_count == 0) echo_on = echo_before;
 }
 
-// nächste Zeile lesen, zu lange werden abgeschnitten. 0 = Ende
+// read the next line, lines that are too long get cut off. 0 = end
 static int batch_line(char *line)
 {
     struct batch *b = current_batch();
@@ -1144,7 +1144,7 @@ static int batch_line(char *line)
     while (!done && (got = bdos_call3(0x3F, handle, (uint64_t)buf,
                                       sizeof buf)) > 0) {
         for (int i = 0; i < got && !done; i++) {
-            if (buf[i] == 0x1A) {       // Strg-Z, hier nicht weiterlesen
+            if (buf[i] == 0x1A) {       // Ctrl-Z, do not read on
                 done = 1;
                 break;
             }
@@ -1161,8 +1161,7 @@ static int batch_line(char *line)
     return any;
 }
 
-// Bis zu einem Leerzeichen oder zu stop kopieren. Anders als bei word()
-// bleiben Anführungszeichen stehen
+// Copy up to a space or to stop. Unlike word() this keeps quotes
 static const char *raw_word(char *dst, const char *s, char stop)
 {
     int quoted = 0;
@@ -1175,7 +1174,7 @@ static const char *raw_word(char *dst, const char *s, char stop)
     return s;
 }
 
-// Parameter %0 bis %9 der laufenden Batch-Datei, "" = nicht angegeben
+// Parameters %0 to %9 of the running batch file, "" = not given
 static void parameter(char *dst, int nr)
 {
     const struct batch *b = current_batch();
@@ -1186,7 +1185,7 @@ static void parameter(char *dst, int nr)
         s = raw_word(dst, s, 0);
 }
 
-// %1, %NAME% und %% ersetzen
+// replace %1, %NAME% and %%
 static void expand(char *dst, const char *src)
 {
     char word[LINE_SIZE];
@@ -1204,7 +1203,7 @@ static void expand(char *dst, const char *src)
             } else {
                 int len = 0;
                 while (src[len] && src[len] != '%') len++;
-                if (src[len]) {         // sonst nur ein einzelnes %
+                if (src[len]) {         // otherwise just a single %
                     for (int i = 0; i < len; i++) word[i] = src[i];
                     word[len] = 0;
                     value = get_env(word);
@@ -1218,7 +1217,7 @@ static void expand(char *dst, const char *src)
     dst[n] = 0;
 }
 
-// zur Zeile ":marke" springen
+// jump to the line ":label"
 static void goto_label(const char *args)
 {
     char label[LINE_SIZE], line[LINE_SIZE], found[LINE_SIZE];
@@ -1238,9 +1237,9 @@ static void goto_label(const char *args)
     end_batch();
 }
 
-// ---- Programme und Befehle ----
+// ---- Programs and commands ----
 
-// Endung eines Namens, "" = keine
+// Extension of a name, "" = none
 static const char *extension(const char *path)
 {
     const char *dot = "";
@@ -1251,8 +1250,8 @@ static const char *extension(const char *path)
     return dot;
 }
 
-// Programm oder Batch-Datei in einem Verzeichnis suchen und starten,
-// 0 = gefunden. Ohne Endung zuerst .com, dann .bat
+// Find and start a program or batch file in a directory, 0 = found. Without an
+// extension first .com, then .bat
 static int run_in(const char *dir, const char *cmd, const char *args)
 {
     static const char endings[2][5] = { ".com", ".bat" };
@@ -1282,14 +1281,14 @@ static int run_in(const char *dir, const char *cmd, const char *args)
     return -1;
 }
 
-// erst wie angegeben suchen, also im aktuellen Verzeichnis, dann in
-// allen Verzeichnissen aus PATH, "a:\dos;a:\spiele"
+// look first where it says, so in the current directory, then in all
+// directories in PATH, "a:\dos;a:\games"
 static int run(char *cmd, const char *args)
 {
     char dir[LINE_SIZE + 1];
 
     if (run_in("", cmd, args) == 0) return 0;
-    if (last_part(cmd) != cmd) return -1;       // Pfad war angegeben
+    if (last_part(cmd) != cmd) return -1;       // a path was given
 
     const char *s = get_env("PATH");
     while (s && *s) {
@@ -1330,7 +1329,7 @@ static void cls(void)
 {
     if (!is_console()) return;
     normal_color();
-    out("\x1b[2J\x1b[H");               // alles löschen, nach links oben
+    out("\x1b[2J\x1b[H");               // erase everything, go to the top left
 }
 
 static int hex_digit(char c)
@@ -1341,7 +1340,7 @@ static int hex_digit(char c)
     return -1;
 }
 
-// color 1f: Hintergrund 1 (blau), Schrift f (weiß)
+// color 1f: background 1 (blue), text f (white)
 static void color_command(const char *args)
 {
     if (*args == 0) {
@@ -1364,7 +1363,7 @@ static void color_command(const char *args)
 
 static int run_line(const char *line);
 
-// if [not] errorlevel 1 | exist Datei | a==b  Befehl
+// if [not] errorlevel 1 | exist file | a==b  command
 static int if_command(const char *args)
 {
     char left[LINE_SIZE], right[LINE_SIZE];
@@ -1394,7 +1393,7 @@ static int if_command(const char *args)
         } else {
             rest = "";
         }
-        result = 1;                     // hier zählt Groß und Klein
+        result = 1;                     // case matters here
         for (int i = 0; *rest && result; i++) {
             result = left[i] == right[i];
             if (left[i] == 0) break;
@@ -1407,7 +1406,7 @@ static int if_command(const char *args)
     return result != not ? run_line(rest) : 0;
 }
 
-// eine Zeile ausführen, 1 = COMMAND.COM beenden
+// run a line, 1 = end COMMAND.COM
 static int execute(const char *line)
 {
     char cmd[LINE_SIZE];
@@ -1415,14 +1414,14 @@ static int execute(const char *line)
     while (*line == ' ') line++;
     const char *args = word(cmd, line);
 
-    // "cd.." und "cd\dos" gehen auch ohne Leerzeichen
+    // "cd.." and "cd\dos" also work without a space
     if ((cmd[0] | 0x20) == 'c' && (cmd[1] | 0x20) == 'd'
         && (cmd[2] == '.' || cmd[2] == '\\')) {
         cd(&cmd[2]);
         return 0;
     }
-    // "echo." gibt eine Leerzeile aus, "echo.on" das Wort.
-    // "path=..." geht auch ohne Leerzeichen
+    // "echo." prints an empty line, "echo.on" the word. "path=..." also works
+    // without a space
     if (length(cmd) > 4 && (cmd[4] == '.' || cmd[4] == '=')) {
         char c = cmd[4];
         cmd[4] = 0;
@@ -1439,7 +1438,7 @@ static int execute(const char *line)
     }
 
     if (*cmd == 0 || *cmd == ':') {
-        ;                               // leere Zeile oder Marke
+        ;                               // empty line or label
     } else if (equal(cmd, "exit")) {
         return 1;
     } else if (equal(cmd, "cls")) {
@@ -1451,7 +1450,7 @@ static int execute(const char *line)
     } else if (equal(cmd, "echo")) {
         echo(args);
     } else if (equal(cmd, "rem")) {
-        ;                               // Bemerkung
+        ;                               // remark
     } else if (equal(cmd, "pause")) {
         pause();
     } else if (equal(cmd, "set")) {
@@ -1504,15 +1503,15 @@ static int execute(const char *line)
     return 0;
 }
 
-// ---- Umleitungen und Pipes ----
+// ---- Redirections and pipes ----
 
 struct redirection {
-    char in[LINE_SIZE], out[LINE_SIZE];     // "" = nicht umgeleitet
-    int  append;                            // >> statt >
+    char in[LINE_SIZE], out[LINE_SIZE];     // "" = not redirected
+    int  append;                            // >> instead of >
 };
 
-// Einen Befehl bis zum nächsten | aus der Zeile holen und die Umleitungen
-// herausnehmen. 1 = es folgt noch einer, 0 = letzter, -1 = Syntaxfehler
+// Take one command up to the next | from the line and remove the redirections.
+// 1 = another one follows, 0 = last, -1 = syntax error
 static int split(const char **line, char *cmd, struct redirection *r)
 {
     const char *s = *line;
@@ -1553,7 +1552,7 @@ static int split(const char **line, char *cmd, struct redirection *r)
     return more;
 }
 
-// Zwischendatei für eine Pipe anlegen, liefert ihr Handle
+// Create a temporary file for a pipe, returns its handle
 static int64_t create_pipe(char *name)
 {
     const char *dir = get_env("TEMP");
@@ -1561,7 +1560,7 @@ static int64_t create_pipe(char *name)
     int n = length(name);
     if (!is_separator(name[n - 1]) && name[n - 1] != ':') name[n++] = '\\';
     copy(name + n, "pipe0.$$$");
-    for (; name[n + 4] <= '9'; name[n + 4]++)       // die erste freie
+    for (; name[n + 4] <= '9'; name[n + 4]++)       // the first free one
         if ((int64_t)bdos_call(0x43, (uint64_t)name) < 0)
             return bdos_call2(0x3C, (uint64_t)name, FILE_HIDDEN);
     return ERR_TOO_MANY;
@@ -1577,34 +1576,34 @@ static int64_t open_output(const char *name, int append)
     return bdos_call2(0x3C, (uint64_t)name, 0);
 }
 
-// Handle 0 oder 1 auf file legen, liefert die alte Zuordnung
+// Point handle 0 or 1 to file, returns the old assignment
 static int64_t redirect(int64_t file, int nr)
 {
     return file >= 0 ? (int64_t)bdos_call2(0x46, file, nr) : -1;
 }
 
-// wieder zurück und die Datei schließen
+// back again and close the file
 static int64_t restore(int64_t file, int nr, int64_t old)
 {
     if (old >= 0) bdos_call2(0x46, old, nr);
     return file >= 0 ? (int64_t)bdos_call(0x3E, file) : 0;
 }
 
-// Einen Befehl mit seinen Umleitungen ausführen. from und to sind die
-// Dateien der Pipes davor und dahinter, "" = keine
+// Run a command with its redirections. from and to are the files of the pipes
+// before and after it, "" = none
 static int run_redirected(const char *cmd, const struct redirection *r,
                           const char *from, const char *to, int64_t pipe)
 {
     int64_t in = -1, file = pipe, error = 0;
     int end = 0;
 
-    if (r->in[0]) from = r->in;             // < und > gehen vor
+    if (r->in[0]) from = r->in;             // < and > take precedence
     if (from[0]) {
         in = bdos_call2(0x3D, (uint64_t)from, OPEN_READ);
         if (in < 0) error = in;
     }
     if (error == 0 && r->out[0]) {
-        if (to[0]) bdos_call(0x3E, pipe);   // die Pipe bleibt leer
+        if (to[0]) bdos_call(0x3E, pipe);   // the pipe stays empty
         file = open_output(r->out, r->append);
         if (file < 0) error = file;
     }
@@ -1622,16 +1621,16 @@ static int run_redirected(const char *cmd, const struct redirection *r,
     return end;
 }
 
-// Zeile mit Umleitungen ausführen. "a | b" schreibt wie bei DOS zuerst
-// die ganze Ausgabe von a in eine Datei, die b dann liest
+// Run a line with redirections. As in DOS, "a | b" first writes the whole
+// output of a to a file, which b then reads
 static int run_line(const char *line)
 {
     char cmd[LINE_SIZE];
-    char pipes[2][LINE_SIZE + 16];          // eine wird gelesen, eine gefüllt
+    char pipes[2][LINE_SIZE + 16];          // one is read, one is filled
     struct redirection r;
     int more = 1, end = 0;
 
-    // Umleitungen hinter if gelten nur, wenn die Bedingung stimmt
+    // Redirections after if only apply if the condition is true
     const char *args = word(cmd, line);
     if (equal(cmd, "if")) return if_command(args);
     if (equal(cmd, "rem") || *cmd == ':') return 0;
@@ -1658,14 +1657,13 @@ static int run_line(const char *line)
         if (from[0]) bdos_call(0x41, (uint64_t)from);
         from[0] = 0;
     }
-    for (int i = 0; i < 2; i++)             // nach exit oder Strg-C
+    for (int i = 0; i < 2; i++)             // after exit or Ctrl-C
         if (pipes[i][0]) bdos_call(0x41, (uint64_t)pipes[i]);
     return end;
 }
 
-// Kommandointerpreter: kennt nur das BDOS, nicht das BIOS.
-// Mit /p gestartet, führt er zuerst a:\autoexec.bat aus, mit /c nur den
-// Befehl dahinter
+// Command interpreter: only knows the BDOS, not the BIOS. Started with /p, it
+// first runs a:\autoexec.bat, with /c only the command that follows
 uint64_t dos_main(const char *args, const char *own_env)
 {
     uint8_t buf[2 + LINE_SIZE];
@@ -1698,7 +1696,7 @@ uint64_t dos_main(const char *args, const char *own_env)
             bdos_call(0x33, BREAK_CLEAR);
             if (batch_count > 0
                 && ask("Batch-Datei abbrechen (J/N)? ") == 'j') {
-                batch_count = 1;        // auch alle, die mit call warten
+                batch_count = 1;        // also all that wait because of call
                 end_batch();
             }
             continue;
@@ -1710,9 +1708,9 @@ uint64_t dos_main(const char *args, const char *own_env)
             }
             line = raw;
             while (*line == ' ') line++;
-            if (*line == ':') continue;     // Marke
+            if (*line == ':') continue;     // label
             int show = echo_on && *line != '@' && *line != 0;
-            if (*line == '@') line++;       // diese Zeile nicht anzeigen
+            if (*line == '@') line++;       // do not show this line
             expand(text, line);
             line = text;
             if (show) {
@@ -1721,11 +1719,11 @@ uint64_t dos_main(const char *args, const char *own_env)
                 out("\r\n");
             }
         } else {
-            normal_color();             // falls ein Programm Farben ließ
+            normal_color();             // in case a program left colors behind
             if (echo_on) prompt();
             buf[0] = LINE_SIZE;
             if ((int64_t)bdos_call(0x0A, (uint64_t)buf) == ERR_END)
-                return 0;               // "command < datei" ist fertig
+                return 0;               // "command < file" is done
             line = (const char *)&buf[2];
         }
         if (run_line(line)) return 0;

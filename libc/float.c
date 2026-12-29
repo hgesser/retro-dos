@@ -1,6 +1,6 @@
-// Retro-DOS, C-Bibliothek
-// float.c: Gleitkommazahlen in Text umwandeln und zurück, immer exakt
-// gerundet
+// Retro-DOS, C library
+// float.c: convert floating-point numbers to text and back, always rounded
+// exactly
 
 #include <ctype.h>
 #include <errno.h>
@@ -10,12 +10,12 @@
 #include <string.h>
 #include "internal.h"
 
-// ---- Zahl -> Ziffern ----
+// ---- Number -> digits ----
 
 #define BILLION   1000000000
-#define MAX_WORDS 90                    // je 9 Ziffern, die längste hat 767
+#define MAX_WORDS 90                    // 9 digits each, the longest has 767
 
-// number * factor, factor kleiner als eine Milliarde
+// number * factor, factor less than a billion
 static int multiply(uint32_t *number, int words, uint32_t factor)
 {
     uint64_t carry = 0;
@@ -28,10 +28,10 @@ static int multiply(uint32_t *number, int words, uint32_t factor)
     return words;
 }
 
-// Alle Ziffern von x > 0 nach digits (Platz für FLOAT_DIGITS Zeichen).
-// Liefert ihre Zahl. Der Wert ist 0,ZIFFERN * 10 hoch *exponent.
-// Jede Gleitkommazahl hat endlich viele Dezimalstellen: Aus m / 2^k wird
-// m * 5^k / 10^k, und m * 5^k ist eine ganze Zahl
+// All digits of x > 0 to digits (room for FLOAT_DIGITS characters). Returns
+// their number. The value is 0.DIGITS * 10 to the power of *exponent. Every
+// floating-point number has a finite number of decimal places: m / 2^k becomes
+// m * 5^k / 10^k, and m * 5^k is an integer
 int __float_digits(double x, char *digits, int *exponent)
 {
     int e;
@@ -58,7 +58,8 @@ int __float_digits(double x, char *digits, int *exponent)
             part[j] = '0' + number[i] % 10;
             number[i] /= 10;
         }
-        int skip = 0;                   // führende Nullen nur ganz vorn weg
+        int skip = 0;                   // drop leading zeros only at the very
+                                        // front
         if (len == 0) while (part[skip] == '0') skip++;
         memcpy(digits + len, part + skip, 9 - skip);
         len += 9 - skip;
@@ -68,8 +69,8 @@ int __float_digits(double x, char *digits, int *exponent)
     return len;
 }
 
-// Auf count Ziffern runden, genau in der Mitte zur geraden Ziffer.
-// count <= 0 ist erlaubt: Dann bleibt 1 oder nichts übrig
+// Round to count digits, exactly in the middle to the even digit. count <= 0 is
+// allowed: then 1 or nothing is left
 int __round_digits(char *digits, int len, int count, int *exponent)
 {
     if (count >= len) return len;
@@ -83,7 +84,7 @@ int __round_digits(char *digits, int len, int count, int *exponent)
         while (len > 0 && digits[len - 1] == '9') len--;
         if (len > 0) {
             digits[len - 1]++;
-        } else {                        // 9,99 wird 10,0
+        } else {                        // 9.99 becomes 10.0
             digits[0] = '1';
             len = 1;
             ++*exponent;
@@ -93,12 +94,12 @@ int __round_digits(char *digits, int len, int count, int *exponent)
     return len;
 }
 
-// ---- Text -> Zahl ----
+// ---- Text -> number ----
 
-// Dezimalzahl 0,ZIFFERN * 10 hoch point. Ziffern als Zahlen 0 bis 9
-#define MAX_DIGITS 800                  // mehr ändern das Ergebnis nur noch,
-struct decimal {                        // wenn es genau in der Mitte liegt
-    int     len, point, more;           // more: dahinter war noch etwas
+// Decimal number 0.DIGITS * 10 to the power of point. Digits as numbers 0 to 9
+#define MAX_DIGITS 800                  // more only change the result
+struct decimal {                        // if it is exactly in the middle
+    int     len, point, more;           // more: there was something after it
     uint8_t digit[MAX_DIGITS];
 };
 
@@ -108,12 +109,12 @@ static void trim(struct decimal *d)
     if (d->len == 0) d->point = 0;
 }
 
-// Durch 2 hoch k teilen, k <= 59
+// Divide by 2 to the power of k, k <= 59
 static void shift_right(struct decimal *d, int k)
 {
     uint64_t rest = 0;
     int in = 0, out = 0;
-    while (rest >> k == 0) {            // bis zur ersten Ziffer des Ergebnisses
+    while (rest >> k == 0) {            // up to the first digit of the result
         if (in >= d->len && rest == 0) {
             d->len = 0;
             return;
@@ -134,7 +135,7 @@ static void shift_right(struct decimal *d, int k)
     trim(d);
 }
 
-// Mit 2 hoch k malnehmen, k <= 59
+// Multiply by 2 to the power of k, k <= 59
 static void shift_left(struct decimal *d, int k)
 {
     uint8_t front[20];
@@ -147,7 +148,7 @@ static void shift_left(struct decimal *d, int k)
     }
     for (; carry > 0; carry /= 10) front[n++] = carry % 10;
 
-    // Neue Ziffern davor, hinten fällt weg, was nicht mehr passt
+    // New digits in front, what no longer fits is dropped at the end
     int keep = d->len + n > MAX_DIGITS ? MAX_DIGITS - n : d->len;
     for (int i = keep; i < d->len; i++)
         if (d->digit[i]) d->more = 1;
@@ -158,7 +159,7 @@ static void shift_left(struct decimal *d, int k)
     trim(d);
 }
 
-// Ganzzahliger Teil, gerundet
+// Integer part, rounded
 static uint64_t to_integer(const struct decimal *d)
 {
     uint64_t n = 0;
@@ -175,7 +176,7 @@ static double to_double(struct decimal *d)
     if (d->len == 0 || d->point < -330) return 0;
     if (d->point > 310) return HUGE_VAL;
 
-    // Durch Zweierpotenzen in den Bereich von 0,5 bis 1 bringen
+    // Bring it into the range from 0.5 to 1 with powers of two
     int e = 0;
     while (d->point > 0) {
         int k = d->point > 17 ? 59 : d->point > 1 ? 3 * (d->point - 1) : 1;
@@ -187,7 +188,7 @@ static double to_double(struct decimal *d)
         shift_left(d, k);
         e -= k;
     }
-    // Sehr kleine Zahlen haben weniger als 53 Bits
+    // Very small numbers have fewer than 53 bits
     int bits = e < -1021 ? 53 - (-1021 - e) : 53;
     if (bits < 0) return 0;
     if (bits > 0) shift_left(d, bits);
@@ -201,7 +202,7 @@ static int word(const char *s, const char *what)
 
 double strtod(const char *s, char **end)
 {
-    static const double powers[] = {    // die sind alle exakt
+    static const double powers[] = {    // these are all exact
         1e0,  1e1,  1e2,  1e3,  1e4,  1e5,  1e6,  1e7,  1e8,  1e9,  1e10, 1e11,
         1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22,
     };
@@ -228,7 +229,7 @@ double strtod(const char *s, char **end)
         if (!isdigit((uint8_t)*p)) break;
         any = 1;
         int digit = *p - '0';
-        if (d.len == 0 && digit == 0) {         // führende Null
+        if (d.len == 0 && digit == 0) {         // leading zero
             d.point -= dot;
             continue;
         }
@@ -255,8 +256,8 @@ double strtod(const char *s, char **end)
     trim(&d);
     if (d.len == 0) return minus ? -0.0 : 0.0;
 
-    // Bis 15 Ziffern und mit kleinem Exponenten ist eine einzige Rechnung
-    // schon richtig gerundet. Das sind fast alle Zahlen
+    // With up to 15 digits and a small exponent a single operation is already
+    // rounded correctly. These are almost all numbers
     double r;
     int e = d.point - d.len;
     if (d.len <= 15 && !d.more && e >= -22 && e <= 22) {

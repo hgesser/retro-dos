@@ -1,5 +1,5 @@
 // Retro-DOS
-// bzip2.c: bzip2-Dateien (.bz2) packen und entpacken. Alles Weitere steht in libs/pack
+// bzip2.c: pack and unpack bzip2 files (.bz2). Everything else is in libs/pack
 
 #include "pack.h"
 

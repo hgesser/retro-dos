@@ -2,7 +2,7 @@
  * This Source Code Form is subject to the terms of the Mozilla Public License,
  * v. 2.0. If a copy of the MPL was not distributed with this file, You can
  * obtain one at https://mozilla.org/MPL/2.0/. */
-/* Für Retro-DOS geändert (Dezember 2026), siehe README.md */
+/* Changed for Retro-DOS (December 2026), see README.md */
 /*
  * NCN - Hauptprogramm: Panels, Befehlszeile, Tastenleiste, Tastenkürzel und
  * die Befehle der Menüleiste (Struktur wie Norton Commander 5.5).
@@ -1505,8 +1505,8 @@ handle_key (int key)
 
     if (key == K_MOUSE)
         return mouse_main ();
-    /* Retro-DOS: Der Pi 400 hat keinen Ziffernblock. Kein Befehl beginnt mit
-     * diesen Zeichen, also dürfen es auch die normalen Tasten sein */
+    /* Retro-DOS: the Pi 400 has no numeric keypad. No command starts with
+     * these characters, so the normal keys may be used, too */
     if (len == 0 && key == '+')
         key = K_GPLUS;
     if (len == 0 && key == '-')

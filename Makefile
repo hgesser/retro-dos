@@ -1,35 +1,35 @@
 # Retro-DOS
 #
-# make         alles übersetzen, was sich geändert hat
-# make run     in QEMU starten
-# make disk    Programme und autoexec.bat ins Image kopieren
-# make clean   alles Übersetzte löschen (disk.img und sdcard.img bleiben)
+# make         build everything that has changed
+# make run     start in QEMU
+# make disk    copy the programs and autoexec.bat to the image
+# make clean   delete everything built (disk.img and sdcard.img stay)
 
 CC      = aarch64-elf-gcc
 LD      = aarch64-elf-ld
 AR      = aarch64-elf-ar
 OBJCOPY = aarch64-elf-objcopy
 
-# -MMD schreibt zu jeder .o-Datei eine .d-Datei, in der steht, welche
-# Header sie benutzt. So wird auch nach Änderungen dort neu übersetzt
+# For every .o file -MMD writes a .d file that lists the headers it uses.
+# So changes there lead to a rebuild, too
 CFLAGS = -ffreestanding $(FLOAT) -mstrict-align -O2 -Wall -Wextra \
          -fexec-charset=CP437 -Ikernel -Itools --embed-dir=. -MMD -MP
 
-# Der Kernel rührt die Gleitkomma-Register nicht an, Programme dürfen
+# The kernel does not touch the floating-point registers, programs may
 FLOAT = -mgeneral-regs-only
 
-# Übersetzer für Hilfsprogramme, die auf dem Mac laufen
+# Compiler for helper programs that run on the Mac
 HOST_CC = cc
 
 KERNEL_OBJS = $(patsubst %.c,%.o,$(wildcard kernel/*.c)) \
               kernel/start.o kernel/vectors.o
 
-# C-Bibliothek für die Programme
+# C library for the programs
 LIBC_OBJS = $(patsubst %.c,%.o,$(wildcard libc/*.c libc/math/*.c libc/regex/*.c)) \
             libc/setjmp.o
 
-# Jeder Ordner in tools/ mit C-Dateien ist ein Programm und heißt auch so:
-# tools/sort/*.c ergibt tools/sort/sort.com
+# Every directory in tools/ with C files is a program of the same name:
+# tools/sort/*.c becomes tools/sort/sort.com
 TOOL_SOURCES = $(wildcard tools/*/*.c)
 TOOLS        = $(sort $(notdir $(patsubst %/,%,$(dir $(TOOL_SOURCES)))))
 TOOL_FILES   = $(foreach t,$(TOOLS),tools/$(t)/$(t).com)
@@ -44,7 +44,7 @@ kernel8.img: kernel8.elf
 kernel8.elf: $(KERNEL_OBJS) kernel/linker.ld
 	$(LD) -T kernel/linker.ld $(KERNEL_OBJS) -o $@
 
-# Mit #embed eingebaute Dateien
+# Files built in with #embed
 kernel/exec.o: tools/command/command.com
 kernel/console.o: fonts/spleen-8x16-cp437.raw
 
@@ -54,15 +54,15 @@ kernel/console.o: fonts/spleen-8x16-cp437.raw
 %.o: %.S Makefile
 	$(CC) -c $< -o $@
 
-# ---- C-Bibliothek ----
+# ---- C library ----
 
-# stdio.h und die anderen sehen nur Programme, nicht der Kernel.
-# An __RETRODOS__ erkennen portierte Programme das System
+# Only programs see stdio.h and the others, not the kernel.
+# Ported programs recognize the system by __RETRODOS__
 libc/%.o tools/%.o: CFLAGS += -Ilibc/include -D__RETRODOS__
-# Jede Rechnung einzeln runden, damit überall dasselbe herauskommt
+# Round every operation separately, so that the result is the same everywhere
 libc/%.o tools/%.o: FLOAT = -ffp-contract=off
 
-# Diese Dateien stammen aus musl
+# These files come from musl
 libc/regex/%.o: CFLAGS += -Ilibc/regex -Dhidden= -DCHARCLASS_NAME_MAX=14 \
                   -DRE_DUP_MAX=255 -Wno-parentheses -Wno-unused-parameter \
                   -Wno-sign-compare -Wno-implicit-fallthrough
@@ -73,15 +73,15 @@ libc/libc.a: $(LIBC_OBJS)
 	rm -f $@
 	$(AR) rcs $@ $^
 
-# ---- Bibliotheken ----
+# ---- Libraries ----
 
-# zlib, bzip2, xz und magic stammen von anderen, siehe libs/README.md. pack
-# gehört zu Retro-DOS und macht aus den Kompressoren eine Schnittstelle
+# zlib, bzip2, xz and magic come from others, see libs/README.md. pack belongs
+# to Retro-DOS and provides a common interface to the compressors
 LIBS = libs/magic/magic.a libs/pack/pack.a libs/zlib/zlib.a libs/bzip2/bzip2.a libs/xz/xz.a
 
 libs/%.o: CFLAGS += -Ilibc/include -D__RETRODOS__
 libs/%.o: FLOAT = -ffp-contract=off
-# Hier lohnt es sich, 8 Bytes auch an ungeraden Adressen zu lesen
+# Here it pays off to read 8 bytes from unaligned addresses, too
 libs/%.o: CFLAGS += -mno-strict-align
 libs/zlib/%.o: CFLAGS += -Wno-unused-parameter
 libs/bzip2/%.o: CFLAGS += -std=gnu11 -DBZ_NO_STDIO -Wno-unused-parameter \
@@ -105,15 +105,15 @@ $(1): $(patsubst %.c,%.o,$(wildcard $(dir $(1))*.c $(dir $(1))*/*.c))
 endef
 $(eval $(foreach l,$(LIBS),$(call LIB_RULE,$(l))))
 
-# ---- Programme ----
+# ---- Programs ----
 
-# Gemeinsame Funktionen. Aus einer Bibliothek nimmt der Linker nur, was
-# ein Programm wirklich braucht
+# Shared functions. From a library the linker only takes what a program
+# really needs
 tools/tools.a: tools/util.o kernel/lib.o kernel/cp437.o
 	rm -f $@
 	$(AR) rcs $@ $^
 
-# Regel für ein Programm, $(1) ist sein Name
+# Rule for a program, $(1) is its name
 define TOOL_RULE
 tools/$(1)/$(1).elf: $(patsubst %.c,%.o,$(wildcard tools/$(1)/*.c)) \
                      tools/crt0.o $(LIBS) libc/libc.a tools/tools.a tools/program.ld
@@ -126,23 +126,23 @@ tools/$(1)/$(1).com: tools/$(1)/$(1).elf
 endef
 $(eval $(foreach t,$(TOOLS),$(call TOOL_RULE,$(t))))
 
-# Was ein Programm sonst noch braucht, steht in seinem Ordner in build.mk.
-# DISK_FILES sind weitere Dateien für \dos, CLEAN_FILES löscht make clean
+# Whatever else a program needs is in build.mk in its directory. DISK_FILES
+# are further files for \dos, make clean deletes CLEAN_FILES
 -include $(wildcard tools/*/build.mk)
 
-# Namen der PCI- und USB-Geräte, der Kernel liest sie beim Start. Zeilen mit
-# zwei Tabs (Varianten eines Geräts) und Kommentare braucht er nicht
+# Names of the PCI and USB devices, read by the kernel at boot. It does not
+# need comments and lines with two tabs (variants of a device)
 DISK_FILES += ids/disk/pci.ids ids/disk/usb.ids
 
 ids/disk/%.ids: ids/%.ids Makefile
 	mkdir -p ids/disk
 	LC_ALL=C awk '!/^(\t\t|#|$$)/' $< > $@
 
-# ---- Starten und Kopieren ----
+# ---- Running and copying ----
 
-# Strg-C und Strg-Z gehören Retro-DOS. Solange QEMU läuft, beendet es
-# Strg-Q, und Strg-_ hält es an. Danach bekommt das Terminal seine alten
-# Einstellungen zurück
+# Ctrl-C and Ctrl-Z belong to Retro-DOS. While QEMU is running, Ctrl-Q quits
+# it and Ctrl-_ suspends it. Afterwards the terminal gets its old settings
+# back
 run: all sdcard.img
 	@if [ -t 0 ]; then \
 	    old=$$(stty -g); trap 'stty "$$old"' EXIT INT TERM; \
@@ -152,14 +152,15 @@ run: all sdcard.img
 	    -device loader,file=disk.img,addr=0x08000000,force-raw=on \
 	    -drive file=sdcard.img,if=sd,format=raw
 
-# SD-Karte für QEMU, Laufwerk C:. Wird nur angelegt, wenn sie fehlt. Ihre
-# Größe muss eine Zweierpotenz sein
+# SD card for QEMU, drive C:. Only created if it is missing. Its size must be
+# a power of two
 sdcard.img:
 	hdiutil create -size 128m -layout MBRSPUD -fs "MS-DOS FAT32" \
 	    -volname SDCARD -o sdcard.dmg
 	mv sdcard.dmg $@
 
-# Programme nach \dos und autoexec.bat ins Image kopieren (Image vorher im Finder auswerfen)
+# Copy the programs to \dos and autoexec.bat to the image (eject the image in
+# the Finder first)
 disk: all
 	mkdir -p mnt
 	hdiutil attach disk.img -nobrowse -mountpoint mnt

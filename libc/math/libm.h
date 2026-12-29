@@ -1,20 +1,20 @@
-// Retro-DOS, C-Bibliothek
-// libm.h: Hilfsmakros für die Dateien aus musl in diesem Ordner,
-// gekürzt aus src/internal/libm.h von musl 1.1.21, siehe COPYRIGHT
+// Retro-DOS, C library
+// libm.h: helper macros for the files from musl in this directory, shortened
+// from src/internal/libm.h of musl 1.1.21, see COPYRIGHT
 
 #pragma once
 #include <float.h>
 #include <math.h>
 #include <stdint.h>
 
-// Rechnung ausführen, auch wenn niemand das Ergebnis braucht
+// Do a calculation even if nobody needs the result
 #define FORCE_EVAL(x) do {                        \
     volatile double __x;                          \
     __x = (x);                                    \
     (void)__x;                                    \
 } while (0)
 
-// Zugriff auf die beiden Hälften eines double
+// Access to the two halves of a double
 #define EXTRACT_WORDS(hi, lo, d) do {             \
     union { double f; uint64_t i; } __u;          \
     __u.f = (d);                                  \

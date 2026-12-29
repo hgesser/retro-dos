@@ -1,7 +1,6 @@
-# Mathematische Funktionen
+# Mathematical functions
 
-`libm.h`, `basic.c` und diese Datei gehören zu Retro-DOS. Alle anderen
-Dateien stammen unverändert aus **musl 1.1.21** (https://musl.libc.org),
-Ordner `src/math`. Dieser Teil geht auf FreeBSD und Sun Microsystems zurück.
-Die Lizenzen (MIT und die Sun-Lizenz) stehen in `COPYRIGHT` und in den
-Dateien selbst.
+`libm.h`, `basic.c` and this file belong to Retro-DOS. All other files come
+unchanged from **musl 1.1.21** (https://musl.libc.org), directory `src/math`.
+This part goes back to FreeBSD and Sun Microsystems. The licenses (MIT and the
+Sun license) are in `COPYRIGHT` and in the files themselves.

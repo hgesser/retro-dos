@@ -1,4 +1,4 @@
-// Retro-DOS: für libmagic, siehe unix.c
+// Retro-DOS: for libmagic, see unix.c
 #pragma once
 #include <sys/types.h>
 

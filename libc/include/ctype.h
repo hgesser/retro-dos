@@ -1,4 +1,5 @@
-// Retro-DOS, C-Bibliothek. Kennt nur ASCII, keine Umlaute
+// Retro-DOS, C library
+// ctype.h: only knows ASCII, no umlauts
 #pragma once
 
 int isalpha(int c);

@@ -1,34 +1,34 @@
 // Retro-DOS
-// pcie.h: PCI-Express im Raspberry Pi 4. Am Bus hängt nur ein Gerät,
-// der USB-Controller VL805
+// pcie.h: PCI Express in the Raspberry Pi 4. There is only one device on the
+// bus, the USB controller VL805
 
 #pragma once
 #include <stdint.h>
 #include "devices.h"
 
 #define PCIE_OK      0
-#define PCIE_MISSING 1          // gibt es hier nicht (QEMU)
-#define PCIE_NO_LINK 2          // das Gerät antwortet nicht
+#define PCIE_MISSING 1          // does not exist here (QEMU)
+#define PCIE_NO_LINK 2          // the device does not answer
 
-// Hier sieht der Prozessor die Register des Geräts
+// This is where the processor sees the registers of the device
 #define PCIE_WINDOW  0x600000000UL
 
-int pcie_present(void);         // 0 = QEMU, dort fehlt der Bus
-// Bus einschalten und die Verbindung aufbauen
+int pcie_present(void);         // 0 = QEMU, which lacks the bus
+// Turn on the bus and establish the link
 int pcie_init(void);
-// Gerät einschalten, seine Register erscheinen dann bei PCIE_WINDOW
+// Turn on the device, its registers then appear at PCIE_WINDOW
 void pcie_enable_device(void);
 
-#define PCIE_BUSES   2          // Bus 0 = die Brücke, Bus 1 = das Gerät
+#define PCIE_BUSES   2          // bus 0 = the bridge, bus 1 = the device
 
-// Konfiguration lesen, reg ist durch 4 teilbar. Lauter Einsen = da ist nichts
+// Read the configuration, reg is divisible by 4. All ones = nothing there
 uint32_t pcie_read_config(uint32_t bus, uint32_t device, uint32_t function,
                           uint32_t reg);
 
-uint32_t pcie_status(void);     // zur Fehlersuche
+uint32_t pcie_status(void);     // for debugging
 
 // ---- pci.c ----
 
-void pci_list(void);            // alle Geräte anzeigen
-// Auskunft über das Gerät Nummer n in der Liste, ab 0. -1 = Ende
+void pci_list(void);            // show all devices
+// Information about device number n in the list, from 0. -1 = end
 int  pci_device(uint32_t n, struct pci_info *info);

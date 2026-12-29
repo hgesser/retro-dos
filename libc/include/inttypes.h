@@ -1,5 +1,5 @@
-// Retro-DOS, C-Bibliothek
-// inttypes.h: Formate für printf zu den Typen aus stdint.h
+// Retro-DOS, C library
+// inttypes.h: printf formats for the types from stdint.h
 #pragma once
 #include <stdint.h>
 

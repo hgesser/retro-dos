@@ -17,30 +17,30 @@
 #define UART_DR   (*(volatile uint32_t *)(UART_BASE + 0x00))
 #define UART_FR   (*(volatile uint32_t *)(UART_BASE + 0x18))
 
-// Baudrate, ganzer Teil
+// Baud rate, integer part
 #define UART_IBRD (*(volatile uint32_t *)(UART_BASE + 0x24))
-// Baudrate, Bruchteil in 1/64
+// Baud rate, fraction in 1/64
 #define UART_FBRD (*(volatile uint32_t *)(UART_BASE + 0x28))
-// Datenformat und Puffer
+// Data format and buffers
 #define UART_LCRH (*(volatile uint32_t *)(UART_BASE + 0x2C))
-// Ein/Aus
+// On/off
 #define UART_CR   (*(volatile uint32_t *)(UART_BASE + 0x30))
-// Interrupts löschen
+// Clear interrupts
 #define UART_ICR  (*(volatile uint32_t *)(UART_BASE + 0x44))
 
-// GPIO-Register
+// GPIO registers
 #define GPIO_BASE 0xFE200000UL
 #define GPFSEL1   (*(volatile uint32_t *)(GPIO_BASE + 0x04))
 #define GPPUD0    (*(volatile uint32_t *)(GPIO_BASE + 0xE4))
 
-// MBOX, Kommunikation mit Firmware
+// MBOX, communication with the firmware
 #define MBOX_BASE   0xFE00B880UL
 #define MBOX_R_DATA (*(volatile uint32_t *)(MBOX_BASE + 0x00))
 #define MBOX_R_STAT (*(volatile uint32_t *)(MBOX_BASE + 0x18))
 #define MBOX_W_DATA (*(volatile uint32_t *)(MBOX_BASE + 0x20))
 #define MBOX_W_STAT (*(volatile uint32_t *)(MBOX_BASE + 0x38))
 
-// Hier schreibt der Grafikprozessor seine Antworten hinein
+// The graphics processor writes its answers here
 static FOR_DEVICES(16) volatile uint32_t mbox[36];
 
 
@@ -48,36 +48,34 @@ static FOR_DEVICES(16) volatile uint32_t mbox[36];
 
 void pi4_uart_init()
 {
-    UART_CR = 0;   // UART ausschalten
+    UART_CR = 0;   // turn the UART off
     
-    // Pins umschalten
-    // GPIO 14 (senden) und 15 (empfangen) belegen in
-    // GPFSEL1 die Bits 12–14 und 15–17. Beide brauchen
-    // den Wert 4 („ALT0“).
+    // Switch the pins
+    // In GPFSEL1, GPIO 14 (transmit) and 15 (receive) occupy bits 12–14 and
+    // 15–17. Both need the value 4 ("ALT0").
     uint32_t v = GPFSEL1;
-    v &= ~((7u << 12) | (7u << 15));  // 6 Bits auf 0 setzen
-    v |=  (4u << 12) | (4u << 15);    // neue Werte eintragen
+    v &= ~((7u << 12) | (7u << 15));  // set 6 bits to 0
+    v |=  (4u << 12) | (4u << 15);    // insert the new values
     GPFSEL1 = v;
     
-    // Pull-Widerstände: In GPPUD0 gehören die Bits 28–29
-    // zu GPIO 14 (Wert 0, keiner) und 30–31 zu GPIO 15
-    // (Wert 1, nach oben). So fängt der offene Empfangspin
-    // ohne Adapter keine Störungen ein.
+    // Pull resistors: in GPPUD0, bits 28–29 belong to GPIO 14 (value 0, none)
+    // and 30–31 to GPIO 15 (value 1, up). This way the open receive pin picks
+    // up no noise when no adapter is connected.
     v = GPPUD0;
-    v &= ~((3u << 28) | (3u << 30));  // Felder von GPIO 14 und 15 löschen
-    v |=  (0u << 28) | (1u << 30);    // 14: kein Pull, 15: Pull-up
+    v &= ~((3u << 28) | (3u << 30));  // clear the fields of GPIO 14 and 15
+    v |=  (0u << 28) | (1u << 30);    // 14: no pull, 15: pull-up
     GPPUD0 = v;
     
     UART_ICR = 0x7FF;
     
-    // 115200 Baud bei 48 MHz Takt, denn
-    // 48.000.000 / (16 × 115.200) = 26,04.
+    // 115200 baud with a 48 MHz clock, because 48,000,000 / (16 × 115,200) =
+    // 26.04.
     UART_IBRD = 26; UART_FBRD = 3;
     
-    // 8 Datenbits, keine Parität, ein Stoppbit, Puffer an.
+    // 8 data bits, no parity, one stop bit, buffers on.
     UART_LCRH = 0x70;
     
-    UART_CR = 0x301; // UART, Senden und Empfangen an.
+    UART_CR = 0x301; // UART, transmit and receive on.
 }
 
 static uint64_t counter(void)
@@ -96,29 +94,29 @@ static void show_cursor(int on)
     cursor_shown = on;
 }
 
-// Blinken, solange ein Programm auf eine Taste wartet oder nachsieht, ob
-// eine da ist. Kurz nach einer Ausgabe noch nicht, sonst flackert es
+// Blink while a program waits for a key or checks whether there is one. Not
+// shortly after output, otherwise it flickers
 static void blink_cursor(void)
 {
     uint64_t frequency;
     asm volatile("mrs %0, cntfrq_el0" : "=r"(frequency));
     uint64_t t = (counter() - last_output) * 20 / frequency;
-    show_cursor(t > 0 && t % 10 < 6);       // Zwanzigstelsekunden
+    show_cursor(t > 0 && t % 10 < 6);       // twentieths of a second
 }
 
-// ---- Serielle Schnittstelle: außen UTF-8, innen CP437 ----
+// ---- Serial port: UTF-8 outside, CP437 inside ----
 
 static void serial_send(uint8_t byte)
 {
     while (UART_FR & (1 << 5))
-        ;                       // Sendepuffer voll: warten
+        ;                       // transmit buffer full: wait
     UART_DR = byte;
 }
 
 static void serial_put(uint8_t c)
 {
-    // Diese Steuerzeichen soll das Terminal ausführen, die anderen
-    // zeigt unser Bildschirm als Symbole
+    // The terminal should execute these control characters, our screen shows
+    // the others as symbols
     int control = c == '\a' || c == '\b' || c == '\t' || c == '\n'
                   || c == '\r' || c == 0x1B;
     uint32_t u = control ? c : cp437_glyph(c);
@@ -134,20 +132,21 @@ static void serial_put(uint8_t c)
     }
 }
 
-static uint8_t serial_char;         // fertiges Zeichen
+static uint8_t serial_char;         // finished character
 static int     serial_has_char = 0;
 
-// Liegt ein ganzes Zeichen bereit? Umlaute bestehen aus zwei Bytes, andere
-// Zeichen aus bis zu vier. Das erste nennt die Länge
+// Is a complete character waiting? Umlauts consist of two bytes, other
+// characters of up to four. The first byte tells the length
 static int serial_ready(void)
 {
     static uint32_t u;
-    static int      missing = 0;    // so viele Bytes fehlen noch
+    static int      missing = 0;    // this many bytes are still missing
 
     while (!serial_has_char && !(UART_FR & (1 << 4))) {
         uint8_t byte = UART_DR;
-        if ((byte & 0xC0) == 0x80) {            // Fortsetzung
-            if (missing == 0) continue;         // ohne Anfang: wegwerfen
+        if ((byte & 0xC0) == 0x80) {            // continuation
+            if (missing == 0) continue;         // without a start: throw it
+                                                // away
             u = u << 6 | (byte & 0x3F);
             if (--missing > 0) continue;
             serial_char = cp437_from_unicode(u);
@@ -165,7 +164,7 @@ static int serial_ready(void)
     return serial_has_char;
 }
 
-// ---- Konsole ----
+// ---- Console ----
 
 static void pi4_conout(char c)
 {
@@ -201,7 +200,7 @@ static int pi4_conready(void)
 static char pi4_conin(void)
 {
     while (!pi4_conready())
-        ;                       // keine Taste: warten
+        ;                       // no key: wait
     if (keyboard_ready()) return keyboard_read();
     serial_has_char = 0;
     return serial_char;
@@ -220,9 +219,9 @@ int mbox_call () {
     
     for (;;) {
         while (MBOX_R_STAT & (1u << 30))
-            ;                           // leer: warten
+            ;                           // empty: wait
         if (MBOX_R_DATA == msg)
-            break;                      // unsere Quittung
+            break;                      // our acknowledgement
     }
     asm volatile("dsb sy");
     
@@ -232,13 +231,13 @@ int mbox_call () {
 
 void pi4_mbox_test(void)
 {
-    mbox[0] = 7*4; // Gesamtgröße in Bytes
-    mbox[1] = 0; // Anfrage. Nach Erfolg steht hier 0x80000000
-    mbox[2] = 0x00010002; // Tag: „Board-Revision lesen“
-    mbox[3] = 4; // Platz für die Antwort in Bytes
-    mbox[4] = 0; // Status des Tags
-    mbox[5] = 0; // hier landet die Antwort
-    mbox[6] = 0; // Ende der Liste
+    mbox[0] = 7*4; // total size in bytes
+    mbox[1] = 0; // request. After success this is 0x80000000
+    mbox[2] = 0x00010002; // tag: "read board revision"
+    mbox[3] = 4; // room for the answer in bytes
+    mbox[4] = 0; // status of the tag
+    mbox[5] = 0; // the answer ends up here
+    mbox[6] = 0; // end of the list
     
     mbox_dump();
     mbox_call();
@@ -250,50 +249,50 @@ void pi4_mbox_test(void)
 
 void pi4_fb_init(void)
 {
-    // 0–1    30 * 4, 0    Größe, Anfrage
+    // 0–1    30 * 4, 0    size, request
     mbox[0] = 30*4;
     mbox[1] = 0;
     
-    // 2–6    0x00048003, 8, 0, 640, 480    sichtbare Größe
+    // 2–6    0x00048003, 8, 0, 640, 480    visible size
     mbox[2] = 0x00048003;
     mbox[3] = 8;
     mbox[4] = 0;
     mbox[5] = 640;
     mbox[6] = 480;
     
-    // 7–11    0x00048004, 8, 0, 640, 480    Größe im Speicher
+    // 7–11    0x00048004, 8, 0, 640, 480    size in memory
     mbox[7] = 0x00048004;
     mbox[8] = 8;
     mbox[9] = 0;
     mbox[10] = 640;
     mbox[11] = 480;
     
-    // 12–15    0x00048005, 4, 0, 32    Bits pro Pixel
+    // 12–15    0x00048005, 4, 0, 32    bits per pixel
     mbox[12] = 0x00048005;
     mbox[13] = 4;
     mbox[14] = 0;
     mbox[15] = 32;
     
-    // 16–19    0x00048006, 4, 0, 0    Farbreihenfolge
+    // 16–19    0x00048006, 4, 0, 0    order of the colors
     mbox[16] = 0x00048006;
     mbox[17] = 4;
     mbox[18] = 0;
     mbox[19] = 0;
     
-    // 20–24    0x00040001, 8, 0, 4096, 0    Framebuffer anlegen
+    // 20–24    0x00040001, 8, 0, 4096, 0    create the framebuffer
     mbox[20] = 0x00040001;
     mbox[21] = 8;
     mbox[22] = 0;
     mbox[23] = 4096;
     mbox[24] = 0;
     
-    // 25–28    0x00040008, 4, 0, 0    Bytes pro Zeile abfragen
+    // 25–28    0x00040008, 4, 0, 0    get the bytes per line
     mbox[25] = 0x00040008;
     mbox[26] = 4;
     mbox[27] = 0;
     mbox[28] = 0;
     
-    // 29    0    Ende
+    // 29    0    end
     mbox[29] = 0;
     
     if (!mbox_call())
@@ -306,7 +305,7 @@ void pi4_fb_init(void)
     console_init((volatile uint32_t *)(uintptr_t)fbaddr, pitch / 4);
 }
 
-// Tag mit zwei Werten an die Firmware, liefert den zweiten der Antwort
+// Tag with two values to the firmware, returns the second one of the answer
 static uint32_t mbox_tag(uint32_t tag, uint32_t a, uint32_t b)
 {
     mbox[0] = 8*4;
@@ -320,26 +319,27 @@ static uint32_t mbox_tag(uint32_t tag, uint32_t a, uint32_t b)
     return mbox_call() ? mbox[6] : 0;
 }
 
-// ---- SD-Karte ----
+// ---- SD card ----
 
-// Der Kartenschacht des Pi 4 hängt am neueren Controller EMMC2. QEMU steckt
-// die Karte dagegen an den älteren. Beim echten Pi 4 hängt dort das WLAN,
-// den lassen wir dann in Ruhe
+// The card slot of the Pi 4 is connected to the newer controller EMMC2. QEMU
+// however plugs the card into the older one. On a real Pi 4 that one drives the
+// WLAN, which we then leave alone
 #define EMMC2_BASE  0xFE340000UL
-#define EMMC2_CLOCK 12              // so heißt sein Takt bei der Firmware
+#define EMMC2_CLOCK 12              // the firmware's name for its clock
 #define EMMC_BASE   0xFE300000UL
 #define EMMC_CLOCK  1
-#define SD_VOLTAGE  (128 + 4)       // Schalter: 0 = 3,3 Volt, 1 = 1,8 Volt
-#define SD_POWER    (128 + 6)       // Schalter: Strom für die Karte
+#define SD_VOLTAGE  (128 + 4)       // switch: 0 = 3.3 volts, 1 = 1.8 volts
+#define SD_POWER    (128 + 6)       // switch: power for the card
 
-static uint32_t sd_medium = 0;          // Nummer der Karte, 0 = keine
-static uint32_t sd_cards = 0;           // so viele waren es schon
+static uint32_t sd_medium = 0;          // number of the card, 0 = none
+static uint32_t sd_cards = 0;           // there have been this many
 static int      in_qemu;
 
 static int find_sd(void)
 {
     uint32_t id = in_qemu ? EMMC_CLOCK : EMMC2_CLOCK;
-    // Ohne Karte beim Start kann die Firmware den Takt abgeschaltet haben
+    // If no card was present at boot, the firmware may have turned off the
+    // clock
     mbox_tag(0x00038001, id, 1);
     uint32_t clock = mbox_tag(0x00030002, id, 0);
     int r = sd_init(in_qemu ? EMMC_BASE : EMMC2_BASE,
@@ -360,15 +360,15 @@ static void pi4_sd_init(void)
     in_qemu = !pcie_present();
     mbox_tag(0x00038041, SD_VOLTAGE, 0);
     mbox_tag(0x00038041, SD_POWER, 1);
-    wait(10000);                    // bis die Spannung stimmt
+    wait(10000);                    // until the voltage is right
 
     int r = find_sd();
     if (r == SD_NO_CARD) print("Keine SD-Karte gefunden.\r\n");
     if (r == SD_ERROR) sd_error();
 }
 
-// Beim Einschieben darf es zweimal misslingen. Danach nur noch selten
-// probieren, denn eine defekte Karte hält uns jedes Mal lange auf
+// While the card is being inserted, two failures are fine. After that try only
+// rarely, because a broken card holds us up for a long time each time
 static void sd_poll(void)
 {
     static int errors = 0, pause = 0;
@@ -385,7 +385,7 @@ static void sd_poll(void)
         errors = 0;
         return;
     }
-    // Strom aus und an, das bringt eine verwirrte Karte zurück an den Anfang
+    // Power off and on, this takes a confused card back to its initial state
     mbox_tag(0x00038041, SD_POWER, 0);
     wait(20000);
     mbox_tag(0x00038041, SD_POWER, 1);
@@ -395,9 +395,9 @@ static void sd_poll(void)
 
 // ---- USB ----
 
-#define VL805_ID 0x34831106             // Gerät und Hersteller
+#define VL805_ID 0x34831106             // device and vendor
 
-static int pci_running = 0;             // der Bus antwortet
+static int pci_running = 0;             // the bus answers
 
 static void pi4_usb_init(void)
 {
@@ -409,8 +409,8 @@ static void pi4_usb_init(void)
         return;
     }
 
-    // Der Controller hat nach dem Reset sein Programm vergessen. Die
-    // Firmware lädt es ihm wieder: Bus 1, Gerät 0
+    // After the reset the controller has forgotten its program. The firmware
+    // loads it again: bus 1, device 0
     mbox_tag(0x00030058, 1u << 20, 0);
     wait(10000);
 
@@ -431,10 +431,10 @@ static void pi4_usb_init(void)
     usb_scan();
 }
 
-// ---- Speicher und Takt ----
+// ---- Memory and clock ----
 
-// RAM-Disk: Die Firmware lädt disk.img hierher
-#define RAMDISK_BASE 0x08000000UL   // muss zu config.txt und Makefile passen
+// RAM disk: the firmware loads disk.img here
+#define RAMDISK_BASE 0x08000000UL   // must match config.txt and the Makefile
 #define BLOCK_SIZE   512
 #define RAMDISK_SIZE 0x04000000UL   // 64 MB
 
@@ -442,8 +442,8 @@ static uint64_t memory_end = RAMDISK_BASE + RAMDISK_SIZE;
 
 static void memory_init(void)
 {
-    // Ganz oben gehört ein Teil dem Grafikprozessor, auch der Bildschirm. Die
-    // Firmware nennt Anfang und Größe unseres Teils, unterhalb von 1 GB
+    // A part at the very top belongs to the graphics processor, including the
+    // screen. The firmware tells start and size of our part, below 1 GB
     uint32_t size = mbox_tag(0x00010005, 0, 0);
     uint64_t end  = ((uint64_t)mbox[5] + size) & ~0xFFFUL;
     if (size && end > memory_end) memory_end = end;
@@ -455,9 +455,9 @@ static void memory_init(void)
     mmu_start();
 }
 
-// Die Firmware lässt den Prozessor nach dem Start langsam laufen, beim Pi 4
-// mit 600 MHz, bis jemand mehr verlangt. Wird er zu heiß, bremst sie ihn
-// von selbst
+// After boot the firmware runs the processor slowly, at 600 MHz on the Pi 4,
+// until someone asks for more. If it gets too hot, the firmware slows it down
+// by itself
 #define ARM_CLOCK 3
 
 static void clock_up(void)
@@ -466,12 +466,12 @@ static void clock_up(void)
     if (!fastest) return;
     mbox[0] = 9*4;
     mbox[1] = 0;
-    mbox[2] = 0x00038002;           // Takt setzen
+    mbox[2] = 0x00038002;           // set clock
     mbox[3] = 12;
     mbox[4] = 0;
     mbox[5] = ARM_CLOCK;
     mbox[6] = fastest;
-    mbox[7] = 0;                    // Spannung passend dazu erhöhen
+    mbox[7] = 0;                    // raise the voltage to match
     mbox[8] = 0;
     mbox_call();
 }
@@ -486,7 +486,7 @@ void pi4_init()
 
 static void pi4_find_devices(void)
 {
-    // Nicht was eingestellt ist, sondern was die Firmware gerade misst
+    // Not what is configured, but what the firmware is measuring right now
     uint32_t speed = mbox_tag(0x00030047, ARM_CLOCK, 0);
     if (speed) {
         print("Prozessor: ");  print_decimal((speed + 500000) / 1000000);
@@ -504,7 +504,7 @@ static void pi4_poll_devices(void)
     usb_poll();
 }
 
-// Ohne laufenden Bus würde schon das Nachsehen abstürzen
+// Without a running bus even looking would crash
 static int pi4_pci_device(uint32_t n, struct pci_info *info)
 {
     return pci_running ? pci_device(n, info) : -1;
@@ -529,7 +529,7 @@ static int pi4_read_block(int dev, uint32_t block, void *buf)
     if (dev >= DEV_USB)
         return usbdisk_read(dev - DEV_USB, block, buf);
     if (dev != DEV_RAMDISK)
-        return -1;              // Gerät gibt es nicht
+        return -1;              // no such device
 
     __builtin_memcpy(buf, (const void *)(RAMDISK_BASE
                      + (uint64_t)block * BLOCK_SIZE), BLOCK_SIZE);

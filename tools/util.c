@@ -1,5 +1,5 @@
 // Retro-DOS
-// util.c: Hilfsfunktionen für Programme, die Text verarbeiten
+// util.c: helper functions for programs that process text
 
 #include "util.h"
 
@@ -93,7 +93,7 @@ int read_char(struct reader *r)
         if (n <= 0) return -1;
     }
     uint8_t c = r->buf[r->pos++];
-    if (c == CTRL_Z) {                  // Textende, der Rest zählt nicht
+    if (c == CTRL_Z) {                  // end of text, the rest does not count
         r->size = -1;
         return -1;
     }

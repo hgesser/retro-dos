@@ -1,6 +1,6 @@
-// Retro-DOS, C-Bibliothek
-// Ohne "b" im Modus ist eine Datei Text: \r\n wird beim Lesen zu \n,
-// beim Schreiben umgekehrt, und Strg-Z beendet sie
+// Retro-DOS, C library
+// Without "b" in the mode a file is text: \r\n becomes \n when reading, the
+// other way round when writing, and Ctrl-Z ends it
 #pragma once
 #include <stdarg.h>
 #include <stddef.h>
@@ -26,8 +26,8 @@ extern FILE __stdin, __stdout, __stderr;
 
 FILE  *fopen(const char *name, const char *mode);
 int    fclose(FILE *f);
-int    fflush(FILE *f);                     // NULL = alle
-int    setvbuf(FILE *f, char *buf, int mode, size_t size);  // ohne Wirkung
+int    fflush(FILE *f);                     // NULL = all
+int    setvbuf(FILE *f, char *buf, int mode, size_t size);  // no effect
 void   setbuf(FILE *f, char *buf);
 int    fileno(FILE *f);
 
@@ -57,7 +57,7 @@ int    remove(const char *name);
 int    rename(const char *from, const char *to);
 void   perror(const char *s);
 
-// Alles außer %a und long double
+// Everything except %a and long double
 #define __PRINTF(a, b) __attribute__((format(printf, a, b)))
 int    printf(const char *format, ...) __PRINTF(1, 2);
 int    fprintf(FILE *f, const char *format, ...) __PRINTF(2, 3);
@@ -67,7 +67,7 @@ int    vprintf(const char *format, va_list args);
 int    vfprintf(FILE *f, const char *format, va_list args);
 int    vsprintf(char *buf, const char *format, va_list args);
 int    vsnprintf(char *buf, size_t size, const char *format, va_list args);
-// Ergebnis in neuem Speicher, den der Aufrufer freigibt. -1 = keiner frei
+// Result in new memory, which the caller frees. -1 = none available
 int    asprintf(char **result, const char *format, ...) __PRINTF(2, 3);
 int    vasprintf(char **result, const char *format, va_list args);
 int    sscanf(const char *s, const char *format, ...)

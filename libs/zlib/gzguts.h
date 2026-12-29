@@ -1,4 +1,4 @@
 // Retro-DOS
-// gzguts.h: Ersatz. Im Original gehört die Datei zu gzopen() und Co., die wir
-// nicht übernommen haben. zutil.c bindet sie trotzdem ein
+// gzguts.h: replacement. The original belongs to gzopen() and friends, which we
+// did not take over. zutil.c includes it anyway
 #pragma once

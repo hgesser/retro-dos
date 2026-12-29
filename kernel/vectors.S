@@ -4,8 +4,8 @@
 .section .text
 
 .macro VECTOR nr
-    .balign 0x80            // jeder Eintrag 128 Bytes
-    sub sp, sp, #272        // Platz für struct frame
+    .balign 0x80            // 128 bytes per entry
+    sub sp, sp, #272        // room for struct frame
     stp x0, x1, [sp]
     mov x0, #\nr
     b   exc_entry
@@ -48,12 +48,12 @@ exc_entry:
     stp x24, x25, [sp, #192]
     stp x26, x27, [sp, #208]
     stp x28, x29, [sp, #224]
-    mrs x1, elr_el1         // Rücksprungadresse
-    mrs x2, spsr_el1        // Prozessorzustand
+    mrs x1, elr_el1         // return address
+    mrs x2, spsr_el1        // processor state
     stp x30, x1,  [sp, #240]
     str x2,       [sp, #256]
 
-    mov x1, sp              // zweiter Parameter: struct frame *
+    mov x1, sp              // second parameter: struct frame *
     bl  exception
 
     ldr x2,       [sp, #256]
@@ -79,22 +79,22 @@ exc_entry:
     eret
 
 
-// run_user(Startadresse, Stackende, Parameter, Umgebung): Programm in EL0 starten,
-// kehrt nach dessen Ende mit dem Rückgabewert zurück
+// run_user(start address, end of stack, parameters, environment): start a
+// program in EL0, returns with its exit code after it has ended
 .global run_user
 run_user:
-    stp x29, x30, [sp, #-112]!   // Register, die C behalten will
+    stp x29, x30, [sp, #-112]!   // registers that C wants to keep
     stp x19, x20, [sp, #16]
     stp x21, x22, [sp, #32]
     stp x23, x24, [sp, #48]
     stp x25, x26, [sp, #64]
     stp x27, x28, [sp, #80]
     ldr x6, =kernel_sp
-    ldr x4, [x6]                // alte Stackposition
-    mrs x5, sp_el0              // Stack des wartenden Programms
+    ldr x4, [x6]                // old stack position
+    mrs x5, sp_el0              // stack of the waiting program
     stp x4, x5, [sp, #96]
 
-    // Auch die Gleitkomma-Register, sie gehören dem wartenden Programm
+    // The floating-point registers, too, they belong to the waiting program
     sub sp, sp, #528
     stp q0,  q1, [sp, #0]
     stp q2,  q3, [sp, #32]
@@ -116,27 +116,27 @@ run_user:
     mrs x5, fpsr
     str x4, [sp, #512]
     str x5, [sp, #520]
-    msr fpcr, xzr               // das neue beginnt mit normalem Runden
+    msr fpcr, xzr               // the new one starts with normal rounding
     msr fpsr, xzr
 
     mov x4, sp
     str x4, [x6]
 
-    msr sp_el0, x1              // Stack des neuen Programms
-    msr elr_el1, x0             // dort geht es los
-    mov x4, #0x3C0              // Ziel: EL0, Interrupts gesperrt
+    msr sp_el0, x1              // stack of the new program
+    msr elr_el1, x0             // execution starts there
+    mov x4, #0x3C0              // target: EL0, interrupts masked
     msr spsr_el1, x4
-    mov x0, x2                  // Parameter für das Programm
-    mov x1, x3                  // seine Umgebungsvariablen
-    adr x30, program_return     // Ziel für return im Programm
+    mov x0, x2                  // parameters for the program
+    mov x1, x3                  // its environment variables
+    adr x30, program_return     // target of return in the program
     eret
 
-// läuft noch in EL0: return wird zu Funktion 4Ch
+// still runs in EL0: return becomes function 4Ch
 program_return:
     mov x8, #0x4C
     svc #0
 
-// exit_user(Code): zurück zum Aufrufer von run_user
+// exit_user(code): back to the caller of run_user
 .global exit_user
 exit_user:
     ldr x2, =kernel_sp
@@ -164,7 +164,7 @@ exit_user:
     msr fpsr, x5
     add sp, sp, #528
     ldp x4, x5, [sp, #96]
-    str x4, [x2]                // altes kernel_sp zurück
+    str x4, [x2]                // get the old kernel_sp back
     msr sp_el0, x5
     ldp x19, x20, [sp, #16]
     ldp x21, x22, [sp, #32]
@@ -172,7 +172,7 @@ exit_user:
     ldp x25, x26, [sp, #64]
     ldp x27, x28, [sp, #80]
     ldp x29, x30, [sp], #112
-    ret                         // x0 ist noch der Code
+    ret                         // x0 is still the code
 
 .section .bss
 .balign 8

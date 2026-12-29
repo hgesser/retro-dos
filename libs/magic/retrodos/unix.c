@@ -1,7 +1,7 @@
 // Retro-DOS
-// unix.c: Für seltene Kompressoren startet libmagic fremde Programme. Das
-// geht hier nicht, diese Funktionen melden das. gzip, bzip2 und xz entpackt
-// libmagic über unsere Bibliotheken, ohne diesen Weg
+// unix.c: for rare compressors libmagic starts other programs. This is not
+// possible here, and these functions say so. libmagic unpacks gzip, bzip2 and
+// xz with our libraries, without going this way
 
 #include <errno.h>
 #include <sys/wait.h>

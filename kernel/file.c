@@ -1,32 +1,32 @@
 // Retro-DOS
-// file.c: geöffnete Dateien
+// file.c: open files
 
 #include "bios.h"
 #include "clock.h"
 #include "file.h"
 #include "path.h"
 
-#define FIRST_FILE 3            // davor: Tastatur, Bildschirm, Fehler
+#define FIRST_FILE 3            // before that: keyboard, screen, errors
 #define MAX_FILES  20
 
 static struct open_file {
     int                  used;
-    unsigned             owner;     // Ebene des Programms, siehe exec.c
-    struct volume       *volume;    // 0 = Datenträger wurde entfernt
-    struct fat_entry     entry;     // Eintrag im Verzeichnis
+    unsigned             owner;     // level of the program, see exec.c
+    struct volume       *volume;    // 0 = medium was removed
+    struct fat_entry     entry;     // entry in the directory
     struct fat_cursor    cursor;
-    uint32_t             pos;       // hier geht es weiter
+    uint32_t             pos;       // continue here
     int                  writable;
-    int                  changed;   // Eintrag muss noch geschrieben werden
-    int                  keep_time; // Zeit wurde mit 57h gesetzt
-    int                  full;      // etwas passte nicht mehr
-    int                  device;    // CON oder NUL statt einer Datei
+    int                  changed;   // entry still has to be written
+    int                  keep_time; // time was set with 57h
+    int                  full;      // something did not fit any more
+    int                  device;    // CON or NUL instead of a file
 } files[MAX_FILES];
 
 enum { NO_DEVICE, DEVICE_CON, DEVICE_NUL };
 
-// Wohin zeigen die Handles 0 bis 2? Je Programm: 0 bis 2 = Konsole,
-// sonst das Handle einer offenen Datei
+// Where do handles 0 to 2 point? For each program: 0 to 2 = console, otherwise
+// the handle of an open file
 static int std[PROG_MAX + 1][FIRST_FILE];
 
 static struct open_file *get_file(int handle)
@@ -73,8 +73,8 @@ static int device_name(const char *path)
     return NO_DEVICE;
 }
 
-// Ist die Datei schon offen? Mehrere dürfen gleichzeitig lesen,
-// aber wer schreibt oder löscht, muss sie für sich allein haben
+// Is the file already open? Several may read at the same time, but whoever
+// writes or deletes needs it exclusively
 static int in_use(const struct volume *v, const struct fat_entry *e,
                   int for_writing)
 {
@@ -153,7 +153,8 @@ int file_create(const char *path, int attr)
     int r = path_walk(path, &l, &last);
     if (r != 0) return r;
 
-    if (fat_find(l.volume, l.dir, last, &e) == 0) {     // vorhandene leeren
+    if (fat_find(l.volume, l.dir, last, &e) == 0) {     // truncate an existing
+                                                        // one
         if (e.attr & (ATTR_DIR | ATTR_READONLY)) return ERR_ACCESS;
         if (in_use(l.volume, &e, 1)) return ERR_ACCESS;
         uint32_t old = e.cluster;
@@ -193,13 +194,13 @@ int file_rename(const char *from, const char *to)
     if (r != 0) return r;
     r = path_walk(to, &target, &last);
     if (r != 0) return r;
-    if (e.name[0] == 0) return ERR_ACCESS;          // Hauptverzeichnis, "."
+    if (e.name[0] == 0) return ERR_ACCESS;          // root directory, "."
     if (l.volume != target.volume) return ERR_DEVICE;
 
     if (e.attr & ATTR_DIR) {
         if (path_in_use(l.volume, e.cluster)) return ERR_CURRENT;
         if (path_inside(l.volume, target.dir, e.cluster))
-            return ERR_ACCESS;                      // in sich selbst
+            return ERR_ACCESS;                      // into itself
     } else if (in_use(l.volume, &e, 1)) {
         return ERR_ACCESS;
     }
@@ -213,7 +214,7 @@ int file_set_attr(const char *path, int attr)
     struct fat_entry e;
     int r = path_find(path, &l, &e);
     if (r != 0) return r;
-    if (e.name[0] == 0) return ERR_ACCESS;          // Hauptverzeichnis, "."
+    if (e.name[0] == 0) return ERR_ACCESS;          // root directory, "."
     if (in_use(l.volume, &e, 1)) return ERR_ACCESS;
     e.attr = (e.attr & ~allowed) | (attr & allowed);
     r = fat_update(l.volume, &e);
@@ -241,7 +242,7 @@ int dir_delete(const char *path)
     return r != 0 ? r : fat_delete(l.volume, &e);
 }
 
-// Zeit für den Eintrag vormerken, geschrieben wird beim Schließen
+// Remember the time for the entry, it is written on close
 int file_set_time(int handle, uint16_t date, uint16_t time)
 {
     struct open_file *f = get_file(handle);
@@ -254,7 +255,7 @@ int file_set_time(int handle, uint16_t date, uint16_t time)
     return 0;
 }
 
-// Größe, ersten Cluster und Zeit ins Verzeichnis schreiben
+// Write size, first cluster and time to the directory
 static int finish_file(struct open_file *f)
 {
     f->used = 0;
@@ -290,9 +291,9 @@ void file_close_all(unsigned owner)
             finish_file(&files[i]);
 }
 
-// Tastatur: liefert ganze Zeilen mit \r\n am Ende. Was nicht in den
-// Puffer des Programms passt, kommt beim nächsten Aufruf.
-// Strg-Z beendet die Eingabe, der nächste Aufruf liefert dann 0
+// Keyboard: returns whole lines with \r\n at the end. What does not fit into
+// the program's buffer comes with the next call. Ctrl-Z ends the input, the
+// next call then returns 0
 static int64_t read_console(char *buf, uint64_t n)
 {
     static uint8_t line[2 + 128 + 2];
@@ -312,7 +313,7 @@ static int64_t read_console(char *buf, uint64_t n)
             line[2 + len++] = '\n';
         }
     }
-    if (pos == len) {                   // nur nach Strg-Z
+    if (pos == len) {                   // only after Ctrl-Z
         ended = 0;
         return 0;
     }

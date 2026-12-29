@@ -2,7 +2,7 @@
  * This Source Code Form is subject to the terms of the Mozilla Public License,
  * v. 2.0. If a copy of the MPL was not distributed with this file, You can
  * obtain one at https://mozilla.org/MPL/2.0/. */
-/* Für Retro-DOS geändert (Dezember 2026), siehe README.md */
+/* Changed for Retro-DOS (December 2026), see README.md */
 /*
  * Dialoge (Meldungen, Eingabe, Formulare, Fortschritt) und die Menüleiste
  * mit der Struktur des Norton Commanders 5.5 plus Netzwerkfunktionen.

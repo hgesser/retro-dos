@@ -3,8 +3,8 @@
  * v. 2.0. If a copy of the MPL was not distributed with this file, You can
  * obtain one at https://mozilla.org/MPL/2.0/. */
 /*
- * Laufwerk wählen, Systeminformation und Einstellungen. Aus net.c von NCN
- * 0.8, für Retro-DOS ohne Netzwerk, Maus und Bildschirmmodi.
+ * Choosing a drive, system information and settings. From net.c of NCN 0.8,
+ * for Retro-DOS without network, mouse and screen modes.
  */
 #include <stdio.h>
 #include <stdlib.h>

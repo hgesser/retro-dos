@@ -1,11 +1,11 @@
 // Retro-DOS
-// unix.h: was libmagic von Unix erwartet, siehe unix.c. Der Compiler liest
-// diese Datei vor jeder von libmagic, das steht im Makefile
+// unix.h: what libmagic expects from Unix, see unix.c. The compiler reads this
+// file before every file of libmagic, the Makefile takes care of that
 #pragma once
 #include <limits.h>
 #include <sys/types.h>
 #include <unistd.h>
-#undef MAXEXT                   // so heißt in libmagic etwas anderes
+#undef MAXEXT                   // libmagic uses this name for something else
 
 #define STDIN_FILENO  0
 #define STDOUT_FILENO 1
@@ -15,7 +15,7 @@
 #define X_OK 1
 #define PIPE_BUF 4096
 
-extern char *optarg;            // aus getopt_long.c
+extern char *optarg;            // from getopt_long.c
 extern int   optind;
 
 pid_t  fork(void);
