@@ -87,10 +87,24 @@ static uint64_t get_attr(const char *path)
     return r == 0 ? f.attr : (uint64_t)r;
 }
 
+// immer auf die Konsole, auch bei umgeleiteter Ausgabe
 static void print_str(const char *s)
 {
     while (*s)
         bios.conout(*s++);
+}
+
+// Ausgabe des Programms, geht an Handle 1
+static void put_str(const char *s)
+{
+    uint64_t n = 0;
+    while (s[n]) n++;
+    file_write(HANDLE_OUT, s, n);
+}
+
+static void put_char(char c)
+{
+    file_write(HANDLE_OUT, &c, 1);
 }
 
 // Vorausgetippte Zeichen. Wir holen sie auch zwischendurch ab, denn
@@ -177,32 +191,67 @@ int read_line(uint8_t *buf)
     return 0;
 }
 
+// Zeichen von Handle 0, am Ende einer Datei Strg-Z
+static char input_char(int echo)
+{
+    char c;
+    if (file_is_console(HANDLE_IN)) {
+        c = read_key();
+        if (echo && c != CTRL_C) bios.conout(c);
+    } else {
+        check_break();
+        if (file_read(HANDLE_IN, &c, 1) != 1) return CTRL_Z;
+        if (echo) put_char(c);
+    }
+    return c;
+}
+
+// Zeile von Handle 0. Aus einer Datei gelesen, erscheint sie auch in der
+// Ausgabe, als wäre sie getippt. Was nicht in den Puffer passt, fällt weg
+static int input_line(uint8_t *buf)
+{
+    if (file_is_console(HANDLE_IN)) return read_line(buf);
+
+    char c = 0;
+    int n = 0, max = buf[0], any = 0;
+    if (max == 0) return 0;
+    while (c != '\n' && file_read(HANDLE_IN, &c, 1) == 1 && c != CTRL_Z) {
+        any = 1;
+        if ((uint8_t)c >= 0x20 && n < max - 1) buf[2 + n++] = c;
+    }
+    buf[1] = n;
+    buf[2 + n] = 0;
+    if (!any) return ERR_END;
+    put_str((const char *)&buf[2]);
+    put_str("\r\n");
+    return 0;
+}
+
 void bdos(struct frame *f)
 {
     switch (f->x[8]) {
-        case 0x01: {        // Zeichen lesen, mit Echo
-            char c = read_key();
-            if (c != CTRL_C) bios.conout(c);
-            f->x[0] = (uint8_t)c;
+        case 0x01:          // Zeichen lesen, mit Echo
+            f->x[0] = (uint8_t)input_char(1);
             break;
-        }
         case 0x02:          // Zeichen ausgeben
             check_break();
-            bios.conout((char)f->x[0]);
+            put_char((char)f->x[0]);
             break;
         case 0x08:          // Zeichen lesen, ohne Echo
-            f->x[0] = (uint8_t)read_key();
+            f->x[0] = (uint8_t)input_char(0);
             break;
         case 0x09:          // Text ausgeben, endet mit 0
             check_break();
-            print_str((const char *)f->x[0]);
+            put_str((const char *)f->x[0]);
             break;
         case 0x0A:          // Zeile lesen, x0 = Puffer
-            f->x[0] = (uint64_t)read_line((uint8_t *)f->x[0]);
+            check_break();
+            f->x[0] = (uint64_t)input_line((uint8_t *)f->x[0]);
             break;
         case 0x0B:          // wartet ein Zeichen? 1 = ja
             check_break();
-            f->x[0] = key_count > 0 || break_seen;
+            f->x[0] = key_count > 0 || break_seen
+                      || !file_is_console(HANDLE_IN);
             break;
         case 0x33:          // Strg-C, siehe BREAK_...
             if (f->x[0] == BREAK_HANDLE) *exec_handles_break() = 1;
@@ -245,8 +294,10 @@ void bdos(struct frame *f)
         case 0x3A:          // leeres Verzeichnis löschen: x0 = Pfad
             f->x[0] = (uint64_t)dir_delete((const char *)f->x[0]);
             break;
-        case 0x3C:          // Datei anlegen oder leeren: x0 = Pfad
-            f->x[0] = (uint64_t)file_create((const char *)f->x[0]);
+        case 0x3C:          // Datei anlegen oder leeren: x0 = Pfad,
+                            // x1 = Attribute einer neuen Datei
+            f->x[0] = (uint64_t)file_create((const char *)f->x[0],
+                                            (int)f->x[1]);
             break;
         case 0x3D:          // Datei öffnen: x0 = Pfad, x1 = Modus
             f->x[0] = (uint64_t)file_open((const char *)f->x[0],
@@ -256,6 +307,7 @@ void bdos(struct frame *f)
             f->x[0] = (uint64_t)file_close((int)f->x[0]);
             break;
         case 0x3F:          // lesen: x0 = Handle, x1 = Puffer, x2 = Anzahl
+            check_break();
             f->x[0] = (uint64_t)file_read((int)f->x[0], (void *)f->x[1],
                                           f->x[2]);
             break;
@@ -273,6 +325,10 @@ void bdos(struct frame *f)
             break;
         case 0x43:          // Attribute lesen, negativ = nicht gefunden
             f->x[0] = get_attr((const char *)f->x[0]);
+            break;
+        case 0x46:          // umleiten: x1 = 0 bis 2 zeigt künftig auf x0.
+                            // Liefert die alte Zuordnung
+            f->x[0] = (uint64_t)file_redirect((int)f->x[0], (int)f->x[1]);
             break;
         case 0x47:          // aktuelles Verzeichnis eines Laufwerks,
                             // ohne "A:\" davor

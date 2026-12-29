@@ -19,13 +19,58 @@ static struct open_file {
     int                  writable;
     int                  changed;   // Eintrag muss noch geschrieben werden
     int                  keep_time; // Zeit wurde mit 57h gesetzt
+    int                  full;      // etwas passte nicht mehr
+    int                  device;    // CON oder NUL statt einer Datei
 } files[MAX_FILES];
+
+enum { NO_DEVICE, DEVICE_CON, DEVICE_NUL };
+
+// Wohin zeigen die Handles 0 bis 2? Je Programm: 0 bis 2 = Konsole,
+// sonst das Handle einer offenen Datei
+static int std[PROG_MAX + 1][FIRST_FILE];
 
 static struct open_file *get_file(int handle)
 {
     int i = handle - FIRST_FILE;
     if (i < 0 || i >= MAX_FILES || !files[i].used) return 0;
     return &files[i];
+}
+
+static int resolve(int handle)
+{
+    if (handle < 0 || handle >= FIRST_FILE) return handle;
+    return std[exec_level()][handle];
+}
+
+int file_is_console(int handle)
+{
+    int h = resolve(handle);
+    const struct open_file *f = get_file(h);
+    return f ? f->device == DEVICE_CON : h < FIRST_FILE;
+}
+
+int file_redirect(int handle, int nr)
+{
+    if (nr < 0 || nr >= FIRST_FILE) return ERR_HANDLE;
+    if (handle < 0 || (handle >= FIRST_FILE && !get_file(handle)))
+        return ERR_HANDLE;
+    int *entry = &std[exec_level()][nr];
+    int old = *entry;
+    *entry = handle;
+    return old;
+}
+
+void file_inherit(unsigned level)
+{
+    for (int i = 0; i < FIRST_FILE; i++)
+        std[level][i] = level > 1 ? std[level - 1][i] : i;
+}
+
+static int device_name(const char *path)
+{
+    if (same_name(path, "con")) return DEVICE_CON;
+    if (same_name(path, "nul")) return DEVICE_NUL;
+    return NO_DEVICE;
 }
 
 // Ist die Datei schon offen? Mehrere dürfen gleichzeitig lesen,
@@ -62,8 +107,20 @@ static int start_file(struct open_file *f, struct volume *v,
     f->writable  = writable;
     f->changed   = 0;
     f->keep_time = 0;
+    f->full      = 0;
+    f->device    = NO_DEVICE;
     fat_open(&f->cursor, e);
     return f - files + FIRST_FILE;
+}
+
+static int start_device(int device)
+{
+    static const struct fat_entry none;
+    struct open_file *f = free_file();
+    if (!f) return ERR_TOO_MANY;
+    int handle = start_file(f, 0, &none, 1);
+    f->device = device;
+    return handle;
 }
 
 int file_open(const char *path, int mode)
@@ -72,7 +129,7 @@ int file_open(const char *path, int mode)
     struct fat_entry e;
     int writing = mode != OPEN_READ;
 
-    if (same_name(path, "con")) return writing ? HANDLE_OUT : HANDLE_IN;
+    if (device_name(path)) return start_device(device_name(path));
     int r = path_find(path, &l, &e);
     if (r != 0) return r;
     if (e.attr & ATTR_DIR) return ERR_ACCESS;
@@ -84,13 +141,13 @@ int file_open(const char *path, int mode)
     return start_file(f, l.volume, &e, writing);
 }
 
-int file_create(const char *path)
+int file_create(const char *path, int attr)
 {
     struct location l;
     struct fat_entry e;
     const char *last;
 
-    if (same_name(path, "con")) return HANDLE_OUT;
+    if (device_name(path)) return start_device(device_name(path));
     struct open_file *f = free_file();
     if (!f) return ERR_TOO_MANY;
     int r = path_walk(path, &l, &last);
@@ -105,7 +162,8 @@ int file_create(const char *path)
         r = fat_update(l.volume, &e);
         if (r == 0) r = fat_release(l.volume, old);
     } else {
-        r = fat_create(l.volume, l.dir, last, ATTR_ARCHIVE, &e);
+        attr &= ATTR_READONLY | ATTR_HIDDEN;
+        r = fat_create(l.volume, l.dir, last, attr | ATTR_ARCHIVE, &e);
     }
     if (r != 0) return r;
 
@@ -186,13 +244,14 @@ int file_set_time(int handle, uint16_t date, uint16_t time)
 static int finish_file(struct open_file *f)
 {
     f->used = 0;
-    if (!f->changed) return 0;
+    if (f->device || !f->changed) return 0;
     f->entry.cluster = f->cursor.first;
     f->entry.size    = f->cursor.size;
     f->entry.attr   |= ATTR_ARCHIVE;
     if (!f->keep_time) clock_fat(&f->entry.date, &f->entry.time);
     int r = fat_update(f->volume, &f->entry);
-    return r != 0 ? r : fat_flush(f->volume);
+    if (r == 0) r = fat_flush(f->volume);
+    return r == 0 && f->full ? ERR_FULL : r;
 }
 
 int file_close(int handle)
@@ -244,25 +303,35 @@ static int64_t read_console(char *buf, uint64_t n)
 
 int64_t file_read(int handle, void *buf, uint64_t n)
 {
-    if (handle == HANDLE_IN) return read_console(buf, n);
+    if (handle == HANDLE_IN && resolve(handle) < FIRST_FILE)
+        return read_console(buf, n);
 
-    struct open_file *f = get_file(handle);
+    struct open_file *f = get_file(resolve(handle));
     if (!f) return ERR_HANDLE;
+    if (f->device == DEVICE_CON) return read_console(buf, n);
+    if (f->device == DEVICE_NUL) return 0;
     int64_t done = fat_read_at(f->volume, &f->cursor, f->pos, buf, n);
     if (done > 0) f->pos += done;
     return done;
 }
 
+static int64_t write_console(const char *s, uint64_t n)
+{
+    for (uint64_t i = 0; i < n; i++)
+        bios.conout(s[i]);
+    return n;
+}
+
 int64_t file_write(int handle, const void *buf, uint64_t n)
 {
-    if (handle == HANDLE_OUT || handle == HANDLE_ERR) {
-        const char *s = buf;
-        for (uint64_t i = 0; i < n; i++)
-            bios.conout(s[i]);
-        return n;
-    }
-    struct open_file *f = get_file(handle);
+    if ((handle == HANDLE_OUT || handle == HANDLE_ERR)
+        && resolve(handle) < FIRST_FILE)
+        return write_console(buf, n);
+
+    struct open_file *f = get_file(resolve(handle));
     if (!f) return ERR_HANDLE;
+    if (f->device == DEVICE_CON) return write_console(buf, n);
+    if (f->device == DEVICE_NUL) return n;
     if (!f->writable) return ERR_ACCESS;
     int64_t done = fat_write_at(f->volume, &f->cursor, f->pos, buf, n);
     if (done > 0) {
@@ -270,13 +339,15 @@ int64_t file_write(int handle, const void *buf, uint64_t n)
         f->changed = 1;
         f->keep_time = 0;
     }
+    if (done >= 0 && (uint64_t)done < n) f->full = 1;
     return done;
 }
 
 int64_t file_seek(int handle, int64_t offset, int from)
 {
-    struct open_file *f = get_file(handle);
+    struct open_file *f = get_file(resolve(handle));
     if (!f) return ERR_HANDLE;
+    if (f->device) return 0;
 
     int64_t pos = offset;
     if (from == SEEK_FROM_POS) pos += f->pos;

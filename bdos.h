@@ -31,7 +31,12 @@ void bdos(struct frame *f);
 #define ERR_INVALID   -14       // Datum oder Uhrzeit gibt es nicht
 #define ERR_BREAK     -15       // mit Strg-C abgebrochen
 
+#define ERR_END       -16       // Ende der umgeleiteten Eingabe
+
+#define PROG_MAX      8         // so viele Programme passen in den Speicher
+
 #define CTRL_C        0x03
+#define CTRL_Z        0x1A      // Ende einer Eingabe
 #define EXIT_BREAK    255       // Rückgabewert nach Strg-C
 
 // Werte für Funktion 33h

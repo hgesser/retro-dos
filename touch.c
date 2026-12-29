@@ -71,7 +71,7 @@ static int touch(const char *name, int create)
     int64_t handle = bdos_call2(0x3D, (uint64_t)name, OPEN_WRITE);
     if (handle == ERR_NOT_FOUND) {
         if (!create) return 0;
-        handle = bdos_call(0x3C, (uint64_t)name);   // bekommt die jetzige Zeit
+        handle = bdos_call2(0x3C, (uint64_t)name, 0);  // bekommt die jetzige Zeit
     }
     if (handle < 0) {
         out_error(name, handle);

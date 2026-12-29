@@ -597,7 +597,8 @@ static int clean_name(char *dst, const char *src)
         if (*src != '.' && *src != ' ') end = n;
     }
     dst[end] = 0;
-    if (same_name(dst, "con")) return ERR_NAME;     // das ist die Tastatur
+    if (same_name(dst, "con") || same_name(dst, "nul"))
+        return ERR_NAME;                    // das sind Geräte
     return end > 0 ? 0 : ERR_NAME;
 }
 

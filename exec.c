@@ -8,7 +8,6 @@
 #define PROG_BASE 0x200000UL    // Platz 0, muss zu program.ld passen
 #define PROG_SIZE 0x200000UL    // 2 MB je Programm, am Ende die Umgebung
                                 // und darunter der Stack
-#define PROG_MAX  8
 #define PROG_STACK 0x10000UL    // so viel bleibt mindestens für den Stack
 
 // eingebaut, falls A:\dos\command.com fehlt
@@ -80,6 +79,7 @@ uint64_t exec(const char *name, const char *args, const char *env)
 
     level++;
     handles_break[level] = 0;
+    file_inherit(level);
     last_code = run_user(base, (uint64_t)own_env, args, own_env);
     file_close_all(level);
     level--;

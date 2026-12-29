@@ -1,17 +1,20 @@
 CFLAGS=-ffreestanding -mgeneral-regs-only -mstrict-align -O2 -Wall -Wextra -fexec-charset=CP437
 
+# externe Programme, kommen nach \dos
+PROGRAMS=hello touch more sort find
+
 all:
 	aarch64-elf-gcc -c crt0.S -o crt0.o
 	aarch64-elf-gcc $(CFLAGS) -c lib.c -o lib.o
 	aarch64-elf-gcc $(CFLAGS) -c command.c -o command.o
 	aarch64-elf-ld -T program.ld crt0.o command.o lib.o -o command.elf
 	aarch64-elf-objcopy -O binary command.elf command.com
-	aarch64-elf-gcc $(CFLAGS) -c hello.c -o hello.o
-	aarch64-elf-ld -T program.ld crt0.o hello.o lib.o -o hello.elf
-	aarch64-elf-objcopy -O binary hello.elf hello.com
-	aarch64-elf-gcc $(CFLAGS) -c touch.c -o touch.o
-	aarch64-elf-ld -T program.ld crt0.o touch.o lib.o -o touch.elf
-	aarch64-elf-objcopy -O binary touch.elf touch.com
+	aarch64-elf-gcc $(CFLAGS) -c util.c -o util.o
+	for p in $(PROGRAMS); do \
+	    aarch64-elf-gcc $(CFLAGS) -c $$p.c -o $$p.o && \
+	    aarch64-elf-ld -T program.ld crt0.o $$p.o util.o lib.o -o $$p.elf && \
+	    aarch64-elf-objcopy -O binary $$p.elf $$p.com || exit 1; \
+	done
 	aarch64-elf-gcc $(CFLAGS) -c exec.c -o exec.o
 	aarch64-elf-gcc $(CFLAGS) -c fat.c -o fat.o
 	aarch64-elf-gcc $(CFLAGS) -c path.c -o path.o
@@ -40,7 +43,7 @@ run: all
 disk: all
 	mkdir -p mnt
 	hdiutil attach disk.img -nobrowse -mountpoint mnt
-	mkdir -p mnt/dos && cp -X command.com hello.com touch.com mnt/dos/ && cp -X autoexec.bat mnt/ ; hdiutil detach mnt
+	mkdir -p mnt/dos && cp -X command.com $(PROGRAMS:=.com) mnt/dos/ && cp -X autoexec.bat mnt/ ; hdiutil detach mnt
 	rmdir mnt
 
 .PHONY: all run disk

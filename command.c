@@ -451,7 +451,7 @@ static int copy_file(const char *from, const char *to,
         out_error(in);
         return -1;
     }
-    int64_t target = bdos_call(0x3C, (uint64_t)to);
+    int64_t target = bdos_call2(0x3C, (uint64_t)to, 0);
     if (target < 0) {
         out_error(target);
         bdos_call(0x3E, in);
@@ -1258,7 +1258,7 @@ static void pause(void)
     out("\r\n");
 }
 
-static int execute(const char *line);
+static int run_line(const char *line);
 
 // if [not] errorlevel 1 | exist Datei | a==b  Befehl
 static int if_command(const char *args)
@@ -1300,7 +1300,7 @@ static int if_command(const char *args)
         out("Syntaxfehler\r\n");
         return 0;
     }
-    return result != not ? execute(rest) : 0;
+    return result != not ? run_line(rest) : 0;
 }
 
 // eine Zeile ausführen, 1 = COMMAND.COM beenden
@@ -1396,6 +1396,165 @@ static int execute(const char *line)
     return 0;
 }
 
+// ---- Umleitungen und Pipes ----
+
+struct redirection {
+    char in[LINE_SIZE], out[LINE_SIZE];     // "" = nicht umgeleitet
+    int  append;                            // >> statt >
+};
+
+// Einen Befehl bis zum nächsten | aus der Zeile holen und die Umleitungen
+// herausnehmen. 1 = es folgt noch einer, 0 = letzter, -1 = Syntaxfehler
+static int split(const char **line, char *cmd, struct redirection *r)
+{
+    const char *s = *line;
+    int n = 0, quoted = 0, special = 0, more = 0;
+
+    r->in[0] = r->out[0] = 0;
+    r->append = 0;
+    while (*s && !more) {
+        if (*s == '"') quoted = !quoted;
+        if (quoted || (*s != '<' && *s != '>' && *s != '|')) {
+            cmd[n++] = *s++;
+            continue;
+        }
+        special = 1;
+        char c = *s++;
+        if (c == '|') {
+            more = 1;
+            continue;
+        }
+        if (c == '>') {
+            r->append = *s == '>';
+            if (*s == '>') s++;
+        }
+        char *name = c == '<' ? r->in : r->out;
+        int len = 0, name_quoted = 0;
+        while (*s == ' ') s++;
+        for (; *s && (name_quoted || (*s != ' ' && *s != '<' && *s != '>'
+                                      && *s != '|')); s++) {
+            if (*s == '"') name_quoted = !name_quoted;
+            else           name[len++] = *s;
+        }
+        name[len] = 0;
+        if (len == 0) return -1;
+    }
+    while (special && n > 0 && cmd[n - 1] == ' ') n--;  // "echo a > b"
+    cmd[n] = 0;
+    *line = s;
+    return more;
+}
+
+// Zwischendatei für eine Pipe anlegen, liefert ihr Handle
+static int64_t create_pipe(char *name)
+{
+    const char *dir = get_env("TEMP");
+    copy(name, dir ? dir : "a:\\");
+    int n = length(name);
+    if (!is_separator(name[n - 1]) && name[n - 1] != ':') name[n++] = '\\';
+    copy(name + n, "pipe0.$$$");
+    for (; name[n + 4] <= '9'; name[n + 4]++)       // die erste freie
+        if ((int64_t)bdos_call(0x43, (uint64_t)name) < 0)
+            return bdos_call2(0x3C, (uint64_t)name, FILE_HIDDEN);
+    return ERR_TOO_MANY;
+}
+
+static int64_t open_output(const char *name, int append)
+{
+    if (append) {
+        int64_t handle = bdos_call2(0x3D, (uint64_t)name, OPEN_WRITE);
+        if (handle >= 0) bdos_call3(0x42, handle, 0, SEEK_FROM_END);
+        if (handle != ERR_NOT_FOUND) return handle;
+    }
+    return bdos_call2(0x3C, (uint64_t)name, 0);
+}
+
+// Handle 0 oder 1 auf file legen, liefert die alte Zuordnung
+static int64_t redirect(int64_t file, int nr)
+{
+    return file >= 0 ? (int64_t)bdos_call2(0x46, file, nr) : -1;
+}
+
+// wieder zurück und die Datei schließen
+static int64_t restore(int64_t file, int nr, int64_t old)
+{
+    if (old >= 0) bdos_call2(0x46, old, nr);
+    return file >= 0 ? (int64_t)bdos_call(0x3E, file) : 0;
+}
+
+// Einen Befehl mit seinen Umleitungen ausführen. from und to sind die
+// Dateien der Pipes davor und dahinter, "" = keine
+static int run_redirected(const char *cmd, const struct redirection *r,
+                          const char *from, const char *to, int64_t pipe)
+{
+    int64_t in = -1, file = pipe, error = 0;
+    int end = 0;
+
+    if (r->in[0]) from = r->in;             // < und > gehen vor
+    if (from[0]) {
+        in = bdos_call2(0x3D, (uint64_t)from, OPEN_READ);
+        if (in < 0) error = in;
+    }
+    if (error == 0 && r->out[0]) {
+        if (to[0]) bdos_call(0x3E, pipe);   // die Pipe bleibt leer
+        file = open_output(r->out, r->append);
+        if (file < 0) error = file;
+    }
+    if (error == 0) {
+        int64_t old_in  = redirect(in, HANDLE_IN);
+        int64_t old_out = redirect(file, HANDLE_OUT);
+        end = execute(cmd);
+        error = restore(file, HANDLE_OUT, old_out);
+        restore(in, HANDLE_IN, old_in);
+    } else {
+        restore(file, HANDLE_OUT, -1);
+        restore(in, HANDLE_IN, -1);
+    }
+    if (error != 0) out_error(error);
+    return end;
+}
+
+// Zeile mit Umleitungen ausführen. "a | b" schreibt wie bei DOS zuerst
+// die ganze Ausgabe von a in eine Datei, die b dann liest
+static int run_line(const char *line)
+{
+    char cmd[LINE_SIZE];
+    char pipes[2][LINE_SIZE + 16];          // eine wird gelesen, eine gefüllt
+    struct redirection r;
+    int more = 1, end = 0;
+
+    // Umleitungen hinter if gelten nur, wenn die Bedingung stimmt
+    const char *args = word(cmd, line);
+    if (equal(cmd, "if")) return if_command(args);
+    if (equal(cmd, "rem") || *cmd == ':') return 0;
+
+    pipes[0][0] = pipes[1][0] = 0;
+    for (int nr = 0; more && !end && !break_pressed(); nr++) {
+        char *from = pipes[nr % 2], *to = pipes[(nr + 1) % 2];
+        int64_t pipe = -1;
+
+        to[0] = 0;
+        more = split(&line, cmd, &r);
+        const char *first = cmd;
+        while (*first == ' ') first++;
+        if (more < 0 || (*first == 0 && (more || nr > 0))) {
+            out("Syntaxfehler\r\n");
+            more = 0;
+        } else if (more && (pipe = create_pipe(to)) < 0) {
+            out_error(pipe);
+            to[0] = 0;
+            more = 0;
+        } else {
+            end = run_redirected(cmd, &r, from, to, pipe);
+        }
+        if (from[0]) bdos_call(0x41, (uint64_t)from);
+        from[0] = 0;
+    }
+    for (int i = 0; i < 2; i++)             // nach exit oder Strg-C
+        if (pipes[i][0]) bdos_call(0x41, (uint64_t)pipes[i]);
+    return end;
+}
+
 // Kommandointerpreter: kennt nur das BDOS, nicht das BIOS.
 // Mit /p gestartet, führt er zuerst a:\autoexec.bat aus
 uint64_t main(const char *args, const char *own_env)
@@ -1444,9 +1603,10 @@ uint64_t main(const char *args, const char *own_env)
         } else {
             if (echo_on) prompt();
             buf[0] = LINE_SIZE;
-            bdos_call(0x0A, (uint64_t)buf);
+            if ((int64_t)bdos_call(0x0A, (uint64_t)buf) == ERR_END)
+                return 0;               // "command < datei" ist fertig
             line = (const char *)&buf[2];
         }
-        if (execute(line)) return 0;
+        if (run_line(line)) return 0;
     }
 }
