@@ -5,6 +5,7 @@
 // Standards zusammengefasst
 
 #include "sd.h"
+#include "timer.h"
 
 static uintptr_t base;
 #define REG(offset) (*(volatile uint32_t *)(base + (offset)))
@@ -80,23 +81,6 @@ static int      by_block;       // SDHC/SDXC zählt Blöcke, SDSC Bytes
 static uint32_t address;        // Adresse der Karte, in den oberen 16 Bits
 
 uint32_t sd_failed_command, sd_failed_status;
-
-// ---- Zeit ----
-
-static uint64_t micros(void)
-{
-    uint64_t t, frequency;
-    asm volatile("isb; mrs %0, cntvct_el0" : "=r"(t));
-    asm volatile("mrs %0, cntfrq_el0" : "=r"(frequency));
-    return t / frequency * 1000000 + t % frequency * 1000000 / frequency;
-}
-
-static void wait(uint32_t us)
-{
-    uint64_t start = micros();
-    while (micros() - start < us)
-        ;
-}
 
 // warten, bis die Bits in mask den Wert value haben, 0 = geschafft
 static int wait_for(uint32_t reg, uint32_t mask, uint32_t value, uint32_t us)

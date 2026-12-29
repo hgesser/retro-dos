@@ -7,8 +7,6 @@
 #include "path.h"
 #include "clock.h"
 
-void print_hex(uint32_t v);
-
 void print (const char *s) {
     for (;;) {
         if (*s==0) break;
@@ -19,6 +17,24 @@ void print (const char *s) {
 }
 
 
+// Ein Zugriff auf eine Adresse, an der nichts ist, löst eine Ausnahme aus.
+// Während einer Probe merkt sich exception() das nur und macht nach dem
+// Ladebefehl weiter
+static volatile int probing = 0, probe_failed;
+
+int probe_read(uintptr_t address, uint32_t *value)
+{
+    uint32_t v;
+    probe_failed = 0;
+    probing = 1;
+    asm volatile("ldr %w0, [%1]; dsb sy; isb" : "=&r"(v) : "r"(address)
+                 : "memory");
+    probing = 0;
+    if (probe_failed) return 0;
+    *value = v;
+    return 1;
+}
+
 void exception(uint64_t nr, struct frame *f)
 {
     uint64_t esr, far;
@@ -28,6 +44,13 @@ void exception(uint64_t nr, struct frame *f)
     // synchron aus EL1 (4) oder EL0 (8), Ursache SVC
     if ((nr == 4 || nr == 8) && (esr >> 26) == 0x15) {
         bdos(f);
+        return;
+    }
+
+    // synchron aus EL1, Ursache Datenzugriff
+    if (probing && nr == 4 && (esr >> 26) == 0x25) {
+        probe_failed = 1;
+        f->elr += 4;
         return;
     }
 
@@ -45,26 +68,26 @@ void exception(uint64_t nr, struct frame *f)
 
 
 
-// Die Karte ist lesbar, wurde aber kein Laufwerk: warum?
-static void explain_sd(void)
+// Das Gerät ist lesbar, wurde aber kein Laufwerk: warum?
+static void explain(int dev, const char *name)
 {
     uint8_t block[512];
-    if (bios.read_block(DEV_SD, 0, block) != 0) return;     // keine Karte
+    if (bios.read_block(dev, 0, block) != 0) return;    // nichts da
 
     if (block[510] != 0x55 || block[511] != 0xAA) {
-        print("SD-Karte: nicht partitioniert.\r\n");
+        print(name);  print(": nicht partitioniert.\r\n");
         return;
     }
     if (block[0] == 0xEB || block[0] == 0xE9) {     // gleich ein Bootsektor
-        print("SD-Karte: ohne Partitionen, Dateisystem \"");
-        const uint8_t *name = &block[block[3] == 'E' ? 3 : 54];
+        print(name);  print(": ohne Partitionen, Dateisystem \"");
+        const uint8_t *system = &block[block[3] == 'E' ? 3 : 54];
         for (int i = 0; i < 8; i++)                 // "EXFAT", "FAT16"
-            bios.conout(name[i] >= ' ' && name[i] < 0x7F ? name[i] : '.');
+            bios.conout(system[i] >= ' ' && system[i] < 0x7F ? system[i] : '.');
         print("\".\r\nRetro-DOS braucht FAT32.\r\n");
         return;
     }
     uint8_t type = block[446 + 4];      // erste Partition
-    print("SD-Karte: Partition 1 ist nicht lesbar, Typ ");
+    print(name);  print(": Partition 1 ist nicht lesbar, Typ ");
     print_hex(type);
     switch (type) {
         case 0x00: print(" (leer)");            break;
@@ -98,7 +121,15 @@ void main (void) {
     drives_init();
     if (!get_drive(0))
         print("Laufwerk A: nicht gefunden.\r\n");
-    if (!get_drive(2)) explain_sd();
+    if (!get_drive(2)) explain(DEV_SD, "SD-Karte");
+    for (int i = 0; i < USB_DISKS; i++) {
+        if (get_drive(3 + i)) {
+            print("USB-Stick: Laufwerk ");  bios.conout('D' + i);
+            print(":\r\n");
+        } else {
+            explain(DEV_USB + i, "USB-Stick");
+        }
+    }
 
     const char *args = "/p";        // nur beim ersten Mal autoexec.bat
     for (;;) {

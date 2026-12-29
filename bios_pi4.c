@@ -4,7 +4,11 @@
 #include <stdint.h>
 #include "bios.h"
 #include "console.h"
+#include "pcie.h"
 #include "sd.h"
+#include "timer.h"
+#include "usb.h"
+#include "xhci.h"
 
 #define UART_BASE 0xFE201000UL
 #define UART_DR   (*(volatile uint32_t *)(UART_BASE + 0x00))
@@ -253,9 +257,6 @@ void pi4_fb_init(void)
 #define EMMC_CLOCK  1
 #define SD_VOLTAGE  (128 + 4)       // Schalter: 0 = 3,3 Volt, 1 = 1,8 Volt
 
-void print(const char *s);
-void print_hex(uint32_t v);
-
 // Tag mit zwei Werten an die Firmware, liefert den zweiten der Antwort
 static uint32_t mbox_tag(uint32_t tag, uint32_t a, uint32_t b)
 {
@@ -279,10 +280,7 @@ static int start_sd(uintptr_t base, uint32_t clock_id)
 static void pi4_sd_init(void)
 {
     mbox_tag(0x00038041, SD_VOLTAGE, 0);
-    uint64_t start = counter(), frequency;
-    asm volatile("mrs %0, cntfrq_el0" : "=r"(frequency));
-    while (counter() - start < frequency / 200)
-        ;                           // 5 ms, bis die Spannung stimmt
+    wait(5000);                     // bis die Spannung stimmt
 
     int r = start_sd(EMMC2_BASE, EMMC2_CLOCK);
     if (r == SD_NO_CARD) r = start_sd(EMMC_BASE, EMMC_CLOCK);
@@ -294,11 +292,50 @@ static void pi4_sd_init(void)
     }
 }
 
+// ---- USB ----
+
+#define VL805_ID 0x34831106             // Gerät und Hersteller
+
+static void pi4_usb_init(void)
+{
+    int r = pcie_init();
+    if (r == PCIE_MISSING) return;      // QEMU
+    if (r != PCIE_OK) {
+        print("PCIe: keine Verbindung, Status ");  print_hex(pcie_status());
+        print("\r\n");
+        return;
+    }
+
+    // Der Controller hat nach dem Reset sein Programm vergessen. Die
+    // Firmware lädt es ihm wieder: Bus 1, Gerät 0
+    mbox_tag(0x00030058, 1u << 20, 0);
+    wait(10000);
+
+    uint32_t id = pcie_read_config(0);
+    if (id != VL805_ID) {
+        print("PCIe: unbekanntes Gerät ");  print_hex(id);  print("\r\n");
+        return;
+    }
+    pcie_enable_device();
+
+    uint32_t version;
+    if (!probe_read(PCIE_WINDOW, &version)) {
+        print("USB-Controller: Register nicht erreichbar.\r\n");
+        return;
+    }
+    if (xhci_init(PCIE_WINDOW) != 0) {
+        print("USB-Controller: startet nicht.\r\n");
+        return;
+    }
+    usb_scan();
+}
+
 void pi4_init()
 {
     pi4_uart_init();
     pi4_fb_init();
     pi4_sd_init();
+    pi4_usb_init();
 }
 
 
@@ -311,6 +348,8 @@ static int pi4_read_block(int dev, uint32_t block, void *buf)
 {
     if (dev == DEV_SD)
         return sd_read(block, buf);
+    if (dev >= DEV_USB)
+        return usbdisk_read(dev - DEV_USB, block, buf);
     if (dev != DEV_RAMDISK)
         return -1;              // Gerät gibt es nicht
 
@@ -326,6 +365,8 @@ static int pi4_write_block(int dev, uint32_t block, const void *buf)
 {
     if (dev == DEV_SD)
         return sd_write(block, buf);
+    if (dev >= DEV_USB)
+        return usbdisk_write(dev - DEV_USB, block, buf);
     if (dev != DEV_RAMDISK)
         return -1;
 

@@ -7,6 +7,8 @@
 // Gerätenummern für read_block
 #define DEV_RAMDISK 0
 #define DEV_SD      1
+#define DEV_USB     2           // erster USB-Stick, weitere folgen
+#define USB_DISKS   4           // so viele höchstens
 
 struct bios {
     void (*conout)(char c);
@@ -18,5 +20,12 @@ struct bios {
 };
 
 extern const struct bios bios;
+
+// Register lesen, das es vielleicht nicht gibt: 1 = gelesen, 0 = nicht da
+int probe_read(uintptr_t address, uint32_t *value);
+
+// Meldungen des Kernels
+void print(const char *s);
+void print_hex(uint32_t v);
 
 

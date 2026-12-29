@@ -26,6 +26,8 @@ void drives_init(void)
 {
     mount(0, DEV_RAMDISK, 0);       // A: ist die RAM-Disk
     mount(2, DEV_SD, 0);            // C: ist die SD-Karte
+    for (int i = 0; i < USB_DISKS; i++)
+        mount(3 + i, DEV_USB + i, 0);   // ab D: die USB-Sticks
 }
 
 struct volume *get_drive(int drive)

@@ -11,3 +11,5 @@ pi4_firmware/*
 *.hlp
 tools/edit/help/huffc
 tools/edit/help/fixhelp
+Documentation/*
+
