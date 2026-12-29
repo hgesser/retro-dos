@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "bios.h"
 #include "console.h"
+#include "sd.h"
 
 #define UART_BASE 0xFE201000UL
 #define UART_DR   (*(volatile uint32_t *)(UART_BASE + 0x00))
@@ -242,20 +243,74 @@ void pi4_fb_init(void)
     console_init((volatile uint32_t *)(uintptr_t)fbaddr, pitch / 4);
 }
 
+// ---- SD-Karte ----
+
+// Der Kartenschacht des Pi 4 hängt am neueren Controller EMMC2. QEMU steckt
+// die Karte dagegen an den älteren, der beim echten Pi 4 fürs WLAN da ist
+#define EMMC2_BASE  0xFE340000UL
+#define EMMC2_CLOCK 12              // so heißt sein Takt bei der Firmware
+#define EMMC_BASE   0xFE300000UL
+#define EMMC_CLOCK  1
+#define SD_VOLTAGE  (128 + 4)       // Schalter: 0 = 3,3 Volt, 1 = 1,8 Volt
+
+void print(const char *s);
+void print_hex(uint32_t v);
+
+// Tag mit zwei Werten an die Firmware, liefert den zweiten der Antwort
+static uint32_t mbox_tag(uint32_t tag, uint32_t a, uint32_t b)
+{
+    mbox[0] = 8*4;
+    mbox[1] = 0;
+    mbox[2] = tag;
+    mbox[3] = 8;
+    mbox[4] = 0;
+    mbox[5] = a;
+    mbox[6] = b;
+    mbox[7] = 0;
+    return mbox_call() ? mbox[6] : 0;
+}
+
+static int start_sd(uintptr_t base, uint32_t clock_id)
+{
+    uint32_t clock = mbox_tag(0x00030002, clock_id, 0);
+    return sd_init(base, clock ? clock : 100000000);
+}
+
+static void pi4_sd_init(void)
+{
+    mbox_tag(0x00038041, SD_VOLTAGE, 0);
+    uint64_t start = counter(), frequency;
+    asm volatile("mrs %0, cntfrq_el0" : "=r"(frequency));
+    while (counter() - start < frequency / 200)
+        ;                           // 5 ms, bis die Spannung stimmt
+
+    int r = start_sd(EMMC2_BASE, EMMC2_CLOCK);
+    if (r == SD_NO_CARD) r = start_sd(EMMC_BASE, EMMC_CLOCK);
+    if (r == SD_NO_CARD) print("Keine SD-Karte gefunden.\r\n");
+    if (r == SD_ERROR) {
+        print("SD-Karte: Fehler bei Befehl ");  print_hex(sd_failed_command);
+        print(", Status ");                     print_hex(sd_failed_status);
+        print("\r\n");
+    }
+}
+
 void pi4_init()
 {
     pi4_uart_init();
     pi4_fb_init();
+    pi4_sd_init();
 }
 
 
 
-// Vorläufig eine RAM-Disk: Die Firmware lädt disk.img hierher
+// RAM-Disk: Die Firmware lädt disk.img hierher
 #define RAMDISK_BASE 0x08000000UL   // muss zu config.txt und Makefile passen
 #define BLOCK_SIZE   512
 
 static int pi4_read_block(int dev, uint32_t block, void *buf)
 {
+    if (dev == DEV_SD)
+        return sd_read(block, buf);
     if (dev != DEV_RAMDISK)
         return -1;              // Gerät gibt es nicht
 
@@ -269,6 +324,8 @@ static int pi4_read_block(int dev, uint32_t block, void *buf)
 
 static int pi4_write_block(int dev, uint32_t block, const void *buf)
 {
+    if (dev == DEV_SD)
+        return sd_write(block, buf);
     if (dev != DEV_RAMDISK)
         return -1;
 

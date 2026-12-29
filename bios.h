@@ -6,6 +6,7 @@
 
 // Gerätenummern für read_block
 #define DEV_RAMDISK 0
+#define DEV_SD      1
 
 struct bios {
     void (*conout)(char c);

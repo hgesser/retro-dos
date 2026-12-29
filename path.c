@@ -25,6 +25,7 @@ static void mount(int drive, int dev, int partition)
 void drives_init(void)
 {
     mount(0, DEV_RAMDISK, 0);       // A: ist die RAM-Disk
+    mount(2, DEV_SD, 0);            // C: ist die SD-Karte
 }
 
 struct volume *get_drive(int drive)

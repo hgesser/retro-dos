@@ -3,7 +3,7 @@
 # make         alles übersetzen, was sich geändert hat
 # make run     in QEMU starten
 # make disk    Programme und autoexec.bat ins Image kopieren
-# make clean   alles Übersetzte löschen (disk.img bleibt)
+# make clean   alles Übersetzte löschen (disk.img und sdcard.img bleiben)
 
 CC      = aarch64-elf-gcc
 LD      = aarch64-elf-ld
@@ -19,7 +19,7 @@ CFLAGS = -ffreestanding -mgeneral-regs-only -mstrict-align -O2 -Wall -Wextra \
 HOST_CC = cc
 
 KERNEL_OBJS = start.o vectors.o main.o bios_pi4.o bdos.o exec.o fat.o path.o \
-              file.o clock.o console.o lib.o
+              file.o clock.o console.o sd.o lib.o
 
 # C-Bibliothek für die Programme
 LIBC_OBJS = $(patsubst %.c,%.o,$(wildcard libc/*.c)) libc/setjmp.o
@@ -89,13 +89,21 @@ $(eval $(foreach t,$(TOOLS),$(call TOOL_RULE,$(t))))
 # Strg-C und Strg-Z gehören Retro-DOS. Solange QEMU läuft, beendet es
 # Strg-Q, und Strg-_ hält es an. Danach bekommt das Terminal seine alten
 # Einstellungen zurück
-run: all
+run: all sdcard.img
 	@if [ -t 0 ]; then \
 	    old=$$(stty -g); trap 'stty "$$old"' EXIT INT TERM; \
 	    stty intr '^Q' susp '^_'; \
 	fi; \
 	qemu-system-aarch64 -M raspi4b -kernel kernel8.img -serial stdio \
-	    -device loader,file=disk.img,addr=0x08000000,force-raw=on
+	    -device loader,file=disk.img,addr=0x08000000,force-raw=on \
+	    -drive file=sdcard.img,if=sd,format=raw
+
+# SD-Karte für QEMU, Laufwerk C:. Wird nur angelegt, wenn sie fehlt. Ihre
+# Größe muss eine Zweierpotenz sein
+sdcard.img:
+	hdiutil create -size 128m -layout MBRSPUD -fs "MS-DOS FAT32" \
+	    -volname SDCARD -o sdcard.dmg
+	mv sdcard.dmg $@
 
 # Programme nach \dos und autoexec.bat ins Image kopieren (Image vorher im Finder auswerfen)
 disk: all

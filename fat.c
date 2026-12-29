@@ -32,7 +32,9 @@ static void claim_sector(int dev, uint32_t block)
 // geänderten Puffer zurückschreiben
 static int store_sector(void)
 {
-    return bios.write_block(sector_dev, sector_block, sector);
+    if (bios.write_block(sector_dev, sector_block, sector) == 0) return 0;
+    sector_dev = -1;                // so steht es nicht auf dem Medium
+    return -1;
 }
 
 // Zahlen lesen, niedrigstes Byte zuerst
@@ -66,6 +68,17 @@ static int load_info(const struct volume *v)
            && get32(&sector[484]) == 0x61417272 ? 0 : -1;
 }
 
+// Steht in sector der Bootsektor einer FAT32-Partition? Er beginnt mit
+// einem Sprungbefehl und nennt sein Dateisystem
+static int is_fat32_boot(void)
+{
+    static const char name[] = "FAT32";
+    if (sector[0] != 0xEB && sector[0] != 0xE9) return 0;
+    for (int i = 0; i < 5; i++)
+        if (sector[82 + i] != name[i]) return 0;
+    return 1;
+}
+
 int fat_mount(struct volume *v, int dev, int partition)
 {
     v->cluster_size = 0;
@@ -75,10 +88,13 @@ int fat_mount(struct volume *v, int dev, int partition)
     // MBR: Eintrag der Partition lesen
     if (load_sector(dev, 0) != 0) return -1;
     if (get16(&sector[510]) != 0xAA55) return -1;
-    const uint8_t *entry = &sector[446 + 16 * partition];
-    uint8_t type = entry[4];
-    if (type != 0x0B && type != 0x0C) return -1;    // FAT32
-    uint32_t part = get32(&entry[8]);
+    uint32_t part = 0;
+    if (partition != 0 || !is_fat32_boot()) {
+        const uint8_t *entry = &sector[446 + 16 * partition];
+        uint8_t type = entry[4];
+        if (type != 0x0B && type != 0x0C) return -1;    // FAT32
+        part = get32(&entry[8]);
+    }   // sonst ist der Datenträger nicht partitioniert, wie eine Diskette
 
     // Bootsektor der Partition
     if (load_sector(dev, part) != 0) return -1;
@@ -450,8 +466,10 @@ static int put_fat(const struct volume *v, uint32_t cluster, uint32_t value)
 
     for (uint32_t i = 0; i < v->fat_count; i++)
         if (bios.write_block(v->dev, sector_block + i * v->fat_size,
-                             sector) != 0)
+                             sector) != 0) {
+            sector_dev = -1;
             return -1;
+        }
     return 0;
 }
 
