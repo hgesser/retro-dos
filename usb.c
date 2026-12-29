@@ -2,6 +2,7 @@
 // usb.c: Geräte am USB finden und einrichten
 
 #include "bios.h"
+#include "usbkbd.h"
 #include "timer.h"
 #include "usb.h"
 
@@ -29,6 +30,7 @@ static __attribute__((aligned(4096))) uint8_t buf[1024];
 #define HUB           0x29
 #define SUPER_HUB     0x2A
 
+#define CLASS_INPUT   3
 #define CLASS_STORAGE 8
 #define CLASS_HUB     9
 
@@ -153,6 +155,32 @@ static void setup_storage(struct usb_device *d, uint32_t length)
     usbdisk_add(d, interface);
 }
 
+// Dasselbe für die erste Tastatur
+static void setup_keyboard(struct usb_device *d, uint32_t length)
+{
+    uint32_t interface = 0, configuration = buf[5];
+    int inside = 0;
+
+    for (uint32_t i = 0; i + 2 <= length && buf[i] >= 2; i += buf[i]) {
+        const uint8_t *p = &buf[i];
+        if (i + p[0] > length) break;
+        if (p[1] == INTERFACE && p[0] >= 9) {
+            // Tastatur, die auch einfache Berichte schicken kann
+            inside = p[3] == 0 && p[5] == CLASS_INPUT && p[6] == 1
+                     && p[7] == 1;
+            interface = p[2];
+        } else if (inside && p[1] == ENDPOINT && p[0] >= 7
+                   && p[2] >> 7 && (p[3] & 3) == 3) {
+            uint32_t size = get16(p + 4) & 0x7FF;
+            if (xhci_add_interrupt(d, p[2], size, p[6]) == 0
+                && xhci_control(d, 0x00, SET_CONFIGURATION, configuration,
+                                0, 0, 0) == 0)
+                keyboard_add(d, interface, size);
+            return;
+        }
+    }
+}
+
 // Beschreibungen lesen und das Gerät einrichten, 0 = in Ordnung
 static int setup_device(struct usb_device *d)
 {
@@ -179,6 +207,7 @@ static int setup_device(struct usb_device *d)
         setup_hub(d);
     } else {
         setup_storage(d, length);
+        if (!d->in.index) setup_keyboard(d, length);
     }
     return 0;
 }

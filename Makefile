@@ -20,7 +20,8 @@ HOST_CC = cc
 
 KERNEL_OBJS = start.o vectors.o main.o bios_pi4.o bdos.o exec.o fat.o path.o \
               file.o clock.o console.o sd.o pcie.o timer.o \
-              xhci.o usb.o usbdisk.o lib.o
+              xhci.o usb.o usbdisk.o usbkbd.o \
+              lib.o
 
 # C-Bibliothek für die Programme
 LIBC_OBJS = $(patsubst %.c,%.o,$(wildcard libc/*.c)) libc/setjmp.o

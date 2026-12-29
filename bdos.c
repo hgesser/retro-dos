@@ -6,6 +6,7 @@
 #include "path.h"
 #include "file.h"
 #include "clock.h"
+#include "timer.h"
 
 static void copy_str(char *dst, const char *src)
 {
@@ -153,6 +154,29 @@ static char read_key(void)
     return c;
 }
 
+// Nächstes Zeichen einer ESC-Folge. Sie kommt in einem Stück, nach einer
+// kurzen Pause war es also die Taste Esc: 0
+static char sequence_char(void)
+{
+    uint64_t start = micros();
+    do {
+        poll_keys();
+        if (key_count > 0) return read_key();
+    } while (micros() - start < 50000 && !break_seen);
+    return 0;
+}
+
+// Sondertasten wie Pfeile oder F1 beginnen mit ESC. Den Rest überlesen
+static void skip_sequence(void)
+{
+    char c = sequence_char();
+    if (c == 'O') sequence_char();
+    if (c != '[') return;
+    do
+        c = sequence_char();
+    while (c != 0 && c < '@');
+}
+
 // Zeile mit Backspace einlesen, Enter beendet
 int read_line(uint8_t *buf)
 {
@@ -177,6 +201,10 @@ int read_line(uint8_t *buf)
                 if (buf[2 + n] == 0x1A)
                     print_str("\b \b");   // "^Z" ist zwei Zeichen breit
             }
+            continue;
+        }
+        if (c == 0x1B) {
+            skip_sequence();
             continue;
         }
         if (((uint8_t)c < 0x20 && c != 0x1A) || n >= max - 1)

@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "bios.h"
 #include "console.h"
+#include "usbkbd.h"
 #include "pcie.h"
 #include "sd.h"
 #include "timer.h"
@@ -138,7 +139,7 @@ static void mbox_dump(void)
 
 static int pi4_conready(void)
 {
-    if (!(UART_FR & (1 << 4))) return 1;
+    if (keyboard_ready() || !(UART_FR & (1 << 4))) return 1;
     blink_cursor();
     return 0;
 }
@@ -146,7 +147,8 @@ static int pi4_conready(void)
 static char pi4_conin(void)
 {
     while (!pi4_conready())
-        ;                       // Empfangspuffer leer: warten
+        ;                       // keine Taste: warten
+    if (keyboard_ready()) return keyboard_read();
     return UART_DR & 0xFF;
 }
 

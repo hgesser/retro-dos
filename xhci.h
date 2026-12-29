@@ -33,6 +33,9 @@ struct endpoint {
     int      done;              // fertig, dann gelten code und left
     uint32_t code;
     uint32_t left;              // so viele Bytes fehlten
+    // Nur bei xhci_listen: wird für jedes eintreffende Paket aufgerufen
+    void   (*report)(struct endpoint *e, const uint8_t *data, uint32_t n);
+    int      failed;            // Fehler, der Endpunkt steht still
 };
 
 struct usb_device {
@@ -65,6 +68,17 @@ int  xhci_set_hub(struct usb_device *d, uint32_t ports, uint32_t think_time);
 // Bulk-Endpunkt einrichten, e ist d->in oder d->out
 int  xhci_add_bulk(struct usb_device *d, struct endpoint *e,
                    uint32_t address, uint32_t max_packet, uint32_t burst);
+
+// Interrupt-Endpunkt d->in einrichten, interval wie in der Beschreibung
+int  xhci_add_interrupt(struct usb_device *d, uint32_t address,
+                        uint32_t max_packet, uint32_t interval);
+
+// Auf Pakete warten, ohne anzuhalten: count Puffer im Abstand von size
+// Bytes stehen bereit und werden nach jedem Paket wieder benutzt. Nach
+// einem Fehler noch einmal aufrufen
+void xhci_listen(struct usb_device *d, struct endpoint *e, void *buffers,
+                 uint32_t count, uint32_t size, uint32_t max_packet);
+void xhci_poll(void);           // Eingetroffenes verteilen
 
 // Übertragen: liefert die Zahl der Bytes, USB_ERROR oder USB_STALL. data
 // darf keine Grenze von 64 KB überschreiten

@@ -191,6 +191,21 @@ static void handle_transfer(uint64_t address, uint32_t status,
                        : index == d->out.index     ? &d->out : 0;
     if (!e) return;
     uint32_t code = status >> 24;
+    if (e->report) {
+        if (code != SUCCESS && code != SHORT_PACKET) {
+            e->failed = 1;
+            return;
+        }
+        // Paket abliefern, dann den Puffer wieder einreihen
+        const struct trb *t = (const struct trb *)(uintptr_t)address;
+        uint64_t data = t->low | (uint64_t)t->high << 32;
+        uint32_t size = t->status;
+        e->report(e, (const uint8_t *)(uintptr_t)data,
+                  size - (status & 0xFFFFFF));
+        ring_add(&e->ring, data, size, NORMAL | REPORT | SHORT_EVENT);
+        ring_bell(slot, index);
+        return;
+    }
     // Bei der Steuerung melden sich Daten und Abschluss getrennt
     if (address != e->last && code == SHORT_PACKET) {
         e->left = status & 0xFFFFFF;
@@ -203,7 +218,7 @@ static void handle_transfer(uint64_t address, uint32_t status,
 }
 
 // alle vorliegenden Ereignisse abholen
-static void poll(void)
+void xhci_poll(void)
 {
     int any = 0;
     for (;;) {
@@ -238,7 +253,7 @@ static int command(uint64_t address, uint32_t control)
     ring_bell(0, 0);
     uint64_t start = micros();
     while (!answer.done) {
-        poll();
+        xhci_poll();
         if (micros() - start > 2000000) return -1;
     }
     return answer.code == SUCCESS ? 0 : -1;
@@ -364,7 +379,7 @@ static int send_input(const struct usb_device *d, uint32_t type)
 }
 
 // Endpunkt im Eingabe-Kontext beschreiben. type: 2 = Bulk hinaus,
-// 4 = Steuerung, 6 = Bulk herein
+// 4 = Steuerung, 6 = Bulk herein, 7 = Interrupt herein
 static void describe(const struct endpoint *e, uint32_t type,
                      uint32_t max_packet, uint32_t burst)
 {
@@ -449,6 +464,35 @@ int xhci_add_bulk(struct usb_device *d, struct endpoint *e,
     return -1;
 }
 
+int xhci_add_interrupt(struct usb_device *d, uint32_t address,
+                       uint32_t max_packet, uint32_t interval)
+{
+    // Der Controller rechnet in 2^n mal 125 Mikrosekunden. Langsame Geräte
+    // nennen Millisekunden, schnelle schon n + 1
+    uint32_t n = interval > 0 ? interval - 1 : 0;
+    if (d->speed == USB_FULL || d->speed == USB_LOW)
+        for (n = 3; n < 10 && 2u << n <= interval * 8; n++)
+            ;
+    if (n > 15) n = 15;
+
+    struct endpoint *e = &d->in;
+    e->address = address;
+    e->index   = (address & 15) * 2 + 1;
+    ring_init(&e->ring, rings[d->slot][2]);
+
+    begin_input(d, 1u << 0 | 1u << e->index);
+    uint32_t *p = input_part(0);
+    if (p[0] >> 27 < e->index)
+        p[0] = (p[0] & 0x07FFFFFF) | e->index << 27;
+    describe(e, 7, max_packet, 0);
+    p = input_part(e->index);
+    p[0] = n << 16;
+    p[4] = max_packet << 16 | max_packet;
+    if (send_input(d, CONFIGURE) == 0) return 0;
+    e->index = 0;
+    return -1;
+}
+
 // ---- Übertragen ----
 
 // Nach einem Fehler hält der Endpunkt an. Alles Alte verwerfen und beim
@@ -468,7 +512,7 @@ static int finish(struct usb_device *d, struct endpoint *e, uint32_t n,
     ring_bell(d->slot, e->index);
     uint64_t start = micros();
     while (!e->done) {
-        poll();
+        xhci_poll();
         if (micros() - start > (uint64_t)timeout_ms * 1000) {
             restart(d, e, STOP_ENDPOINT);
             return USB_ERROR;
@@ -510,4 +554,15 @@ int xhci_bulk(struct usb_device *d, struct endpoint *e, void *data,
     e->last = ring_add(&e->ring, (uintptr_t)data, n,
                        NORMAL | REPORT | SHORT_EVENT);
     return finish(d, e, n, timeout_ms);
+}
+
+void xhci_listen(struct usb_device *d, struct endpoint *e, void *buffers,
+                 uint32_t count, uint32_t size, uint32_t max_packet)
+{
+    if (e->failed) restart(d, e, RESET_ENDPOINT);
+    e->failed = 0;
+    for (uint32_t i = 0; i < count; i++)
+        ring_add(&e->ring, (uintptr_t)buffers + i * size, max_packet,
+                 NORMAL | REPORT | SHORT_EVENT);
+    ring_bell(d->slot, e->index);
 }
