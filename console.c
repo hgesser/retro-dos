@@ -110,12 +110,15 @@ void console_cursor(int on)
     draw_cell(col, row);
     if (!on || cursor_hidden) return;
 
-    // zwei Linien unten in der Zelle, wie bei der VGA-Karte
-    uint8_t attr = attribute();
+    // Zwei Linien unten in der Zelle, wie bei der VGA-Karte in der
+    // Schriftfarbe der Zelle. Wäre das unsichtbar, dann die Gegenfarbe
+    uint8_t attr = screen[row][col].attr;
+    uint8_t color = attr & 0x0F;
+    if (color == attr >> 4) color ^= 7;
     volatile uint32_t *p = fb + (row * FONT_H + 13) * fb_stride + col * FONT_W;
     for (int line = 0; line < 2; line++, p += fb_stride)
         for (int bit = 0; bit < FONT_W; bit++)
-            p[bit] = palette[attr & 0x0F];
+            p[bit] = palette[color];
 }
 
 // ---- ANSI-Folgen ----
