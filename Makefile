@@ -1,32 +1,70 @@
-CFLAGS=-ffreestanding -mgeneral-regs-only -mstrict-align -O2 -Wall -Wextra -fexec-charset=CP437
+# Retro-DOS
+#
+# make         alles übersetzen, was sich geändert hat
+# make run     in QEMU starten
+# make disk    Programme und autoexec.bat ins Image kopieren
+# make clean   alles Übersetzte löschen (disk.img bleibt)
 
-# externe Programme, kommen nach \dos
-PROGRAMS=hello touch more sort find
+CC      = aarch64-elf-gcc
+LD      = aarch64-elf-ld
+AR      = aarch64-elf-ar
+OBJCOPY = aarch64-elf-objcopy
 
-all:
-	aarch64-elf-gcc -c crt0.S -o crt0.o
-	aarch64-elf-gcc $(CFLAGS) -c lib.c -o lib.o
-	aarch64-elf-gcc $(CFLAGS) -c command.c -o command.o
-	aarch64-elf-ld -T program.ld crt0.o command.o lib.o -o command.elf
-	aarch64-elf-objcopy -O binary command.elf command.com
-	aarch64-elf-gcc $(CFLAGS) -c util.c -o util.o
-	for p in $(PROGRAMS); do \
-	    aarch64-elf-gcc $(CFLAGS) -c $$p.c -o $$p.o && \
-	    aarch64-elf-ld -T program.ld crt0.o $$p.o util.o lib.o -o $$p.elf && \
-	    aarch64-elf-objcopy -O binary $$p.elf $$p.com || exit 1; \
-	done
-	aarch64-elf-gcc $(CFLAGS) -c exec.c -o exec.o
-	aarch64-elf-gcc $(CFLAGS) -c fat.c -o fat.o
-	aarch64-elf-gcc $(CFLAGS) -c path.c -o path.o
-	aarch64-elf-gcc $(CFLAGS) -c file.c -o file.o
-	aarch64-elf-gcc $(CFLAGS) -c clock.c -o clock.o
-	aarch64-elf-gcc $(CFLAGS) -c main.c -o main.o
-	aarch64-elf-gcc $(CFLAGS) -c bios_pi4.c -o bios_pi4.o
-	aarch64-elf-gcc $(CFLAGS) -c bdos.c -o bdos.o
-	aarch64-elf-gcc -c start.S -o start.o
-	aarch64-elf-gcc -c vectors.S -o vectors.o
-	aarch64-elf-ld -T linker.ld start.o vectors.o main.o bios_pi4.o bdos.o exec.o fat.o path.o file.o clock.o lib.o -o kernel8.elf
-	aarch64-elf-objcopy -O binary kernel8.elf kernel8.img
+# -MMD schreibt zu jeder .o-Datei eine .d-Datei, in der steht, welche
+# Header sie benutzt. So wird auch nach Änderungen dort neu übersetzt
+CFLAGS = -ffreestanding -mgeneral-regs-only -mstrict-align -O2 -Wall -Wextra \
+         -fexec-charset=CP437 -I. -Itools -MMD -MP
+
+KERNEL_OBJS = start.o vectors.o main.o bios_pi4.o bdos.o exec.o fat.o path.o \
+              file.o clock.o lib.o
+
+# Jeder Ordner in tools/ mit C-Dateien ist ein Programm und heißt auch so:
+# tools/sort/*.c ergibt tools/sort/sort.com
+TOOL_SOURCES = $(wildcard tools/*/*.c)
+TOOLS        = $(sort $(notdir $(patsubst %/,%,$(dir $(TOOL_SOURCES)))))
+TOOL_FILES   = $(foreach t,$(TOOLS),tools/$(t)/$(t).com)
+
+all: kernel8.img $(TOOL_FILES)
+
+# ---- Kernel ----
+
+kernel8.img: kernel8.elf
+	$(OBJCOPY) -O binary $< $@
+
+kernel8.elf: $(KERNEL_OBJS) linker.ld
+	$(LD) -T linker.ld $(KERNEL_OBJS) -o $@
+
+# Mit #embed eingebaute Dateien
+exec.o: tools/command/command.com
+bios_pi4.o: fonts/spleen-8x16-cp437.raw
+
+%.o: %.c Makefile
+	$(CC) $(CFLAGS) -c $< -o $@
+
+%.o: %.S Makefile
+	$(CC) -c $< -o $@
+
+# ---- Programme ----
+
+# Gemeinsame Funktionen. Aus einer Bibliothek nimmt der Linker nur, was
+# ein Programm wirklich braucht
+tools/tools.a: tools/util.o lib.o
+	rm -f $@
+	$(AR) rcs $@ $^
+
+# Regel für ein Programm, $(1) ist sein Name
+define TOOL_RULE
+tools/$(1)/$(1).elf: $(patsubst %.c,%.o,$(wildcard tools/$(1)/*.c)) \
+                     tools/crt0.o tools/tools.a tools/program.ld
+	$(LD) -T tools/program.ld $$(filter %.o %.a,$$^) -o $$@
+
+tools/$(1)/$(1).com: tools/$(1)/$(1).elf
+	$(OBJCOPY) -O binary $$< $$@
+
+endef
+$(eval $(foreach t,$(TOOLS),$(call TOOL_RULE,$(t))))
+
+# ---- Starten und Kopieren ----
 
 # Strg-C und Strg-Z gehören Retro-DOS. Solange QEMU läuft, beendet es
 # Strg-Q, und Strg-X hält es an. Danach bekommt das Terminal seine alten
@@ -43,8 +81,13 @@ run: all
 disk: all
 	mkdir -p mnt
 	hdiutil attach disk.img -nobrowse -mountpoint mnt
-	mkdir -p mnt/dos && cp -X command.com $(PROGRAMS:=.com) mnt/dos/ && cp -X autoexec.bat mnt/ ; hdiutil detach mnt
+	mkdir -p mnt/dos && cp -X $(TOOL_FILES) mnt/dos/ && cp -X autoexec.bat mnt/ ; hdiutil detach mnt
 	rmdir mnt
 
-.PHONY: all run disk
+clean:
+	rm -f *.o *.d *.elf kernel8.img tools/*.o tools/*.d tools/*.a
+	rm -f tools/*/*.o tools/*/*.d tools/*/*.elf tools/*/*.com
 
+.PHONY: all run disk clean
+
+-include $(wildcard *.d tools/*.d tools/*/*.d)

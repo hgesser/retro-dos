@@ -12,7 +12,7 @@
 
 // eingebaut, falls A:\dos\command.com fehlt
 static const uint8_t command_com[] = {
-#embed "command.com"
+#embed "tools/command/command.com"
 };
 
 static unsigned level = 0;      // Zahl der geladenen Programme
