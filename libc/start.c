@@ -2,6 +2,8 @@
 // start.c: Anfang und Ende eines Programms mit main(argc, argv).
 // Programme mit eigenem dos_main() bekommen diese Datei nicht
 
+#include <errno.h>
+#include <process.h>
 #include <stdlib.h>
 #include <string.h>
 #include "internal.h"
@@ -74,6 +76,53 @@ char *getenv(const char *name)
         if (strnicmp(s, name, n) == 0 && s[n] == '=')
             return (char *)&s[n + 1];
     return 0;
+}
+
+// Ändert die Umgebung an ihrem Platz. Auch Programme, die dieses hier
+// startet, bekommen dann den neuen Wert. Ein leerer löscht die Variable
+int setenv(const char *name, const char *value, int overwrite)
+{
+    static char copy[ENV_SIZE];
+    size_t n = strlen(name), used = 0;
+    if (n == 0 || strchr(name, '=')) {
+        errno = EINVAL;
+        return -1;
+    }
+    if (getenv(name) && !overwrite) return 0;
+    const char *s = environment;
+    for (; *s; s += strlen(s) + 1) {
+        if (strnicmp(s, name, n) == 0 && s[n] == '=') continue;
+        strcpy(copy + used, s);
+        used += strlen(s) + 1;
+    }
+    const char *path = s + 3;           // dahinter 1, 0 und der Programmpfad
+    if (used + n + strlen(value) + strlen(path) + 7 > ENV_SIZE) {
+        errno = ENOMEM;
+        return -1;
+    }
+    if (*value) {
+        strcpy(copy + used, name);
+        strupr(copy + used);
+        strcat(copy + used, "=");
+        strcat(copy + used, value);
+        used += strlen(copy + used) + 1;
+    }
+    copy[used++] = 0;
+    copy[used++] = 1;
+    copy[used++] = 0;
+    strcpy(copy + used, path);
+    memcpy((char *)environment, copy, used + strlen(path) + 1);
+    __argv[0] = (char *)environment + used;
+    return 0;
+}
+
+int system(const char *command)
+{
+    const char *shell = getenv("COMSPEC");
+    if (!shell) shell = "A:\\DOS\\COMMAND.COM";
+    if (!command) return 1;
+    return *command ? spawnl(P_WAIT, shell, shell, "/c", command, NULL)
+                    : spawnl(P_WAIT, shell, shell, NULL);
 }
 
 int atexit(void (*function)(void))

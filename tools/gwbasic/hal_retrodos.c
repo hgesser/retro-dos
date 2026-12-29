@@ -1,0 +1,187 @@
+// Retro-DOS
+// hal_retrodos.c: Bildschirm und Tastatur für GW-BASIC 2026
+
+#include <keyboard.h>
+#include <screen.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include "hal.h"
+
+static hal_ops_t ops;
+
+// ---- Ohne den Bildschirm von BASIC: Ausgabe in eine Datei ----
+
+static int row = 0, col = 0;
+
+static void put_char(int c)
+{
+    putchar(c);
+    if (c == '\n') {
+        if (row < ops.screen_height - 1) row++;
+        col = 0;
+    } else if (c == '\r') {
+        col = 0;
+    } else if (c == '\b') {
+        if (col > 0) col--;
+    } else if (++col == ops.screen_width) {
+        col = 0;
+        if (row < ops.screen_height - 1) row++;
+    }
+}
+
+static void put_string(const char *s)
+{
+    while (*s) put_char((unsigned char)*s++);
+}
+
+static int get_row(void) { return row; }
+static int get_col(void) { return col; }
+
+static void write_raw(const char *data, int len)
+{
+    fwrite(data, 1, len, stdout);
+}
+
+// ---- Der Bildschirm. tui.c verwaltet ihn und ruft render_run auf ----
+
+static bool changed = false;        // steht noch nicht auf dem Schirm
+
+static void show(void)
+{
+    if (changed) screen_update();
+    changed = false;
+}
+
+static void render_run(int y, int x, const uint8_t *chars,
+                       const uint8_t *colors, int len)
+{
+    if (y >= SCREEN_HEIGHT) return;
+    for (int i = 0; i < len && x + i < SCREEN_WIDTH; i++)
+        screen[y][x + i] = colors[i] << 8 | (chars[i] ? chars[i] : ' ');
+    changed = true;
+}
+
+static void scroll(int bottom, int color)
+{
+    screen_scroll(0, bottom, color);
+}
+
+static int cursor_x = 0, cursor_y = 0;
+static bool cursor_on = true;
+
+static void locate(int y, int x)
+{
+    cursor_y = y - 1;
+    cursor_x = x - 1;
+    screen_cursor(cursor_x, cursor_y, cursor_on);
+    changed = true;
+    show();
+}
+
+static void set_cursor_shape(int shape)
+{
+    cursor_on = shape != 0;
+    locate(cursor_y + 1, cursor_x + 1);
+}
+
+static void clear(void)
+{
+    for (int y = 0; y < SCREEN_HEIGHT; y++)
+        for (int x = 0; x < SCREEN_WIDTH; x++)
+            screen[y][x] = 0x0720;
+    changed = true;
+}
+
+// ---- Tastatur ----
+
+static int get_key(void)
+{
+    if (!isatty(fileno(stdin))) return getchar();
+    show();
+    unsigned key = key_read();
+    return key & 0xFF ? key & 0xFF : 0x100 | key >> 8;
+}
+
+static bool key_waiting(void)
+{
+    if (!isatty(fileno(stdin))) {       // am Ende der Datei kommt nichts mehr
+        int c = getchar();
+        ungetc(c, stdin);
+        return c != EOF;
+    }
+    show();
+    return key_ready();
+}
+
+// BASIC fragt vor jeder Anweisung. Jedes achte Mal genügt
+static bool check_break(void)
+{
+    static unsigned count = 0;
+    if (!ops.is_tty || ++count % 8 != 0) return false;
+    show();
+    return key_break();
+}
+
+// ---- Andere Programme ----
+
+int hal_retrodos_shell(const char *cmd, bool pause)
+{
+    fflush(NULL);
+    if (!ops.is_tty) return system(cmd);
+    screen_close();                 // danach zeichnet screen_update alles neu
+    int code = system(cmd);
+    if (pause) {
+        printf("\nWeiter mit beliebiger Taste . . . ");
+        fflush(stdout);
+        key_read();
+    }
+    changed = true;
+    show();
+    return code;
+}
+
+// ---- Anfang und Ende ----
+
+static void init(void)
+{
+    ops.is_tty = isatty(fileno(stdin)) && isatty(fileno(stdout));
+}
+
+static void finish(void)
+{
+    fflush(NULL);
+}
+
+static void set_width(int columns) { (void)columns; }
+static void nothing(void) {}
+
+static hal_ops_t ops = {
+    .putch = put_char,
+    .puts = put_string,
+    .getch = get_key,
+    .kbhit = key_waiting,
+    .locate = locate,
+    .get_cursor_row = get_row,
+    .get_cursor_col = get_col,
+    .cls = clear,
+    .set_width = set_width,
+    .enable_raw = nothing,
+    .disable_raw = nothing,
+    .write_raw = write_raw,
+    .tui_enter = clear,
+    .tui_leave = screen_close,
+    .render_run = render_run,
+    .set_cursor_shape = set_cursor_shape,
+    .screen_width = SCREEN_WIDTH,
+    .screen_height = SCREEN_HEIGHT,
+    .init = init,
+    .shutdown = finish,
+    .check_break = check_break,
+    .scroll = scroll,
+};
+
+hal_ops_t *hal_dos_create(void)
+{
+    return &ops;
+}

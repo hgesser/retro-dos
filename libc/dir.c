@@ -125,6 +125,11 @@ int access(const char *path, int mode)
     return mode & 2 && attr & FA_RDONLY ? __set_errno(ERR_ACCESS) : 0;
 }
 
+int isatty(int handle)
+{
+    return bdos_call(0x44, handle) == 1;
+}
+
 int spawnl(int, const char *program, const char *arg0, ...)
 {
     char line[256] = "";

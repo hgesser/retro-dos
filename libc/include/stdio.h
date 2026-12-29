@@ -57,7 +57,7 @@ int    remove(const char *name);
 int    rename(const char *from, const char *to);
 void   perror(const char *s);
 
-// Alles außer Gleitkommazahlen
+// Alles außer %a und long double
 #define __PRINTF(a, b) __attribute__((format(printf, a, b)))
 int    printf(const char *format, ...) __PRINTF(1, 2);
 int    fprintf(FILE *f, const char *format, ...) __PRINTF(2, 3);

@@ -185,7 +185,7 @@ static char input_char(int echo)
 // Ausgabe, als wäre sie getippt. Was nicht in den Puffer passt, fällt weg
 static int input_line(uint8_t *buf)
 {
-    // Frühere Zeilen nur in COMMAND.COM, das Strg-C selbst behandelt, und
+    // Frühere Zeilen und Tab nur in COMMAND.COM, das Strg-C selbst behandelt, und
     // nicht bei kurzen Feldern wie dem Datum
     if (file_is_console(HANDLE_IN))
         return read_line(buf, *exec_handles_break() && buf[0] >= 80);

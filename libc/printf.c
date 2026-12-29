@@ -1,11 +1,13 @@
 // Retro-DOS, C-Bibliothek
-// printf.c: formatierte Ausgabe, ohne Gleitkommazahlen
+// printf.c: formatierte Ausgabe
 
 #include <ctype.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "internal.h"
 
 // Ziel der Ausgabe: eine Datei oder ein Puffer
 struct target {
@@ -53,6 +55,81 @@ static int read_size(const char **format)
     else if (*f && strchr("lzjt", *f))   { size = 8; f++; }
     *format = f;
     return size;
+}
+
+// Ziffer an einer Stelle, außerhalb der gespeicherten ist alles 0
+static char digit_at(const char *digits, int len, int i)
+{
+    return i >= 0 && i < len ? digits[i] : '0';
+}
+
+// %f, %e und %g
+static void format_float(struct target *t, double x, char kind, char sign,
+                         int width, int precision, int left, int zero, int alt)
+{
+    int upper = isupper(kind);
+    kind = tolower(kind);
+    if (signbit(x)) sign = '-';
+    int signs = sign != 0;
+
+    if (!isfinite(x)) {
+        const char *text = isnan(x) ? upper ? "NAN" : "nan"
+                                    : upper ? "INF" : "inf";
+        if (!left) repeat(t, ' ', width - signs - 3);
+        if (sign) emit(t, sign);
+        while (*text) emit(t, *text++);
+        if (left) repeat(t, ' ', width - signs - 3);
+        return;
+    }
+
+    // Der Wert ist 0,ZIFFERN * 10 hoch point
+    char digits[FLOAT_DIGITS];
+    int len = 0, point = 1;
+    if (precision < 0) precision = 6;
+    if (kind == 'g' && precision == 0) precision = 1;
+    if (x != 0) {
+        len = __float_digits(fabs(x), digits, &point);
+        int count = kind == 'f' ? point + precision
+                  : kind == 'e' ? precision + 1 : precision;
+        len = __round_digits(digits, len, count, &point);
+    }
+    if (kind == 'g') {
+        int e = point - 1;
+        kind = e < -4 || e >= precision ? 'e' : 'f';
+        precision = kind == 'e' ? precision - 1 : precision - 1 - e;
+        if (!alt) {                     // Nullen am Ende fallen weg
+            int needed = kind == 'e' ? len - 1 : len - point;
+            if (needed < 0) needed = 0;
+            if (precision > needed) precision = needed;
+        }
+    }
+
+    char exponent[8] = "";
+    if (kind == 'e') {
+        int e = point - 1, n = abs(e), i = 0;
+        exponent[i++] = upper ? 'E' : 'e';
+        exponent[i++] = e < 0 ? '-' : '+';
+        if (n >= 100) exponent[i++] = '0' + n / 100;
+        exponent[i++] = '0' + n / 10 % 10;
+        exponent[i++] = '0' + n % 10;
+        exponent[i] = 0;
+        point = 1;
+    }
+    int before = point > 0 ? point : 1;     // Stellen vor dem Punkt
+    int dot = precision > 0 || alt;
+    int fill = width - signs - before - dot - precision
+             - (int)strlen(exponent);
+
+    if (!left && !zero) repeat(t, ' ', fill);
+    if (sign) emit(t, sign);
+    if (!left && zero) repeat(t, '0', fill);
+    for (int i = point - before; i < point; i++)
+        emit(t, digit_at(digits, len, i));
+    if (dot) emit(t, '.');
+    for (int i = 0; i < precision; i++)
+        emit(t, digit_at(digits, len, point + i));
+    for (const char *p = exponent; *p; p++) emit(t, *p);
+    if (left) repeat(t, ' ', fill);
 }
 
 static void format_all(struct target *t, const char *f, va_list args)
@@ -115,6 +192,15 @@ static void format_all(struct target *t, const char *f, va_list args)
                 len = 0;
                 while ((precision < 0 || len < precision) && text[len]) len++;
                 break;
+            case 'f':
+            case 'F':
+            case 'e':
+            case 'E':
+            case 'g':
+            case 'G':
+                format_float(t, va_arg(args, double), *f, sign, width,
+                             precision, left, zero, alt);
+                continue;
             case 'n':
                 *va_arg(args, int *) = t->count;
                 continue;

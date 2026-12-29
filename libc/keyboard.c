@@ -124,13 +124,30 @@ static void escape(void)
     }
 }
 
-int key_ready(void)
+// Ab jetzt meldet das BDOS Strg-C, statt das Programm zu beenden
+static void take_break(void)
 {
     static int started = 0;
-    if (!started) {
-        started = 1;
-        bdos_call(0x33, BREAK_HANDLE);
+    if (started) return;
+    started = 1;
+    bdos_call(0x33, BREAK_HANDLE);
+}
+
+int key_break(void)
+{
+    take_break();
+    if (waiting && (key & 0xFF) == CTRL_C) {
+        waiting = 0;
+        return 1;
     }
+    if (!bdos_call(0x33, BREAK_QUERY)) return 0;
+    bdos_call(0x33, BREAK_CLEAR);
+    return 1;
+}
+
+int key_ready(void)
+{
+    take_break();
     if (waiting) return 1;
     if (bdos_call(0x33, BREAK_QUERY)) {
         bdos_call(0x33, BREAK_CLEAR);

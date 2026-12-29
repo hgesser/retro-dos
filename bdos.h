@@ -134,9 +134,9 @@ static inline uint64_t bdos_call3(uint64_t nr, uint64_t arg0, uint64_t arg1,
 
 char read_key(void);            // auf eine Taste warten
 char next_sequence_key(void);   // nächstes Zeichen einer ESC-Folge, 0 = Ende
-// Zeile eingeben (line.c), auf Wunsch mit Pfeil hoch für frühere Zeilen.
-// 0 = in Ordnung, ERR_BREAK
-int read_line(uint8_t *buf, int use_history);
+// Zeile eingeben (line.c), in COMMAND.COM auch mit früheren Zeilen und
+// Ergänzen von Namen. 0 = in Ordnung, ERR_BREAK
+int read_line(uint8_t *buf, int in_shell);
 uint64_t run_user(uint64_t entry, uint64_t stack_top, const char *args,
                   const char *env);
 // env = Umgebungsvariablen, 0 = die des Aufrufers

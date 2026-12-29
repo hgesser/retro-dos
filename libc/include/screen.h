@@ -14,5 +14,7 @@ extern uint16_t screen[SCREEN_HEIGHT][SCREEN_WIDTH];
 
 void screen_update(void);           // nur Geändertes ausgeben
 void screen_cursor(int x, int y, int visible);
+void screen_scroll(int top, int bottom, int color); // Zeilen top bis bottom um
+                                    // eine nach oben, unten eine leere
 void screen_close(void);            // Bildschirm leeren, zurück zu normalem
                                     // Text. screen_update() beginnt neu

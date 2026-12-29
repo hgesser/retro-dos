@@ -13,6 +13,10 @@ void *memmove(void *dst, const void *src, size_t n)
 {
     uint8_t *d = dst;
     const uint8_t *s = src;
+    // Große Blöcke in Schritten von 8 Bytes, wenn beide Adressen passen
+    if (d < s && (((uintptr_t)d | (uintptr_t)s) & 7) == 0)
+        for (; n >= 8; n -= 8, d += 8, s += 8)
+            *(uint64_t *)d = *(const uint64_t *)s;
     if (d < s) while (n--) *d++ = *s++;
     else       while (n--) d[n] = s[n];
     return dst;

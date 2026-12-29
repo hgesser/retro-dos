@@ -11,6 +11,10 @@ setjmp:
     stp x29, x30, [x0, #80]
     mov x9, sp
     str x9, [x0, #96]
+    stp d8,  d9,  [x0, #112]
+    stp d10, d11, [x0, #128]
+    stp d12, d13, [x0, #144]
+    stp d14, d15, [x0, #160]
     mov w0, #0
     ret
 
@@ -24,6 +28,10 @@ longjmp:                    // x0 = Merkzettel, w1 = Rückgabewert von setjmp
     ldp x29, x30, [x0, #80]
     ldr x9, [x0, #96]
     mov sp, x9
+    ldp d8,  d9,  [x0, #112]
+    ldp d10, d11, [x0, #128]
+    ldp d12, d13, [x0, #144]
+    ldp d14, d15, [x0, #160]
     cmp w1, #0
     csinc w0, w1, wzr, ne   // aus 0 wird 1
     ret

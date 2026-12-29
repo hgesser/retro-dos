@@ -4,6 +4,7 @@
 extern int errno;
 
 #define ENOENT  2       // Datei oder Pfad nicht gefunden
+#define EINTR   4       // kommt hier nie vor
 #define EIO     5
 #define EBADF   9
 #define ENOMEM  12

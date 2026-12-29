@@ -5,10 +5,12 @@
 //   Pos1, Ende            an den Anfang, ans Ende
 //   Backspace, Entf       Zeichen links oder unter dem Cursor löschen
 //   Pfeil hoch, runter    frühere Zeilen
+//   Tab, Umschalt+Tab     Namen ergänzen, nächster und voriger
 //   Esc                   Zeile leeren
 
 #include "bios.h"
 #include "bdos.h"
+#include "complete.h"
 
 #define COLUMNS 80
 #define MAX     256
@@ -121,6 +123,27 @@ static void replace(const char *s, int max)
     redraw(0, old_end);
 }
 
+// Name vor dem Cursor ergänzen
+static void complete(struct completion *c, int again, int direction, int max)
+{
+    char s[MAX];
+    if (!again) complete_begin(c, text, cursor);
+    int size = max - (length - (cursor - c->start)) + 1;
+    if (complete_next(c, direction, s, size) != 0) return;
+
+    int n = 0, old_end = cell_of(length), rest = length - cursor;
+    while (s[n]) n++;
+    int to = c->start + n;              // hierhin rückt, was dahinter steht
+    if (to > cursor)
+        for (int i = rest - 1; i >= 0; i--) text[to + i] = text[cursor + i];
+    else
+        for (int i = 0; i < rest; i++)      text[to + i] = text[cursor + i];
+    for (int i = 0; i < n; i++) text[c->start + i] = s[i];
+    length = to + rest;
+    cursor = to;
+    redraw(c->start, old_end);
+}
+
 // ---- Frühere Zeilen ----
 
 // die wievielte von hinten, 1 = die neueste
@@ -151,7 +174,7 @@ static void remember(void)
 
 // ---- Tasten ----
 
-enum { OTHER, UP, DOWN, LEFT, RIGHT, HOME, END, DELETE, ESCAPE };
+enum { OTHER, BACKTAB, UP, DOWN, LEFT, RIGHT, HOME, END, DELETE, ESCAPE };
 
 // Rest einer ESC-Folge lesen
 static int special_key(void)
@@ -173,6 +196,7 @@ static int special_key(void)
         case 'D': return LEFT;
         case 'H': return HOME;
         case 'F': return END;
+        case 'Z': return BACKTAB;
         case '~':
             if (number == 1 || number == 7) return HOME;
             if (number == 4 || number == 8) return END;
@@ -181,8 +205,10 @@ static int special_key(void)
     return OTHER;
 }
 
-int read_line(uint8_t *buf, int use_history)
+int read_line(uint8_t *buf, int in_shell)
 {
+    static struct completion completion;
+    int again = 0;                      // letzte Taste war auch Tab
     static char draft[MAX];             // was vor dem Blättern da stand
     int back = 0;                       // 0 = diese Zeile, 1 = vorige, ...
     int max = buf[0] - 1;               // ohne Ende-Null
@@ -203,15 +229,20 @@ int read_line(uint8_t *buf, int use_history)
             return ERR_BREAK;
         }
         if (c == '\b' || c == 0x7F) {
+            again = 0;
             delete(cursor - 1);
             continue;
         }
         if (c != 0x1B) {
             if ((uint8_t)c >= 0x20 || c == 0x1A) insert(c, max);
+            if (c == '\t' && in_shell) complete(&completion, again, 1, max);
+            again = c == '\t';
             continue;
         }
 
         int key = special_key();
+        if (key == BACKTAB && in_shell) complete(&completion, again, -1, max);
+        again = key == BACKTAB;
         switch (key) {
             case LEFT:   if (cursor > 0) cursor--;          break;
             case RIGHT:  if (cursor < length) cursor++;     break;
@@ -221,7 +252,7 @@ int read_line(uint8_t *buf, int use_history)
             case ESCAPE: replace("", max);  back = 0;       break;
             case UP:
             case DOWN:
-                if (!use_history) break;
+                if (!in_shell) break;
                 if (key == UP ? back == history_count : back == 0) break;
                 if (back == 0) copy(draft);
                 back += key == UP ? 1 : -1;
@@ -233,7 +264,7 @@ int read_line(uint8_t *buf, int use_history)
 
     go_to(cell_of(length));
     print("\r\n");
-    if (use_history) remember();
+    if (in_shell) remember();
     buf[1] = length;
     text[length] = 0;
     return 0;

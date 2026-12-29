@@ -12,19 +12,23 @@ OBJCOPY = aarch64-elf-objcopy
 
 # -MMD schreibt zu jeder .o-Datei eine .d-Datei, in der steht, welche
 # Header sie benutzt. So wird auch nach Änderungen dort neu übersetzt
-CFLAGS = -ffreestanding -mgeneral-regs-only -mstrict-align -O2 -Wall -Wextra \
+CFLAGS = -ffreestanding $(FLOAT) -mstrict-align -O2 -Wall -Wextra \
          -fexec-charset=CP437 -I. -Itools -MMD -MP
+
+# Der Kernel rührt die Gleitkomma-Register nicht an, Programme dürfen
+FLOAT = -mgeneral-regs-only
 
 # Übersetzer für Hilfsprogramme, die auf dem Mac laufen
 HOST_CC = cc
 
 KERNEL_OBJS = start.o vectors.o main.o bios_pi4.o bdos.o exec.o fat.o path.o \
               file.o clock.o console.o sd.o pcie.o timer.o \
-              xhci.o usb.o usbdisk.o usbkbd.o cp437.o line.o \
+              xhci.o usb.o usbdisk.o usbkbd.o cp437.o line.o complete.o \
               lib.o
 
 # C-Bibliothek für die Programme
-LIBC_OBJS = $(patsubst %.c,%.o,$(wildcard libc/*.c)) libc/setjmp.o
+LIBC_OBJS = $(patsubst %.c,%.o,$(wildcard libc/*.c libc/math/*.c)) \
+            libc/setjmp.o
 
 # Jeder Ordner in tools/ mit C-Dateien ist ein Programm und heißt auch so:
 # tools/sort/*.c ergibt tools/sort/sort.com
@@ -57,6 +61,12 @@ console.o: fonts/spleen-8x16-cp437.raw
 # stdio.h und die anderen sehen nur Programme, nicht der Kernel.
 # An __RETRODOS__ erkennen portierte Programme das System
 libc/%.o tools/%.o: CFLAGS += -Ilibc/include -D__RETRODOS__
+# Jede Rechnung einzeln runden, damit überall dasselbe herauskommt
+libc/%.o tools/%.o: FLOAT = -ffp-contract=off
+
+# Diese Dateien stammen aus musl
+libc/math/%.o: CFLAGS += -Wno-parentheses -Wno-unknown-pragmas -Wno-unused-but-set-variable \
+                  -Wno-maybe-uninitialized -Wno-sign-compare
 
 libc/libc.a: $(LIBC_OBJS)
 	rm -f $@
@@ -116,10 +126,10 @@ disk: all
 
 clean:
 	rm -f *.o *.d *.elf kernel8.img tools/*.o tools/*.d tools/*.a
-	rm -f libc/*.o libc/*.d libc/*.a
+	rm -f libc/*.o libc/*.d libc/*.a libc/math/*.o libc/math/*.d
 	rm -f $(CLEAN_FILES)
 	rm -f tools/*/*.o tools/*/*.d tools/*/*.elf tools/*/*.com
 
 .PHONY: all run disk clean
 
--include $(wildcard *.d libc/*.d tools/*.d tools/*/*.d)
+-include $(wildcard *.d libc/*.d libc/math/*.d tools/*.d tools/*/*.d)

@@ -15,6 +15,9 @@ _start:
     mov x0, #(1 << 31)      // Bit RW: EL1 läuft in 64 Bit
     msr hcr_el2, x0
 
+    mov x0, #0x33FF         // Gleitkomma-Befehle nicht nach EL2 melden
+    msr cptr_el2, x0
+
     ldr x0, =0x30D01800     // MMU und Daten-Cache aus, Befehls-Cache an
     msr sctlr_el1, x0
 
@@ -27,6 +30,12 @@ _start:
 el1_start:
     ic  iallu               // alten Inhalt des Befehls-Cache verwerfen
     dsb nsh
+    isb
+
+    // Gleitkomma einschalten, für die Programme. Der Kernel rechnet nur
+    // mit ganzen Zahlen und lässt die Register v0 bis v31 in Ruhe
+    mov x0, #(3 << 20)
+    msr cpacr_el1, x0
     isb
 
     // Vektortabelle eintragen

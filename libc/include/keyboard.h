@@ -10,6 +10,8 @@
 
 int      key_ready(void);           // liegt eine Taste bereit?
 unsigned key_read(void);            // auf eine Taste warten
+int      key_break(void);           // wurde Strg-C gedrückt? Andere Tasten
+                                    // bleiben liegen
 int      key_shift(void);           // Umschalttasten der bereitliegenden
                                     // Taste, 0 = keine Taste. Strg-C kommt
                                     // als Taste, statt das Programm zu beenden

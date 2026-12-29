@@ -4,6 +4,7 @@
 
 #include <ctype.h>
 #include <errno.h>
+#include <math.h>
 #include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -91,6 +92,45 @@ static void test_format(void)
     CHECK(sscanf("12:0034 abc-9", "%d:%d %[a-z]%s", &a, &b, name, rest) == 4);
     CHECK(a == 12 && b == 34 && !strcmp(name, "abc") && !strcmp(rest, "-9"));
     CHECK(sscanf("x", "%d", &a) == 0 && sscanf("", "%d", &a) == EOF);
+}
+
+static void test_float(void)
+{
+    FORMAT("3.141593 -0.50 [  2.0]", "%f %.2f [%5.1f]", M_PI, -0.5, 2.0);
+    FORMAT("1.500000e+10 1.5E-07", "%e %.1E", 1.5e10, 1.5e-7);
+    FORMAT("0.0001 1e-05 100000 1e+06", "%g %g %g %g", 1e-4, 1e-5, 1e5, 1e6);
+    FORMAT("0.10000000000000001", "%.17g", 0.1);
+    FORMAT("0 2 2 10.0", "%.0f %.0f %.0f %.1f", 0.5, 1.5, 2.5, 9.96);
+    FORMAT("[-01.5][+1.5 ][inf]", "[%05.1f][%-+5.1f][%g]", -1.5, 1.5, HUGE_VAL);
+    FORMAT("1.7976931348623157e+308", "%.17g", 1.7976931348623157e308);
+    FORMAT("5.5181095748972427e-138", "%.17g", 5.5181095748972427e-138);
+
+    char *end;
+    CHECK(strtod(" -12.5e-1x", &end) == -1.25 && *end == 'x');
+    CHECK(strtod("9007199254740993", 0) == 9007199254740992.0);
+    CHECK(strtod("4.9e-324", 0) > 0 && isinf(strtod("1e999", 0)));
+    double x;
+    float y;
+    CHECK(sscanf("2.5 -1e3", "%f %lf", &y, &x) == 2 && y == 2.5f && x == -1e3);
+
+    volatile double two = 2;            // sonst rechnet schon der Compiler
+    CHECK(sqrt(two) == M_SQRT2 && pow(two, 10) == 1024 && log(two) == M_LN2);
+    CHECK(fabs(sin(M_PI / 6) - 0.5) < 1e-15 && cos(two - 2) == 1);
+    CHECK(4 * atan(two / 2) == M_PI && exp(two - 2) == 1);
+    CHECK(floor(-1.5 * two + 0.5) == -3 && round(two + 0.5) == 3);
+    CHECK(fmod(7, two + 1) == 1 && frexp(two * 4, &(int){ 0 }) == 0.5);
+
+    // longjmp muss auch die Register d8 bis d15 zurückbringen
+    jmp_buf here;
+    register double kept asm("d8") = two * 21;
+    asm volatile("" : "+w"(kept));
+    if (setjmp(here) == 0) {
+        asm volatile("fmov d8, xzr" : : : "d8");
+        longjmp(here, 1);
+    }
+    double after;
+    asm volatile("fmov %d0, d8" : "=w"(after));
+    CHECK(after == 42);
 }
 
 static void test_strings(void)
@@ -281,6 +321,7 @@ int main(int argc, char **argv)
     atexit(goodbye);
     test_pointers();
     test_format();
+    test_float();
     test_strings();
     test_memory();
     test_sort();

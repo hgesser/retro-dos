@@ -42,6 +42,7 @@ static int wrap = 0;            // letzte Spalte beschrieben, das nächste
                                 // Zeichen kommt in die nächste Zeile
 static int saved_col = 0, saved_row = 0;
 static int cursor_hidden = 0;
+static int top = 0, bottom = ROWS - 1; // nur diese Zeilen rollen, ESC[1;24r
 
 static uint8_t fg = NORMAL_FG, bg = NORMAL_BG;
 static int bold = 0, bright_bg = 0, reverse = 0;
@@ -93,15 +94,18 @@ static void copy_up(volatile void *dst, volatile void *src, uint64_t bytes)
 // eine Zeile tiefer, am unteren Rand rückt alles nach oben
 static void line_feed(void)
 {
-    if (row < ROWS - 1) {
-        row++;
+    if (row != bottom) {
+        if (row < ROWS - 1) row++;
         return;
     }
-    for (int y = 1; y < ROWS; y++)
+    for (int y = top + 1; y <= bottom; y++)
         for (int x = 0; x < COLUMNS; x++)
             screen[y-1][x] = screen[y][x];
-    copy_up(fb, fb + FONT_H * fb_stride, (ROWS-1) * FONT_H * fb_stride * 4);
-    clear_cells(ROWS - 1, 0, COLUMNS);
+    volatile uint32_t *first = fb + top * FONT_H * fb_stride;
+    if (bottom > top)
+        copy_up(first, first + FONT_H * fb_stride,
+                (bottom - top) * FONT_H * fb_stride * 4);
+    clear_cells(bottom, 0, COLUMNS);
 }
 
 void console_cursor(int on)
@@ -201,6 +205,16 @@ static void run_sequence(char c)
         case 'D': col = clamp(col - n, COLUMNS - 1);    break;
         case 'J': clear_screen(p < 0 ? 0 : p);          break;
         case 'K': clear_line(p < 0 ? 0 : p);            break;
+        case 'r':                       // Rollbereich, ohne Angabe alles
+            top    = clamp(n - 1, ROWS - 1);
+            bottom = param_count > 1 && params[1] > 0
+                     ? clamp(params[1] - 1, ROWS - 1) : ROWS - 1;
+            if (top >= bottom) {
+                top = 0;
+                bottom = ROWS - 1;
+            }
+            row = col = 0;
+            break;
         case 's': saved_col = col; saved_row = row;     break;
         case 'u': col = saved_col; row = saved_row;     break;
     }

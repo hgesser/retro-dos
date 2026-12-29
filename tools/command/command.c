@@ -1654,7 +1654,8 @@ static int run_line(const char *line)
 }
 
 // Kommandointerpreter: kennt nur das BDOS, nicht das BIOS.
-// Mit /p gestartet, führt er zuerst a:\autoexec.bat aus
+// Mit /p gestartet, führt er zuerst a:\autoexec.bat aus, mit /c nur den
+// Befehl dahinter
 uint64_t dos_main(const char *args, const char *own_env)
 {
     uint8_t buf[2 + LINE_SIZE];
@@ -1670,9 +1671,19 @@ uint64_t dos_main(const char *args, const char *own_env)
         && (int64_t)bdos_call(0x43, (uint64_t)"a:\\autoexec.bat") >= 0)
         start_batch("a:\\autoexec.bat", "autoexec", "");
 
+    int once = args[0] == '/' && upper(args[1]) == 'C'
+               && (args[2] == ' ' || args[2] == 0);
+    if (once) {
+        const char *line = args + 2;
+        while (*line == ' ') line++;
+        expand(text, line);
+        if (run_line(text)) return 0;
+    }
+
     for (;;) {
         const char *line = text;
 
+        if (once && batch_count == 0) return bdos_call(0x4D, 0);
         if (break_pressed()) {
             bdos_call(0x33, BREAK_CLEAR);
             if (batch_count > 0

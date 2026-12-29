@@ -93,6 +93,32 @@ run_user:
     ldr x4, [x6]                // alte Stackposition
     mrs x5, sp_el0              // Stack des wartenden Programms
     stp x4, x5, [sp, #96]
+
+    // Auch die Gleitkomma-Register, sie gehören dem wartenden Programm
+    sub sp, sp, #528
+    stp q0,  q1, [sp, #0]
+    stp q2,  q3, [sp, #32]
+    stp q4,  q5, [sp, #64]
+    stp q6,  q7, [sp, #96]
+    stp q8,  q9, [sp, #128]
+    stp q10, q11, [sp, #160]
+    stp q12, q13, [sp, #192]
+    stp q14, q15, [sp, #224]
+    stp q16, q17, [sp, #256]
+    stp q18, q19, [sp, #288]
+    stp q20, q21, [sp, #320]
+    stp q22, q23, [sp, #352]
+    stp q24, q25, [sp, #384]
+    stp q26, q27, [sp, #416]
+    stp q28, q29, [sp, #448]
+    stp q30, q31, [sp, #480]
+    mrs x4, fpcr
+    mrs x5, fpsr
+    str x4, [sp, #512]
+    str x5, [sp, #520]
+    msr fpcr, xzr               // das neue beginnt mit normalem Runden
+    msr fpsr, xzr
+
     mov x4, sp
     str x4, [x6]
 
@@ -116,6 +142,27 @@ exit_user:
     ldr x2, =kernel_sp
     ldr x3, [x2]
     mov sp, x3
+    ldp q0,  q1, [sp, #0]
+    ldp q2,  q3, [sp, #32]
+    ldp q4,  q5, [sp, #64]
+    ldp q6,  q7, [sp, #96]
+    ldp q8,  q9, [sp, #128]
+    ldp q10, q11, [sp, #160]
+    ldp q12, q13, [sp, #192]
+    ldp q14, q15, [sp, #224]
+    ldp q16, q17, [sp, #256]
+    ldp q18, q19, [sp, #288]
+    ldp q20, q21, [sp, #320]
+    ldp q22, q23, [sp, #352]
+    ldp q24, q25, [sp, #384]
+    ldp q26, q27, [sp, #416]
+    ldp q28, q29, [sp, #448]
+    ldp q30, q31, [sp, #480]
+    ldr x4, [sp, #512]
+    ldr x5, [sp, #520]
+    msr fpcr, x4
+    msr fpsr, x5
+    add sp, sp, #528
     ldp x4, x5, [sp, #96]
     str x4, [x2]                // altes kernel_sp zurück
     msr sp_el0, x5

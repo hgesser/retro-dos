@@ -1,5 +1,5 @@
 // Retro-DOS, C-Bibliothek
-// scanf.c: sscanf mit %d %i %u %x %o %c %s %[...] %n
+// scanf.c: sscanf mit %d %i %u %x %o %f %e %g %c %s %[...] %n
 
 #include <ctype.h>
 #include <stdarg.h>
@@ -86,6 +86,18 @@ int sscanf(const char *s, const char *f, ...)
             s += end - number;
             if (skip) continue;
             store(va_arg(args, void *), *f == 'p' ? 8 : size, n);
+            count++;
+        } else if (*f && strchr("feEgG", *f)) {
+            char number[128], *end;
+            int max = width > 0 && width < 127 ? width : 127;
+            strncpy(number, s, max);
+            number[max] = 0;
+            double x = strtod(number, &end);
+            if (end == number) break;
+            s += end - number;
+            if (skip) continue;
+            if (size == 8) *va_arg(args, double *) = x;
+            else           *va_arg(args, float *) = (float)x;
             count++;
         } else if (*f == 'c' || *f == 's' || *f == '[') {
             const char *set = f + 1, *set_end = set;
