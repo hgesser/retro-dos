@@ -22,7 +22,8 @@ FLOAT = -mgeneral-regs-only
 HOST_CC = cc
 
 KERNEL_OBJS = start.o vectors.o main.o bios_pi4.o bdos.o exec.o fat.o path.o \
-              file.o clock.o console.o sd.o pcie.o timer.o \
+              file.o clock.o console.o sd.o pcie.o pci.o ids.o partition.o \
+              drives.o timer.o \
               xhci.o usb.o usbdisk.o usbkbd.o cp437.o line.o complete.o \
               lib.o
 
@@ -36,7 +37,7 @@ TOOL_SOURCES = $(wildcard tools/*/*.c)
 TOOLS        = $(sort $(notdir $(patsubst %/,%,$(dir $(TOOL_SOURCES)))))
 TOOL_FILES   = $(foreach t,$(TOOLS),tools/$(t)/$(t).com)
 
-all: kernel8.img $(TOOL_FILES)
+all: kernel8.img $(TOOL_FILES) ids/disk/pci.ids ids/disk/usb.ids
 
 # ---- Kernel ----
 
@@ -96,6 +97,14 @@ $(eval $(foreach t,$(TOOLS),$(call TOOL_RULE,$(t))))
 # DISK_FILES sind weitere Dateien für \dos, CLEAN_FILES löscht make clean
 -include $(wildcard tools/*/build.mk)
 
+# Namen der PCI- und USB-Geräte, der Kernel liest sie beim Start. Zeilen mit
+# zwei Tabs (Varianten eines Geräts) und Kommentare braucht er nicht
+DISK_FILES += ids/disk/pci.ids ids/disk/usb.ids
+
+ids/disk/%.ids: ids/%.ids Makefile
+	mkdir -p ids/disk
+	LC_ALL=C awk '!/^(\t\t|#|$$)/' $< > $@
+
 # ---- Starten und Kopieren ----
 
 # Strg-C und Strg-Z gehören Retro-DOS. Solange QEMU läuft, beendet es
@@ -127,7 +136,7 @@ disk: all
 clean:
 	rm -f *.o *.d *.elf kernel8.img tools/*.o tools/*.d tools/*.a
 	rm -f libc/*.o libc/*.d libc/*.a libc/math/*.o libc/math/*.d
-	rm -f $(CLEAN_FILES)
+	rm -f $(CLEAN_FILES) ids/disk/*.ids
 	rm -f tools/*/*.o tools/*/*.d tools/*/*.elf tools/*/*.com
 
 .PHONY: all run disk clean

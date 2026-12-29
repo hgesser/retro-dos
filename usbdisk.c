@@ -1,5 +1,5 @@
 // Retro-DOS
-// usbdisk.c: USB-Sticks. Sie verstehen SCSI-Befehle, jeder in drei
+// usbdisk.c: USB-Sticks und Kartenleser. Sie verstehen SCSI-Befehle, jeder in drei
 // Schritten: Umschlag mit dem Befehl (31 Bytes), Daten, Quittung (13 Bytes)
 
 #include "bios.h"
@@ -11,6 +11,8 @@
 struct disk {
     struct usb_device *device;
     uint32_t interface;
+    uint32_t unit;                  // Schacht eines Kartenlesers, ab 0
+    int      units;                 // so viele hat das Gerät
     uint32_t blocks;                // Zahl der Blöcke
     int      gone;                  // abgezogen, bis zum nächsten Start
 };
@@ -71,6 +73,7 @@ static int scsi(struct disk *k, uint32_t operation, uint32_t argument,
     put32le(&envelope[4], ++tag);
     put32le(&envelope[8], n);
     envelope[12] = in ? 0x80 : 0;
+    envelope[13] = k->unit;
     envelope[14] = 10;                              // Länge des Befehls
     uint8_t *c = &envelope[15];
     c[0] = operation;
@@ -129,30 +132,75 @@ static int run(struct disk *k, uint32_t operation, uint32_t argument,
     return -1;
 }
 
-void usbdisk_add(struct usb_device *d, uint32_t interface)
-{
-    if (count == USB_DISKS) return;
-    struct disk *k = &disks[count];
-    k->device    = d;
-    k->interface = interface;
-    k->gone      = 0;
+#define NO_MEDIUM -3
 
-    // Nach dem Einschalten ist er oft noch nicht bereit
+// Nach dem Einschalten ist ein Stick oft noch nicht bereit. Ein leerer
+// Schacht wird es nie, das verrät die Rückfrage
+static int wait_ready(struct disk *k)
+{
     uint64_t start = micros();
-    while (run(k, TEST_READY, 0, 0, 0) != 0) {
-        if (k->gone || micros() - start > 3000000) {
-            print("USB: Speicher ist nicht bereit.\r\n");
-            return;
+    int empty = 0;
+    for (;;) {
+        int r = scsi(k, TEST_READY, 0, 0, 0);
+        if (r == 0) return 0;
+        if (r == CONFUSED) {
+            recover(k);
+        } else if (scsi(k, REQUEST_SENSE, 0, 1, 18) == 0
+                   && (data[12] == 0x3A || data[12] == 0x25)) {
+            // kein Medium, oder diesen Schacht gibt es gar nicht
+            if (++empty == 3) return NO_MEDIUM;     // dreimal, zur Sicherheit
         }
+        if (k->gone || micros() - start > 3000000) return FAILED;
         wait(100000);
     }
-    if (run(k, READ_CAPACITY, 0, 1, 8) != 0 || get32be(&data[4]) != BLOCK) {
-        print("USB: Speicher hat keine Blöcke mit 512 Bytes.\r\n");
-        return;
+}
+
+static void message(const struct disk *k, const char *s)
+{
+    print("USB-Gerät ");  print_decimal(k->device->slot);
+    if (k->units > 1) {
+        print(", Schacht ");  print_decimal(k->unit + 1);
     }
-    k->blocks = get32be(&data[0]);                  // Nummer des letzten
-    if (k->blocks != 0xFFFFFFFF) k->blocks++;
-    count++;
+    print(s);
+}
+
+void usbdisk_add(struct usb_device *d, uint32_t interface)
+{
+    // Höchste Nummer eines Schachts. Viele Sticks lehnen die Frage ab
+    int units = 1;
+    if (xhci_control(d, 0xA1, 0xFE, 0, interface, data, 1) == 1
+        && data[0] < 16)
+        units = data[0] + 1;
+
+    for (int i = 0; i < units; i++) {
+        if (count == USB_DISKS) {
+            print("USB: zu viele Datenträger.\r\n");
+            return;
+        }
+        struct disk *k = &disks[count];
+        *k = (struct disk){ .device = d, .interface = interface,
+                            .unit = i, .units = units };
+        int r = wait_ready(k);
+        if (r != 0) {
+            message(k, r == NO_MEDIUM ? ": kein Medium eingelegt\r\n"
+                                      : ": Speicher ist nicht bereit\r\n");
+            if (k->gone) return;
+            continue;
+        }
+        if (run(k, READ_CAPACITY, 0, 1, 8) != 0 || get32be(&data[4]) != BLOCK) {
+            message(k, ": keine Blöcke mit 512 Bytes\r\n");
+            continue;
+        }
+        k->blocks = get32be(&data[0]);              // Nummer des letzten
+        if (k->blocks != 0xFFFFFFFF) k->blocks++;
+        count++;
+    }
+}
+
+int usbdisk_where(int disk, uint32_t *device)
+{
+    *device = disks[disk].device->slot;
+    return disks[disk].units > 1 ? disks[disk].unit + 1 : 0;
 }
 
 int usbdisk_count(void)

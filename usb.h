@@ -14,9 +14,11 @@ int  usb_clear_halt(struct usb_device *d, struct endpoint *e);
 
 // ---- usbdisk.c ----
 
-// Gerät mit Massenspeicher übernehmen, seine Endpunkte sind eingerichtet
+// Gerät mit Massenspeicher übernehmen, auch mehrere Karten in einem Leser, seine Endpunkte sind eingerichtet
 void usbdisk_add(struct usb_device *d, uint32_t interface);
 int  usbdisk_count(void);
+// Nummer des Geräts und in einem Kartenleser der Schacht ab 1, sonst 0
+int  usbdisk_where(int disk, uint32_t *device);
 // einen Block mit 512 Bytes übertragen, 0 = in Ordnung
 int  usbdisk_read(int disk, uint32_t block, void *buf);
 int  usbdisk_write(int disk, uint32_t block, const void *buf);

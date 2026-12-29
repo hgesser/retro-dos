@@ -374,11 +374,8 @@ static void pi4_usb_init(void)
     mbox_tag(0x00030058, 1u << 20, 0);
     wait(10000);
 
-    uint32_t id = pcie_read_config(0);
-    if (id != VL805_ID) {
-        print("PCIe: unbekanntes Gerät ");  print_hex(id);  print("\r\n");
-        return;
-    }
+    pci_list();
+    if (pcie_read_config(1, 0, 0, 0) != VL805_ID) return;
     pcie_enable_device();
 
     uint32_t version;
@@ -397,6 +394,10 @@ void pi4_init()
 {
     pi4_uart_init();
     pi4_fb_init();
+}
+
+static void pi4_find_devices(void)
+{
     pi4_sd_init();
     pi4_usb_init();
 }
@@ -445,6 +446,7 @@ const struct bios bios = {
     .conin  = pi4_conin,
     .conready = pi4_conready,
     .init   = pi4_init,
+    .find_devices = pi4_find_devices,
     .read_block = pi4_read_block,
     .write_block = pi4_write_block,
     .column = console_column,

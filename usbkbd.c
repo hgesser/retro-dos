@@ -11,7 +11,7 @@
 #include "usb.h"
 
 // Belegung: 0 = britisch, 1 = amerikanisch
-#define LAYOUT_US 0
+#define LAYOUT_US 1
 
 #define KEYBOARDS   2
 #define REPORTS     16          // so viele Berichte sammelt der Controller
@@ -224,7 +224,6 @@ void keyboard_add(struct usb_device *d, uint32_t interface,
     xhci_listen(d, &d->in, reports[count], REPORTS, REPORT_SIZE, max_packet);
     count++;
     leds_changed = 1;                   // Lämpchen passend zu caps_lock
-    print("USB-Tastatur gefunden.\r\n");
 }
 
 int keyboard_ready(void)

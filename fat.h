@@ -21,8 +21,10 @@ struct volume {
     uint32_t next_free;         // ab hier nach freien Clustern suchen
 };
 
-// Partition 0 bis 3 eines Geräts einbinden, 0 = in Ordnung
-int  fat_mount(struct volume *v, int dev, int partition);
+// Steht in diesem Block der Bootsektor eines FAT32?
+int  fat_is_boot(const uint8_t *block);
+// Partition einbinden, die bei Block start beginnt, 0 = in Ordnung
+int  fat_mount(struct volume *v, int dev, uint32_t start);
 
 #define FAT_NAME_SIZE 256       // 255 Zeichen und Ende-Null
 

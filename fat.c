@@ -69,38 +69,28 @@ static int load_info(const struct volume *v)
            && get32(&sector[484]) == 0x61417272 ? 0 : -1;
 }
 
-// Steht in sector der Bootsektor einer FAT32-Partition? Er beginnt mit
-// einem Sprungbefehl und nennt sein Dateisystem
-static int is_fat32_boot(void)
+// Beginnt mit diesem Block ein FAT32? Der Name im Bootsektor ist laut
+// Microsoft nicht verlässlich, darum prüfen wir die Angaben selbst
+int fat_is_boot(const uint8_t *b)
 {
-    static const char name[] = "FAT32";
-    if (sector[0] != 0xEB && sector[0] != 0xE9) return 0;
-    for (int i = 0; i < 5; i++)
-        if (sector[82 + i] != name[i]) return 0;
-    return 1;
+    return (b[0] == 0xEB || b[0] == 0xE9) && get16(&b[510]) == 0xAA55
+           && get16(&b[11]) == 512                  // Bytes pro Block
+           && b[13] != 0 && (b[13] & (b[13] - 1)) == 0  // Blöcke pro Cluster
+           && get16(&b[14]) != 0                    // reservierte Blöcke
+           && (b[16] == 1 || b[16] == 2)            // Zahl der FATs
+           && get16(&b[17]) == 0 && get16(&b[22]) == 0  // sonst FAT12/16
+           && get32(&b[36]) != 0                    // Größe einer FAT
+           && get32(&b[44]) >= 2;                   // Hauptverzeichnis
 }
 
-int fat_mount(struct volume *v, int dev, int partition)
+int fat_mount(struct volume *v, int dev, uint32_t part)
 {
     v->cluster_size = 0;
     sector_dev = -1;                // könnte ein neues Medium sein
-    if (partition < 0 || partition > 3) return -1;
-
-    // MBR: Eintrag der Partition lesen
-    if (load_sector(dev, 0) != 0) return -1;
-    if (get16(&sector[510]) != 0xAA55) return -1;
-    uint32_t part = 0;
-    if (partition != 0 || !is_fat32_boot()) {
-        const uint8_t *entry = &sector[446 + 16 * partition];
-        uint8_t type = entry[4];
-        if (type != 0x0B && type != 0x0C) return -1;    // FAT32
-        part = get32(&entry[8]);
-    }   // sonst ist der Datenträger nicht partitioniert, wie eine Diskette
-
-    // Bootsektor der Partition
-    if (load_sector(dev, part) != 0) return -1;
-    if (get16(&sector[510]) != 0xAA55) return -1;
-    if (get16(&sector[11]) != 512) return -1;       // Bytes pro Block
+    if (load_sector(dev, part) != 0 || !fat_is_boot(sector)) return -1;
+    uint64_t used = get16(&sector[14])
+                    + (uint64_t)sector[16] * get32(&sector[36]);
+    if (used >= get32(&sector[32])) return -1;      // kein Platz für Daten
 
     v->dev          = dev;
     v->fat_start    = part + get16(&sector[14]);       // + reservierte Blöcke
@@ -108,7 +98,6 @@ int fat_mount(struct volume *v, int dev, int partition)
                                         // Anzahl der FATs * Größe einer FAT
     v->root_cluster = get32(&sector[44]);
     v->info_block   = part + get16(&sector[48]);
-    if (sector[13] == 0) return -1;
     v->cluster_count = (get32(&sector[32]) - (v->data_start - part))
                        / sector[13];
     v->cluster_size = sector[13];

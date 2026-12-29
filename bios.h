@@ -8,14 +8,15 @@
 // Gerätenummern für read_block
 #define DEV_RAMDISK 0
 #define DEV_SD      1
-#define DEV_USB     2           // erster USB-Stick, weitere folgen
-#define USB_DISKS   4           // so viele höchstens
+#define DEV_USB     2           // erster USB-Datenträger, weitere folgen
+#define USB_DISKS   32          // so viele höchstens
 
 struct bios {
     void (*conout)(char c);
     char (*conin)(void);
     int  (*conready)(void);     // 1 = conin hat ein Zeichen und wartet nicht
-    void (*init)(void);
+    void (*init)(void);         // Schnittstelle und Bildschirm
+    void (*find_devices)(void); // SD-Karte, PCI und USB, listet alles auf
     int  (*read_block)(int dev, uint32_t block, void *buf);  // 0 = in Ordnung
     int  (*write_block)(int dev, uint32_t block, const void *buf);
     int  (*column)(void);       // Spalte des Cursors, 80 = Zeile ist voll
@@ -31,6 +32,8 @@ int probe_read(uintptr_t address, uint32_t *value);
 
 // Meldungen des Kernels
 void print(const char *s);
-void print_hex(uint32_t v);
+void print_hex(uint32_t v);                 // immer 8 Stellen
+void print_digits(uint32_t v, int digits);  // hexadezimal, klein
+void print_decimal(uint32_t v);              // dezimal
 
 

@@ -12,4 +12,4 @@ pi4_firmware/*
 tools/edit/help/huffc
 tools/edit/help/fixhelp
 Documentation/*
-
+ids/disk/

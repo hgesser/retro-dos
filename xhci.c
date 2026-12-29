@@ -79,7 +79,7 @@ static uintptr_t base, operational, runtime, doorbells;
 
 // ---- Speicher, den der Controller liest und schreibt ----
 
-#define MAX_SLOTS   16
+#define MAX_SLOTS   32
 #define RING_SIZE   64
 #define EVENTS      256
 #define MAX_SCRATCH 64

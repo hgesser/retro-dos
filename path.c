@@ -4,30 +4,21 @@
 #include "bios.h"
 #include "path.h"
 
-#define MAX_DRIVES 26
-
 static struct volume volumes[MAX_DRIVES];
 
 // Jedes Laufwerk hat sein eigenes aktuelles Verzeichnis
 static struct location current_dir[MAX_DRIVES];
 static int current_drive = 0;
 
-static void mount(int drive, int dev, int partition)
+int drive_mount(int drive, int dev, uint32_t start)
 {
     struct location *l = &current_dir[drive];
-    if (fat_mount(&volumes[drive], dev, partition) != 0) return;
+    if (fat_mount(&volumes[drive], dev, start) != 0) return -1;
     l->drive   = drive;
     l->volume  = &volumes[drive];
     l->dir     = volumes[drive].root_cluster;
     l->path[0] = 0;
-}
-
-void drives_init(void)
-{
-    mount(0, DEV_RAMDISK, 0);       // A: ist die RAM-Disk
-    mount(2, DEV_SD, 0);            // C: ist die SD-Karte
-    for (int i = 0; i < USB_DISKS; i++)
-        mount(3 + i, DEV_USB + i, 0);   // ab D: die USB-Sticks
+    return 0;
 }
 
 struct volume *get_drive(int drive)

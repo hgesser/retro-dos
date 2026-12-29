@@ -131,26 +131,35 @@ int pcie_init(void)
     return PCIE_OK;
 }
 
-uint32_t pcie_read_config(uint32_t reg)
+static void select_function(uint32_t bus, uint32_t function)
 {
-    REG(DEVICE_SELECT) = 1u << 20;              // Bus 1, Gerät 0
+    REG(DEVICE_SELECT) = bus << 20 | function << 12;
     (void)REG(DEVICE_SELECT);
+}
+
+uint32_t pcie_read_config(uint32_t bus, uint32_t device, uint32_t function,
+                          uint32_t reg)
+{
+    // Auf beiden Bussen gibt es nur das Gerät 0, die Brücke hat dazu nur
+    // eine Funktion
+    if (bus >= PCIE_BUSES || device > 0) return 0xFFFFFFFF;
+    if (bus == 0) return function == 0 ? REG(reg) : 0xFFFFFFFF;
+    select_function(bus, function);
     return REG(DEVICE_CONFIG + reg);
 }
 
-void pcie_write_config(uint32_t reg, uint32_t value)
+static void write_config(uint32_t reg, uint32_t value)
 {
-    REG(DEVICE_SELECT) = 1u << 20;
-    (void)REG(DEVICE_SELECT);
+    select_function(1, 0);
     REG(DEVICE_CONFIG + reg) = value;
     (void)REG(DEVICE_CONFIG + reg);
 }
 
 void pcie_enable_device(void)
 {
-    pcie_write_config(PCI_CACHE, (pcie_read_config(PCI_CACHE) & ~0xFFu)
-                                 | 64 / 4);
-    pcie_write_config(PCI_BAR0, BUS_ADDRESS | 4);   // 4 = 64-Bit-Adresse
-    pcie_write_config(PCI_BAR1, 0);
-    pcie_write_config(PCI_COMMAND, COMMAND_ON);
+    uint32_t cache = pcie_read_config(1, 0, 0, PCI_CACHE);
+    write_config(PCI_CACHE, (cache & ~0xFFu) | 64 / 4);
+    write_config(PCI_BAR0, BUS_ADDRESS | 4);   // 4 = 64-Bit-Adresse
+    write_config(PCI_BAR1, 0);
+    write_config(PCI_COMMAND, COMMAND_ON);
 }

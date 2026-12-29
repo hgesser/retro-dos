@@ -17,8 +17,12 @@ int pcie_init(void);
 // Gerät einschalten, seine Register erscheinen dann bei PCIE_WINDOW
 void pcie_enable_device(void);
 
-// Konfiguration des Geräts, reg ist durch 4 teilbar
-uint32_t pcie_read_config(uint32_t reg);
-void     pcie_write_config(uint32_t reg, uint32_t value);
+#define PCIE_BUSES   2          // Bus 0 = die Brücke, Bus 1 = das Gerät
+
+// Konfiguration lesen, reg ist durch 4 teilbar. Lauter Einsen = da ist nichts
+uint32_t pcie_read_config(uint32_t bus, uint32_t device, uint32_t function,
+                          uint32_t reg);
 
 uint32_t pcie_status(void);     // zur Fehlersuche
+
+void pci_list(void);            // alle Geräte anzeigen, in pci.c

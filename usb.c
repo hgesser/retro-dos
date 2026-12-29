@@ -2,11 +2,13 @@
 // usb.c: Geräte am USB finden und einrichten
 
 #include "bios.h"
+#include "cp437.h"
+#include "ids.h"
 #include "usbkbd.h"
 #include "timer.h"
 #include "usb.h"
 
-#define MAX_DEVICES 16
+#define MAX_DEVICES 32
 
 static struct usb_device devices[MAX_DEVICES];
 
@@ -24,6 +26,7 @@ static __attribute__((aligned(4096))) uint8_t buf[1024];
 // Beschreibungen
 #define DEVICE        1
 #define CONFIGURATION 2
+#define STRING        3
 #define INTERFACE     4
 #define ENDPOINT      5
 #define COMPANION     48        // Ergänzung zum Endpunkt bei USB 3
@@ -112,7 +115,52 @@ static void setup_hub(struct usb_device *d)
     }
 }
 
-// ---- Geräte ----
+// ---- Geräte auflisten ----
+
+// Text lesen, den das Gerät selbst mitbringt, Nummer 0 = keiner
+static void read_string(struct usb_device *d, uint32_t index, char *s)
+{
+    int n = 0, used = 0;
+    if (index != 0) {
+        int r = xhci_control(d, 0x80, GET_DESCRIPTOR, STRING << 8 | index,
+                             0x0409, buf, 255);     // auf Englisch
+        if (r > 2 && buf[1] == STRING) {
+            if (r > buf[0]) r = buf[0];
+            for (int i = 2; i + 1 < r && n < IDS_NAME - 1; i += 2) {
+                uint32_t u = get16(&buf[i]);
+                if (u < ' ') continue;
+                uint8_t c = cp437_from_unicode(u);
+                s[n++] = c ? c : '?';
+                if (u != ' ') used = n;             // am Ende keine Leerzeichen
+            }
+        }
+    }
+    s[used] = 0;
+}
+
+// Eine Zeile wie von lsusb. Linux führt USB 2 und USB 3 als zwei Busse.
+// Was nicht in usb.ids steht, soll das Gerät selbst nennen
+static void list(struct usb_device *d, uint32_t vendor_text,
+                 uint32_t product_text)
+{
+    char vendor[IDS_NAME], product[IDS_NAME];
+    ids_device(IDS_USB, d->id >> 16, d->id & 0xFFFF, vendor, product);
+    if (!vendor[0])  read_string(d, vendor_text, vendor);
+    if (!product[0]) read_string(d, product_text, product);
+
+    print(d->speed >= USB_SUPER ? "Bus 002" : "Bus 001");
+    print(" Device ");
+    print_decimal(d->slot / 100);
+    print_decimal(d->slot / 10 % 10);
+    print_decimal(d->slot % 10);
+    print(": ID ");  print_digits(d->id >> 16, 4);
+    print(":");      print_digits(d->id & 0xFFFF, 4);
+    print(" ");      print(vendor[0] ? vendor : "Unbekannter Hersteller");
+    print(" ");      print(product[0] ? product : "Unbekanntes Gerät");
+    print("\r\n");
+}
+
+// ---- Geräte einrichten ----
 
 // In buf steht die Konfiguration. Die erste Schnittstelle für
 // Massenspeicher suchen und ihre Endpunkte einrichten
@@ -193,14 +241,13 @@ static int setup_device(struct usb_device *d)
     if (get_descriptor(d, 0, DEVICE, 18) != 0) return -1;
     d->id = get16(buf + 8) << 16 | get16(buf + 10);
     uint32_t class = buf[4];
+    list(d, buf[14], buf[15]);
 
     if (get_descriptor(d, 0, CONFIGURATION, 9) != 0) return -1;
     uint32_t length = get16(buf + 2);
     if (length > sizeof buf) length = sizeof buf;
     if (get_descriptor(d, 0, CONFIGURATION, length) != 0) return -1;
 
-    print("USB: Gerät ");  print_hex(d->id);
-    print(class == CLASS_HUB ? ", Hub\r\n" : "\r\n");
     if (class == CLASS_HUB) {
         if (xhci_control(d, 0x00, SET_CONFIGURATION, buf[5], 0, 0, 0) != 0)
             return -1;
@@ -217,7 +264,10 @@ static void attach(struct usb_device *hub, uint32_t port, uint32_t speed)
 {
     struct usb_device *d = devices;
     while (d < devices + MAX_DEVICES && d->slot) d++;
-    if (d == devices + MAX_DEVICES) return;
+    if (d == devices + MAX_DEVICES) {
+        print("USB: zu viele Geräte.\r\n");
+        return;
+    }
 
     *d = (struct usb_device){ .speed = speed, .root_port = port };
     if (hub) {
@@ -232,7 +282,7 @@ static void attach(struct usb_device *hub, uint32_t port, uint32_t speed)
         }
     }
     if (xhci_add_device(d) != 0 || setup_device(d) != 0) {
-        print("USB: Gerät am Anschluss ");  print_hex(port);
+        print("USB: Gerät am Anschluss ");  print_decimal(port);
         print(" antwortet nicht.\r\n");
         xhci_remove_device(d);
     }

@@ -14,7 +14,10 @@ struct location {
     char           path[PATH_SIZE]; // "spiele\alt", leer = Hauptverzeichnis
 };
 
-void drives_init(void);
+#define MAX_DRIVES 26
+
+// FAT32 ab Block start zu einem Laufwerk machen, 0 = in Ordnung
+int drive_mount(int drive, int dev, uint32_t start);
 struct volume *get_drive(int drive);    // 0 = nicht vorhanden
 
 int get_current_drive(void);
