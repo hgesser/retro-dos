@@ -18,6 +18,14 @@ void gfx_draw(const char *cmd);
 
 void gfx_flush(void);
 
+/* Retro-DOS: text on the graphics screen, 8x8 pixels per character */
+void gfx_text_put(int row, int col, int ch, int attr);      /* always draws */
+void gfx_text_update(int row, int col, int ch, int attr);   /* if it differs */
+void gfx_text_scroll(int bottom);
+void gfx_text_cursor(int row, int col);     /* invert, twice = unchanged */
+void gfx_redraw(void);                      /* everything at the next flush */
+void gfx_line_style(int bits);              /* for the next gfx_line */
+
 /* Current drawing state */
 void gfx_set_color(int c);
 int  gfx_get_color(void);

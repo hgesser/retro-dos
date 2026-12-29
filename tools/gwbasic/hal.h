@@ -69,6 +69,10 @@ hal_ops_t *hal_dos_create(void);
 #ifdef __RETRODOS__
 /* Run a command ("" = COMMAND.COM itself), then restore the screen */
 int hal_retrodos_shell(const char *cmd, bool pause);
+void hal_retrodos_graphics(bool on);
+/* Part of the BASIC graphics screen, 320 or 640 pixels wide */
+void hal_retrodos_draw(const uint8_t *pixels, int stride, int x, int y,
+                       int width, int height, const uint32_t *palette);
 #endif
 
 #endif

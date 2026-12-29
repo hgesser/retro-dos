@@ -2,6 +2,7 @@
 // exec.c: Programme laden und starten
 
 #include "bdos.h"
+#include "bios.h"
 #include "path.h"
 #include "file.h"
 
@@ -86,7 +87,10 @@ uint64_t exec(const char *name, const char *args, const char *env)
     level++;
     handles_break[level] = 0;
     file_inherit(level);
+    int graphics = bios.graphics(0);        // das Neue beginnt mit Text
     last_code = run_user(base, (uint64_t)own_env, args, own_env);
+    bios.graphics(0);
+    bios.graphics(graphics);
     file_close_all(level);
     level--;
     return 0;

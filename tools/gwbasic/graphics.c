@@ -2,6 +2,9 @@
 #include "gwbasic.h"
 #include "hal.h"
 #include "error.h"
+#ifdef __RETRODOS__
+#include "tui.h"
+#endif
 #include <stdlib.h>
 #include <string.h>
 
@@ -24,7 +27,7 @@ static int current_color = 1;
 static int last_x, last_y;
 
 /* CGA default palette (RGBI) */
-#ifndef __MSDOS__
+#if !defined(__MSDOS__) || defined(__RETRODOS__)
 static const uint32_t default_palette[16] = {
     0x000000, 0x0000AA, 0x00AA00, 0x00AAAA,
     0xAA0000, 0xAA00AA, 0xAA5500, 0xAAAAAA,
@@ -42,6 +45,30 @@ static uint8_t cga_bios_color, cga_color;
 static bool vp_active;
 static bool vp_screen;  /* VIEW SCREEN flag */
 static int vp_x1, vp_y1, vp_x2, vp_y2;
+
+/* Retro-DOS: part of the framebuffer that is not on the screen yet */
+static int dirty_x1, dirty_y1, dirty_x2 = -1, dirty_y2 = -1;
+
+static void mark(int x1, int y1, int x2, int y2)
+{
+    if (x1 > x2) { int t = x1; x1 = x2; x2 = t; }
+    if (y1 > y2) { int t = y1; y1 = y2; y2 = t; }
+    if (x1 < 0) x1 = 0;
+    if (y1 < 0) y1 = 0;
+    if (x2 >= fb_width) x2 = fb_width - 1;
+    if (y2 >= fb_height) y2 = fb_height - 1;
+    if (x1 > x2 || y1 > y2) return;
+    if (dirty_x2 < 0) {
+        dirty_x1 = x1; dirty_y1 = y1; dirty_x2 = x2; dirty_y2 = y2;
+        return;
+    }
+    if (x1 < dirty_x1) dirty_x1 = x1;
+    if (y1 < dirty_y1) dirty_y1 = y1;
+    if (x2 > dirty_x2) dirty_x2 = x2;
+    if (y2 > dirty_y2) dirty_y2 = y2;
+}
+
+void gfx_redraw(void) { mark(0, 0, fb_width - 1, fb_height - 1); }
 
 /* Window state (WINDOW) */
 static bool win_active;
@@ -105,8 +132,14 @@ void gfx_init(int mode)
     vp_x1 = 0; vp_y1 = 0;
     vp_x2 = fb_width - 1; vp_y2 = fb_height - 1;
     win_active = false;
-    gfx_cls();
     reset_palette();
+#ifdef __RETRODOS__
+    hal_retrodos_graphics(true);
+    gfx_cls();
+    tui_set_size(TUI_DEFAULT_ROWS, fb_width / 8);
+#else
+    gfx_cls();
+#endif
 }
 
 void gfx_shutdown(void)
@@ -116,6 +149,10 @@ void gfx_shutdown(void)
 #else
     free(framebuf);
 #endif
+#ifdef __RETRODOS__
+    bool was_active = framebuf != NULL;
+    dirty_x2 = -1;
+#endif
     framebuf = NULL;
     fb_width = 0;
     fb_height = 0;
@@ -123,11 +160,77 @@ void gfx_shutdown(void)
     vp_active = false;
     win_active = false;
     reset_palette();
+#ifdef __RETRODOS__
+    if (was_active) {
+        hal_retrodos_graphics(false);
+        tui_set_size(0, 0);
+    }
+#endif
 }
+
+#ifdef __RETRODOS__
+/* ---- Text ---- */
+
+static const uint8_t font[256 * 8] = {
+#embed "../../fonts/font8x8-cp437.raw"
+};
+
+#define INVERSE 0x100
+static uint16_t text[25][80];       /* what the cells show now */
+
+void gfx_text_put(int row, int col, int ch, int attr)
+{
+    if (!framebuf || row < 0 || row >= 25 || col < 0 || col >= fb_width / 8) return;
+    int invert = attr == 0x70;      /* function key bar */
+    if (ch == 0) ch = ' ';
+    text[row][col] = ch | (invert ? INVERSE : 0);
+    int color = screen_mode == 2 ? 1 : 3;
+    for (int line = 0; line < 8; line++) {
+        uint8_t bits = font[ch * 8 + line] ^ (invert ? 0xFF : 0);
+        uint8_t *p = framebuf + (row * 8 + line) * fb_width + col * 8;
+        for (int i = 0; i < 8; i++)
+            p[i] = bits & (0x80 >> i) ? color : 0;
+    }
+    mark(col * 8, row * 8, col * 8 + 7, row * 8 + 7);
+}
+
+void gfx_text_update(int row, int col, int ch, int attr)
+{
+    if (!framebuf || row < 0 || row >= 25 || col < 0 || col >= fb_width / 8) return;
+    if (text[row][col] != ((ch ? ch : ' ') | (attr == 0x70 ? INVERSE : 0)))
+        gfx_text_put(row, col, ch, attr);
+}
+
+/* Rows 0 to bottom up by one, drawings move along as on the CGA */
+void gfx_text_scroll(int bottom)
+{
+    if (!framebuf) return;
+    memmove(framebuf, framebuf + 8 * fb_width, (size_t)bottom * 8 * fb_width);
+    memset(framebuf + bottom * 8 * fb_width, 0, 8 * fb_width);
+    memmove(text[0], text[1], bottom * sizeof(text[0]));
+    for (int col = 0; col < 80; col++) text[bottom][col] = ' ';
+    mark(0, 0, fb_width - 1, bottom * 8 + 7);
+}
+
+void gfx_text_cursor(int row, int col)
+{
+    if (!framebuf || row < 0 || row >= 25 || col < 0 || col >= fb_width / 8) return;
+    uint8_t *p = framebuf + (row * 8 + 7) * fb_width + col * 8;
+    for (int i = 0; i < 8; i++) p[i] ^= screen_mode == 2 ? 1 : 3;
+    mark(col * 8, row * 8 + 7, col * 8 + 7, row * 8 + 7);
+}
+#endif
 
 void gfx_cls(void)
 {
     if (!framebuf) return;
+    gfx_redraw();
+#ifdef __RETRODOS__
+    if (!vp_active) {
+        for (int row = 0; row < 25; row++)
+            for (int col = 0; col < 80; col++) text[row][col] = ' ';
+    }
+#endif
     if (vp_active) {
         for (int y = vp_y1; y <= vp_y2; y++)
             for (int x = vp_x1; x <= vp_x2; x++)
@@ -158,6 +261,8 @@ static inline void set_pixel(int x, int y, int color)
 {
     int cx1, cy1, cx2, cy2;
     clip_bounds(&cx1, &cy1, &cx2, &cy2);
+    int max = screen_mode == 2 ? 1 : 3;
+    if (color > max) color = max;
     if (x >= cx1 && x <= cx2 && y >= cy1 && y <= cy2)
         framebuf[(long)y * fb_width + x] = color;
 }
@@ -172,6 +277,7 @@ static inline int get_pixel(int x, int y)
 void gfx_pset(int x, int y, int color)
 {
     set_pixel(x, y, color);
+    mark(x, y, x, y);
     last_x = x;
     last_y = y;
 }
@@ -181,6 +287,11 @@ int gfx_point(int x, int y)
     return get_pixel(x, y);
 }
 
+/* LINE style: bit 15 is the first pixel, then round and round */
+static uint16_t line_style = 0xFFFF;
+
+void gfx_line_style(int bits) { line_style = bits; }
+
 /* Bresenham line */
 static void draw_line(int x0, int y0, int x1, int y1, int color)
 {
@@ -189,9 +300,12 @@ static void draw_line(int x0, int y0, int x1, int y1, int color)
     int sx = x0 < x1 ? 1 : -1;
     int sy = y0 < y1 ? 1 : -1;
     int err = dx + dy;
+    uint16_t style = line_style;
 
+    mark(x0, y0, x1, y1);
     for (;;) {
-        set_pixel(x0, y0, color);
+        if (style & 0x8000) set_pixel(x0, y0, color);
+        style = style << 1 | style >> 15;
         if (x0 == x1 && y0 == y1) break;
         int e2 = 2 * err;
         if (e2 >= dy) { err += dy; x0 += sx; }
@@ -207,6 +321,12 @@ void gfx_line(int x1, int y1, int x2, int y2, int color, int style)
         int xhi = x1 > x2 ? x1 : x2;
         int ylo = y1 < y2 ? y1 : y2;
         int yhi = y1 > y2 ? y1 : y2;
+        /* only what is visible, coordinates may be huge */
+        if (xlo < 0) xlo = 0;
+        if (ylo < 0) ylo = 0;
+        if (xhi >= fb_width) xhi = fb_width - 1;
+        if (yhi >= fb_height) yhi = fb_height - 1;
+        mark(xlo, ylo, xhi, yhi);
         for (int y = ylo; y <= yhi; y++)
             for (int x = xlo; x <= xhi; x++)
                 set_pixel(x, y, color);
@@ -223,30 +343,32 @@ void gfx_line(int x1, int y1, int x2, int y2, int color, int style)
     last_y = y2;
 }
 
-/* Midpoint circle with aspect ratio */
+/* Midpoint circle. As in GW-BASIC, the radius counts along x if the aspect
+ * (height : width in pixels) is up to 1, else along y. */
 void gfx_circle(int cx, int cy, int r, int color,
                 double start, double end, double aspect)
 {
-    if (r <= 0) return;
+    last_x = cx;
+    last_y = cy;
+    if (!framebuf || r < 0) return;
+    if (aspect <= 0) aspect = screen_mode == 2 ? 5.0 / 12.0 : 5.0 / 6.0;
+    double sx = aspect > 1 ? 1 / aspect : 1, sy = aspect > 1 ? 1 : aspect;
+    #define SCALE_X(v) ((int)((v) * sx + 0.5))
+    #define SCALE_Y(v) ((int)((v) * sy + 0.5))
+    mark(cx - r, cy - r, cx + r, cy + r);
 
     if (start == 0.0 && end == 0.0) {
         /* Full circle */
-        double ax = (aspect > 0) ? aspect : (5.0 / 6.0); /* CGA aspect */
         int x = 0, y = r;
         int d = 1 - r;
         while (x <= y) {
-            int px, py;
-            /* 8 octants with aspect adjustment */
-            px = (int)(x * ax); py = y;
-            set_pixel(cx + px, cy + py, color);
-            set_pixel(cx - px, cy + py, color);
-            set_pixel(cx + px, cy - py, color);
-            set_pixel(cx - px, cy - py, color);
-            px = (int)(y * ax); py = x;
-            set_pixel(cx + px, cy + py, color);
-            set_pixel(cx - px, cy + py, color);
-            set_pixel(cx + px, cy - py, color);
-            set_pixel(cx - px, cy - py, color);
+            for (int swap = 0; swap < 2; swap++) {
+                int px = SCALE_X(swap ? y : x), py = SCALE_Y(swap ? x : y);
+                set_pixel(cx + px, cy + py, color);
+                set_pixel(cx - px, cy + py, color);
+                set_pixel(cx + px, cy - py, color);
+                set_pixel(cx - px, cy - py, color);
+            }
             if (d < 0) {
                 d += 2 * x + 3;
             } else {
@@ -256,64 +378,74 @@ void gfx_circle(int cx, int cy, int r, int color,
             x++;
         }
     } else {
-        /* Arc: parametric with aspect */
-        double ax = (aspect > 0) ? aspect : (5.0 / 6.0);
-        double step = 1.0 / r;
+        /* Arc, counterclockwise. A negative angle also draws the radius */
+        bool start_line = start < 0, end_line = end < 0;
+        start = fabs(start);
+        end = end == 0.0 ? 2 * M_PI : fabs(end);
+        double stop = end < start ? end + 2 * M_PI : end;
+        double step = 1.0 / (r > 0 ? r : 1);
         if (step > 0.05) step = 0.05;
-        for (double a = start; a <= end; a += step) {
-            int px = cx + (int)(r * cos(a) * ax);
-            int py = cy - (int)(r * sin(a));
+        int px = cx, py = cy;
+        for (double a = start; ; a += step) {
+            if (a > stop) a = stop;
+            px = cx + (int)round(r * cos(a) * sx);
+            py = cy - (int)round(r * sin(a) * sy);
+            if (a == start && start_line) draw_line(cx, cy, px, py, color);
             set_pixel(px, py, color);
+            if (a >= stop) break;
         }
+        if (end_line) draw_line(cx, cy, px, py, color);
     }
-    last_x = cx;
-    last_y = cy;
+    #undef SCALE_X
+    #undef SCALE_Y
 }
 
-/* Flood fill (stack-based) */
+/* Flood fill, a whole run of pixels at a time */
 void gfx_paint(int x, int y, int fill_color, int border_color)
 {
     if (!framebuf) return;
-    if (x < 0 || x >= fb_width || y < 0 || y >= fb_height) return;
+    int left, top, right, bottom;
+    clip_bounds(&left, &top, &right, &bottom);
+    if (x < left || x > right || y < top || y > bottom) return;
+    int max = screen_mode == 2 ? 1 : 3;
+    if (fill_color > max) fill_color = max;
+    if (border_color > max) border_color = max;
 
-    int start = get_pixel(x, y);
-    if (start == fill_color || start == border_color) return;
+    #define OPEN(c) ((c) != fill_color && (c) != border_color)
+    int cap = 1024, n = 0;
+    struct seed { int16_t x, y; } *seeds = malloc(cap * sizeof(*seeds));
+    if (!seeds) gw_error(ERR_OM);
+    seeds[n++] = (struct seed){ x, y };
+    while (n > 0) {
+        struct seed s = seeds[--n];
+        uint8_t *row = framebuf + (long)s.y * fb_width;
+        if (!OPEN(row[s.x])) continue;
+        int x1 = s.x, x2 = s.x;
+        while (x1 > left && OPEN(row[x1 - 1])) x1--;
+        while (x2 < right && OPEN(row[x2 + 1])) x2++;
+        memset(row + x1, fill_color, x2 - x1 + 1);
+        mark(x1, s.y, x2, s.y);
 
-    /* Simple stack-based flood fill */
-    int stack_cap = 4096;
-    int *stack = malloc(stack_cap * 2 * sizeof(int));
-    if (!stack) return;
-    int sp = 0;
-
-    #define PUSH(px, py) do { \
-        if (sp < stack_cap) { stack[sp*2] = (px); stack[sp*2+1] = (py); sp++; } \
-    } while(0)
-    #define POP(px, py) do { sp--; (px) = stack[sp*2]; (py) = stack[sp*2+1]; } while(0)
-
-    PUSH(x, y);
-    while (sp > 0) {
-        int cx, cy;
-        POP(cx, cy);
-        if (cx < 0 || cx >= fb_width || cy < 0 || cy >= fb_height) continue;
-        int c = get_pixel(cx, cy);
-        if (c == fill_color || c == border_color) continue;
-        set_pixel(cx, cy, fill_color);
-        /* Grow stack if needed */
-        if (sp + 4 >= stack_cap) {
-            stack_cap *= 2;
-            int *ns = realloc(stack, stack_cap * 2 * sizeof(int));
-            if (!ns) break;
-            stack = ns;
+        /* one seed for every open run above and below */
+        for (int ny = s.y - 1; ny <= s.y + 1; ny += 2) {
+            if (ny < top || ny > bottom) continue;
+            row = framebuf + (long)ny * fb_width;
+            for (int i = x1; i <= x2; i++) {
+                if (!OPEN(row[i]) || (i > x1 && OPEN(row[i - 1]))) continue;
+                if (n == cap) {
+                    struct seed *more = realloc(seeds, 2 * cap * sizeof(*seeds));
+                    if (!more) { free(seeds); gw_error(ERR_OM); }
+                    seeds = more;
+                    cap *= 2;
+                }
+                seeds[n++] = (struct seed){ i, ny };
+            }
         }
-        PUSH(cx + 1, cy);
-        PUSH(cx - 1, cy);
-        PUSH(cx, cy + 1);
-        PUSH(cx, cy - 1);
     }
-
-    #undef PUSH
-    #undef POP
-    free(stack);
+    #undef OPEN
+    free(seeds);
+    last_x = x;
+    last_y = y;
 }
 
 /* Parse an integer from a DRAW string, advancing *pp. */
@@ -532,7 +664,14 @@ void gfx_draw(const char *cmd)
 /* Sixel output encoder */
 void gfx_flush(void)
 {
-#ifdef __MSDOS__
+#ifdef __RETRODOS__
+    if (!framebuf || dirty_x2 < 0) return;
+    uint32_t colors[4];
+    for (int i = 0; i < 4; i++) colors[i] = default_palette[palette_map[i]];
+    hal_retrodos_draw(framebuf, fb_width, dirty_x1, dirty_y1,
+                      dirty_x2 - dirty_x1 + 1, dirty_y2 - dirty_y1 + 1, colors);
+    dirty_x2 = -1;
+#elif defined(__MSDOS__)
     /* The BIOS text HAL cannot display Sixel. Keep graphics state available
        to POINT, sprites and virtual CGA memory without printing escape bytes. */
     return;
@@ -714,6 +853,8 @@ void gfx_view(bool screen_flag, int x1, int y1, int x2, int y2,
 
     /* Fill viewport */
     if (has_fill) {
+        if (fill > (screen_mode == 2 ? 1 : 3)) fill = screen_mode == 2 ? 1 : 3;
+        mark(vp_x1, vp_y1, vp_x2, vp_y2);
         for (int y = vp_y1; y <= vp_y2; y++)
             for (int x = vp_x1; x <= vp_x2; x++)
                 framebuf[(long)y * fb_width + x] = fill;
@@ -828,12 +969,14 @@ void gfx_palette_set(int attr, int color)
 {
     if (attr < 0 || attr > 15 || color < 0 || color > 15) return;
     palette_map[attr] = color;
+    gfx_redraw();
     gfx_flush();
 }
 
 void gfx_palette_reset(void)
 {
     reset_palette();
+    gfx_redraw();
     gfx_flush();
 }
 
@@ -843,6 +986,7 @@ void gfx_cga_color_out(uint8_t value)
 {
     cga_color = value;
     apply_cga_palette(value);
+    gfx_redraw();
     gfx_flush();
 }
 
@@ -907,6 +1051,7 @@ void gfx_cga_poke(uint16_t offset, uint8_t val)
     int bpp = (screen_mode == 2) ? 1 : 2;
     int ppb = 8 / bpp;
     int base_x = col_byte * ppb;
+    mark(base_x, row, base_x + ppb - 1, row);
     int mask = (1 << bpp) - 1;
 
     for (int i = 0; i < ppb; i++) {
@@ -999,7 +1144,10 @@ void gfx_sprite_put(int x, int y, const int16_t *buf, int bufsize, int action)
     int bytes_per_row = (width_bits + 7) / 8;
     if (bytes_per_row & 1) bytes_per_row++;
 
+    if (2 + ((long)bytes_per_row * h + 1) / 2 > bufsize) gw_error(ERR_FC);
+
     const uint8_t *src = (const uint8_t *)&buf[2];
+    mark(x, y, x + w - 1, y + h - 1);
     int mask = (1 << bpp) - 1;
 
     for (int row = 0; row < h; row++) {

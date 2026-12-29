@@ -43,6 +43,15 @@ time_t time(time_t *t)
     return now;
 }
 
+int timespec_get(struct timespec *t, int base)
+{
+    if (base != TIME_UTC) return 0;
+    long now = clock_now();
+    t->tv_sec  = now / 100;
+    t->tv_nsec = now % 100 * 10000000;
+    return base;
+}
+
 struct tm *localtime(const time_t *t)
 {
     static struct tm r;

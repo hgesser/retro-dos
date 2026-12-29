@@ -19,7 +19,15 @@ geändert, meist mit `__RETRODOS__` markiert:
 - `tokenizer.c`: `LIST` zeigt Zahlen mit allen Stellen und fügt nicht bei
   jedem Bearbeiten ein Leerzeichen ein
 - `input.c`: `INPUT` fragt bei falschen Angaben noch einmal, wie das Original
+- `eval.c`, `virmem.c`: `TIMER` zählt auch Hundertstel
 - `debug.c`, `hal.h`: kleine Anpassungen
 
-Grafik (`SCREEN 1` und `2`) wird berechnet, aber noch nicht angezeigt. Ton
+- `graphics.c`: Anzeige auf dem Bildschirm, Text in der Grafik, `PAINT` füllt
+  ganze Streifen und bleibt im Fenster von `VIEW`, `CIRCLE` mit dem
+  Seitenverhältnis des Originals und mit Bögen über 0 Grad hinweg. In
+  `interp.c` dazu `STEP`, gestrichelte Linien und `GET`/`PUT` mit jedem
+  Zahlenfeld
+
+Grafik gibt es wie bei einer CGA-Karte: `SCREEN 1` mit 320 x 200 Pixeln in 4
+Farben und `SCREEN 2` mit 640 x 200 in 2. Muster für `PAINT` fehlen. Ton
 (`SOUND`, `PLAY`, `BEEP`) bleibt stumm.

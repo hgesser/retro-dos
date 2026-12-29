@@ -81,6 +81,8 @@ extern tui_state_t tui;
 /* Lifecycle */
 void tui_init(bool fullscreen);
 void tui_shutdown(void);
+/* Retro-DOS: new size and an empty screen, 0 = as at the start */
+void tui_set_size(int rows, int cols);
 
 /* Screen cell access macro */
 #define TUI_CELL(r, c) tui.screen[(r) * tui.cols + (c)]

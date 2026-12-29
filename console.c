@@ -14,6 +14,7 @@ static const uint8_t font[256 * FONT_H] = {
 
 static volatile uint32_t *fb;
 static uint32_t fb_stride;      // Pixel pro Zeile
+static int graphics = 0;        // Framebuffer gehört einem Programm
 
 // Textpuffer: maßgeblicher Bildschirminhalt, der Framebuffer
 // ist nur sein Abbild. Aufbau wie beim PC (B800:0000).
@@ -59,6 +60,7 @@ static uint8_t attribute(void)
 // eine Zelle des Textpuffers auf den Schirm bringen
 static void draw_cell(int x, int y)
 {
+    if (graphics) return;
     struct cell z = screen[y][x];
     const uint8_t *glyph = &font[z.ch * FONT_H];
     uint32_t f = palette[z.attr & 0x0F], b = palette[z.attr >> 4];
@@ -102,7 +104,7 @@ static void line_feed(void)
         for (int x = 0; x < COLUMNS; x++)
             screen[y-1][x] = screen[y][x];
     volatile uint32_t *first = fb + top * FONT_H * fb_stride;
-    if (bottom > top)
+    if (bottom > top && !graphics)
         copy_up(first, first + FONT_H * fb_stride,
                 (bottom - top) * FONT_H * fb_stride * 4);
     clear_cells(bottom, 0, COLUMNS);
@@ -110,7 +112,7 @@ static void line_feed(void)
 
 void console_cursor(int on)
 {
-    if (fb == 0) return;
+    if (fb == 0 || graphics) return;
     draw_cell(col, row);
     if (!on || cursor_hidden) return;
 
@@ -290,6 +292,58 @@ void console_put(char c)
     draw_cell(col, row);
     if (col < COLUMNS - 1) col++;
     else                   wrap = 1;
+}
+
+// ---- Grafik ----
+
+int console_graphics(int on)
+{
+    int before = graphics;
+    if (fb == 0 || on == before) return before;
+    graphics = on;
+    if (on) {
+        for (int y = 0; y < ROWS * FONT_H; y++)
+            for (int x = 0; x < COLUMNS * FONT_W; x++)
+                fb[y * fb_stride + x] = 0;
+    } else {
+        for (int y = 0; y < ROWS; y++)
+            for (int x = 0; x < COLUMNS; x++)
+                draw_cell(x, y);
+    }
+    return before;
+}
+
+void console_draw(const struct image *image)
+{
+    const uint32_t screen_width = COLUMNS * FONT_W, screen_height = ROWS * FONT_H;
+    uint32_t sx = image->scale_x, sy = image->scale_y;
+    uint32_t w = image->width, h = image->height;
+
+    if (!graphics || sx == 0 || sy == 0) return;
+    if (image->x >= screen_width || image->y >= screen_height) return;
+    if (w > (screen_width  - image->x) / sx) w = (screen_width  - image->x) / sx;
+    if (h > (screen_height - image->y) / sy) h = (screen_height - image->y) / sy;
+    if (w == 0) return;
+
+    uint32_t color = image->palette[0];
+    uint8_t  last = 0;
+    for (uint32_t y = 0; y < h; y++) {
+        volatile uint32_t *p = fb + (image->y + y * sy) * fb_stride + image->x;
+        uintptr_t src = (uintptr_t)image->pixels + (uint64_t)y * image->stride;
+
+        // Ohne Daten-Cache ist Lesen teuer, darum immer 8 Pixel auf einmal
+        uint64_t eight = *(const uint64_t *)(src & ~7UL) >> (src & 7) * 8;
+        for (uint32_t x = 0; x < w; x++, src++, eight >>= 8) {
+            if (x > 0 && (src & 7) == 0) eight = *(const uint64_t *)src;
+            if ((uint8_t)eight != last) {
+                last = (uint8_t)eight;
+                color = image->palette[last];
+            }
+            for (uint32_t i = 0; i < sx; i++, p++)
+                for (uint32_t j = 0; j < sy; j++)
+                    p[j * fb_stride] = color;
+        }
+    }
 }
 
 int console_column(void)

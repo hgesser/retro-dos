@@ -447,5 +447,7 @@ const struct bios bios = {
     .init   = pi4_init,
     .read_block = pi4_read_block,
     .write_block = pi4_write_block,
-    .column = console_column
+    .column = console_column,
+    .graphics = console_graphics,
+    .draw = console_draw
 };

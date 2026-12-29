@@ -339,6 +339,13 @@ void bdos(struct frame *f)
             break;
         case 0x4C:          // Programm beenden, Code in x0
             exit_user(f->x[0]);
+        // Ab 100h: Bildschirm, bei DOS Sache des BIOS (int 10h)
+        case 0x100:         // Grafik an oder aus, liefert den alten Wert
+            f->x[0] = (uint64_t)bios.graphics(f->x[0] != 0);
+            break;
+        case 0x101:         // Bild zeichnen: x0 = Zeiger, siehe image.h
+            bios.draw((const struct image *)f->x[0]);
+            break;
         default:            // unbekannte Funktion
             f->x[0] = (uint64_t)-1;
     }

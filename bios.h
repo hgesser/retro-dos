@@ -3,6 +3,7 @@
 
 #pragma once
 #include <stdint.h>
+#include "image.h"
 
 // Gerätenummern für read_block
 #define DEV_RAMDISK 0
@@ -18,6 +19,8 @@ struct bios {
     int  (*read_block)(int dev, uint32_t block, void *buf);  // 0 = in Ordnung
     int  (*write_block)(int dev, uint32_t block, const void *buf);
     int  (*column)(void);       // Spalte des Cursors, 80 = Zeile ist voll
+    int  (*graphics)(int on);   // Grafik an oder aus, liefert den alten Wert
+    void (*draw)(const struct image *image);    // nur bei Grafik
 };
 
 extern const struct bios bios;

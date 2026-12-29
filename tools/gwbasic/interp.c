@@ -865,6 +865,24 @@ static int eval_gfx_y(void)
     return gfx_map_y((double)gw_eval_int());
 }
 
+/* Retro-DOS: [STEP](x,y). STEP counts from the last point. */
+static void eval_gfx_point(int *x, int *y)
+{
+    int from_x = 0, from_y = 0;
+    gw_skip_spaces();
+    if (gw_chrgot() == TOK_STEP) {
+        gw_chrget();
+        gfx_get_last(&from_x, &from_y);
+        from_x -= gfx_map_x(0);
+        from_y -= gfx_map_y(0);
+    }
+    gw_expect('(');
+    *x = from_x + eval_gfx_x();
+    gw_expect(',');
+    *y = from_y + eval_gfx_y();
+    gw_expect_rparen();
+}
+
 /* Graphics GET (x1,y1)-(x2,y2), array */
 static void stmt_gfx_get(void)
 {
@@ -876,19 +894,17 @@ static void stmt_gfx_get(void)
     gw_expect_rparen();
     gw_skip_spaces();
     gw_expect(TOK_MINUS);
-    gw_expect('(');
-    int x2 = eval_gfx_x();
-    gw_skip_spaces();
-    gw_expect(',');
-    int y2 = eval_gfx_y();
-    gw_expect_rparen();
+    gfx_set_last(x1, y1);
+    int x2, y2;
+    eval_gfx_point(&x2, &y2);
     gw_skip_spaces();
     gw_expect(',');
 
     char name[GW_NAME_SIZE];
     gw_valtype_t type = gw_parse_varname(name);
-    if (type != VT_INT)
+    if (type == VT_STR)
         gw_error(ERR_TM);
+    int words = type / 2;           /* 16-bit words per element */
 
     int required = gfx_sprite_size(x1, y1, x2, y2);
     if (required <= 0) gw_error(ERR_FC);
@@ -898,23 +914,23 @@ static void stmt_gfx_get(void)
     array_entry_t *a = NULL;
     for (int i = 0; i < gw.array_count; i++) {
         if (strcmp(gw.arrays[i].name, name) == 0
-            && gw.arrays[i].type == VT_INT) {
+            && gw.arrays[i].type == type) {
             a = &gw.arrays[i];
             break;
         }
     }
     if (!a) gw_error(ERR_FC);
-    if (a->total_elements < required) gw_error(ERR_FC);
+    if (a->total_elements * words < required) gw_error(ERR_FC);
 
     /* Build a flat int16 buffer from the array's ival fields */
-    int16_t *buf = malloc(a->total_elements * sizeof(int16_t));
+    int16_t *buf = calloc(a->total_elements, type);
     if (!buf) gw_error(ERR_OM);
 
-    gfx_sprite_get(x1, y1, x2, y2, buf, a->total_elements);
+    gfx_sprite_get(x1, y1, x2, y2, buf, a->total_elements * words);
 
-    /* Copy back to array */
-    for (int i = 0; i < a->total_elements && i < required; i++)
-        a->data[i].ival = buf[i];
+    /* Copy back to array, just the bytes whatever its type is */
+    for (int i = 0; i < a->total_elements && i * words < required; i++)
+        memcpy(&a->data[i].ival, &buf[i * words], type);
 
     free(buf);
 }
@@ -933,14 +949,15 @@ static void stmt_gfx_put(void)
 
     char name[GW_NAME_SIZE];
     gw_valtype_t type = gw_parse_varname(name);
-    if (type != VT_INT)
+    if (type == VT_STR)
         gw_error(ERR_TM);
+    int words = type / 2;           /* 16-bit words per element */
 
     /* Find the array */
     array_entry_t *a = NULL;
     for (int i = 0; i < gw.array_count; i++) {
         if (strcmp(gw.arrays[i].name, name) == 0
-            && gw.arrays[i].type == VT_INT) {
+            && gw.arrays[i].type == type) {
             a = &gw.arrays[i];
             break;
         }
@@ -963,12 +980,12 @@ static void stmt_gfx_put(void)
     }
 
     /* Build int16 buffer from array */
-    int16_t *buf = malloc(a->total_elements * sizeof(int16_t));
+    int16_t *buf = calloc(a->total_elements, type);
     if (!buf) gw_error(ERR_OM);
     for (int i = 0; i < a->total_elements; i++)
-        buf[i] = a->data[i].ival;
+        memcpy(&buf[i * words], &a->data[i].ival, type);
 
-    gfx_sprite_put(x, y, buf, a->total_elements, action);
+    gfx_sprite_put(x, y, buf, a->total_elements * words, action);
     free(buf);
 }
 
@@ -1175,11 +1192,8 @@ inline_statement:
         if (xstmt == XSTMT_CIRCLE) {
             gw_chrget();
             gw_skip_spaces();
-            gw_expect('(');
-            int cx = eval_gfx_x();
-            gw_expect(',');
-            int cy = eval_gfx_y();
-            gw_expect_rparen();
+            int cx, cy;
+            eval_gfx_point(&cx, &cy);
             gw_expect(',');
             int radius = gw_eval_int();
             int color = gfx_get_color();
@@ -1232,23 +1246,22 @@ inline_statement:
         if (xstmt == XSTMT_PAINT) {
             gw_chrget();
             gw_skip_spaces();
-            gw_expect('(');
-            int px = eval_gfx_x();
-            gw_expect(',');
-            int py = eval_gfx_y();
-            gw_expect_rparen();
-            int fill_c = gfx_get_color(), border_c = 0;
+            int px, py;
+            eval_gfx_point(&px, &py);
+            int fill_c = gfx_get_color(), border_c = -1;
             gw_skip_spaces();
             if (gw_chrgot() == ',') {
                 gw_chrget();
-                fill_c = gw_eval_int();
+                gw_skip_spaces();
+                if (gw_chrgot() != ',') fill_c = gw_eval_int();
                 gw_skip_spaces();
                 if (gw_chrgot() == ',') {
                     gw_chrget();
                     border_c = gw_eval_int();
                 }
             }
-            gfx_paint(px, py, fill_c, border_c);
+            /* without a border color, the fill color is the border */
+            gfx_paint(px, py, fill_c, border_c < 0 ? fill_c : border_c);
             gfx_flush();
             return;
         }
@@ -2575,31 +2588,22 @@ inline_statement:
             int x1, y1, x2, y2;
             /* First point is optional (uses last point) */
             gw_skip_spaces();
-            if (gw_chrgot() == '(') {
-                gw_chrget();
-                x1 = eval_gfx_x();
-                gw_expect(',');
-                y1 = eval_gfx_y();
-                gw_expect_rparen();
+            if (gw_chrgot() == '(' || gw_chrgot() == TOK_STEP) {
+                eval_gfx_point(&x1, &y1);
+                gfx_set_last(x1, y1);
             } else {
                 gfx_get_last(&x1, &y1);
             }
             gw_skip_spaces();
             gw_expect(TOK_MINUS);
-            gw_expect('(');
-            x2 = eval_gfx_x();
-            gw_expect(',');
-            y2 = eval_gfx_y();
-            gw_expect_rparen();
+            eval_gfx_point(&x2, &y2);
             int color = gfx_get_color();
             int style = GFX_LINE;
             gw_skip_spaces();
             if (gw_chrgot() == ',') {
                 gw_chrget();
                 gw_skip_spaces();
-                if (gw_chrgot() != ',' && gw_chrgot() != 0 && gw_chrgot() != ':' &&
-                    gw_chrgot() != 'B' && gw_chrgot() != 'b' &&
-                    !gw_is_letter(gw_chrgot()))
+                if (gw_chrgot() != ',' && gw_chrgot() != 0 && gw_chrgot() != ':')
                     color = gw_eval_int();
                 gw_skip_spaces();
                 if (gw_chrgot() == ',') {
@@ -2615,9 +2619,15 @@ inline_statement:
                             style = GFX_BOX;
                         }
                     }
+                    gw_skip_spaces();
+                    if (gw_chrgot() == ',') {       /* dotted lines */
+                        gw_chrget();
+                        gfx_line_style(gw_eval_uint16());
+                    }
                 }
             }
             gfx_line(x1, y1, x2, y2, color, style);
+            gfx_line_style(0xFFFF);
             gfx_flush();
             return;
         }
@@ -2914,6 +2924,7 @@ inline_statement:
             if (gw_chrgot() != ',' && gw_chrgot() != 0 && gw_chrgot() != ':')
                 gw_eval_int();
         }
+        if (mode < 0 || mode > 2) gw_error(ERR_FC);     /* CGA only */
         if (mode == 0) {
             gfx_shutdown();
         } else {
@@ -2927,11 +2938,8 @@ inline_statement:
         int is_preset = (tok == TOK_PRESET);
         gw_chrget();
         gw_skip_spaces();
-        gw_expect('(');
-        int px = eval_gfx_x();
-        gw_expect(',');
-        int py = eval_gfx_y();
-        gw_expect_rparen();
+        int px, py;
+        eval_gfx_point(&px, &py);
         int color = is_preset ? 0 : gfx_get_color();
         gw_skip_spaces();
         if (gw_chrgot() == ',') {

@@ -4,6 +4,7 @@
 
 #pragma once
 #include <stdint.h>
+#include "image.h"
 
 // fb = Framebuffer mit 640 x 480 Pixeln zu 32 Bit, stride = Pixel pro Zeile
 void console_init(volatile uint32_t *fb, uint32_t stride);
@@ -15,6 +16,7 @@ void console_init(volatile uint32_t *fb, uint32_t stride);
 //   ESC[nA B C D            Cursor hoch, runter, rechts, links
 //   ESC[nJ                  löschen: 0 = bis Ende, 1 = ab Anfang, 2 = alles
 //   ESC[nK                  dasselbe für die Zeile
+//   ESC[o;ur               nur die Zeilen o bis u rollen, ESC[r = alle
 //   ESC[s  ESC[u            Position merken und zurückkehren
 //   ESC[?25l  ESC[?25h      Cursor aus und an
 void console_put(char c);
@@ -22,3 +24,8 @@ void console_put(char c);
 // Cursor zeigen oder wegnehmen, solange auf eine Taste gewartet wird
 void console_cursor(int on);
 int  console_column(void);      // 0 bis 79, 80 = Zeile ist voll
+
+// Grafik an: Der Framebuffer gehört dem Programm. Text kommt nur noch in den
+// Textpuffer und erscheint, wenn die Grafik wieder aus ist
+int  console_graphics(int on);  // liefert den alten Wert
+void console_draw(const struct image *image);

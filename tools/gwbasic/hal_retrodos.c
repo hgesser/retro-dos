@@ -6,6 +6,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <video.h>
+#include "graphics.h"
 #include "hal.h"
 
 static hal_ops_t ops;
@@ -51,12 +53,16 @@ static void show(void)
 {
     if (changed) screen_update();
     changed = false;
+    gfx_flush();
 }
 
 static void render_run(int y, int x, const uint8_t *chars,
                        const uint8_t *colors, int len)
 {
     if (y >= SCREEN_HEIGHT) return;
+    if (gfx_active())
+        for (int i = 0; i < len; i++)
+            gfx_text_update(y, x + i, chars[i], colors[i]);
     for (int i = 0; i < len && x + i < SCREEN_WIDTH; i++)
         screen[y][x + i] = colors[i] << 8 | (chars[i] ? chars[i] : ' ');
     changed = true;
@@ -65,6 +71,7 @@ static void render_run(int y, int x, const uint8_t *chars,
 static void scroll(int bottom, int color)
 {
     screen_scroll(0, bottom, color);
+    gfx_text_scroll(bottom);
 }
 
 static int cursor_x = 0, cursor_y = 0;
@@ -93,12 +100,43 @@ static void clear(void)
     changed = true;
 }
 
+// ---- Grafik ----
+
+// Bei SCREEN 1 und 2 ist das Bild 640 x 400 Pixel groß, wie die 25
+// Textzeilen. Die Textausgabe läuft weiter, zu sehen ist sie dann aber nur
+// an der seriellen Schnittstelle
+void hal_retrodos_graphics(bool on)
+{
+    if (ops.is_tty) video_graphics(on);
+}
+
+void hal_retrodos_draw(const uint8_t *pixels, int stride, int x, int y,
+                       int width, int height, const uint32_t *palette)
+{
+    if (!ops.is_tty) return;
+    int scale = stride == 320 ? 2 : 1;
+    struct image image = {
+        .pixels = pixels + y * stride + x, .palette = palette,
+        .stride = stride, .x = x * scale, .y = y * 2,
+        .width = width, .height = height, .scale_x = scale, .scale_y = 2,
+    };
+    video_draw(&image);
+}
+
 // ---- Tastatur ----
 
 static int get_key(void)
 {
     if (!isatty(fileno(stdin))) return getchar();
     show();
+    if (gfx_active() && cursor_on && !key_ready()) {
+        gfx_text_cursor(cursor_y, cursor_x);
+        gfx_flush();
+        while (!key_ready())
+            ;
+        gfx_text_cursor(cursor_y, cursor_x);
+        gfx_flush();
+    }
     unsigned key = key_read();
     return key & 0xFF ? key & 0xFF : 0x100 | key >> 8;
 }
@@ -129,12 +167,18 @@ int hal_retrodos_shell(const char *cmd, bool pause)
 {
     fflush(NULL);
     if (!ops.is_tty) return system(cmd);
+    bool graphics = gfx_active();
+    if (graphics) video_graphics(0);
     screen_close();                 // danach zeichnet screen_update alles neu
     int code = system(cmd);
     if (pause) {
         printf("\nWeiter mit beliebiger Taste . . . ");
         fflush(stdout);
         key_read();
+    }
+    if (graphics) {
+        video_graphics(1);
+        gfx_redraw();
     }
     changed = true;
     show();

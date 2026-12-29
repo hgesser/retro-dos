@@ -1021,11 +1021,21 @@ static gw_value_t eval_atom(void)
         }
         if (xtok == XSTMT_TIMER) {
             gw_chrget();
+#ifdef __RETRODOS__
+            struct timespec ts;
+            timespec_get(&ts, TIME_UTC);
+            time_t now = ts.tv_sec + gw.time_offset_secs;
+#else
             time_t now = time(NULL) + gw.time_offset_secs;
+#endif
             struct tm *tm = localtime(&now);
             gw_value_t v;
             v.type = VT_SNG;
             v.fval = (float)(tm->tm_hour * 3600 + tm->tm_min * 60 + tm->tm_sec);
+#ifdef __RETRODOS__
+            /* fractions of a second, for games and short pauses */
+            v.fval = (float)(v.fval + ts.tv_nsec / 1e9);
+#endif
             return v;
         }
         /* ENVIRON$("varname") — read environment variable */

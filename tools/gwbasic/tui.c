@@ -1,5 +1,6 @@
 #include "tui.h"
 #include "hal.h"
+#include "graphics.h"
 #include "gwbasic.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -117,6 +118,11 @@ void tui_putch(int ch)
 
     TUI_CELL(tui.cursor_row, tui.cursor_col).ch = (uint8_t)ch;
     TUI_CELL(tui.cursor_row, tui.cursor_col).attr = tui.current_attr;
+#ifdef __RETRODOS__
+    /* also covers a drawing if the cell had the same character before */
+    if (gfx_active())
+        gfx_text_put(tui.cursor_row, tui.cursor_col, (uint8_t)ch, tui.current_attr);
+#endif
     advance_cursor();
 }
 
@@ -928,6 +934,18 @@ void tui_init(bool fullscreen)
 
     /* Show KEY bar by default (matches real GW-BASIC) */
     tui_key_on();
+}
+
+void tui_set_size(int rows, int cols)
+{
+    static int first_rows, first_cols;
+    if (!tui.active) return;
+    if (!first_rows) { first_rows = tui.rows; first_cols = tui.cols; }
+    tui.rows = rows ? rows : first_rows;
+    tui.cols = cols ? cols : first_cols;
+    gw_hal->screen_width = tui.cols;
+    tui.view_bottom = tui.rows - (tui.key_bar_visible ? 2 : 1);
+    tui_cls();
 }
 
 void tui_shutdown(void)

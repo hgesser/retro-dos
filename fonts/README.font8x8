@@ -1,0 +1,5 @@
+font8x8-cp437.raw: 256 Zeichen in der Reihenfolge von CP437, je 8 Bytes.
+
+Aus https://github.com/dhepper/font8x8 (Daniel Hepper, nach Marcel Sondaar
+und den VGA-Schriften von IBM, Public Domain). Was dort fehlt, ist aus
+spleen-8x16-cp437.raw verkleinert, siehe LICENSE.spleen.
