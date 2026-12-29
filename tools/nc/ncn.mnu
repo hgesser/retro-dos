@@ -1,0 +1,5 @@
+; Benutzermen (F2): eine Zeile je Eintrag, "Name;Befehl"
+; !.! = Datei mit Pfad, ! = Name ohne Endung, !: = Laufwerk, !\ = Ordner
+Datei mit EDIT bearbeiten;EDIT !.!
+Datei seitenweise anzeigen;MORE < !.!
+GW-BASIC starten;GWBASIC

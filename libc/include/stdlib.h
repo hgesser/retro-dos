@@ -26,6 +26,8 @@ int   atoi(const char *s);
 long  atol(const char *s);
 long  strtol(const char *s, char **end, int base);
 unsigned long strtoul(const char *s, char **end, int base);
+#define strtoll  strtol              // long hat schon 64 Bits
+#define strtoull strtoul
 double strtod(const char *s, char **end);
 float  strtof(const char *s, char **end);
 double atof(const char *s);
@@ -45,6 +47,7 @@ void *bsearch(const void *key, const void *base, size_t count, size_t size,
 // gehören nicht zum Standard, gab es aber in jedem DOS-Compiler
 extern int    __argc;
 extern char **__argv;
+size_t coreleft(void);              // freier Speicher in Bytes
 char *itoa(int n, char *buf, int base);
 char *ltoa(long n, char *buf, int base);
 char *ultoa(unsigned long n, char *buf, int base);

@@ -1,0 +1,4 @@
+; Men "Tools" (F9): eine Zeile je Eintrag, "Name;Befehl"
+Datum;DATE
+Uhrzeit;TIME
+Version;VER

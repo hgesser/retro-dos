@@ -194,6 +194,7 @@ static void init(void)
 
 static void finish(void)
 {
+    screen_close();                 // SYSTEM kommt ohne tui_leave hierher
     fflush(NULL);
 }
 

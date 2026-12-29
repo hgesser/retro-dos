@@ -13,7 +13,9 @@
 
 #define FA_RDONLY 0x01
 #define FA_HIDDEN 0x02
+#define FA_SYSTEM 0x04
 #define FA_DIREC  0x10
+#define FA_ARCH   0x20
 
 struct ffblk {
     unsigned char  ff_attrib;
@@ -44,3 +46,4 @@ char *getcwd(char *buf, int size);  // mit Laufwerk, "A:\DOS"
 int   chdir(const char *path);
 int   mkdir(const char *path);
 int   rmdir(const char *path);
+int   setattr(const char *path, int attr);  // FA_..., auch für Verzeichnisse

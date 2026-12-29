@@ -117,6 +117,20 @@ void screen_cursor(int x, int y, int visible)
     cursor_y = y;
 }
 
+int screen_read(uint16_t cells[SCREEN_HEIGHT][SCREEN_WIDTH])
+{
+    return bdos_call(0x102, (uint64_t)cells);
+}
+
+void screen_leave(void)
+{
+    if (!active) return;
+    screen_update();
+    active = 0;
+    add("\x1b[0m\x1b[?25h");
+    send();
+}
+
 void screen_close(void)
 {
     if (!active) return;

@@ -16,5 +16,10 @@ void screen_update(void);           // nur Geändertes ausgeben
 void screen_cursor(int x, int y, int visible);
 void screen_scroll(int top, int bottom, int color); // Zeilen top bis bottom um
                                     // eine nach oben, unten eine leere
+int  screen_read(uint16_t cells[SCREEN_HEIGHT][SCREEN_WIDTH]);  // holen, was
+                                    // jetzt zu sehen ist, auch von anderen
+                                    // Programmen. Cursor: Zeile * 256 + Spalte
+void screen_leave(void);            // wie screen_close(), der Bildschirm bleibt
+                                    // aber stehen
 void screen_close(void);            // Bildschirm leeren, zurück zu normalem
                                     // Text. screen_update() beginnt neu

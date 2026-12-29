@@ -1,0 +1,7 @@
+; Dateizuordnungen: was Enter, F3 und F4 mit einer Datei tun
+;   endungen: befehl       Enter
+;   F3 endungen: befehl    F3 statt des eingebauten Betrachters
+;   F4 endungen: befehl    F4 statt des eingebauten Editors
+; !.! = Datei mit Pfad, ! = Name ohne Endung, !: = Laufwerk, !\ = Ordner
+bas: GWBASIC !.!
+txt ini mnu ext: EDIT !.!

@@ -25,6 +25,10 @@ void console_put(char c);
 void console_cursor(int on);
 int  console_column(void);      // 0 bis 79, 80 = Zeile ist voll
 
+// Alle 80 x 30 Zellen kopieren: Zeichen in den unteren 8 Bits, darüber die
+// Farbe. Liefert die Stelle des Cursors, Zeile * 256 + Spalte
+int  console_read(uint16_t *cells);
+
 // Grafik an: Der Framebuffer gehört dem Programm. Text kommt nur noch in den
 // Textpuffer und erscheint, wenn die Grafik wieder aus ist
 int  console_graphics(int on);  // liefert den alten Wert

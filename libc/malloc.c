@@ -115,3 +115,11 @@ void *realloc(void *p, size_t size)
     free(p);
     return copy;
 }
+
+size_t coreleft(void)
+{
+    size_t n = 0;
+    for (struct block *b = (struct block *)heap; !is_end(b); b = next(b))
+        if (!b->used) n += b->size;
+    return n;
+}

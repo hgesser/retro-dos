@@ -21,6 +21,7 @@ struct bios {
     int  (*column)(void);       // Spalte des Cursors, 80 = Zeile ist voll
     int  (*graphics)(int on);   // Grafik an oder aus, liefert den alten Wert
     void (*draw)(const struct image *image);    // nur bei Grafik
+    int  (*read_text)(uint16_t *cells);         // Text vom Bildschirm holen
 };
 
 extern const struct bios bios;

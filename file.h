@@ -9,6 +9,7 @@ int     file_open(const char *path, int mode);          // Handle
 int     file_create(const char *path, int attr);        // neu oder geleert
 int     file_delete(const char *path);
 int     file_rename(const char *from, const char *to);  // auch Verzeichnisse
+int     file_set_attr(const char *path, int attr);      // auch Verzeichnisse
 int     dir_create(const char *path);
 int     dir_delete(const char *path);                   // nur leere
 int     file_close(int handle);

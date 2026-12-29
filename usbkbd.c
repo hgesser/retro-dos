@@ -129,6 +129,7 @@ static void put_key(uint8_t key, int modifiers)
     }
     if (modifiers & CTRL) {
         if (key >= 4 && key <= 29)                    c = key - 3;
+        else if (c == '\r')                           c = '\n';
         else if (c == '[' || c == '\\' || c == ']')   c &= 0x1F;
         else if (c >= ' ' && c != 0x7F)               return;
     }

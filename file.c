@@ -206,6 +206,20 @@ int file_rename(const char *from, const char *to)
     return fat_rename(l.volume, &e, target.dir, last);
 }
 
+int file_set_attr(const char *path, int attr)
+{
+    const int allowed = ATTR_READONLY | ATTR_HIDDEN | ATTR_SYSTEM | ATTR_ARCHIVE;
+    struct location l;
+    struct fat_entry e;
+    int r = path_find(path, &l, &e);
+    if (r != 0) return r;
+    if (e.name[0] == 0) return ERR_ACCESS;          // Hauptverzeichnis, "."
+    if (in_use(l.volume, &e, 1)) return ERR_ACCESS;
+    e.attr = (e.attr & ~allowed) | (attr & allowed);
+    r = fat_update(l.volume, &e);
+    return r != 0 ? r : fat_flush(l.volume);
+}
+
 int dir_create(const char *path)
 {
     struct location l;

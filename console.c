@@ -346,6 +346,14 @@ void console_draw(const struct image *image)
     }
 }
 
+int console_read(uint16_t *cells)
+{
+    for (int y = 0; y < ROWS; y++)
+        for (int x = 0; x < COLUMNS; x++)
+            *cells++ = screen[y][x].attr << 8 | screen[y][x].ch;
+    return row << 8 | col;
+}
+
 int console_column(void)
 {
     return wrap ? COLUMNS : col;

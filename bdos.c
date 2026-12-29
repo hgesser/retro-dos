@@ -304,6 +304,10 @@ void bdos(struct frame *f)
         case 0x43:          // Attribute lesen, negativ = nicht gefunden
             f->x[0] = get_attr((const char *)f->x[0]);
             break;
+        case 0x7143:        // Attribute setzen: x0 = Pfad, x1 = Attribute
+            f->x[0] = (uint64_t)file_set_attr((const char *)f->x[0],
+                                              (int)f->x[1]);
+            break;
         case 0x44:          // Handle x0: 1 = Konsole, 0 = Datei oder NUL
             f->x[0] = (uint64_t)file_is_console((int)f->x[0]);
             break;
@@ -345,6 +349,10 @@ void bdos(struct frame *f)
             break;
         case 0x101:         // Bild zeichnen: x0 = Zeiger, siehe image.h
             bios.draw((const struct image *)f->x[0]);
+            break;
+        case 0x102:         // Text vom Bildschirm holen: x0 = Platz für
+                            // 80 x 30 Zellen zu 16 Bits, siehe console.h
+            f->x[0] = (uint64_t)bios.read_text((uint16_t *)f->x[0]);
             break;
         default:            // unbekannte Funktion
             f->x[0] = (uint64_t)-1;

@@ -16,7 +16,7 @@ int __set_errno(int64_t error)
         case ERR_PATH:      errno = ENOENT;     break;
         case ERR_DRIVE:     errno = ENODEV;     break;
         case ERR_TOO_MANY:  errno = EMFILE;     break;
-        case ERR_NOT_EMPTY:
+        case ERR_NOT_EMPTY: errno = ENOTEMPTY;  break;
         case ERR_CURRENT:
         case ERR_ACCESS:    errno = EACCES;     break;
         case ERR_HANDLE:    errno = EBADF;      break;
@@ -46,6 +46,7 @@ char *strerror(int error)
         case EINVAL:    return "Ungültige Angabe";
         case EMFILE:    return "Zu viele offene Dateien";
         case ENOSPC:    return "Datenträger voll";
+        case ENOTEMPTY: return "Verzeichnis ist nicht leer";
         case EDOM:      return "Wert nicht erlaubt";
         case ERANGE:    return "Zahl zu groß";
     }

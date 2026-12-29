@@ -28,6 +28,7 @@ int  fat_mount(struct volume *v, int dev, int partition);
 
 #define ATTR_READONLY 0x01
 #define ATTR_HIDDEN 0x02
+#define ATTR_SYSTEM 0x04
 #define ATTR_LABEL  0x08        // Datenträgername
 #define ATTR_DIR    0x10
 #define ATTR_ARCHIVE 0x20       // seit der letzten Sicherung geändert

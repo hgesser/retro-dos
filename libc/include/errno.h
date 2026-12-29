@@ -17,3 +17,4 @@ extern int errno;
 #define ENOSPC  28
 #define EDOM    33
 #define ERANGE  34
+#define ENOTEMPTY 39    // Verzeichnis ist nicht leer
