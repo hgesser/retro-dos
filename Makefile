@@ -9,12 +9,13 @@ all:
 	aarch64-elf-ld -T program.ld crt0.o hello.o -o hello.elf
 	aarch64-elf-objcopy -O binary hello.elf hello.com
 	aarch64-elf-gcc $(CFLAGS) -c exec.c -o exec.o
+	aarch64-elf-gcc $(CFLAGS) -c fat.c -o fat.o
 	aarch64-elf-gcc $(CFLAGS) -c main.c -o main.o
 	aarch64-elf-gcc $(CFLAGS) -c bios_pi4.c -o bios_pi4.o
 	aarch64-elf-gcc $(CFLAGS) -c bdos.c -o bdos.o
 	aarch64-elf-gcc -c start.S -o start.o
 	aarch64-elf-gcc -c vectors.S -o vectors.o
-	aarch64-elf-ld -T linker.ld start.o vectors.o main.o bios_pi4.o bdos.o exec.o -o kernel8.elf
+	aarch64-elf-ld -T linker.ld start.o vectors.o main.o bios_pi4.o bdos.o exec.o fat.o -o kernel8.elf
 	aarch64-elf-objcopy -O binary kernel8.elf kernel8.img
 
 run: all
