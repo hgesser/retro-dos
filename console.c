@@ -1,0 +1,283 @@
+// Retro-DOS
+// console.c: Textbildschirm mit ANSI-Farben
+
+#include "console.h"
+
+#define COLUMNS 80
+#define ROWS    30
+#define FONT_W  8
+#define FONT_H  16
+
+static const uint8_t font[256 * FONT_H] = {
+#embed "fonts/spleen-8x16-cp437.raw"
+};
+
+static volatile uint32_t *fb;
+static uint32_t fb_stride;      // Pixel pro Zeile
+
+// Textpuffer: maßgeblicher Bildschirminhalt, der Framebuffer
+// ist nur sein Abbild. Aufbau wie beim PC (B800:0000).
+struct cell {
+    uint8_t ch;
+    uint8_t attr;       // Bits 0–3: Vordergrund, 4–7: Hintergrund
+};
+static struct cell screen[ROWS][COLUMNS];
+
+// die 16 klassischen VGA-Farben, 0x00RRGGBB
+static const uint32_t palette[16] = {
+    0x000000, 0x0000AA, 0x00AA00, 0x00AAAA,
+    0xAA0000, 0xAA00AA, 0xAA5500, 0xAAAAAA,
+    0x555555, 0x5555FF, 0x55FF55, 0x55FFFF,
+    0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
+};
+
+// ANSI zählt die Farben anders als der PC: 1 ist Rot, nicht Blau
+static const uint8_t from_ansi[8] = { 0, 4, 2, 6, 1, 5, 3, 7 };
+
+#define NORMAL_FG 15            // weiß auf dunkelblau
+#define NORMAL_BG 1
+
+static int col = 0, row = 0;
+static int wrap = 0;            // letzte Spalte beschrieben, das nächste
+                                // Zeichen kommt in die nächste Zeile
+static int saved_col = 0, saved_row = 0;
+static int cursor_hidden = 0;
+
+static uint8_t fg = NORMAL_FG, bg = NORMAL_BG;
+static int bold = 0, bright_bg = 0, reverse = 0;
+
+static uint8_t attribute(void)
+{
+    uint8_t f = bold ? fg | 8 : fg;
+    uint8_t b = bright_bg ? bg | 8 : bg;
+    return reverse ? f << 4 | b : b << 4 | f;
+}
+
+// ---- Zeichnen ----
+
+// eine Zelle des Textpuffers auf den Schirm bringen
+static void draw_cell(int x, int y)
+{
+    struct cell z = screen[y][x];
+    const uint8_t *glyph = &font[z.ch * FONT_H];
+    uint32_t f = palette[z.attr & 0x0F], b = palette[z.attr >> 4];
+    volatile uint32_t *p = fb + y * FONT_H * fb_stride + x * FONT_W;
+
+    for (int line = 0; line < FONT_H; line++, p += fb_stride)
+        for (int bit = 0; bit < FONT_W; bit++)
+            p[bit] = glyph[line] & (0x80 >> bit) ? f : b;
+}
+
+// Zellen von x1 bis vor x2 in der aktuellen Farbe leeren
+static void clear_cells(int y, int x1, int x2)
+{
+    for (int x = x1; x < x2; x++) {
+        screen[y][x].ch   = ' ';
+        screen[y][x].attr = attribute();
+        draw_cell(x, y);
+    }
+}
+
+static void copy_up(volatile void *dst, volatile void *src, uint64_t bytes)
+{
+    asm volatile(
+        "1: ldp  x3, x4, [%1], #16  \n"   // 16 Bytes lesen, src += 16
+        "   stp  x3, x4, [%0], #16  \n"   // 16 Bytes schreiben, dst += 16
+        "   subs %2, %2, #16        \n"
+        "   b.ne 1b                 \n"
+        : "+r"(dst), "+r"(src), "+r"(bytes)
+        :
+        : "x3", "x4", "cc", "memory");
+}
+
+// eine Zeile tiefer, am unteren Rand rückt alles nach oben
+static void line_feed(void)
+{
+    if (row < ROWS - 1) {
+        row++;
+        return;
+    }
+    for (int y = 1; y < ROWS; y++)
+        for (int x = 0; x < COLUMNS; x++)
+            screen[y-1][x] = screen[y][x];
+    copy_up(fb, fb + FONT_H * fb_stride, (ROWS-1) * FONT_H * fb_stride * 4);
+    clear_cells(ROWS - 1, 0, COLUMNS);
+}
+
+void console_cursor(int on)
+{
+    if (fb == 0) return;
+    draw_cell(col, row);
+    if (!on || cursor_hidden) return;
+
+    // zwei Linien unten in der Zelle, wie bei der VGA-Karte
+    uint8_t attr = attribute();
+    volatile uint32_t *p = fb + (row * FONT_H + 13) * fb_stride + col * FONT_W;
+    for (int line = 0; line < 2; line++, p += fb_stride)
+        for (int bit = 0; bit < FONT_W; bit++)
+            p[bit] = palette[attr & 0x0F];
+}
+
+// ---- ANSI-Folgen ----
+
+#define MAX_PARAMS 16
+
+static enum { TEXT, ESCAPE, SEQUENCE } state = TEXT;
+static int  params[MAX_PARAMS];     // -1 = nicht angegeben
+static int  param_count;
+static char private;                // '?' bei ESC[?25h
+
+static int clamp(int v, int max)    // auf 0 bis max begrenzen
+{
+    return v < 0 ? 0 : v > max ? max : v;
+}
+
+static void set_color(int p)
+{
+    if      (p <= 0)  {
+        fg = NORMAL_FG;
+        bg = NORMAL_BG;
+        bold = bright_bg = reverse = 0;
+    }
+    else if (p == 1)                bold = 1;
+    else if (p == 5)                bright_bg = 1;  // PC: Blinken oder hell
+    else if (p == 7)                reverse = 1;
+    else if (p == 22)               bold = 0;
+    else if (p == 25)               bright_bg = 0;
+    else if (p == 27)               reverse = 0;
+    else if (p >= 30 && p <= 37)    fg = from_ansi[p - 30];
+    else if (p == 39)               fg = NORMAL_FG;
+    else if (p >= 40 && p <= 47)    bg = from_ansi[p - 40];
+    else if (p == 49)               bg = NORMAL_BG;
+    else if (p >= 90 && p <= 97)    fg = from_ansi[p - 90] | 8;
+    else if (p >= 100 && p <= 107)  bg = from_ansi[p - 100] | 8;
+}
+
+static void clear_line(int what)
+{
+    if (what == 0) clear_cells(row, col, COLUMNS);
+    if (what == 1) clear_cells(row, 0, col + 1);
+    if (what == 2) clear_cells(row, 0, COLUMNS);
+}
+
+static void clear_screen(int what)
+{
+    if (what > 2) return;
+    if (what < 2) clear_line(what);
+    int first = what == 0 ? row + 1 : 0;
+    int last  = what == 1 ? row : ROWS;
+    for (int y = first; y < last; y++)
+        clear_cells(y, 0, COLUMNS);
+}
+
+// Folge ist vollständig, c ist der Buchstabe am Ende
+static void run_sequence(char c)
+{
+    int p = params[0];
+    int n = p > 0 ? p : 1;              // Anzahl, ohne Angabe 1
+
+    if (private) {
+        if (p == 25 && c == 'l') cursor_hidden = 1;
+        if (p == 25 && c == 'h') cursor_hidden = 0;
+        return;
+    }
+    if (c != 'm') wrap = 0;
+    switch (c) {
+        case 'm':
+            for (int i = 0; i < param_count; i++)
+                set_color(params[i]);
+            break;
+        case 'H':
+        case 'f':
+            row = clamp(n - 1, ROWS - 1);
+            col = clamp((param_count > 1 ? params[1] : 1) - 1, COLUMNS - 1);
+            break;
+        case 'A': row = clamp(row - n, ROWS - 1);       break;
+        case 'B': row = clamp(row + n, ROWS - 1);       break;
+        case 'C': col = clamp(col + n, COLUMNS - 1);    break;
+        case 'D': col = clamp(col - n, COLUMNS - 1);    break;
+        case 'J': clear_screen(p < 0 ? 0 : p);          break;
+        case 'K': clear_line(p < 0 ? 0 : p);            break;
+        case 's': saved_col = col; saved_row = row;     break;
+        case 'u': col = saved_col; row = saved_row;     break;
+    }
+}
+
+// Zeichen innerhalb einer Folge, 1 = gehörte dazu
+static int parse(char c)
+{
+    if (c == 0x1B) {
+        state = ESCAPE;
+        return 1;
+    }
+    if (state == TEXT) return 0;
+    if (state == ESCAPE) {
+        if (c != '[') {                 // kennen wir nicht
+            state = TEXT;
+            return 0;
+        }
+        state = SEQUENCE;
+        params[0] = -1;
+        param_count = 1;
+        private = 0;
+        return 1;
+    }
+
+    int *p = &params[param_count - 1];
+    if (c >= '0' && c <= '9') {
+        if (*p < 0) *p = 0;
+        if (*p < 10000) *p = *p * 10 + c - '0';
+    } else if (c == ';') {
+        if (param_count < MAX_PARAMS) param_count++;
+        params[param_count - 1] = -1;
+    } else if (c == '?') {
+        private = c;
+    } else if (c >= '@' && c <= '~') {
+        state = TEXT;
+        run_sequence(c);
+    } else if ((uint8_t)c < 0x20) {     // kaputte Folge: \n doch ausführen
+        state = TEXT;
+        return 0;
+    }
+    return 1;
+}
+
+// ---- Ausgabe ----
+
+void console_put(char c)
+{
+    if (fb == 0) return;
+    if (parse(c)) return;
+
+    switch (c) {
+        case '\r':
+            col = 0;
+            wrap = 0;
+            return;
+        case '\n':
+            wrap = 0;
+            line_feed();
+            return;
+        case '\b':
+            wrap = 0;
+            if (col > 0) col--;
+            return;
+    }
+    if (wrap) {
+        wrap = 0;
+        col = 0;
+        line_feed();
+    }
+    screen[row][col].ch   = (uint8_t)c;
+    screen[row][col].attr = attribute();
+    draw_cell(col, row);
+    if (col < COLUMNS - 1) col++;
+    else                   wrap = 1;
+}
+
+void console_init(volatile uint32_t *framebuffer, uint32_t stride)
+{
+    fb = framebuffer;
+    fb_stride = stride;
+    clear_screen(2);
+}

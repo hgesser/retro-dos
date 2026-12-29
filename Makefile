@@ -16,7 +16,7 @@ CFLAGS = -ffreestanding -mgeneral-regs-only -mstrict-align -O2 -Wall -Wextra \
          -fexec-charset=CP437 -I. -Itools -MMD -MP
 
 KERNEL_OBJS = start.o vectors.o main.o bios_pi4.o bdos.o exec.o fat.o path.o \
-              file.o clock.o lib.o
+              file.o clock.o console.o lib.o
 
 # Jeder Ordner in tools/ mit C-Dateien ist ein Programm und heißt auch so:
 # tools/sort/*.c ergibt tools/sort/sort.com
@@ -36,7 +36,7 @@ kernel8.elf: $(KERNEL_OBJS) linker.ld
 
 # Mit #embed eingebaute Dateien
 exec.o: tools/command/command.com
-bios_pi4.o: fonts/spleen-8x16-cp437.raw
+console.o: fonts/spleen-8x16-cp437.raw
 
 %.o: %.c Makefile
 	$(CC) $(CFLAGS) -c $< -o $@

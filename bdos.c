@@ -326,6 +326,9 @@ void bdos(struct frame *f)
         case 0x43:          // Attribute lesen, negativ = nicht gefunden
             f->x[0] = get_attr((const char *)f->x[0]);
             break;
+        case 0x44:          // Handle x0: 1 = Konsole, 0 = Datei oder NUL
+            f->x[0] = (uint64_t)file_is_console((int)f->x[0]);
+            break;
         case 0x46:          // umleiten: x1 = 0 bis 2 zeigt künftig auf x0.
                             // Liefert die alte Zuordnung
             f->x[0] = (uint64_t)file_redirect((int)f->x[0], (int)f->x[1]);

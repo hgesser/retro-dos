@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include "bios.h"
+#include "console.h"
 
 #define UART_BASE 0xFE201000UL
 #define UART_DR   (*(volatile uint32_t *)(UART_BASE + 0x00))
@@ -31,39 +32,7 @@
 #define MBOX_W_DATA (*(volatile uint32_t *)(MBOX_BASE + 0x20))
 #define MBOX_W_STAT (*(volatile uint32_t *)(MBOX_BASE + 0x38))
 
-#define FB_MAX_COL 80
-#define FB_MAX_ROW 30
-#define FONT_W 8
-#define FONT_H 16
-
 static volatile uint32_t mbox[36] __attribute__((aligned(16)));
-
-static const uint8_t font[256 * 16] = {
-#embed "fonts/spleen-8x16-cp437.raw"
-};
-
-static volatile uint32_t *fb;
-static uint32_t fb_stride;      // Pixel pro Zeile
-
-static int cur_col = 0;
-static int cur_row = 0;
-static uint8_t cur_attr = 0x1F;  // weiß auf dunkelblau
-
-// Textpuffer: maßgeblicher Bildschirminhalt, der Framebuffer
-// ist nur sein Abbild. Aufbau wie beim PC (B800:0000).
-struct cell {
-    uint8_t ch;
-    uint8_t attr;       // Bits 0–3: Vordergrund, 4–7: Hintergrund
-};
-static struct cell screen[FB_MAX_ROW][FB_MAX_COL];
-
-// die 16 klassischen VGA-Farben, 0x00RRGGBB
-static const uint32_t palette[16] = {
-    0x000000, 0x0000AA, 0x00AA00, 0x00AAAA,
-    0xAA0000, 0xAA00AA, 0xAA5500, 0xAAAAAA,
-    0x555555, 0x5555FF, 0x55FF55, 0x55FFFF,
-    0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
-};
 
 
 // FUNCTIONS
@@ -102,12 +71,10 @@ void pi4_uart_init()
     UART_CR = 0x301; // UART, Senden und Empfangen an.
 }
 
-void fb_conout(char c);
-
 static void pi4_conout(char c)
 {
     // send to framebuffer
-    fb_conout(c);
+    console_put(c);
 
     // send to serial console
     while (UART_FR & (1 << 5))
@@ -135,10 +102,26 @@ static void mbox_dump(void)
     }
 }
 
+static uint64_t counter(void)
+{
+    uint64_t v;
+    asm volatile("mrs %0, cntvct_el0" : "=r"(v));
+    return v;
+}
+
 static char pi4_conin(void)
 {
-    while (UART_FR & (1 << 4))
-        ;                       // Empfangspuffer leer: warten
+    uint64_t start = counter(), frequency;
+    int shown = 0;
+    asm volatile("mrs %0, cntfrq_el0" : "=r"(frequency));
+
+    // Empfangspuffer leer: warten, solange blinkt der Cursor
+    while (UART_FR & (1 << 4)) {
+        int on = (counter() - start) * 4 / frequency % 2 == 0;
+        if (on != shown) console_cursor(on);
+        shown = on;
+    }
+    if (shown) console_cursor(0);
     return UART_DR & 0xFF;
 }
 
@@ -184,114 +167,6 @@ void pi4_mbox_test(void)
 }
 
 
-
-
-static void fb_glyph(int x, int y, const uint8_t *glyph,
-                     uint32_t fg, uint32_t bg)
-{
-    // 16 Zeilen, je 8 Spalten:
-    //   Bit gesetzt?  glyph[zeile] & (0x80 >> spalte)
-    //   Pixel liegt bei (x + spalte, y + zeile)
-    for (int row=0; row<16; row++)
-        for (int col=0; col<8; col++)
-            if (glyph[row] & (0x80>>col))
-                fb[x+col + fb_stride*(y+row)] = fg;
-            else
-                fb[x+col + fb_stride*(y+row)] = bg;
-}
-
-static void fb_char(int x, int y, char c,
-                     uint32_t fg, uint32_t bg)
-{
-    const uint8_t *glyph = &font[(uint8_t)c * 16];
-    fb_glyph(x, y, glyph, fg, bg);
-    
-}
-
-// eine Zelle des Textpuffers auf den Schirm bringen
-static void fb_draw_cell(int col, int row)
-{
-    struct cell z = screen[row][col];
-    fb_char(col * FONT_W, row * FONT_H, z.ch,
-            palette[z.attr & 0x0F], palette[z.attr >> 4]);
-}
-
-// alle Zellen neu zeichnen
-static void fb_redraw(void)
-{
-    for (int row=0; row<FB_MAX_ROW; row++)
-        for (int col=0; col<FB_MAX_COL; col++)
-            fb_draw_cell(col, row);
-}
-
-// Zeile im Textpuffer mit Leerzeichen in aktueller Farbe füllen
-static void clear_row(int row)
-{
-    for (int col=0; col<FB_MAX_COL; col++) {
-        screen[row][col].ch   = ' ';
-        screen[row][col].attr = cur_attr;
-    }
-}
-
-static void copy_up(volatile void *dst, volatile void *src, uint64_t bytes)
-{
-    asm volatile(
-        "1: ldp  x3, x4, [%1], #16  \n"   // 16 Bytes lesen, src += 16
-        "   stp  x3, x4, [%0], #16  \n"   // 16 Bytes schreiben, dst += 16
-        "   subs %2, %2, #16        \n"
-        "   b.ne 1b                 \n"
-        : "+r"(dst), "+r"(src), "+r"(bytes)
-        :
-        : "x3", "x4", "cc", "memory");
-}
-
-// alles eine Zeile nach oben, letzte Zeile leeren
-static void fb_scroll(void)
-{
-    for (int row=1; row<FB_MAX_ROW; row++)
-        for (int col=0; col<FB_MAX_COL; col++)
-            screen[row-1][col] = screen[row][col];
-    clear_row(FB_MAX_ROW-1);
-    copy_up(fb, fb + FONT_H * fb_stride,
-                (FB_MAX_ROW-1) * FONT_H * fb_stride * 4);
-    for (int col=0; col<FB_MAX_COL; col++)
-        fb_draw_cell(col, FB_MAX_ROW-1);
-}
-
-
-void fb_conout(char c)
-{
-    // Check if we have a framebuffer
-    if (fb == 0) return;
-    
-    // Check control characters
-    switch (c) {
-        case '\r':
-            cur_col = 0;
-            return;
-        case '\n':
-            cur_row++;
-            goto check_scroll;
-        case '\b':
-            if (cur_col>0) cur_col--;
-            return;
-    }
-
-    screen[cur_row][cur_col].ch   = (uint8_t)c;
-    screen[cur_row][cur_col].attr = cur_attr;
-    fb_draw_cell(cur_col, cur_row);
-    cur_col++;
-    if (cur_col >= FB_MAX_COL) {
-        cur_col = 0;
-        cur_row++;
-    }
-
-check_scroll:
-    if (cur_row >= FB_MAX_ROW) {
-        fb_scroll();
-        cur_row--;
-    }
-}
 
 
 void pi4_fb_init(void)
@@ -349,14 +224,7 @@ void pi4_fb_init(void)
     uint32_t fbaddr = mbox[23] & 0x3FFFFFFF;
     uint32_t pitch = mbox[28];
     
-    fb = (volatile uint32_t *)(uintptr_t)(fbaddr);
-    fb_stride = pitch / 4;
-    
-    
-    // Textpuffer leeren und anzeigen
-    for (int row=0; row<FB_MAX_ROW; row++)
-        clear_row(row);
-    fb_redraw();
+    console_init((volatile uint32_t *)(uintptr_t)fbaddr, pitch / 4);
 }
 
 void pi4_init()

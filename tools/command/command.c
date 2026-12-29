@@ -46,6 +46,46 @@ static int break_pressed(void)
     return bdos_call(0x33, BREAK_QUERY) != 0;
 }
 
+// ---- Farben ----
+
+// Nummern wie beim PC: 0 bis 15, Hintergrund * 16 + Vordergrund.
+// -1 = Grundfarbe, die kennt nur das BIOS oder das Terminal
+static int color = -1;
+
+#define COLOR_DIR "\x1b[1;36m"          // hellcyan
+#define COLOR_COM "\x1b[1;32m"          // hellgrün
+#define COLOR_BAT "\x1b[1;33m"          // gelb
+
+// Geht die Ausgabe auf den Bildschirm? In Dateien und Pipes gehören
+// keine Farbcodes
+static int is_console(void)
+{
+    return bdos_call(0x44, HANDLE_OUT) == 1;
+}
+
+static void out_color(int c, int bright, int dark)
+{
+    static const char ansi[] = "04261537";      // PC-Farbe -> ANSI-Farbe
+    int base = c & 8 ? bright : dark;
+    if (base >= 100) bdos_call(0x02, '1');
+    bdos_call(0x02, '0' + base / 10 % 10);
+    bdos_call(0x02, ansi[c & 7]);
+}
+
+// zurück zur Farbe von color
+static void normal_color(void)
+{
+    if (!is_console()) return;
+    out("\x1b[0");
+    if (color >= 0) {
+        out(";");
+        out_color(color & 15, 90, 30);
+        out(";");
+        out_color(color >> 4, 100, 40);
+    }
+    out("m");
+}
+
 static void spaces(int n)
 {
     while (n-- > 0)
@@ -142,8 +182,26 @@ static void complete_pattern(char *pattern)
     if (*last == 0) copy(end, ".*");
 }
 
+static const char *extension(const char *path);
+
+// Name in der Farbe seiner Art, /w zeigt Verzeichnisse in [ ]
+static void dir_name(const struct find_data *f, int colors, int brackets)
+{
+    const char *c = "";
+    if (f->attr & FILE_DIR)                     c = COLOR_DIR;
+    else if (equal(extension(f->name), ".com")) c = COLOR_COM;
+    else if (equal(extension(f->name), ".bat")) c = COLOR_BAT;
+
+    brackets = brackets && (f->attr & FILE_DIR);
+    if (colors) out(c);
+    if (brackets) out("[");
+    out(f->name);
+    if (brackets) out("]");
+    if (colors && *c) normal_color();
+}
+
 // eine Zeile: Datum, Uhrzeit, Größe, (kurzer Name,) Name
-static void dir_line(const struct find_data *f, int show_short)
+static void dir_line(const struct find_data *f, int show_short, int colors)
 {
     out_2(f->date & 31);        out(".");
     out_2(f->date >> 5 & 15);   out(".");
@@ -161,7 +219,7 @@ static void dir_line(const struct find_data *f, int show_short)
         out(same ? "" : f->short_name);
         spaces(14 - (same ? 0 : length(f->short_name)));
     }
-    out(f->name);
+    dir_name(f, colors, 0);
     out("\r\n");
 }
 
@@ -237,6 +295,7 @@ static void dir(const char *args)
             columns = SCREEN_WIDTH / width;
     }
 
+    int colors = is_console();
     unsigned files = 0, dirs = 0;
     uint64_t bytes = 0;
     for (uint64_t r = find_first(pattern, &f); r == 0; r = find_next(&f)) {
@@ -252,12 +311,10 @@ static void dir(const char *args)
             bytes += f.size;
         }
         if (!wide) {
-            dir_line(&f, show_short);
+            dir_line(&f, show_short, colors);
             continue;
         }
-        if (f.attr & FILE_DIR) out("[");
-        out(f.name);
-        if (f.attr & FILE_DIR) out("]");
+        dir_name(&f, colors, 1);
         if (++column == columns) {
             out("\r\n");
             column = 0;
@@ -1008,6 +1065,7 @@ static void prompt(void)
             case 'H': out("\b \b");                             break;
             case 'D': out_date(&t);                             break;
             case 'T': out_time(&t);                             break;
+            case 'E': out("\x1b");                               break;
             case 'V': out(OS_NAME " " OS_VERSION);              break;
         }
     }
@@ -1258,6 +1316,42 @@ static void pause(void)
     out("\r\n");
 }
 
+static void cls(void)
+{
+    if (!is_console()) return;
+    normal_color();
+    out("\x1b[2J\x1b[H");               // alles löschen, nach links oben
+}
+
+static int hex_digit(char c)
+{
+    c = upper(c);
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+// color 1f: Hintergrund 1 (blau), Schrift f (weiß)
+static void color_command(const char *args)
+{
+    if (*args == 0) {
+        color = -1;
+    } else {
+        int b = hex_digit(args[0]);
+        int f = b < 0 ? -1 : hex_digit(args[1]);
+        if (f < 0 || (args[2] && args[2] != ' ') || f == b) {
+            out("Aufruf: color [HV]  (H = Hintergrund, V = Schrift)\r\n"
+                "  0 Schwarz  1 Blau      2 Grün      3 Cyan\r\n"
+                "  4 Rot      5 Magenta   6 Braun     7 Hellgrau\r\n"
+                "  8 Grau     9 Hellblau  a Hellgrün  b Hellcyan\r\n"
+                "  c Hellrot  d Rosa      e Gelb      f Weiß\r\n");
+            return;
+        }
+        color = b << 4 | f;
+    }
+    normal_color();
+}
+
 static int run_line(const char *line);
 
 // if [not] errorlevel 1 | exist Datei | a==b  Befehl
@@ -1338,6 +1432,10 @@ static int execute(const char *line)
         ;                               // leere Zeile oder Marke
     } else if (equal(cmd, "exit")) {
         return 1;
+    } else if (equal(cmd, "cls")) {
+        cls();
+    } else if (equal(cmd, "color")) {
+        color_command(args);
     } else if (equal(cmd, "ver")) {
         out(OS_NAME " " OS_VERSION "\r\n");
     } else if (equal(cmd, "echo")) {
@@ -1601,6 +1699,7 @@ uint64_t main(const char *args, const char *own_env)
                 out("\r\n");
             }
         } else {
+            normal_color();             // falls ein Programm Farben ließ
             if (echo_on) prompt();
             buf[0] = LINE_SIZE;
             if ((int64_t)bdos_call(0x0A, (uint64_t)buf) == ERR_END)
