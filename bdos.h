@@ -3,6 +3,7 @@
 
 #pragma once
 #include <stdint.h>
+#include "devices.h"
 
 // Reihenfolge muss zu vectors.S passen
 struct frame {

@@ -393,6 +393,8 @@ static void sd_poll(void)
 
 #define VL805_ID 0x34831106             // Gerät und Hersteller
 
+static int pci_running = 0;             // der Bus antwortet
+
 static void pi4_usb_init(void)
 {
     int r = pcie_init();
@@ -408,6 +410,7 @@ static void pi4_usb_init(void)
     mbox_tag(0x00030058, 1u << 20, 0);
     wait(10000);
 
+    pci_running = 1;
     pci_list();
     if (pcie_read_config(1, 0, 0, 0) != VL805_ID) return;
     pcie_enable_device();
@@ -442,6 +445,12 @@ static void pi4_poll_devices(void)
 {
     sd_poll();
     usb_poll();
+}
+
+// Ohne laufenden Bus würde schon das Nachsehen abstürzen
+static int pi4_pci_device(uint32_t n, struct pci_info *info)
+{
+    return pci_running ? pci_device(n, info) : -1;
 }
 
 static uint32_t pi4_medium(int dev)
@@ -495,6 +504,8 @@ const struct bios bios = {
     .find_devices = pi4_find_devices,
     .poll_devices = pi4_poll_devices,
     .medium = pi4_medium,
+    .pci_device = pi4_pci_device,
+    .usb_device = usb_device_info,
     .read_block = pi4_read_block,
     .write_block = pi4_write_block,
     .column = console_column,

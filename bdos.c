@@ -124,14 +124,18 @@ static int      break_seen = 0;
 #define CHECK_INTERVAL 1000000          // Mikrosekunden
 static uint64_t last_check = 0;
 
-static void idle(void)
+static void check_devices(void)
 {
-    if (micros() - last_check < CHECK_INTERVAL) return;
     print_later(1);
     bios.poll_devices();
     drives_update();
     print_later(0);
     last_check = micros();
+}
+
+static void idle(void)
+{
+    if (micros() - last_check >= CHECK_INTERVAL) check_devices();
 }
 
 static void poll_keys(void)
@@ -383,6 +387,25 @@ void bdos(struct frame *f)
         case 0x102:         // Text vom Bildschirm holen: x0 = Platz für
                             // 80 x 30 Zellen zu 16 Bits, siehe console.h
             f->x[0] = (uint64_t)bios.read_text((uint16_t *)f->x[0]);
+            break;
+        // Geräte und Laufwerke, siehe devices.h
+        case 0x103:         // jetzt nachsehen, ob sich etwas geändert hat
+            check_devices();
+            f->x[0] = 0;
+            break;
+        case 0x104:         // PCI-Gerät: x0 = Nummer ab 0, x1 = Zeiger.
+                            // Negativ = keines mehr, ebenso bei 105h
+            f->x[0] = (uint64_t)bios.pci_device(f->x[0],
+                                                (struct pci_info *)f->x[1]);
+            break;
+        case 0x105:         // USB-Gerät, Parameter wie bei 104h
+            f->x[0] = (uint64_t)bios.usb_device(f->x[0],
+                                                (struct usb_info *)f->x[1]);
+            break;
+        case 0x106:         // Ort eines Laufwerks: x0 wie bei 36h, x1 = Zeiger
+            f->x[0] = drive_place(drive_number(f->x[0]),
+                                  (struct drive_place *)f->x[1]) == 0
+                      ? 0 : (uint64_t)ERR_DRIVE;
             break;
         default:            // unbekannte Funktion
             f->x[0] = (uint64_t)-1;

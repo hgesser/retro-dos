@@ -145,10 +145,9 @@ static void read_string(struct usb_device *d, uint32_t index, char *s)
 static void list(struct usb_device *d, uint32_t vendor_text,
                  uint32_t product_text)
 {
-    char vendor[IDS_NAME], product[IDS_NAME];
-    ids_device(IDS_USB, d->id >> 16, d->id & 0xFFFF, vendor, product);
-    if (!vendor[0])  read_string(d, vendor_text, vendor);
-    if (!product[0]) read_string(d, product_text, product);
+    ids_device(IDS_USB, d->id >> 16, d->id & 0xFFFF, d->vendor, d->product);
+    if (!d->vendor[0])  read_string(d, vendor_text, d->vendor);
+    if (!d->product[0]) read_string(d, product_text, d->product);
 
     print(d->speed >= USB_SUPER ? "Bus 002" : "Bus 001");
     print(" Device ");
@@ -157,9 +156,37 @@ static void list(struct usb_device *d, uint32_t vendor_text,
     print_decimal(d->slot % 10);
     print(": ID ");  print_digits(d->id >> 16, 4);
     print(":");      print_digits(d->id & 0xFFFF, 4);
-    print(" ");      print(vendor[0] ? vendor : "Unbekannter Hersteller");
-    print(" ");      print(product[0] ? product : "Unbekanntes Gerät");
+    print(" ");      print(d->vendor[0] ? d->vendor : "Unbekannter Hersteller");
+    print(" ");      print(d->product[0] ? d->product : "Unbekanntes Gerät");
     print("\r\n");
+}
+
+int usb_device_info(uint32_t n, struct usb_info *info)
+{
+    // in kBit/s, die Reihenfolge gibt der Controller vor
+    static const uint32_t speeds[] = {
+        0, 12000, 1500, 480000, 5000000, 10000000
+    };
+    for (struct usb_device *d = devices; d < devices + MAX_DEVICES; d++) {
+        if (!d->slot || n-- > 0) continue;
+        *info = (struct usb_info){
+            .bus        = d->speed >= USB_SUPER ? 2 : 1,
+            .number     = d->slot,
+            .vendor_id  = d->id >> 16,
+            .product_id = d->id & 0xFFFF,
+            .class      = d->class,
+            .speed      = d->speed <= 5 ? speeds[d->speed] : 0,
+            .hub        = d->hub ? d->hub->slot : 0,
+            .port       = d->port,
+            .ports      = d->ports,
+        };
+        for (int i = 0; i < DEVICE_NAME; i++) {
+            info->vendor[i]  = d->vendor[i];
+            info->product[i] = d->product[i];
+        }
+        return 0;
+    }
+    return -1;
 }
 
 // ---- Geräte einrichten ----
@@ -242,7 +269,7 @@ static int setup_device(struct usb_device *d)
         return -1;
     if (get_descriptor(d, 0, DEVICE, 18) != 0) return -1;
     d->id = get16(buf + 8) << 16 | get16(buf + 10);
-    uint32_t class = buf[4];
+    d->class = buf[4];
     list(d, buf[14], buf[15]);
 
     if (get_descriptor(d, 0, CONFIGURATION, 9) != 0) return -1;
@@ -250,7 +277,12 @@ static int setup_device(struct usb_device *d)
     if (length > sizeof buf) length = sizeof buf;
     if (get_descriptor(d, 0, CONFIGURATION, length) != 0) return -1;
 
-    if (class == CLASS_HUB) {
+    // Die meisten Geräte nennen ihre Klasse erst bei der Schnittstelle
+    for (uint32_t i = 0; !d->class && i + 6 <= length && buf[i] >= 2;
+         i += buf[i])
+        if (buf[i + 1] == INTERFACE) d->class = buf[i + 5];
+
+    if (d->class == CLASS_HUB) {
         if (xhci_control(d, 0x00, SET_CONFIGURATION, buf[5], 0, 0, 0) != 0)
             return -1;
         setup_hub(d);

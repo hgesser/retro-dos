@@ -3,6 +3,7 @@
 
 #pragma once
 #include <stdint.h>
+#include "devices.h"
 #include "image.h"
 
 // Gerätenummern für read_block
@@ -21,6 +22,9 @@ struct bios {
     void (*poll_devices)(void);
     // Nummer des Mediums, jedes neue bekommt eine andere. 0 = keines da
     uint32_t (*medium)(int dev);
+    // Auskunft über das Gerät Nummer n in der Liste, ab 0. -1 = Ende
+    int  (*pci_device)(uint32_t n, struct pci_info *info);
+    int  (*usb_device)(uint32_t n, struct usb_info *info);
     int  (*read_block)(int dev, uint32_t block, void *buf);  // 0 = in Ordnung
     int  (*write_block)(int dev, uint32_t block, const void *buf);
     int  (*column)(void);       // Spalte des Cursors, 80 = Zeile ist voll

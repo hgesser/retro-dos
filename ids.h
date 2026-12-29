@@ -4,11 +4,12 @@
 
 #pragma once
 #include <stdint.h>
+#include "devices.h"
 
 #define IDS_PCI 0
 #define IDS_USB 1
 
-#define IDS_NAME 96             // Platz für einen Namen mit Ende-Null
+#define IDS_NAME DEVICE_NAME    // Platz für einen Namen mit Ende-Null
 
 // Namen von Hersteller und Gerät, leer = steht nicht in der Datei
 void ids_device(int database, uint32_t vendor, uint32_t device,

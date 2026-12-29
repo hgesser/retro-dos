@@ -108,6 +108,7 @@ static void explain(int dev, const struct partition *list, int count)
 // ---- Einbinden ----
 
 static struct partition list[PARTITIONS];
+static uint32_t partition_of[MAX_DRIVES];   // Nummer der Partition
 
 // nächster freier Buchstabe ab first, -1 = alle vergeben
 static int free_drive(int first)
@@ -129,6 +130,7 @@ static int add(int first, int dev, const struct partition *p)
         return 0;
     }
     if (drive_mount(drive, dev, p->start) != 0) return -1;
+    partition_of[drive] = p->number;
     print_drive(drive, dev, p);
     return 0;
 }
@@ -137,8 +139,28 @@ void ramdisk_init(void)
 {
     int count = partitions_find(DEV_RAMDISK, list, PARTITIONS);
     for (int i = 0; i < count; i++)
-        if (drive_mount(0, DEV_RAMDISK, list[i].start) == 0) return;
+        if (drive_mount(0, DEV_RAMDISK, list[i].start) == 0) {
+            partition_of[0] = list[i].number;
+            return;
+        }
     print("Laufwerk A: nicht gefunden.\r\n");
+}
+
+int drive_place(int drive, struct drive_place *place)
+{
+    const struct volume *v = get_drive(drive);
+    if (!v) return -1;
+    *place = (struct drive_place){ .partition = partition_of[drive] };
+    if (v->dev == DEV_RAMDISK) {
+        place->type = PLACE_RAMDISK;
+    } else if (v->dev == DEV_SD) {
+        place->type = PLACE_SD;
+    } else {
+        place->type = PLACE_USB;
+        int slot = usbdisk_where(v->dev - DEV_USB, &place->device);
+        place->slot = slot > 0 ? slot : 0;
+    }
+    return 0;
 }
 
 // Alles vergessen, was zu einem Gerät gehört

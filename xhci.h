@@ -3,6 +3,7 @@
 
 #pragma once
 #include <stdint.h>
+#include "devices.h"
 
 // Geschwindigkeiten, Nummern wie im Standard
 #define USB_FULL  1             // 12 MBit/s
@@ -47,6 +48,8 @@ struct usb_device {
     // Für langsame Geräte übersetzt der nächste schnelle Hub
     uint32_t tt_slot, tt_port;
     uint32_t id;                // Hersteller und Gerät
+    uint32_t class;             // 3 = Eingabe, 8 = Massenspeicher, 9 = Hub
+    char     vendor[DEVICE_NAME], product[DEVICE_NAME];
     struct usb_device *hub;     // hängt an diesem Hub, 0 = am Controller
     uint32_t port;              // und dort an diesem Anschluss
     uint32_t ports;             // nur bei Hubs: Zahl der Anschlüsse
