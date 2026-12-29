@@ -141,6 +141,29 @@ int path_find(const char *path, struct location *l, struct fat_entry *f)
     return fat_find(l->volume, l->dir, last, f);
 }
 
+int path_inside(const struct volume *v, uint32_t dir, uint32_t top)
+{
+    struct fat_entry f;
+
+    // über ".." nach oben gehen, die Grenze gilt für kaputte Datenträger
+    for (int i = 0; i < PATH_SIZE; i++) {
+        if (dir == top) return 1;
+        if (dir == v->root_cluster) return 0;
+        if (fat_find(v, dir, "..", &f) != 0) break;
+        dir = f.cluster ? f.cluster : v->root_cluster;
+    }
+    return 1;                               // unklar, also vorsichtig sein
+}
+
+int path_in_use(const struct volume *v, uint32_t dir)
+{
+    for (int i = 0; i < MAX_DRIVES; i++)
+        if (current_dir[i].volume == v
+            && path_inside(v, current_dir[i].dir, dir))
+            return 1;
+    return 0;
+}
+
 int path_change(const char *path)
 {
     struct location l;

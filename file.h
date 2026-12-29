@@ -8,6 +8,9 @@
 int     file_open(const char *path, int mode);          // Handle
 int     file_create(const char *path);                  // neu oder geleert
 int     file_delete(const char *path);
+int     file_rename(const char *from, const char *to);  // auch Verzeichnisse
+int     dir_create(const char *path);
+int     dir_delete(const char *path);                   // nur leere
 int     file_close(int handle);
 int     file_set_time(int handle, uint16_t date, uint16_t time);
 int64_t file_read(int handle, void *buf, uint64_t n);   // gelesene Bytes

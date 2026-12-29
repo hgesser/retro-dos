@@ -91,6 +91,13 @@ int64_t fat_read_at(const struct volume *v, struct fat_cursor *c,
 // neuen Eintrag im Verzeichnis dir anlegen, mit langem und kurzem Namen
 int fat_create(struct volume *v, uint32_t dir, const char *name,
                uint8_t attr, struct fat_entry *f);
+// neues Verzeichnis mit den Einträgen "." und ".." anlegen
+int fat_mkdir(struct volume *v, uint32_t dir, const char *name);
+// 0 = Verzeichnis ist leer, sonst ERR_NOT_EMPTY
+int fat_empty(const struct volume *v, uint32_t dir);
+// Eintrag umbenennen, auch in ein anderes Verzeichnis dir
+int fat_rename(struct volume *v, const struct fat_entry *old,
+               uint32_t dir, const char *name);
 // Eintrag löschen und seine Cluster freigeben
 int fat_delete(struct volume *v, const struct fat_entry *f);
 // Cluster, Größe und Zeit in den Eintrag schreiben

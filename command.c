@@ -337,6 +337,11 @@ static void out_error(int64_t error)
         case ERR_ACCESS:   out("Zugriff verweigert\r\n");         break;
         case ERR_NAME:     out("Ungültiger Dateiname\r\n");       break;
         case ERR_FULL:     out("Datenträger voll\r\n");           break;
+        case ERR_EXISTS:   out("Name ist schon vergeben\r\n");    break;
+        case ERR_NOT_EMPTY: out("Verzeichnis ist nicht leer\r\n"); break;
+        case ERR_CURRENT:  out("Verzeichnis ist gerade aktuell\r\n"); break;
+        case ERR_DEVICE:   out("Nicht auf ein anderes Laufwerk möglich\r\n");
+                           break;
         default:           out("Datei nicht gefunden\r\n");
     }
 }
@@ -426,6 +431,16 @@ static char ask(const char *question)
     char c = bdos_call(0x01, 0) | 0x20;
     out("\r\n");
     return c;
+}
+
+// Darf target überschrieben werden? *all merkt sich "Alle"
+static int may_overwrite(const char *target, int *all)
+{
+    if (*all) return 1;
+    out(target);
+    char c = ask(" überschreiben (Ja/Nein/Alle)? ");
+    if (c == 'a') *all = 1;
+    return c == 'a' || c == 'j';
 }
 
 // eine Datei kopieren, f = Angaben zur Quelle oder 0. 0 = in Ordnung
@@ -533,12 +548,8 @@ static void copy_command(const char *args)
         }
         copy(source_name, f.short_name);    // der ist immer eindeutig
         int64_t attr = bdos_call(0x43, (uint64_t)target);
-        if (!all && attr >= 0 && !(attr & FILE_DIR)) {
-            out(target);
-            char c = ask(" überschreiben (Ja/Nein/Alle)? ");
-            if (c == 'a') all = 1;
-            else if (c != 'j') continue;
-        }
+        if (attr >= 0 && !(attr & FILE_DIR) && !may_overwrite(target, &all))
+            continue;
         if (copy_file(source, target, &f) != 0) break;
         copied++;
     }
@@ -587,6 +598,195 @@ static void del(const char *args)
         }
     }
     if (found == 0) out("Datei nicht gefunden\r\n");
+}
+
+// genau count Wörter lesen, liefert 0 und eine Meldung, wenn es nicht passt
+static int parameters(const char *args, int count, char *a, char *b)
+{
+    args = word(a, args);
+    if (count > 1) args = word(b, args);
+    if (a[0] == 0 || (count > 1 && b[0] == 0)) {
+        out("Name fehlt\r\n");
+        return 0;
+    }
+    if (*args) {
+        out("Zu viele Parameter\r\n");
+        return 0;
+    }
+    return 1;
+}
+
+// md und rd
+static void dir_command(int function, const char *args)
+{
+    char path[LINE_SIZE];
+    if (!parameters(args, 1, path, 0)) return;
+    int64_t error = bdos_call(function, (uint64_t)path);
+    if (error != 0) out_error(error);
+}
+
+// Kurze Namen aller Treffer. ren und move sammeln sie zuerst, sonst
+// könnte die Suche eine eben umbenannte Datei noch einmal finden
+#define MAX_NAMES 4096
+static char names[MAX_NAMES][13];
+
+// Verzeichnisse zählen nur ohne Muster mit. Liefert die Anzahl
+static int collect(const char *pattern)
+{
+    struct find_data f;
+    int n = 0;
+    int64_t r = find_first(pattern, &f);
+    if (r != 0) {
+        out_error(r);
+        return 0;
+    }
+    for (; r == 0; r = find_next(&f)) {
+        if (f.attr & FILE_HIDDEN) continue;
+        if ((f.attr & FILE_DIR) && has_wildcard(pattern)) continue;
+        if (n == MAX_NAMES) {
+            out("Zu viele Dateien\r\n");
+            return 0;
+        }
+        copy(names[n++], f.short_name);
+    }
+    if (n == 0) out("Datei nicht gefunden\r\n");
+    return n;
+}
+
+// Muster auf einen Teil des Namens anwenden: * übernimmt den Rest,
+// ? ein Zeichen. Liefert das Ende von dst
+static char *mask_part(char *dst, const char *mask, const char *mask_end,
+                       const char *name, const char *name_end)
+{
+    for (; mask < mask_end; mask++) {
+        if (*mask == '*') {
+            while (name < name_end) *dst++ = *name++;
+        } else if (*mask == '?') {
+            if (name < name_end) *dst++ = *name++;
+        } else {
+            *dst++ = *mask;
+            if (name < name_end) name++;
+        }
+    }
+    return dst;
+}
+
+// "*.bak" und "brief.txt" -> "brief.bak". Vor und hinter dem
+// letzten Punkt wird getrennt ersetzt
+static void apply_mask(char *dst, const char *mask, const char *name)
+{
+    const char *mask_end = mask + length(mask);
+    const char *name_end = name + length(name);
+    const char *mask_dot = mask_end, *name_dot = name_end;
+
+    for (const char *s = mask; *s; s++)
+        if (*s == '.') mask_dot = s;
+    if (mask_dot < mask_end)                // sonst zählt der ganze Name
+        for (const char *s = name; *s; s++)
+            if (*s == '.') name_dot = s;
+
+    dst = mask_part(dst, mask, mask_dot, name, name_dot);
+    if (mask_dot < mask_end) {
+        *dst++ = '.';
+        if (name_dot < name_end) name_dot++;
+        dst = mask_part(dst, mask_dot + 1, mask_end, name_dot, name_end);
+    }
+    *dst = 0;
+}
+
+static int64_t rename(const char *from, const char *to)
+{
+    return bdos_call2(0x56, (uint64_t)from, (uint64_t)to);
+}
+
+static void ren(const char *args)
+{
+    char from[LINE_SIZE], mask[LINE_SIZE];
+    char source[LINE_SIZE + 16], target[2 * LINE_SIZE + 264];
+    struct find_data f;
+
+    if (!parameters(args, 2, from, mask)) return;
+    if (last_part(mask) != mask) {          // dafür gibt es move
+        out("Der neue Name darf keinen Pfad enthalten\r\n");
+        return;
+    }
+    int n = collect(from);
+    int path = last_part(from) - from;      // Länge des Pfads
+    copy(source, from);
+    copy(target, from);
+    for (int i = 0; i < n; i++) {
+        copy(source + path, names[i]);
+        if (find_first(source, &f) != 0) continue;
+        apply_mask(target + path, mask, f.name);
+        int64_t error = rename(source, target);
+        if (error != 0) {
+            out(f.name);
+            out(": ");
+            out_error(error);
+        }
+    }
+}
+
+// eine Datei oder ein Verzeichnis verschieben, 1 = verschoben
+static int move_file(const char *from, const char *to,
+                     const struct find_data *f, int *all)
+{
+    int64_t error = rename(from, to);
+    int64_t attr = bdos_call(0x43, (uint64_t)to);
+
+    if (error == ERR_EXISTS || (error == ERR_DEVICE && attr >= 0)) {
+        if ((f->attr & FILE_DIR) || attr < 0 || (attr & FILE_DIR)) {
+            out_error(ERR_EXISTS);
+            return 0;
+        }
+        if (!may_overwrite(to, all)) return 0;
+    }
+    if (error == ERR_EXISTS) {
+        error = bdos_call(0x41, (uint64_t)to);
+        if (error == 0) error = rename(from, to);
+    } else if (error == ERR_DEVICE && !(f->attr & FILE_DIR)) {
+        if (copy_file(from, to, f) != 0) return 0;
+        error = bdos_call(0x41, (uint64_t)from);
+    }
+    if (error != 0) out_error(error);
+    return error == 0;
+}
+
+static void move(const char *args)
+{
+    char from[LINE_SIZE], to[LINE_SIZE + 8];
+    char source[LINE_SIZE + 16], target[LINE_SIZE + 264];
+    struct find_data f;
+    unsigned moved = 0;
+    int all = 0;
+
+    if (!parameters(args, 2, from, to)) return;
+    int to_dir = *last_part(to) == 0;
+    if (!to_dir && is_dir(to)) {
+        copy(to + length(to), "\\");
+        to_dir = 1;
+    }
+    if (has_wildcard(from) && !to_dir) {
+        out("Ziel ist kein Verzeichnis\r\n");
+        return;
+    }
+    int n = collect(from);
+    if (n == 0) return;
+    int path = last_part(from) - from;
+    copy(source, from);
+    for (int i = 0; i < n; i++) {
+        copy(source + path, names[i]);
+        if (find_first(source, &f) != 0) continue;
+        copy(target, to);
+        if (to_dir) copy(target + length(target), f.name);
+        if (has_wildcard(from)) {
+            out(f.name);
+            out("\r\n");
+        }
+        moved += move_file(source, target, &f, &all);
+    }
+    out_num(moved, 9);
+    out(" Datei(en) oder Verzeichnis(se) verschoben\r\n");
 }
 
 // Programm starten: erst wie angegeben suchen, also im aktuellen
@@ -642,6 +842,14 @@ uint64_t main(void)
             copy_command(args);
         } else if (equal(cmd, "del") || equal(cmd, "erase")) {
             del(args);
+        } else if (equal(cmd, "md") || equal(cmd, "mkdir")) {
+            dir_command(0x39, args);
+        } else if (equal(cmd, "rd") || equal(cmd, "rmdir")) {
+            dir_command(0x3A, args);
+        } else if (equal(cmd, "ren") || equal(cmd, "rename")) {
+            ren(args);
+        } else if (equal(cmd, "move")) {
+            move(args);
         } else if (equal(cmd, "cd") || equal(cmd, "chdir")) {
             cd(args);
         } else if (drive_name(cmd)) {

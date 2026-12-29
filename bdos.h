@@ -24,6 +24,10 @@ void bdos(struct frame *f);
 #define ERR_SEEK      -7        // ungültige Position
 #define ERR_NAME      -8        // ungültiger Dateiname
 #define ERR_FULL      -9        // Datenträger voll
+#define ERR_EXISTS    -10       // Name ist schon vergeben
+#define ERR_NOT_EMPTY -11       // Verzeichnis ist nicht leer
+#define ERR_CURRENT   -12       // ist ein aktuelles Verzeichnis
+#define ERR_DEVICE    -13       // Quelle und Ziel auf zwei Laufwerken
 
 // Diese Handles sind immer offen
 #define HANDLE_IN     0         // Tastatur

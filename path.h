@@ -26,6 +26,11 @@ int path_walk(const char *path, struct location *l, const char **last);
 // Datei oder Verzeichnis zu einem Pfad suchen, 0 = gefunden
 int path_find(const char *path, struct location *l, struct fat_entry *f);
 
+// Ist dir das Verzeichnis top oder liegt es darin?
+int path_inside(const struct volume *v, uint32_t dir, uint32_t top);
+// Ist oder enthält dir das aktuelle Verzeichnis eines Laufwerks?
+int path_in_use(const struct volume *v, uint32_t dir);
+
 int path_change(const char *path);              // aktuelles Verzeichnis setzen
 int path_current(int drive, char *buf);         // und abfragen
 int path_full(const char *path, char *buf);     // "x" -> "A:\spiele\x"

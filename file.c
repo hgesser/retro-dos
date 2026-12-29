@@ -125,6 +125,50 @@ int file_delete(const char *path)
     return fat_delete(l.volume, &e);
 }
 
+int file_rename(const char *from, const char *to)
+{
+    struct location l, target;
+    struct fat_entry e;
+    const char *last;
+
+    int r = path_find(from, &l, &e);
+    if (r != 0) return r;
+    r = path_walk(to, &target, &last);
+    if (r != 0) return r;
+    if (e.name[0] == 0) return ERR_ACCESS;          // Hauptverzeichnis, "."
+    if (l.volume != target.volume) return ERR_DEVICE;
+
+    if (e.attr & ATTR_DIR) {
+        if (path_in_use(l.volume, e.cluster)) return ERR_CURRENT;
+        if (path_inside(l.volume, target.dir, e.cluster))
+            return ERR_ACCESS;                      // in sich selbst
+    } else if (in_use(l.volume, &e, 1)) {
+        return ERR_ACCESS;
+    }
+    return fat_rename(l.volume, &e, target.dir, last);
+}
+
+int dir_create(const char *path)
+{
+    struct location l;
+    const char *last;
+    int r = path_walk(path, &l, &last);
+    return r != 0 ? r : fat_mkdir(l.volume, l.dir, last);
+}
+
+int dir_delete(const char *path)
+{
+    struct location l;
+    struct fat_entry e;
+    int r = path_find(path, &l, &e);
+    if (r != 0) return r;
+    if (!(e.attr & ATTR_DIR)) return ERR_PATH;
+    if (path_in_use(l.volume, e.cluster)) return ERR_CURRENT;
+    if (e.name[0] == 0 || (e.attr & ATTR_READONLY)) return ERR_ACCESS;
+    r = fat_empty(l.volume, e.cluster);
+    return r != 0 ? r : fat_delete(l.volume, &e);
+}
+
 // Zeit für den Eintrag vormerken, geschrieben wird beim Schließen
 int file_set_time(int handle, uint16_t date, uint16_t time)
 {

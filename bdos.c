@@ -161,6 +161,12 @@ void bdos(struct frame *f)
         case 0x3B:          // aktuelles Verzeichnis setzen
             f->x[0] = (uint64_t)path_change((const char *)f->x[0]);
             break;
+        case 0x39:          // Verzeichnis anlegen: x0 = Pfad
+            f->x[0] = (uint64_t)dir_create((const char *)f->x[0]);
+            break;
+        case 0x3A:          // leeres Verzeichnis löschen: x0 = Pfad
+            f->x[0] = (uint64_t)dir_delete((const char *)f->x[0]);
+            break;
         case 0x3C:          // Datei anlegen oder leeren: x0 = Pfad
             f->x[0] = (uint64_t)file_create((const char *)f->x[0]);
             break;
@@ -193,6 +199,10 @@ void bdos(struct frame *f)
                             // ohne "A:\" davor
             f->x[0] = (uint64_t)path_current(drive_number(f->x[0]),
                                              (char *)f->x[1]);
+            break;
+        case 0x56:          // umbenennen, verschieben: x0 = alt, x1 = neu
+            f->x[0] = (uint64_t)file_rename((const char *)f->x[0],
+                                            (const char *)f->x[1]);
             break;
         case 0x57:          // Zeit setzen: x0 = Handle, x1 = Datum, x2 = Zeit
             f->x[0] = (uint64_t)file_set_time((int)f->x[0],

@@ -597,6 +597,7 @@ static int clean_name(char *dst, const char *src)
         if (*src != '.' && *src != ' ') end = n;
     }
     dst[end] = 0;
+    if (same_name(dst, "con")) return ERR_NAME;     // das ist die Tastatur
     return end > 0 ? 0 : ERR_NAME;
 }
 
@@ -638,15 +639,23 @@ static int make_short(uint8_t *dst, const char *name)
     return exact;
 }
 
+static int same_pos(const struct dir_pos *a, const struct dir_pos *b)
+{
+    return a->cluster == b->cluster && a->index == b->index;
+}
+
+// skip: diesen Eintrag nicht beachten, weil er gleich wegfällt, oder 0
 static int short_exists(const struct volume *v, uint32_t dir,
-                        const uint8_t *short_name)
+                        const uint8_t *short_name, const struct dir_pos *skip)
 {
     struct dir_pos p;
     const uint8_t *e;
 
     fat_first(dir, &p);
     while ((e = next_raw(v, &p))) {
+        struct dir_pos here = { p.cluster, p.index - 1 };
         if (e[0] == 0xE5 || (e[11] & ATTR_LABEL)) continue;
+        if (skip && same_pos(&here, skip)) continue;
         int i = 0;
         while (i < 11 && e[i] == short_name[i]) i++;
         if (i == 11) return 1;
@@ -655,7 +664,8 @@ static int short_exists(const struct volume *v, uint32_t dir,
 }
 
 // "EINLANGEHTM" -> "EINLAN~1HTM", mit der ersten freien Nummer
-static int number_short(const struct volume *v, uint32_t dir, uint8_t *name)
+static int number_short(const struct volume *v, uint32_t dir, uint8_t *name,
+                        const struct dir_pos *skip)
 {
     uint8_t base[8];
     int length = 0;
@@ -675,9 +685,20 @@ static int number_short(const struct volume *v, uint32_t dir, uint8_t *name)
         name[pos++] = '~';
         while (n > 0)
             name[pos++] = digits[--n];
-        if (!short_exists(v, dir, name)) return 0;
+        if (!short_exists(v, dir, name, skip)) return 0;
     }
     return ERR_FULL;
+}
+
+static int clear_cluster(const struct volume *v, uint32_t cluster)
+{
+    for (uint32_t b = 0; b < v->cluster_size; b++) {
+        claim_sector(v->dev, cluster_block(v, cluster) + b);
+        for (int i = 0; i < 512; i++)
+            sector[i] = 0;
+        if (store_sector() != 0) return -1;
+    }
+    return 0;
 }
 
 // need freie Plätze hintereinander suchen, notfalls das
@@ -718,12 +739,7 @@ static int find_slots(struct volume *v, uint32_t dir, uint32_t need,
             p.cluster = allocate(v, cluster);
             p.index = 0;
             if (p.cluster == 0) return ERR_FULL;
-            for (uint32_t b = 0; b < v->cluster_size; b++) {
-                claim_sector(v->dev, cluster_block(v, p.cluster) + b);
-                for (int i = 0; i < 512; i++)
-                    sector[i] = 0;
-                if (store_sector() != 0) return ERR_NOT_FOUND;
-            }
+            if (clear_cluster(v, p.cluster) != 0) return ERR_NOT_FOUND;
         }
     }
 }
@@ -750,15 +766,50 @@ static void write_lfn(uint8_t *e, const char *name, int length,
     }
 }
 
-int fat_create(struct volume *v, uint32_t dir, const char *name,
-               uint8_t attr, struct fat_entry *f)
+// Kurzen Eintrag mit der jetzigen Zeit vorbereiten, noch ohne Namen
+static void make_raw(uint8_t *raw, uint8_t attr, uint32_t cluster,
+                     struct fat_entry *f)
+{
+    f->attr    = attr;
+    f->cluster = cluster;
+    f->size    = 0;
+    clock_fat(&f->date, &f->time);
+
+    for (int i = 0; i < 32; i++)
+        raw[i] = 0;
+    raw[11] = attr;
+    put16(&raw[14], f->time);                   // angelegt
+    put16(&raw[16], f->date);
+    put16(&raw[18], f->date);                   // letzter Zugriff
+    put16(&raw[20], cluster >> 16);
+    put16(&raw[22], f->time);                   // letzte Änderung
+    put16(&raw[24], f->date);
+    put16(&raw[26], cluster);
+}
+
+// Eintrag raw unter einem neuen Namen in dir schreiben.
+// Füllt in f die Namen und die Plätze aus
+static int new_entry(struct volume *v, uint32_t dir, const char *name,
+                     const uint8_t *raw, const struct dir_pos *skip,
+                     struct fat_entry *f)
 {
     uint8_t short_name[11];
+    struct fat_entry other;
+    struct dir_pos p;
 
     int r = clean_name(f->name, name);
     if (r != 0) return r;
-    if (!make_short(short_name, f->name) || short_exists(v, dir, short_name)) {
-        r = number_short(v, dir, short_name);
+
+    fat_first(dir, &p);
+    while (fat_next(v, &p, &other)) {
+        if (skip && same_pos(&other.pos, skip)) continue;
+        if (same_name(f->name, other.name)
+            || same_name(f->name, other.short_name))
+            return ERR_EXISTS;
+    }
+    if (!make_short(short_name, f->name)
+        || short_exists(v, dir, short_name, skip)) {
+        r = number_short(v, dir, short_name, skip);
         if (r != 0) return r;
     }
     copy_short(f->short_name, short_name, 0);
@@ -773,7 +824,7 @@ int fat_create(struct volume *v, uint32_t dir, const char *name,
     r = find_slots(v, dir, parts + 1, &f->start);
     if (r != 0) return r;
 
-    struct dir_pos p = f->start;
+    p = f->start;
     uint8_t sum = lfn_checksum(short_name);
     for (int nr = parts; nr > 0; nr--) {        // letzter Teil zuerst
         uint8_t *e = load_slot(v, &p);
@@ -782,24 +833,118 @@ int fat_create(struct volume *v, uint32_t dir, const char *name,
         if (store_sector() != 0) return ERR_NOT_FOUND;
         next_slot(v, &p);
     }
-
-    f->slots   = parts + 1;
-    f->pos     = p;
-    f->attr    = attr;
-    f->cluster = 0;
-    f->size    = 0;
-    clock_fat(&f->date, &f->time);
+    f->slots = parts + 1;
+    f->pos   = p;
 
     uint8_t *e = load_slot(v, &p);
     if (!e) return ERR_NOT_FOUND;
     for (int i = 0; i < 32; i++)
-        e[i] = i < 11 ? short_name[i] : 0;
-    e[11] = attr;
-    put16(&e[14], f->time);                     // angelegt
-    put16(&e[16], f->date);
-    if (store_sector() != 0) return ERR_NOT_FOUND;
-    r = fat_update(v, f);
+        e[i] = i < 11 ? short_name[i] : raw[i];
+    e[12] = 0;                                  // Kleinschreibung nach NT
+    return store_sector() == 0 ? 0 : ERR_NOT_FOUND;
+}
+
+int fat_create(struct volume *v, uint32_t dir, const char *name,
+               uint8_t attr, struct fat_entry *f)
+{
+    uint8_t raw[32];
+    make_raw(raw, attr, 0, f);
+    int r = new_entry(v, dir, name, raw, 0, f);
     return r != 0 ? r : fat_flush(v);
+}
+
+// ".." nennt für das Hauptverzeichnis den Cluster 0
+static uint32_t parent_cluster(const struct volume *v, uint32_t dir)
+{
+    return dir == v->root_cluster ? 0 : dir;
+}
+
+int fat_mkdir(struct volume *v, uint32_t dir, const char *name)
+{
+    struct fat_entry f;
+    uint8_t raw[32];
+
+    uint32_t cluster = allocate(v, 0);
+    if (cluster == 0) return ERR_FULL;
+    make_raw(raw, ATTR_DIR, cluster, &f);
+
+    int r = ERR_NOT_FOUND;
+    if (clear_cluster(v, cluster) == 0) {
+        struct dir_pos p = { cluster, 0 };
+        uint8_t *e = load_slot(v, &p);
+        if (e) {
+            for (int i = 0; i < 32; i++) {
+                e[i]      = i == 0 ? '.' : i < 11 ? ' ' : raw[i];
+                e[32 + i] = i <= 1 ? '.' : i < 11 ? ' ' : raw[i];
+            }
+            put16(&e[32 + 20], parent_cluster(v, dir) >> 16);
+            put16(&e[32 + 26], parent_cluster(v, dir));
+            if (store_sector() == 0)
+                r = new_entry(v, dir, name, raw, 0, &f);
+        }
+    }
+    if (r != 0) fat_release(v, cluster);
+    int flushed = fat_flush(v);
+    return r != 0 ? r : flushed;
+}
+
+int fat_empty(const struct volume *v, uint32_t dir)
+{
+    struct dir_pos p = { dir, 0 };
+    for (;;) {
+        const uint8_t *e = load_slot(v, &p);
+        if (!e) return ERR_NOT_FOUND;
+        if (e[0] == 0x00) return 0;             // dahinter ist alles frei
+        if (e[0] != 0xE5 && e[0] != '.' && !(e[11] & ATTR_LABEL))
+            return ERR_NOT_EMPTY;
+        uint32_t cluster = p.cluster;
+        if (!next_slot(v, &p))
+            return get_fat(v, cluster) >= 0x0FFFFFF8 ? 0 : ERR_NOT_FOUND;
+    }
+}
+
+// Plätze eines Eintrags als gelöscht markieren
+static int remove_entry(const struct volume *v, const struct fat_entry *f)
+{
+    struct dir_pos p = f->start;
+    for (uint32_t i = 0; i < f->slots; i++) {
+        uint8_t *e = load_slot(v, &p);
+        if (!e) return ERR_NOT_FOUND;
+        e[0] = 0xE5;
+        if (store_sector() != 0) return ERR_NOT_FOUND;
+        if (i + 1 < f->slots && !next_slot(v, &p)) break;
+    }
+    return 0;
+}
+
+int fat_rename(struct volume *v, const struct fat_entry *old,
+               uint32_t dir, const char *name)
+{
+    struct fat_entry f;
+    uint8_t raw[32];
+
+    const uint8_t *e = load_slot(v, &old->pos);
+    if (!e) return ERR_NOT_FOUND;
+    for (int i = 0; i < 32; i++)
+        raw[i] = e[i];
+
+    // Erst der neue Eintrag, dann fällt der alte weg. Geht das
+    // Anlegen schief, ist noch alles da
+    int r = new_entry(v, dir, name, raw, &old->pos, &f);
+    if (r == 0) r = remove_entry(v, old);
+
+    if (r == 0 && (old->attr & ATTR_DIR)) {     // ".." zeigt nach oben
+        struct dir_pos p = { old->cluster, 1 };
+        uint8_t *up = load_slot(v, &p);
+        if (!up) return ERR_NOT_FOUND;
+        if (up[0] == '.' && up[1] == '.') {
+            put16(&up[20], parent_cluster(v, dir) >> 16);
+            put16(&up[26], parent_cluster(v, dir));
+            if (store_sector() != 0) return ERR_NOT_FOUND;
+        }
+    }
+    int flushed = fat_flush(v);
+    return r != 0 ? r : flushed;
 }
 
 int fat_update(struct volume *v, const struct fat_entry *f)
@@ -818,14 +963,7 @@ int fat_update(struct volume *v, const struct fat_entry *f)
 
 int fat_delete(struct volume *v, const struct fat_entry *f)
 {
-    struct dir_pos p = f->start;
-    for (uint32_t i = 0; i < f->slots; i++) {
-        uint8_t *e = load_slot(v, &p);
-        if (!e) return ERR_NOT_FOUND;
-        e[0] = 0xE5;
-        if (store_sector() != 0) return ERR_NOT_FOUND;
-        if (i + 1 < f->slots && !next_slot(v, &p)) break;
-    }
-    int r = fat_release(v, f->cluster);
+    int r = remove_entry(v, f);
+    if (r == 0) r = fat_release(v, f->cluster);
     return r != 0 ? r : fat_flush(v);
 }
