@@ -61,6 +61,16 @@ of MS-DOS (`int 21h`), our own start at 100h.
 - Line editor with earlier commands (arrow keys) and name completion (Tab)
 - Environment variables, Ctrl-C to cancel
 
+### Languages
+
+Messages are in English. After `set LANG=de` they are in German, and dates,
+numbers and the keys for yes and no follow, too. To make this permanent, remove
+the `rem` in front of that line in `autoexec.bat`.
+
+COMMAND.COM, `nc` and our own programs know both languages. Boot messages, `edit`,
+`gwbasic` and `file` are always in English. The kernel shows its messages before
+any language is set.
+
 ### Programs
 
 | Program | Purpose |
@@ -86,6 +96,8 @@ of MS-DOS (`int 21h`), our own start at 100h.
   for recognizing file types (`magic.h`)
 - A program is a `.com` file with a small header (`kernel/program.h`). The kernel
   checks it and starts nothing that was not made for Retro-DOS
+- Messages in several languages with `gettext` (`libintl.h`): write `_("text")` in
+  the program and add the translation to `po/de.po`. `make po` collects new texts
 - 2 MB of space per program, more is available through `malloc`
 - MMU and data cache are on, the processor runs at full speed
 - Up to eight programs can call each other. Only the one started last is running
@@ -99,7 +111,8 @@ for other Pi models.
 
 Development takes place on macOS. You need `aarch64-elf-gcc` (version 16.2 is
 used, at least 15 is necessary because of `#embed`), the matching binutils,
-`make` and QEMU.
+`make`, GNU gettext and QEMU. `make LANGUAGES=` works without gettext, then there
+is only English.
 
 The image for drive A: is not in the repository. Create it once:
 
@@ -118,6 +131,7 @@ After that:
 | `make` | build everything that has changed |
 | `make disk` | copy the programs and `autoexec.bat` to `disk.img` |
 | `make run` | start in QEMU, Ctrl-Q quits |
+| `make po` | take over new texts into the translations in `po/` |
 | `make clean` | delete everything built, the images stay |
 
 QEMU does not emulate USB for the Pi 4. There, input comes from the terminal.

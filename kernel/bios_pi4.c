@@ -350,8 +350,8 @@ static int find_sd(void)
 
 static void sd_error(void)
 {
-    print("SD-Karte: Fehler bei Befehl ");  print_hex(sd_failed_command);
-    print(", Status ");                     print_hex(sd_failed_status);
+    print("SD card: error in command ");  print_hex(sd_failed_command);
+    print(", status ");                     print_hex(sd_failed_status);
     print("\r\n");
 }
 
@@ -363,7 +363,7 @@ static void pi4_sd_init(void)
     wait(10000);                    // until the voltage is right
 
     int r = find_sd();
-    if (r == SD_NO_CARD) print("Keine SD-Karte gefunden.\r\n");
+    if (r == SD_NO_CARD) print("No SD card found.\r\n");
     if (r == SD_ERROR) sd_error();
 }
 
@@ -404,7 +404,7 @@ static void pi4_usb_init(void)
     int r = pcie_init();
     if (r == PCIE_MISSING) return;      // QEMU
     if (r != PCIE_OK) {
-        print("PCIe: keine Verbindung, Status ");  print_hex(pcie_status());
+        print("PCIe: no link, status ");  print_hex(pcie_status());
         print("\r\n");
         return;
     }
@@ -421,11 +421,11 @@ static void pi4_usb_init(void)
 
     uint32_t version;
     if (!probe_read(PCIE_WINDOW, &version)) {
-        print("USB-Controller: Register nicht erreichbar.\r\n");
+        print("USB controller: cannot access the registers.\r\n");
         return;
     }
     if (xhci_init(PCIE_WINDOW) != 0) {
-        print("USB-Controller: startet nicht.\r\n");
+        print("USB controller: does not start.\r\n");
         return;
     }
     usb_scan();
@@ -489,7 +489,7 @@ static void pi4_find_devices(void)
     // Not what is configured, but what the firmware is measuring right now
     uint32_t speed = mbox_tag(0x00030047, ARM_CLOCK, 0);
     if (speed) {
-        print("Prozessor: ");  print_decimal((speed + 500000) / 1000000);
+        print("Processor: ");  print_decimal((speed + 500000) / 1000000);
         print(" MHz\r\n");
     }
     pi4_sd_init();

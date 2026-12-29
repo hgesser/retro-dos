@@ -6,6 +6,7 @@
 //   /n = with line numbers,      /i = ignore case
 // Exit code: 0 = found, 1 = nothing found, 2 = error
 
+#include <libintl.h>
 #include "util.h"
 
 static struct reader reader;
@@ -71,7 +72,7 @@ uint64_t dos_main(const char *args)
         if (*name == 0) break;
     }
     if (*args == 0 || *args == '/') {
-        out_err("Aufruf: find [/v] [/c] [/n] [/i] \"Text\" [Datei ...]\r\n");
+        message(_("Usage: find [/v] [/c] [/n] [/i] \"text\" [file ...]"));
         return 2;
     }
     args = word(text, sizeof text, args);

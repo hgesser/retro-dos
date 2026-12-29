@@ -9,7 +9,7 @@
 90 IF X = 0 THEN Y = 1 ELSE Y = SIN(3 * X) / (3 * X)
 100 PSET (X, Y)
 110 NEXT
-120 LOCATE 1, 1: PRINT "SIN(X) und SIN(3X)/3X"
-130 LOCATE 24, 1: PRINT "Taste druecken";
+120 LOCATE 1, 1: PRINT "SIN(X) and SIN(3X)/3X"
+130 LOCATE 24, 1: PRINT "Press a key";
 140 A$ = INPUT$(1)
 150 SCREEN 0

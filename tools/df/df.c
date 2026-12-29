@@ -4,6 +4,7 @@
 // df [-h] [-k] [drive or file ...]
 //   -h = sizes with K, M, G and T,   -k = in blocks of 1024 bytes
 
+#include <libintl.h>
 #include <stdio.h>
 #include <string.h>
 #include "bdos.h"
@@ -16,9 +17,7 @@ struct line {
     char drive[4];
 };
 
-static struct line lines[DRIVES + 1] = {
-    { "Dateisystem", "", "Benutzt", "Verfügbar", "Verw%", "Lw." }
-};
+static struct line lines[DRIVES + 1];   // the first one is the heading
 static int count = 1;
 static int human = 0;
 
@@ -29,16 +28,16 @@ static void place_text(int drive, char *s, size_t size)
     s[0] = 0;
     if ((int64_t)bdos_call2(0x106, drive, (uint64_t)&p) != 0) return;
     if (p.type == PLACE_RAMDISK) {
-        snprintf(s, size, "RAM-Disk");
+        snprintf(s, size, _("RAM disk"));
         return;                     // always has just one
     }
     n = p.type == PLACE_SD
-        ? snprintf(s, size, "SD-Karte")
-        : snprintf(s, size, "USB-Gerät %u", p.device);
+        ? snprintf(s, size, _("SD card"))
+        : snprintf(s, size, _("USB device %u"), p.device);
     if (p.slot)
-        n += snprintf(s + n, size - n, ", Schacht %u", p.slot);
+        n += snprintf(s + n, size - n, _(", slot %u"), p.slot);
     if (p.partition)
-        snprintf(s + n, size - n, ", Partition %u", p.partition);
+        snprintf(s + n, size - n, _(", partition %u"), p.partition);
 }
 
 // As in Unix we always round up
@@ -60,7 +59,7 @@ static void size_text(uint64_t bytes, char *s, size_t size)
     }
     uint64_t tenths = (bytes * 10 + unit - 1) / unit;
     if (tenths < 100)
-        snprintf(s, size, "%u,%u%c", (unsigned)tenths / 10,
+        snprintf(s, size, _("%u.%u%c"), (unsigned)tenths / 10,
                  (unsigned)tenths % 10, *letter);
     else
         snprintf(s, size, "%u%c", (unsigned)((bytes + unit - 1) / unit),
@@ -131,12 +130,18 @@ int main(int argc, char **argv)
             else if (*o == 'k') human = 0;
             else {
                 fprintf(stderr,
-                        "Aufruf: df [-h] [-k] [Laufwerk oder Datei ...]\n");
+                        _("Usage: df [-h] [-k] [drive or file ...]\n"));
                 return 2;
             }
         }
     }
-    strcpy(lines[0].total, human ? "Größe" : "1K-Blöcke");
+    snprintf(lines[0].place, sizeof lines[0].place, "%s", _("Medium"));
+    snprintf(lines[0].total, sizeof lines[0].total, "%s",
+             human ? _("Size") : _("1K blocks"));
+    snprintf(lines[0].used, sizeof lines[0].used, "%s", _("Used"));
+    snprintf(lines[0].free, sizeof lines[0].free, "%s", _("Free"));
+    snprintf(lines[0].percent, sizeof lines[0].percent, "%s", _("Use%"));
+    snprintf(lines[0].drive, sizeof lines[0].drive, "%s", _("Drv"));
 
     bdos_call(0x103, 0);            // include what was just plugged in
     for (int i = 1; i < argc; i++) {
@@ -150,8 +155,8 @@ int main(int argc, char **argv)
             drive = ERR_DRIVE;
         }
         fprintf(stderr, "df: %s: %s\n", argv[i],
-                drive == ERR_DRIVE ? "Ungültiges Laufwerk"
-                                   : "Datei oder Pfad nicht gefunden");
+                drive == ERR_DRIVE ? _("Invalid drive")
+                                   : _("File or path not found"));
         failed = 1;
     }
     for (int drive = 1; !named && drive <= DRIVES; drive++)

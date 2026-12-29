@@ -4,6 +4,7 @@
 // more file   or   dir | more
 // Space = next page, Enter = next line, q or Esc = quit
 
+#include <libintl.h>
 #include "util.h"
 
 #define ROWS    29              // the screen has 30, one is for the message
@@ -15,11 +16,11 @@ static struct reader reader;
 // to the keyboard
 static char wait_key(void)
 {
-    out_err("-- Fortsetzung --");
+    out_err(_("-- More --"));
     int64_t old = bdos_call2(0x46, HANDLE_IN, HANDLE_IN);
     char c = bdos_call(0x08, 0);
     bdos_call2(0x46, old, HANDLE_IN);
-    out_err("\r                 \r");
+    out_err("\r\x1b[K");
     return c;
 }
 

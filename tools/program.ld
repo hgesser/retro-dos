@@ -7,7 +7,9 @@ SECTIONS {
   .setup  : { KEEP(*(.setup)) }
   .text   : { *(.text .text.*) }
   .rodata : { *(.rodata .rodata.*) }
-  .data   : { *(.data .data.* .got .got.plt) }
+  /* ALIGN fills up the file. The list below is missing if a program has no such
+     places, and then the size in the header would be too large by some bytes */
+  .data   : { *(.data .data.* .got .got.plt) . = ALIGN(8); }
 
   /* List of the places with fixed addresses, crt0.S adjusts them */
   .rela.dyn ALIGN(8) : {

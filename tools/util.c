@@ -1,6 +1,7 @@
 // Retro-DOS
 // util.c: helper functions for programs that process text
 
+#include <libintl.h>
 #include "util.h"
 
 static int length(const char *s)
@@ -18,6 +19,12 @@ void out(const char *s)
 void out_err(const char *s)
 {
     bdos_call3(0x40, HANDLE_ERR, (uint64_t)s, length(s));
+}
+
+void message(const char *s)
+{
+    out_err(s);
+    out_err("\r\n");
 }
 
 const char *word(char *dst, int size, const char *s)
@@ -70,8 +77,8 @@ int64_t open_input(const char *program, const char *name)
         out_err(program);
         out_err(": ");
         out_err(name);
-        if (handle == ERR_ACCESS) out_err(": Zugriff verweigert\r\n");
-        else                      out_err(": Datei nicht gefunden\r\n");
+        out_err(": ");
+        message(handle == ERR_ACCESS ? _("Access denied") : _("File not found"));
     }
     return handle;
 }

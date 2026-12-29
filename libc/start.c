@@ -3,6 +3,7 @@
 // dos_main() of their own do not get this file
 
 #include <errno.h>
+#include <nls.h>
 #include <process.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,7 +17,6 @@ int main(int argc, char **argv);
 
 extern char __bss_end[];            // the program ends here
 
-static const char *environment;
 static void (*exit_functions[MAX_EXIT])(void);
 static int exit_count = 0;
 
@@ -59,7 +59,6 @@ uint64_t dos_main(const char *args, const char *env)
     static char line[512];
 
     // The environment is above the stack, the free memory below it
-    environment = env;
     __heap_init(__bss_end, (char *)env - STACK_SIZE);
     __clock_init();
     strncpy(line, args ? args : "", sizeof line - 1);
@@ -67,15 +66,6 @@ uint64_t dos_main(const char *args, const char *env)
     __argv = argv;
     __argc = split(line, argv);
     exit(main(__argc, __argv));
-}
-
-char *getenv(const char *name)
-{
-    size_t n = strlen(name);
-    for (const char *s = environment; s && *s; s += strlen(s) + 1)
-        if (strnicmp(s, name, n) == 0 && s[n] == '=')
-            return (char *)&s[n + 1];
-    return 0;
 }
 
 // Changes the environment in place. Programs started by this one then get the
@@ -89,7 +79,7 @@ int setenv(const char *name, const char *value, int overwrite)
         return -1;
     }
     if (getenv(name) && !overwrite) return 0;
-    const char *s = environment;
+    const char *s = __environment;
     for (; *s; s += strlen(s) + 1) {
         if (strnicmp(s, name, n) == 0 && s[n] == '=') continue;
         strcpy(copy + used, s);
@@ -111,8 +101,8 @@ int setenv(const char *name, const char *value, int overwrite)
     copy[used++] = 1;
     copy[used++] = 0;
     strcpy(copy + used, path);
-    memcpy((char *)environment, copy, used + strlen(path) + 1);
-    __argv[0] = (char *)environment + used;
+    memcpy((char *)__environment, copy, used + strlen(path) + 1);
+    __argv[0] = (char *)__environment + used;
     return 0;
 }
 

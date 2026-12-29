@@ -5,6 +5,7 @@
 // comes in through < or |
 
 #include <io.h>
+#include <nls.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,11 +21,11 @@ static uint8_t buffer[65536];
 static int usage(void)
 {
     fprintf(stderr,
-            "Aufruf: %s [-cdfktv] [-1 bis -9] [Datei ...]\n"
-            "  -d  entpacken          -c  auf die Ausgabe schreiben\n"
-            "  -t  nur prüfen         -k  ursprüngliche Datei behalten\n"
-            "  -f  überschreiben      -v  Ergebnis anzeigen\n"
-            "  -1  schnell            -9  klein, üblich ist -%d\n",
+            _("Usage: %s [-cdfktv] [-1 to -9] [file ...]\n"
+              "  -d  unpack             -c  write to the output\n"
+              "  -t  only test          -k  keep the original file\n"
+              "  -f  overwrite          -v  show the result\n"
+              "  -1  fast               -9  small, the default is -%d\n"),
             format->name, format->level);
     return 2;
 }
@@ -72,7 +73,7 @@ static void show(const char *name, const int64_t sizes[2])
     int64_t tenths = sizes[0] ? 1000 - sizes[1] * 1000 / sizes[0] : 0;
     const char *sign = tenths < 0 ? "-" : "";
     if (tenths < 0) tenths = -tenths;
-    fprintf(stderr, "%s: %ld -> %ld Bytes, %s%ld,%ld%% gespart\n", name,
+    fprintf(stderr, _("%s: %ld -> %ld bytes, %s%ld.%ld%% saved\n"), name,
             expand ? sizes[1] : sizes[0], expand ? sizes[0] : sizes[1],
             sign, tenths / 10, tenths % 10);
 }
@@ -87,18 +88,18 @@ static int ends_with(const char *s, const char *end)
 static int new_name(const char *name, char *dst)
 {
     size_t n = strlen(name);
-    if (n + 5 > PATH_SIZE) return complain(name, "Name ist zu lang");
+    if (n + 5 > PATH_SIZE) return complain(name, _("name is too long"));
     strcpy(dst, name);
     if (!expand) {
         if (ends_with(name, format->suffix) || ends_with(name, format->tar_suffix))
-            return complain(name, "ist schon gepackt");
+            return complain(name, _("is already packed"));
         strcat(dst, format->suffix);
     } else if (ends_with(name, format->suffix)) {
         dst[n - strlen(format->suffix)] = 0;
     } else if (ends_with(name, format->tar_suffix)) {
         strcpy(dst + n - strlen(format->tar_suffix), ".tar");
     } else {
-        return complain(name, "unbekannte Endung");
+        return complain(name, _("unknown extension"));
     }
     return 0;
 }
@@ -106,11 +107,11 @@ static int new_name(const char *name, char *dst)
 static int may_overwrite(const char *name)
 {
     if (force || access(name, 0) != 0) return 1;
-    fprintf(stderr, "%s: %s gibt es schon, überschreiben (J/N)? ",
+    fprintf(stderr, _("%s: %s already exists, overwrite (Y/N)? "),
             format->name, name);
     int c = bdos_call(0x08, 0);
     fprintf(stderr, "%c\n", c >= ' ' ? c : ' ');
-    return c == 'j' || c == 'J';
+    return nls_answer(c) == 'y';
 }
 
 static int do_file(const struct found *f)
@@ -124,12 +125,12 @@ static int do_file(const struct found *f)
         if (!may_overwrite(name)) return 1;
     }
     int in = (int64_t)bdos_call2(0x3D, (uint64_t)f->path, OPEN_READ);
-    if (in < 0) return complain(f->path, "lässt sich nicht öffnen");
+    if (in < 0) return complain(f->path, _("cannot open"));
     if (name[0]) {
         out = (int64_t)bdos_call2(0x3C, (uint64_t)name, 0);
         if (out < 0) {
             bdos_call(0x3E, in);
-            return complain(name, "lässt sich nicht anlegen");
+            return complain(name, _("cannot create"));
         }
     }
 
@@ -145,11 +146,11 @@ static int do_file(const struct found *f)
         // The original may only go once everything is safely written
         if (error)      remove(name);
         else if (!keep && remove(f->path) != 0)
-            complain(f->path, "lässt sich nicht löschen");
+            complain(f->path, _("cannot delete"));
     }
     if (error) return complain(f->path, pack_error(error));
     if (verbose && !to_stdout) show(f->path, sizes);
-    else if (test && verbose == 0) fprintf(stderr, "%s: in Ordnung\n", f->path);
+    else if (test && verbose == 0) fprintf(stderr, _("%s: OK\n"), f->path);
     return 0;
 }
 
@@ -183,7 +184,7 @@ int pack_main(int argc, char **argv, const struct pack_format *f)
         named = 1;
         int n = names_find(&files, "", argv[i], 0);
         if (n < 0) return complain(argv[i], pack_error(PACK_MEMORY));
-        if (n == 0) failed = complain(argv[i], "Datei nicht gefunden");
+        if (n == 0) failed = complain(argv[i], _("File not found"));
     }
     if (!named) {
         struct pack_info info = { .level = level };
@@ -192,10 +193,10 @@ int pack_main(int argc, char **argv, const struct pack_format *f)
         if (isatty(HANDLE_IN) || (!expand && isatty(HANDLE_OUT))) return usage();
         to_stdout = 1;
         int error = convert(HANDLE_IN, HANDLE_OUT, &info, sizes);
-        return error ? complain("Eingabe", pack_error(error)) : 0;
+        return error ? complain(_("input"), pack_error(error)) : 0;
     }
     if (to_stdout && !expand && isatty(HANDLE_OUT))
-        return complain("Ausgabe", "Gepacktes gehört nicht auf den Bildschirm");
+        return complain(_("output"), _("packed data does not belong on the screen"));
 
     for (int i = 0; i < files.count && !pack_break(); i++)
         failed |= do_file(&files.list[i]);

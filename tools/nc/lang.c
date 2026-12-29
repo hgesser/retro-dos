@@ -77,11 +77,13 @@ ncn_snprintf (char *buf, size_t size, const char *fmt, ...)
     return n;
 }
 
-/* Retro-DOS speaks German */
+/* Retro-DOS: German after "set LANG=de", otherwise English */
 static int
-german_country (void)
+german (void)
 {
-    return 1;
+    const char *e = getenv ("LANG");
+
+    return e != NULL && strnicmp (e, "de", 2) == 0;
 }
 
 void
@@ -94,5 +96,5 @@ ncn_lang_init (const char *wish)
     if (wish != NULL && wish[0] != '\0')
         ncn_lang = (wish[0] == 'd' || wish[0] == 'D') ? 0 : 1;
     else
-        ncn_lang = german_country () ? 0 : 1;
+        ncn_lang = german () ? 0 : 1;
 }

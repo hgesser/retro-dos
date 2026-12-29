@@ -23,6 +23,8 @@ beginning, the others are unchanged. Comments of the original are in German.
 - `hexview.c`: new hex view instead of `hiew.c`
 - `+`, `-` and `*` select groups even without a numeric keypad
 - Hidden files only appear if the configuration says so
+- The language follows `LANG`: German after `set LANG=de`, otherwise English.
+  `NCN_LANG` and the choice in the configuration take precedence
 
 ## Other files
 

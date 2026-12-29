@@ -3,6 +3,7 @@
 //
 // sort [/r] [/+n] [file]      /r = reverse, /+n = from column n
 
+#include <libintl.h>
 #include "util.h"
 
 #define TEXT_SIZE 0x100000      // 1 MB of text
@@ -83,7 +84,7 @@ uint64_t dos_main(const char *args)
                 if (column < 100000) column = column * 10 + *s - '0';
             if (column > 0) column--;
         } else if (arg[0] == '/' || name[0]) {
-            out_err("Aufruf: sort [/r] [/+n] [Datei]\r\n");
+            message(_("Usage: sort [/r] [/+n] [file]"));
             return 2;
         } else {
             for (int i = 0; (name[i] = arg[i]); i++)
@@ -96,7 +97,7 @@ uint64_t dos_main(const char *args)
 
     while ((n = read_text_line(&reader, &text[used], TEXT_SIZE - used)) >= 0) {
         if (count == MAX_LINES || used + n + 2 > TEXT_SIZE) {
-            out_err("sort: Text ist zu groß\r\n");
+            message(_("sort: text is too large"));
             return 2;
         }
         lines[count++] = &text[used];

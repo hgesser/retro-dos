@@ -1,4 +1,4 @@
-; MenÅ "Tools" (F9): eine Zeile je Eintrag, "Name;Befehl"
-Datum;DATE
-Uhrzeit;TIME
+; "Tools" menu (F9): one line per entry, "name;command"
+Date;DATE
+Time;TIME
 Version;VER

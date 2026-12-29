@@ -182,9 +182,9 @@ static int wait_ready(struct disk *k)
 
 static void message(const struct disk *k, const char *s)
 {
-    print("USB-Gerät ");  print_decimal(k->device->slot);
+    print("USB device ");  print_decimal(k->device->slot);
     if (k->units > 1) {
-        print(", Schacht ");  print_decimal(k->unit + 1);
+        print(", slot ");  print_decimal(k->unit + 1);
     }
     print(s);
 }
@@ -194,7 +194,7 @@ static void start_medium(struct disk *k)
 {
     if (run(k, READ_CAPACITY, 0, 1, 8) != 0) return;    // again next time
     if (get32be(&data[4]) != BLOCK) {
-        message(k, ": keine Blöcke mit 512 Bytes\r\n");
+        message(k, ": no blocks of 512 bytes\r\n");
         k->unusable = 1;
         return;
     }
@@ -215,7 +215,7 @@ void usbdisk_add(struct usb_device *d, uint32_t interface)
         struct disk *k = disks;
         while (k < disks + USB_DISKS && k->device) k++;
         if (k == disks + USB_DISKS) {
-            print("USB: zu viele Datenträger.\r\n");
+            print("USB: too many media.\r\n");
             return;
         }
         *k = (struct disk){ .device = d, .interface = interface,

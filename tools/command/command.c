@@ -1,6 +1,7 @@
 // Retro-DOS
 // command.c
 
+#include <nls.h>
 #include <stdint.h>
 #include "bdos.h"
 
@@ -38,6 +39,12 @@ static void copy(char *dst, const char *src)
 static void out(const char *s)
 {
     bdos_call(0x09, (uint64_t)s);
+}
+
+static void out_line(const char *s)
+{
+    out(s);
+    out("\r\n");
 }
 
 // Was Ctrl-C pressed? Stays that way until the main loop deals with it
@@ -92,16 +99,23 @@ static void spaces(int n)
         bdos_call(0x02, ' ');
 }
 
+static void out_left(const char *s, int width)
+{
+    out(s);
+    spaces(width - length(s));
+}
+
 // Number, right-aligned with thousands separators
 static void out_num(uint64_t n, int width)
 {
     char buf[32];
     char *p = &buf[31];
+    char separator = nls_thousands();
     int digits = 0;
 
     *p = 0;
     do {
-        if (digits > 0 && digits % 3 == 0) *--p = '.';
+        if (digits > 0 && digits % 3 == 0) *--p = separator;
         *--p = '0' + n % 10;
         n /= 10;
         digits++;
@@ -203,11 +217,9 @@ static void dir_name(const struct find_data *f, int colors, int brackets)
 // one line: date, time, size, (short name,) name
 static void dir_line(const struct find_data *f, int show_short, int colors)
 {
-    out_2(f->date & 31);        out(".");
-    out_2(f->date >> 5 & 15);   out(".");
-    unsigned year = 1980 + (f->date >> 9);
-    out_2(year / 100);
-    out_2(year % 100);          out("  ");
+    char date[11];
+    out(nls_date(date, 1980 + (f->date >> 9), f->date >> 5 & 15, f->date & 31));
+    out("  ");
     out_2(f->time >> 11);       out(":");
     out_2(f->time >> 5 & 63);
 
@@ -251,7 +263,7 @@ static void dir(const char *args)
         } else if (equal(w, "/x")) {
             show_short = 1;
         } else if (w[0] == '/') {
-            out("Ungültiger Parameter: ");
+            out(_("Invalid parameter: "));
             out(w);
             out("\r\n");
             return;
@@ -265,7 +277,7 @@ static void dir(const char *args)
     complete_pattern(pattern);
     int64_t error = bdos_call2(0x60, (uint64_t)pattern, (uint64_t)full);
     if (error != 0) {
-        out(error == -2 ? "Ungültiges Laufwerk\r\n" : "Pfad nicht gefunden\r\n");
+        out_line(error == -2 ? _("Invalid drive") : _("Path not found"));
         return;
     }
     char letter[] = { full[0], 0 };
@@ -275,13 +287,13 @@ static void dir(const char *args)
 
     struct drive_info drive;
     bdos_call2(0x36, letter[0] - 'A' + 1, (uint64_t)&drive);
-    out(" Datenträger in Laufwerk ");
+    out(_(" Volume in drive "));
     out(letter);
-    out(drive.label[0] ? ": ist " : ": hat keinen Namen");
-    out(drive.label);
-    out("\r\n Verzeichnis von ");
-    out(full);
-    out("\r\n\r\n");
+    out(drive.label[0] ? _(": is ") : _(": has no name"));
+    out_line(drive.label);
+    out(_(" Directory of "));
+    out_line(full);
+    out("\r\n");
 
     struct find_data f;
 
@@ -325,17 +337,17 @@ static void dir(const char *args)
     if (column > 0) out("\r\n");
 
     if (files + dirs == 0) {
-        out("Datei nicht gefunden\r\n");
+        out_line(_("File not found"));
         return;
     }
     out_num(files, 9);
-    out(" Datei(en)      ");
+    out_left(_(" file(s)"), 16);
     out_num(bytes, 15);
-    out(" Byte\r\n");
+    out_line(_(" bytes"));
     out_num(dirs, 9);
-    out(" Verzeichnis(se)");
+    out_left(_(" directory(ies)"), 16);
     out_num(drive.free, 15);
-    out(" Byte frei\r\n");
+    out_line(_(" bytes free"));
 }
 
 // print the current path, drive: 0 = current drive, 1 = A:, ...
@@ -343,7 +355,7 @@ static void out_path(int drive)
 {
     char path[PATH_SIZE];
     if (bdos_call2(0x47, drive, (uint64_t)path) != 0) {
-        out("Ungültiges Laufwerk");
+        out(_("Invalid drive"));
         return;
     }
     if (drive == 0) drive = bdos_call(0x19, 0) + 1;
@@ -376,34 +388,30 @@ static void cd(const char *args)
     }
     int64_t error = bdos_call(0x3B, (uint64_t)path);
     if (error != 0)
-        out(error == -2 ? "Ungültiges Laufwerk\r\n"
-                        : "Ungültiges Verzeichnis\r\n");
+        out_line(error == -2 ? _("Invalid drive") : _("Invalid directory"));
 }
 
 static void out_error(int64_t error)
 {
+    const char *text;
     switch (error) {
-        case ERR_DRIVE:    out("Ungültiges Laufwerk\r\n");        break;
-        case ERR_PATH:     out("Pfad nicht gefunden\r\n");        break;
-        case ERR_TOO_MANY: out("Zu viele offene Dateien\r\n");    break;
-        case ERR_ACCESS:   out("Zugriff verweigert\r\n");         break;
-        case ERR_NAME:     out("Ungültiger Dateiname\r\n");       break;
-        case ERR_FULL:     out("Datenträger voll\r\n");           break;
-        case ERR_BREAK:    out("Abgebrochen\r\n");                break;
-        case ERR_EXISTS:   out("Name ist schon vergeben\r\n");    break;
-        case ERR_NOT_EMPTY: out("Verzeichnis ist nicht leer\r\n"); break;
-        case ERR_FORMAT:
-            out("Kein Programm für Retro-DOS oder beschädigt\r\n");
-            break;
-        case ERR_VERSION:
-            out("Das Programm braucht ein neueres Retro-DOS\r\n");
-            break;
-        case ERR_MEMORY:   out("Zu wenig Speicher\r\n");          break;
-        case ERR_CURRENT:  out("Verzeichnis ist gerade aktuell\r\n"); break;
-        case ERR_DEVICE:   out("Nicht auf ein anderes Laufwerk möglich\r\n");
-                           break;
-        default:           out("Datei nicht gefunden\r\n");
+        case ERR_DRIVE:     text = _("Invalid drive");                      break;
+        case ERR_PATH:      text = _("Path not found");                     break;
+        case ERR_TOO_MANY:  text = _("Too many open files");                break;
+        case ERR_ACCESS:    text = _("Access denied");                      break;
+        case ERR_NAME:      text = _("Invalid file name");                  break;
+        case ERR_FULL:      text = _("Disk full");                          break;
+        case ERR_BREAK:     text = _("Cancelled");                          break;
+        case ERR_EXISTS:    text = _("Name already exists");                break;
+        case ERR_NOT_EMPTY: text = _("Directory is not empty");             break;
+        case ERR_FORMAT:    text = _("Not a Retro-DOS program, or damaged"); break;
+        case ERR_VERSION:   text = _("The program needs a newer Retro-DOS"); break;
+        case ERR_MEMORY:    text = _("Not enough memory");                  break;
+        case ERR_CURRENT:   text = _("Directory is a current directory");   break;
+        case ERR_DEVICE:    text = _("Not possible across drives");         break;
+        default:            text = _("File not found");
     }
+    out_line(text);
 }
 
 // Show a text file
@@ -418,7 +426,7 @@ static void type(const char *args)
 
     word(path, args);
     if (path[0] == 0) {
-        out("Dateiname fehlt\r\n");
+        out_line(_("File name missing"));
         return;
     }
     int64_t handle = bdos_call2(0x3D, (uint64_t)path, OPEN_READ);
@@ -460,7 +468,7 @@ static void type(const char *args)
     bdos_call3(0x40, HANDLE_OUT, (uint64_t)text, used);
     bdos_call(0x3E, handle);
     if (column > 0) out("\r\n");
-    if (n < 0) out("Lesefehler\r\n");
+    if (n < 0) out_line(_("Read error"));
 }
 
 static int is_dir(const char *path)
@@ -484,13 +492,13 @@ static void add_all_files(char *path)
     else if (is_dir(path)) copy(path + length(path), "\\*.*");
 }
 
-// Answer a question with one letter, result in lower case
+// Answer a question with one key, for the result see nls_answer
 static char ask(const char *question)
 {
     out(question);
-    char c = bdos_call(0x01, 0) | 0x20;
+    char c = bdos_call(0x01, 0);
     out("\r\n");
-    return c;
+    return nls_answer(c);
 }
 
 // May target be overwritten? *all remembers "all"
@@ -498,9 +506,9 @@ static int may_overwrite(const char *target, int *all)
 {
     if (*all) return 1;
     out(target);
-    char c = ask(" überschreiben (Ja/Nein/Alle)? ");
+    char c = ask(_(": overwrite (Yes/No/All)? "));
     if (c == 'a') *all = 1;
-    return c == 'a' || c == 'j';
+    return c == 'a' || c == 'y';
 }
 
 // copy one file, f = information about the source or 0. 0 = OK
@@ -556,11 +564,11 @@ static void copy_command(const char *args)
     args = word(from, args);
     args = word(to, args);
     if (from[0] == 0) {
-        out("Dateiname fehlt\r\n");
+        out_line(_("File name missing"));
         return;
     }
     if (*args) {
-        out("Zu viele Parameter\r\n");
+        out_line(_("Too many parameters"));
         return;
     }
 
@@ -572,14 +580,16 @@ static void copy_command(const char *args)
     }
     if (equal(from, "con")) {
         if (to_dir)
-            out("Dateiname fehlt\r\n");
-        else if (copy_file(from, to, 0) == 0)
-            out("        1 Datei(en) kopiert\r\n");
+            out_line(_("File name missing"));
+        else if (copy_file(from, to, 0) == 0) {
+            out_num(1, 9);
+            out_line(_(" file(s) copied"));
+        }
         return;
     }
     add_all_files(from);
     if (has_wildcard(from) && !to_dir && !equal(to, "con")) {
-        out("Ziel ist kein Verzeichnis\r\n");
+        out_line(_("Target is not a directory"));
         return;
     }
 
@@ -604,7 +614,7 @@ static void copy_command(const char *args)
         if (bdos_call2(0x60, (uint64_t)source, (uint64_t)full_source) == 0
             && bdos_call2(0x60, (uint64_t)target, (uint64_t)full_target) == 0
             && equal(full_source, full_target)) {
-            out("Datei kann nicht auf sich selbst kopiert werden\r\n");
+            out_line(_("File cannot be copied onto itself"));
             continue;
         }
         copy(source_name, f.short_name);    // it is always unique
@@ -615,7 +625,7 @@ static void copy_command(const char *args)
         copied++;
     }
     out_num(copied, 9);
-    out(" Datei(en) kopiert\r\n");
+    out_line(_(" file(s) copied"));
 }
 
 static void del(const char *args)
@@ -626,18 +636,18 @@ static void del(const char *args)
 
     args = word(pattern, args);
     if (pattern[0] == 0) {
-        out("Dateiname fehlt\r\n");
+        out_line(_("File name missing"));
         return;
     }
     if (*args) {
-        out("Zu viele Parameter\r\n");
+        out_line(_("Too many parameters"));
         return;
     }
     add_all_files(pattern);
     char *last = last_part(pattern);
     if (equal(last, "*.*") || equal(last, "*")) {
-        out("Alle Dateien im Verzeichnis werden gelöscht!\r\n");
-        if (ask("Sind Sie sicher (J/N)? ") != 'j') return;
+        out_line(_("All files in the directory will be deleted!"));
+        if (ask(_("Are you sure (Y/N)? ")) != 'y') return;
     }
 
     copy(path, pattern);
@@ -659,7 +669,7 @@ static void del(const char *args)
             out_error(error);
         }
     }
-    if (found == 0) out("Datei nicht gefunden\r\n");
+    if (found == 0) out_line(_("File not found"));
 }
 
 // read exactly count words, returns 0 and prints a message if it does not fit
@@ -668,11 +678,11 @@ static int parameters(const char *args, int count, char *a, char *b)
     args = word(a, args);
     if (count > 1) args = word(b, args);
     if (a[0] == 0 || (count > 1 && b[0] == 0)) {
-        out("Name fehlt\r\n");
+        out_line(_("Name missing"));
         return 0;
     }
     if (*args) {
-        out("Zu viele Parameter\r\n");
+        out_line(_("Too many parameters"));
         return 0;
     }
     return 1;
@@ -706,12 +716,12 @@ static int collect(const char *pattern)
         if (f.attr & FILE_HIDDEN) continue;
         if ((f.attr & FILE_DIR) && has_wildcard(pattern)) continue;
         if (n == MAX_NAMES) {
-            out("Zu viele Dateien\r\n");
+            out_line(_("Too many files"));
             return 0;
         }
         copy(names[n++], f.short_name);
     }
-    if (n == 0) out("Datei nicht gefunden\r\n");
+    if (n == 0) out_line(_("File not found"));
     return n;
 }
 
@@ -769,7 +779,7 @@ static void ren(const char *args)
 
     if (!parameters(args, 2, from, mask)) return;
     if (last_part(mask) != mask) {          // move exists for that
-        out("Der neue Name darf keinen Pfad enthalten\r\n");
+        out_line(_("The new name must not contain a path"));
         return;
     }
     int n = collect(from);
@@ -829,7 +839,7 @@ static void move(const char *args)
         to_dir = 1;
     }
     if (has_wildcard(from) && !to_dir) {
-        out("Ziel ist kein Verzeichnis\r\n");
+        out_line(_("Target is not a directory"));
         return;
     }
     int n = collect(from);
@@ -848,7 +858,7 @@ static void move(const char *args)
         moved += move_file(source, target, &f, &all);
     }
     out_num(moved, 9);
-    out(" Datei(en) oder Verzeichnis(se) verschoben\r\n");
+    out_line(_(" file(s) or directory(ies) moved"));
 }
 
 // ---- Date and time ----
@@ -884,12 +894,15 @@ static int parse_date(const char *s, struct date_time *t)
 {
     int v[3];
     if (numbers(s, ".-/", v, 3) != 3) return ERR_INVALID;
-    if (v[2] < 80)       v[2] += 2000;      // 26 -> 2026
-    else if (v[2] < 100) v[2] += 1900;      // 95 -> 1995
-    if (v[0] > 31 || v[1] > 12 || v[2] > 2099) return ERR_INVALID;
-    t->day   = v[0];
+    // "2026-12-29" and "29.12.2026" are clear in every language
+    while (*s && *s != '.') s++;
+    nls_date_order(v, v[0] > 31 ? 'y' : *s == '.' ? 'd' : 0);
+    if (v[0] < 80)       v[0] += 2000;      // 26 -> 2026
+    else if (v[0] < 100) v[0] += 1900;      // 95 -> 1995
+    if (v[0] > 2099 || v[1] > 12 || v[2] > 31) return ERR_INVALID;
+    t->year  = v[0];
     t->month = v[1];
-    t->year  = v[2];
+    t->day   = v[2];
     return bdos_call(0x2B, (uint64_t)t);
 }
 
@@ -909,19 +922,19 @@ static int parse_time(const char *s, struct date_time *t)
 
 static void out_date(const struct date_time *t)
 {
-    static const char days[7][3] = { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa" };
-    out(days[t->weekday]);  out(", ");
-    out_2(t->day);          out(".");
-    out_2(t->month);        out(".");
-    out_2(t->year / 100);
-    out_2(t->year % 100);
+    static const char *const days[] = { N_("Sun"), N_("Mon"), N_("Tue"),
+        N_("Wed"), N_("Thu"), N_("Fri"), N_("Sat") };
+    char date[11];
+    out(_(days[t->weekday]));
+    out(", ");
+    out(nls_date(date, t->year, t->month, t->day));
 }
 
 static void out_time(const struct date_time *t)
 {
     out_2(t->hour);         out(":");
     out_2(t->minute);       out(":");
-    out_2(t->second);       out(",");
+    out_2(t->second);       bdos_call(0x02, nls_decimal());
     out_2(t->hundredth);
 }
 
@@ -933,15 +946,15 @@ static void date_time_command(const char *args, int is_date)
 
     bdos_call(is_date ? 0x2A : 0x2C, (uint64_t)&t);
     if (*args == 0) {
-        out(is_date ? "Aktuelles Datum: " : "Aktuelle Uhrzeit: ");
+        out(is_date ? _("Current date: ") : _("Current time: "));
         if (is_date) out_date(&t);
         else         out_time(&t);
         out("\r\n");
     }
     for (;;) {
         if (*args == 0) {
-            out(is_date ? "Neues Datum (TT.MM.JJJJ): "
-                        : "Neue Uhrzeit (HH:MM:SS): ");
+            out(is_date ? _("New date (YYYY-MM-DD): ")
+                        : _("New time (HH:MM:SS): "));
             buf[0] = 32;
             bdos_call(0x0A, (uint64_t)buf);
             args = (const char *)&buf[2];
@@ -950,7 +963,7 @@ static void date_time_command(const char *args, int is_date)
         }
         if ((is_date ? parse_date(args, &t) : parse_time(args, &t)) == 0)
             return;
-        out(is_date ? "Ungültiges Datum\r\n" : "Ungültige Uhrzeit\r\n");
+        out_line(is_date ? _("Invalid date") : _("Invalid time"));
         args = "";
     }
 }
@@ -991,7 +1004,7 @@ static void set_env(const char *name, const char *value)
     int old_size = old ? length(old) + 1 : 0;
     int new_size = *value ? length(name) + 1 + length(value) + 1 : 0;
     if (used - old_size + new_size + 1 > ENV_SIZE - PATH_SIZE - 4) {
-        out("Kein Platz mehr für Umgebungsvariablen\r\n");
+        out_line(_("No more room for environment variables"));
         return;
     }
     if (old) {                          // the following ones move up
@@ -1028,7 +1041,7 @@ static void set(const char *args)
     while (n > 0 && name[n - 1] == ' ') n--;
     name[n] = 0;
     if (n == 0 || *value == 0) {
-        out("Syntaxfehler\r\n");
+        out_line(_("Syntax error"));
         return;
     }
     set_env(name, value + 1);
@@ -1042,7 +1055,7 @@ static void path(const char *args)
         return;
     }
     const char *value = get_env("PATH");
-    out(value ? "PATH=" : "Kein Suchpfad");
+    out(value ? "PATH=" : _("No search path"));
     out(value ? value : "");
     out("\r\n");
 }
@@ -1109,7 +1122,7 @@ static void start_batch(const char *path, const char *name, const char *args)
         batch_count = 1;
     } else if (calling) {               // continues here afterwards
         if (batch_count == MAX_BATCH) {
-            out("Zu viele verschachtelte Batch-Dateien\r\n");
+            out_line(_("Too many nested batch files"));
             return;
         }
         batch_count++;
@@ -1137,7 +1150,7 @@ static int batch_line(char *line)
 
     int64_t handle = bdos_call2(0x3D, (uint64_t)b->path, OPEN_READ);
     if (handle < 0) {
-        out("Batch-Datei fehlt\r\n");
+        out_line(_("Batch file missing"));
         return 0;
     }
     bdos_call3(0x42, handle, b->pos, SEEK_FROM_START);
@@ -1233,7 +1246,7 @@ static void goto_label(const char *args)
         if (equal(found, label)) return;
     }
     if (break_pressed()) return;
-    out("Marke nicht gefunden\r\n");
+    out_line(_("Label not found"));
     end_batch();
 }
 
@@ -1312,15 +1325,14 @@ static void echo(const char *args)
         echo_on = 0;
     } else {
         if (*args) out(args);
-        else       out(echo_on ? "ECHO ist eingeschaltet (on)"
-                               : "ECHO ist ausgeschaltet (off)");
+        else       out(echo_on ? _("ECHO is on") : _("ECHO is off"));
         out("\r\n");
     }
 }
 
 static void pause(void)
 {
-    out("Weiter mit beliebiger Taste . . . ");
+    out(_("Press any key to continue . . . "));
     bdos_call(0x08, 0);
     out("\r\n");
 }
@@ -1349,11 +1361,11 @@ static void color_command(const char *args)
         int b = hex_digit(args[0]);
         int f = b < 0 ? -1 : hex_digit(args[1]);
         if (f < 0 || (args[2] && args[2] != ' ') || f == b) {
-            out("Aufruf: color [HV]  (H = Hintergrund, V = Schrift)\r\n"
-                "  0 Schwarz  1 Blau      2 Grün      3 Cyan\r\n"
-                "  4 Rot      5 Magenta   6 Braun     7 Hellgrau\r\n"
-                "  8 Grau     9 Hellblau  a Hellgrün  b Hellcyan\r\n"
-                "  c Hellrot  d Rosa      e Gelb      f Weiß\r\n");
+            out_line(_("Usage: color [BT]  (B = background, T = text)"));
+            out_line(_("  0 Black      1 Blue        2 Green        3 Cyan"));
+            out_line(_("  4 Red        5 Magenta     6 Brown        7 Light gray"));
+            out_line(_("  8 Gray       9 Light blue  a Light green  b Light cyan"));
+            out_line(_("  c Light red  d Pink        e Yellow       f White"));
             return;
         }
         color = b << 4 | f;
@@ -1400,7 +1412,7 @@ static int if_command(const char *args)
         }
     }
     if (*rest == 0) {
-        out("Syntaxfehler\r\n");
+        out_line(_("Syntax error"));
         return 0;
     }
     return result != not ? run_line(rest) : 0;
@@ -1494,9 +1506,9 @@ static int execute(const char *line)
         cd(args);
     } else if (drive_name(cmd)) {
         if (bdos_call(0x0E, drive_name(cmd) - 1) != 0)
-            out("Ungültiges Laufwerk\r\n");
+            out_line(_("Invalid drive"));
     } else if (run(cmd, args) != 0) {
-        out("Unbekannter Befehl: ");
+        out(_("Unknown command: "));
         out(cmd);
         out("\r\n");
     }
@@ -1645,7 +1657,7 @@ static int run_line(const char *line)
         const char *first = cmd;
         while (*first == ' ') first++;
         if (more < 0 || (*first == 0 && (more || nr > 0))) {
-            out("Syntaxfehler\r\n");
+            out_line(_("Syntax error"));
             more = 0;
         } else if (more && (pipe = create_pipe(to)) < 0) {
             out_error(pipe);
@@ -1672,6 +1684,7 @@ uint64_t dos_main(const char *args, const char *own_env)
     bdos_call(0x33, BREAK_HANDLE);
     for (int i = 0; i < ENV_SIZE; i++)
         env[i] = own_env[i];
+    __environment = env;                // "set LANG=de" takes effect at once
     if (!get_env("PATH")) set_env("PATH", "A:\\DOS");
     if (!get_env("COMSPEC")) set_env("COMSPEC", "A:\\DOS\\COMMAND.COM");
 
@@ -1695,7 +1708,7 @@ uint64_t dos_main(const char *args, const char *own_env)
         if (break_pressed()) {
             bdos_call(0x33, BREAK_CLEAR);
             if (batch_count > 0
-                && ask("Batch-Datei abbrechen (J/N)? ") == 'j') {
+                && ask(_("Cancel batch file (Y/N)? ")) == 'y') {
                 batch_count = 1;        // also all that wait because of call
                 end_batch();
             }

@@ -3,6 +3,7 @@
 //
 // touch [-c] file ...     -c = do not create missing files
 
+#include <libintl.h>
 #include <stdint.h>
 #include "bdos.h"
 
@@ -55,12 +56,12 @@ static void out_error(const char *name, int64_t error)
     out(name);
     out(": ");
     switch (error) {
-        case ERR_DRIVE:  out("Ungültiges Laufwerk");   break;
-        case ERR_PATH:   out("Pfad nicht gefunden");   break;
-        case ERR_ACCESS: out("Zugriff verweigert");    break;
-        case ERR_NAME:   out("Ungültiger Dateiname");  break;
-        case ERR_FULL:   out("Datenträger voll");      break;
-        default:         out("Datei nicht gefunden");
+        case ERR_DRIVE:  out(_("Invalid drive"));   break;
+        case ERR_PATH:   out(_("Path not found"));   break;
+        case ERR_ACCESS: out(_("Access denied"));    break;
+        case ERR_NAME:   out(_("Invalid file name"));  break;
+        case ERR_FULL:   out(_("Disk full"));      break;
+        default:         out(_("File not found"));
     }
     out("\r\n");
 }
@@ -131,8 +132,10 @@ uint64_t dos_main(const char *args)
                                      : touch(name, create);
     }
     if (files == 0) {
-        out("Aufruf: touch [-c] Datei ...\r\n"
-            "  -c  fehlende Dateien nicht anlegen\r\n");
+        out(_("Usage: touch [-c] file ..."));
+        out("\r\n");
+        out(_("  -c  do not create missing files"));
+        out("\r\n");
         return 1;
     }
     return failed;

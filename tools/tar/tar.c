@@ -9,6 +9,7 @@
 
 #include <dir.h>
 #include <io.h>
+#include <nls.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,7 +26,7 @@ struct header {
     char link[100], magic[6], version[2], user[32], group[32];
     char major[8], minor[8], prefix[155], rest[12];
 };
-_Static_assert(sizeof(struct header) == BLOCK, "Kopf muss ein Block sein");
+_Static_assert(sizeof(struct header) == BLOCK, "the header must be one block");
 
 static const struct pack_format *const formats[] = {
     &pack_gzip, &pack_bzip2, &pack_xz, 0
@@ -48,13 +49,13 @@ static void complain(const char *name, const char *text)
 static int usage(void)
 {
     fprintf(stderr,
-        "Aufruf: tar c|x|t [Optionen] f Archiv [-C Verzeichnis] [Datei ...]\n"
-        "  c  anlegen      x  auspacken      t  Inhalt zeigen\n"
-        "  z  gzip         j  bzip2          J  xz       -1 bis -9  Stufe\n"
-        "  v  Dateien nennen                 k  Vorhandenes behalten\n"
-        "  C  von oder nach diesem Verzeichnis\n"
-        "Beispiele: tar czf spiele.tgz spiele     tar xf spiele.tgz\n"
-        "Ohne z, j und J entscheidet die Endung des Archivs.\n");
+        _("Usage: tar c|x|t [options] f archive [-C directory] [file ...]\n"
+          "  c  create       x  extract        t  list the content\n"
+          "  z  gzip         j  bzip2          J  xz       -1 to -9  level\n"
+          "  v  name the files                 k  keep existing files\n"
+          "  C  from or to this directory\n"
+          "Examples: tar czf games.tgz games     tar xf games.tgz\n"
+          "Without z, j and J the extension of the archive decides.\n"));
     return 2;
 }
 
@@ -152,7 +153,7 @@ static int add_file(const struct found *f)
 
     int64_t in = bdos_call2(0x3D, (uint64_t)f->path, OPEN_READ);
     if (in < 0) {
-        complain(f->path, "lässt sich nicht öffnen");
+        complain(f->path, _("cannot open"));
         return 0;
     }
     int r = write_name(&h, name, time);
@@ -175,7 +176,7 @@ static int add_file(const struct found *f)
         left -= n;
     }
     bdos_call(0x3E, in);
-    if (short_file) complain(f->path, "Lesefehler, Rest mit Nullen gefüllt");
+    if (short_file) complain(f->path, _("read error, filled the rest with zeros"));
     return r ? r : fill_block(f->size);
 }
 
@@ -192,7 +193,7 @@ static int create(const char *name, int handle, char **args)
         }
         int n = names_find(&files, base, *args, 1);
         if (n < 0) return PACK_MEMORY;
-        if (n == 0) complain(*args, "Datei nicht gefunden");
+        if (n == 0) complain(*args, _("File not found"));
     }
 
     // Knowing the approximate size, xz needs little memory for small archives
@@ -348,10 +349,12 @@ static void show(const struct entry *e, const char *name)
         return;
     }
     uint16_t d, t;
+    char date[11];
     time_to_fat(e->time, &d, &t);
-    printf("%s %11ld  %02d.%02d.%04d %02d:%02d  %s\n",
-           e->type == '5' ? "<DIR>" : "     ", (long)e->size, d & 31,
-           d >> 5 & 15, (d >> 9) + 1980, t >> 11, t >> 5 & 63, name);
+    printf("%s %11ld  %s %02d:%02d  %s\n",
+           e->type == '5' ? "<DIR>" : "     ", (long)e->size,
+           nls_date(date, (d >> 9) + 1980, d >> 5 & 15, d & 31), t >> 11,
+           t >> 5 & 63, name);
 }
 
 // Unpack one file. We report errors of this file ourselves, only those of the
@@ -361,8 +364,8 @@ static int extract_file(const struct entry *e, const char *path)
     make_parents(path);
     int64_t out = bdos_call2(0x3C, (uint64_t)path, 0);
     if (out < 0) {
-        complain(path, out == ERR_ACCESS ? "Zugriff verweigert"
-                                         : "lässt sich nicht anlegen");
+        complain(path, out == ERR_ACCESS ? _("Access denied")
+                                         : _("cannot create"));
         return skip(rounded(e->size));
     }
     int64_t left = e->size;
@@ -386,7 +389,7 @@ static int extract_file(const struct entry *e, const char *path)
     if (error) {
         remove(path);                           // leave nothing half-finished
                                                 // behind
-        if (full) complain(path, "passt nicht mehr auf den Datenträger");
+        if (full) complain(path, _("does not fit on the disk any more"));
         return error;
     }
     return skip(rounded(e->size) - e->size);
@@ -431,7 +434,7 @@ static int read_archive(int handle, int extract, char **args)
         if (name_from_archive(name, path + PATH_SIZE - name, e.name, -1) != 0) {
             // "./" is just the directory itself
             if (strcmp(e.name, "./") != 0 && strcmp(e.name, ".") != 0)
-                complain(e.name, "Name nicht erlaubt, übersprungen");
+                complain(e.name, _("name not allowed, skipped"));
         } else if (wanted(args, name)) {
             if (!extract || verbose) {
                 if (extract) printf("%s\n", name);
@@ -443,12 +446,12 @@ static int read_archive(int handle, int extract, char **args)
                 make_parents(path);
                 mkdir(path);
                 if (access(path, 0) != 0)
-                    complain(path, "lässt sich nicht anlegen");
+                    complain(path, _("cannot create"));
             } else if (e.type != 0 && e.type != '0' && e.type != '7') {
-                complain(name, "ist keine normale Datei, übersprungen");
+                complain(name, _("not a regular file, skipped"));
                 r = skip(rounded(e.size));
             } else if (keep && access(path, 0) == 0) {
-                complain(name, "gibt es schon, übersprungen");
+                complain(name, _("already exists, skipped"));
                 r = skip(rounded(e.size));
             } else {
                 r = extract_file(&e, path);
@@ -467,7 +470,7 @@ static int read_archive(int handle, int extract, char **args)
     }
     int finish = pack_finish(archive);
     if (r == PACK_DAMAGED && count == 0) {
-        complain("Archiv", "ist kein tar-Archiv oder beschädigt");
+        complain(_("archive"), _("not a tar archive, or damaged"));
         return 0;
     }
     return r < 0 ? r : finish;
@@ -533,7 +536,7 @@ int main(int argc, char **argv)
     args[count] = 0;
     if (!mode || !name) return usage();
     if (mode == 'c' && count == 0) {
-        fprintf(stderr, "tar: keine Dateien angegeben\n");
+        fprintf(stderr, _("tar: no files given\n"));
         return 2;
     }
     pack_catch_break();
@@ -553,8 +556,8 @@ int main(int argc, char **argv)
                        : (int64_t)bdos_call2(0x3D, (uint64_t)name, OPEN_READ);
     }
     if (handle < 0) {
-        complain(name, mode == 'c' ? "lässt sich nicht anlegen"
-                                   : "lässt sich nicht öffnen");
+        complain(name, mode == 'c' ? _("cannot create")
+                                   : _("cannot open"));
         return 2;
     }
 
@@ -564,7 +567,7 @@ int main(int argc, char **argv)
         && mode == 'c')
         error = PACK_WRITE;
     if (error) {
-        complain(piped ? "Archiv" : name, pack_error(error));
+        complain(piped ? _("archive") : name, pack_error(error));
         if (mode == 'c' && !piped) remove(name);
         return error == PACK_BREAK ? EXIT_BREAK : 2;
     }

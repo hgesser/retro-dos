@@ -8,6 +8,7 @@
 
 #include <dir.h>
 #include <io.h>
+#include <libintl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,10 +26,10 @@ static uint8_t buffer[65536];
 static int usage(void)
 {
     fprintf(stderr,
-        "Aufruf: zip [-rjqd] [-0 bis -9] Archiv Datei ...\n"
-        "  -r  mit Unterverzeichnissen    -j  Namen ohne Verzeichnisse\n"
-        "  -d  Dateien aus dem Archiv löschen\n"
-        "  -q  nichts anzeigen            -0  nicht packen, -9  klein\n");
+        _("Usage: zip [-rjqd] [-0 to -9] archive file ...\n"
+          "  -r  with subdirectories        -j  names without directories\n"
+          "  -d  delete files from the archive\n"
+          "  -q  show nothing               -0  do not pack, -9  small\n"));
     return 2;
 }
 
@@ -80,7 +81,7 @@ static int add_file(int to, const struct found *f, const char *name)
     if (!is_dir) {
         in = bdos_call2(0x3D, (uint64_t)f->path, OPEN_READ);
         if (in < 0) {
-            complain(f->path, "lässt sich nicht öffnen");
+            complain(f->path, _("cannot open"));
             return 0;
         }
     }
@@ -185,7 +186,7 @@ int main(int argc, char **argv)
     snprintf(temp, sizeof temp, "%.*szip0.$$$", n, archive);
     for (; access(temp, 0) == 0; temp[n + 3]++)
         if (temp[n + 3] == '9') {
-            complain(temp, "gibt es schon");
+            complain(temp, _("already exists"));
             return 2;
         }
 
@@ -199,7 +200,7 @@ int main(int argc, char **argv)
             return 2;
         }
     } else if (delete) {
-        complain(archive, "nicht gefunden");
+        complain(archive, _("not found"));
         return 2;
     }
     int kept = z.count;
@@ -215,10 +216,10 @@ int main(int argc, char **argv)
                                          e->flags & ZIP_UTF8 ? 1 : -1) != 0
                     || !name_matches(argv[i], local))
                     continue;
-                if (!quiet) printf("  %s gelöscht\n", local);
+                if (!quiet) printf(_("  %s deleted\n"), local);
                 e->deleted = any = 1;
             }
-            if (!any) complain(argv[i], "ist nicht im Archiv");
+            if (!any) complain(argv[i], _("is not in the archive"));
             changed |= any;
         }
     } else {
@@ -228,8 +229,8 @@ int main(int argc, char **argv)
                 complain(argv[i], pack_error(PACK_MEMORY));
                 return 2;
             }
-            if (found == 0) complain(argv[i], recurse ? "Datei nicht gefunden"
-                       : "keine Datei gefunden (Verzeichnisse nur mit -r)");
+            if (found == 0) complain(argv[i], recurse ? _("File not found")
+                       : _("no file found (directories only with -r)"));
         }
         // New entries replace old ones of the same name
         for (int i = 0; i < files.count; i++) {
@@ -255,7 +256,7 @@ int main(int argc, char **argv)
     pack_catch_break();
     int64_t out = bdos_call2(0x3C, (uint64_t)temp, 0);
     if (out < 0) {
-        complain(temp, "lässt sich nicht anlegen");
+        complain(temp, _("cannot create"));
         return 2;
     }
     for (int i = 0; i < kept && !error; i++)
@@ -267,7 +268,7 @@ int main(int argc, char **argv)
         if (f->attr & FA_DIREC) strcat(name, "/");
         if (find_entry(name) >= 0) {
             if (!(f->attr & FA_DIREC))
-                complain(f->path, "Name kommt doppelt vor, übersprungen");
+                complain(f->path, _("duplicate name, skipped"));
             continue;
         }
         error = add_file(out, f, name);
@@ -278,7 +279,7 @@ int main(int argc, char **argv)
 
     if (!error && ((old >= 0 && remove(archive) != 0)
                    || rename(temp, archive) != 0)) {
-        complain(archive, "lässt sich nicht ersetzen");
+        complain(archive, _("cannot replace"));
         // If the old one is already gone, the new one must not disappear as
         // well
         if (access(archive, 0) != 0) return 2;

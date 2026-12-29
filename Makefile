@@ -3,6 +3,7 @@
 # make         build everything that has changed
 # make run     start in QEMU
 # make disk    copy the programs and autoexec.bat to the image
+# make po      take over new texts into the translations
 # make clean   delete everything built (disk.img and sdcard.img stay)
 
 CC      = aarch64-elf-gcc
@@ -34,7 +35,12 @@ TOOL_SOURCES = $(wildcard tools/*/*.c)
 TOOLS        = $(sort $(notdir $(patsubst %/,%,$(dir $(TOOL_SOURCES)))))
 TOOL_FILES   = $(foreach t,$(TOOLS),tools/$(t)/$(t).com)
 
-all: kernel8.img $(TOOL_FILES) ids/disk/pci.ids ids/disk/usb.ids
+# Every language has a file po/<language>.po. "make LANGUAGES=" does without
+# them and does not need msgfmt
+LANGUAGES = de
+MO_FILES  = $(LANGUAGES:%=po/%.mo)
+
+all: kernel8.img $(TOOL_FILES) ids/disk/pci.ids ids/disk/usb.ids $(MO_FILES)
 
 # ---- Kernel ----
 
@@ -138,6 +144,26 @@ ids/disk/%.ids: ids/%.ids Makefile
 	mkdir -p ids/disk
 	LC_ALL=C awk '!/^(\t\t|#|$$)/' $< > $@
 
+# ---- Translations ----
+
+DISK_FILES += $(MO_FILES)
+
+po/%.mo: po/%.po
+	msgfmt --check-format -o $@ $<
+
+# Take over new and changed texts from the source code into the .po files. After
+# that the new ones still have to be translated there
+PO_SOURCES = $(wildcard libc/*.c libs/pack/*.c tools/*.c) \
+             $(filter-out tools/edit/% tools/gwbasic/% tools/nc/%,$(TOOL_SOURCES))
+po:
+	xgettext --from-code=UTF-8 --language=C --keyword --keyword=_ --keyword=N_ \
+	    --add-comments=TRANSLATORS --add-location=file --sort-by-file \
+	    --package-name=Retro-DOS -o po/retrodos.pot $(PO_SOURCES)
+	for l in $(LANGUAGES); do \
+	    msgmerge --quiet --update --backup=none po/$$l.po po/retrodos.pot; \
+	done
+	rm -f po/retrodos.pot
+
 # ---- Running and copying ----
 
 # Ctrl-C and Ctrl-Z belong to Retro-DOS. While QEMU is running, Ctrl-Q quits
@@ -172,9 +198,9 @@ clean:
 	rm -f libc/*.o libc/*.d libc/*.a libc/math/*.o libc/math/*.d \
 	      libc/regex/*.o libc/regex/*.d
 	rm -f libs/*/*.o libs/*/*.d libs/*/*.a libs/*/*/*.o libs/*/*/*.d
-	rm -f $(CLEAN_FILES) ids/disk/*.ids
+	rm -f $(CLEAN_FILES) ids/disk/*.ids po/*.mo
 	rm -f tools/*/*.o tools/*/*.d tools/*/*.elf tools/*/*.com
 
-.PHONY: all run disk clean
+.PHONY: all run disk po clean
 
 -include $(wildcard kernel/*.d libc/*.d libc/math/*.d libc/regex/*.d tools/*.d tools/*/*.d libs/*/*.d libs/*/*/*.d)

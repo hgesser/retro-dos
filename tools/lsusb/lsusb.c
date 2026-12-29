@@ -3,6 +3,7 @@
 //
 // lsusb [-t]       -t = as a tree, with ports and speed
 
+#include <libintl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,23 +24,23 @@ static int compare(const void *a, const void *b)
 static const char *class_name(uint32_t class)
 {
     switch (class) {
-        case 0x01: return "Audio";
-        case 0x02: return "Kommunikation";
-        case 0x03: return "Eingabegerät";
-        case 0x06: return "Kamera";
-        case 0x07: return "Drucker";
-        case 0x08: return "Massenspeicher";
-        case 0x09: return "Hub";
-        case 0x0E: return "Video";
-        case 0xE0: return "Funk";
-        default:   return "Sonstiges";
+        case 0x01: return _("Audio");
+        case 0x02: return _("Communication");
+        case 0x03: return _("Input device");
+        case 0x06: return _("Camera");
+        case 0x07: return _("Printer");
+        case 0x08: return _("Mass storage");
+        case 0x09: return _("Hub");
+        case 0x0E: return _("Video");
+        case 0xE0: return _("Wireless");
+        default:   return _("Other");
     }
 }
 
 static void print_name(const struct usb_info *d)
 {
-    printf("%s %s\n", d->vendor[0]  ? d->vendor  : "Unbekannter Hersteller",
-                      d->product[0] ? d->product : "Unbekanntes Gerät");
+    printf("%s %s\n", d->vendor[0]  ? d->vendor  : _("Unknown vendor"),
+                      d->product[0] ? d->product : _("Unknown device"));
 }
 
 static void print_list(void)
@@ -74,12 +75,12 @@ static void print_tree(uint32_t bus, uint32_t hub, const char *lines)
     for (; d; d = next) {
         char deeper[64];
         next = next_on(bus, hub, d->port);
-        printf("%s%s Anschluss %u: Gerät %u, %s", lines, next ? "├──" : "└──",
+        printf(_("%s%s Port %u: Device %u, %s"), lines, next ? "├──" : "└──",
                d->port, d->number, class_name(d->class));
-        if (d->ports) printf(" mit %u Anschlüssen", d->ports);
-        if (d->speed >= 1000000)    printf(", %u GBit/s", d->speed / 1000000);
-        else if (d->speed == 1500)  printf(", 1,5 MBit/s");
-        else if (d->speed)          printf(", %u MBit/s", d->speed / 1000);
+        if (d->ports) printf(_(" with %u ports"), d->ports);
+        if (d->speed >= 1000000)    printf(_(", %u Gbit/s"), d->speed / 1000000);
+        else if (d->speed == 1500)  printf(_(", 1.5 Mbit/s"));
+        else if (d->speed)          printf(_(", %u Mbit/s"), d->speed / 1000);
         printf("\n%s%s   ", lines, next ? "│" : " ");
         printf("%s   ", d->ports && next_on(bus, d->number, 0) ? "│" : " ");
         print_name(d);
@@ -95,7 +96,7 @@ int main(int argc, char **argv)
         if (strcmp(argv[i], "-t") == 0) {
             tree = 1;
         } else {
-            fprintf(stderr, "Aufruf: lsusb [-t]\n");
+            fprintf(stderr, _("Usage: lsusb [-t]\n"));
             return 2;
         }
     }
@@ -106,7 +107,7 @@ int main(int argc, char **argv)
               == 0)
         count++;
     if (count == 0) {
-        fprintf(stderr, "lsusb: keine USB-Geräte gefunden\n");
+        fprintf(stderr, _("lsusb: no USB devices found\n"));
         return 1;
     }
     qsort(devices, count, sizeof devices[0], compare);

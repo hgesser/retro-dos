@@ -1,5 +1,5 @@
-; Benutzermen (F2): eine Zeile je Eintrag, "Name;Befehl"
-; !.! = Datei mit Pfad, ! = Name ohne Endung, !: = Laufwerk, !\ = Ordner
-Datei mit EDIT bearbeiten;EDIT !.!
-Datei seitenweise anzeigen;MORE < !.!
-GW-BASIC starten;GWBASIC
+; User menu (F2): one line per entry, "name;command"
+; !.! = file with path, ! = name without extension, !: = drive, !\ = directory
+Edit file with EDIT;EDIT !.!
+Show file page by page;MORE < !.!
+Start GW-BASIC;GWBASIC

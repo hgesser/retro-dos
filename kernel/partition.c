@@ -121,7 +121,7 @@ int partitions_find(int dev, struct partition *list, int max)
 
 const char *partition_system(int dev, const struct partition *p)
 {
-    if (load(dev, p->start) != 0)      return "nicht lesbar";
+    if (load(dev, p->start) != 0)      return "cannot be read";
     if (same(&block[3], "EXFAT"))      return "exFAT";
     if (same(&block[3], "NTFS"))       return "NTFS";
     if (same(&block[54], "FAT12"))     return "FAT12";
@@ -131,6 +131,6 @@ const char *partition_system(int dev, const struct partition *p)
         if (get16(&block[56]) == 0xEF53)                    return "Linux";
         if (same(block, "H+") || same(block, "HX"))         return "HFS+";
     }
-    if (p->type == 0x0B || p->type == 0x0C) return "FAT32, aber beschädigt";
-    return "unbekannt";
+    if (p->type == 0x0B || p->type == 0x0C) return "FAT32, but damaged";
+    return "unknown";
 }

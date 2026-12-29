@@ -157,8 +157,8 @@ static void list(struct usb_device *d, uint32_t vendor_text,
     print_decimal(d->slot % 10);
     print(": ID ");  print_digits(d->id >> 16, 4);
     print(":");      print_digits(d->id & 0xFFFF, 4);
-    print(" ");      print(d->vendor[0] ? d->vendor : "Unbekannter Hersteller");
-    print(" ");      print(d->product[0] ? d->product : "Unbekanntes Gerät");
+    print(" ");      print(d->vendor[0] ? d->vendor : "Unknown vendor");
+    print(" ");      print(d->product[0] ? d->product : "Unknown device");
     print("\r\n");
 }
 
@@ -318,7 +318,7 @@ static void attach(struct usb_device *hub, uint32_t port, uint32_t speed)
     struct usb_device *d = devices;
     while (d < devices + MAX_DEVICES && d->slot) d++;
     if (d == devices + MAX_DEVICES) {
-        print("USB: zu viele Geräte.\r\n");
+        print("USB: too many devices.\r\n");
         return;
     }
 
@@ -336,8 +336,8 @@ static void attach(struct usb_device *hub, uint32_t port, uint32_t speed)
         }
     }
     if (xhci_add_device(d) != 0 || setup_device(d) != 0) {
-        print("USB: Gerät am Anschluss ");  print_decimal(port);
-        print(" antwortet nicht.\r\n");
+        print("USB: device on port ");  print_decimal(port);
+        print(" does not answer.\r\n");
         detach(d);
     }
 }

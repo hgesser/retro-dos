@@ -50,7 +50,7 @@ static uint64_t *table_below(uint64_t *entry, uint64_t size)
     if ((*entry & (VALID | TABLE)) == (VALID | TABLE))
         return (uint64_t *)(*entry & ADDRESS);
     if (tables_used == TABLES) {
-        print("MMU: zu wenig Tabellen\r\n");
+        print("MMU: not enough tables\r\n");
         for (;;) asm volatile("wfe");
     }
     uint64_t *t = tables[tables_used++];

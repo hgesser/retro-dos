@@ -2,6 +2,7 @@
 // bzip2.c: the bzip2 method with libbzip2
 
 #include <bzlib.h>
+#include <libintl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "pack.h"
@@ -9,7 +10,7 @@
 // libbzip2 calls this when it no longer understands itself
 void bz_internal_error(int code)
 {
-    fprintf(stderr, "bzip2: interner Fehler %d\n", code);
+    fprintf(stderr, _("bzip2: internal error %d\n"), code);
     exit(3);
 }
 

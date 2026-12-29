@@ -3,15 +3,18 @@
 
 #include <ctype.h>
 #include <errno.h>
+#include <libintl.h>
 #include <limits.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 #include "internal.h"
 
 void abort(void)
 {
-    static const char text[] = "Programm abgebrochen\r\n";
-    bdos_call3(0x40, HANDLE_ERR, (uint64_t)text, sizeof text - 1);
+    const char *text = _("Program aborted");
+    bdos_call3(0x40, HANDLE_ERR, (uint64_t)text, strlen(text));
+    bdos_call3(0x40, HANDLE_ERR, (uint64_t)"\r\n", 2);
     _exit(3);
 }
 

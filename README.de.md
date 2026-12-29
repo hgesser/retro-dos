@@ -62,6 +62,16 @@ sind die von MS-DOS (`int 21h`), ab 100h folgen eigene.
 - Zeileneditor mit früheren Befehlen (Pfeiltasten) und Ergänzen von Namen (Tab)
 - Umgebungsvariablen, Abbruch mit Strg-C
 
+### Sprachen
+
+Die Meldungen sind englisch. Nach `set LANG=de` sind sie deutsch, und auch Datum,
+Zahlen und die Tasten für Ja und Nein richten sich danach. Damit das so bleibt,
+in `autoexec.bat` das `rem` vor dieser Zeile entfernen.
+
+COMMAND.COM, `nc` und unsere eigenen Programme können beide Sprachen. Meldungen
+beim Start, `edit`, `gwbasic` und `file` sind immer englisch. Der Kernel zeigt
+seine Meldungen, bevor eine Sprache eingestellt ist.
+
 ### Programme
 
 | Programm | Aufgabe |
@@ -87,6 +97,9 @@ sind die von MS-DOS (`int 21h`), ab 100h folgen eigene.
   und zum Erkennen von Dateitypen (`magic.h`)
 - Ein Programm ist eine `.com`-Datei mit kleinem Kopf (`kernel/program.h`). Der Kernel
   prüft ihn und startet nichts, was nicht für Retro-DOS gemacht ist
+- Meldungen in mehreren Sprachen mit `gettext` (`libintl.h`): im Programm
+  `_("text")` schreiben und die Übersetzung in `po/de.po` eintragen. `make po`
+  sammelt neue Texte ein
 - 2 MB Platz je Programm, mehr gibt es über `malloc`
 - MMU und Daten-Cache an, der Prozessor läuft mit vollem Takt
 - Bis zu acht Programme können sich gegenseitig aufrufen. Es läuft immer nur
@@ -100,7 +113,8 @@ Unterstützung für andere Pi-Modelle.
 ## Übersetzen und starten
 
 Entwickelt wird auf macOS. Nötig sind `aarch64-elf-gcc` (benutzt wird Version
-16.2, wegen `#embed` mindestens 15), die passenden Binutils, `make` und QEMU.
+16.2, wegen `#embed` mindestens 15), die passenden Binutils, `make`, GNU gettext und QEMU.
+Mit `make LANGUAGES=` geht es ohne gettext, dann gibt es nur Englisch.
 
 Das Image für Laufwerk A: liegt nicht im Repository. Einmal anlegen:
 
@@ -119,6 +133,7 @@ Danach:
 | `make` | alles übersetzen, was sich geändert hat |
 | `make disk` | Programme und `autoexec.bat` in `disk.img` kopieren |
 | `make run` | in QEMU starten, Strg-Q beendet |
+| `make po` | neue Texte in die Übersetzungen in `po/` übernehmen |
 | `make clean` | alles Übersetzte löschen, die Images bleiben |
 
 QEMU bildet beim Pi 4 kein USB nach. Dort kommt die Eingabe über das Terminal.

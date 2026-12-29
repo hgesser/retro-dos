@@ -4,6 +4,7 @@
 // are: next to file.com
 
 #include <dir.h>
+#include <libintl.h>
 #include <process.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,7 +23,7 @@ static void add(const char *s)
     }
     char *copy = list ? strdup(s) : 0;
     if (!copy) {
-        fprintf(stderr, "file: zu wenig Speicher\n");
+        fprintf(stderr, _("file: not enough memory\n"));
         exit(1);
     }
     list[count++] = copy;

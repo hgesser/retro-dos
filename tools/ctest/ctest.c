@@ -4,7 +4,9 @@
 
 #include <ctype.h>
 #include <errno.h>
+#include <io.h>
 #include <math.h>
+#include <nls.h>
 #include <process.h>
 #include <setjmp.h>
 #include <stdio.h>
@@ -19,7 +21,7 @@ static void check(int ok, const char *what)
     tests++;
     if (ok) return;
     failures++;
-    printf("  FEHLER: %s\n", what);
+    printf("  ERROR: %s\n", what);
 }
 
 #define CHECK(x) check((x) != 0, #x)
@@ -32,17 +34,18 @@ static int square(int n) { return n * n; }
 static int number = 42;
 static int *const number_pointer = &number;
 static const struct { const char *name; int (*function)(int); } table[] = {
-    { "doppelt", twice }, { "quadrat", square },
+    { "double", twice }, { "square", square },
 };
 static FILE *output = stdout;
 
 static void test_pointers(void)
 {
-    static const char *words[] = { "eins", "zwei", "drei" };
-    CHECK(strcmp(words[2], "drei") == 0);
+    static const char *words[] = { "one", "two", "three" };
+    volatile int i = 0;                 // or the compiler needs no pointers
+    CHECK(strcmp(words[i + 2], "three") == 0);
     CHECK(*number_pointer == 42);
-    CHECK(strcmp(table[1].name, "quadrat") == 0);
-    CHECK(table[0].function(21) == 42 && table[1].function(7) == 49);
+    CHECK(strcmp(table[i + 1].name, "square") == 0);
+    CHECK(table[i].function(21) == 42 && table[i + 1].function(7) == 49);
     CHECK(output == stdout);
 }
 
@@ -54,7 +57,7 @@ static void test_pointers(void)
         tests++;                                                       \
         if (strcmp(buf, expected) != 0 || n != (int)strlen(expected)) { \
             failures++;                                                \
-            printf("  FEHLER: [%s] statt [%s]\n", buf, expected);      \
+            printf("  ERROR: [%s] instead of [%s]\n", buf, expected);      \
         }                                                              \
     } while (0)
 
@@ -184,11 +187,11 @@ static void test_memory(void)
             p[i] = 0;
         }
     }
-    check(ok, "malloc: Blöcke überschneiden sich");
+    check(ok, "malloc: blocks overlap");
     char *r = malloc(10);
-    strcpy(r, "bleibt");
+    strcpy(r, "stays");
     r = realloc(r, 50000);
-    CHECK(r && strcmp(r, "bleibt") == 0);
+    CHECK(r && strcmp(r, "stays") == 0);
     free(r);
     for (int i = 0; i < 300; i++) free(p[i]);
 
@@ -265,11 +268,11 @@ static void test_files(void)
     FILE *f = fopen(name, "w");
     CHECK(f != 0);
     if (!f) return;
-    for (int i = 0; i < 500; i++) fprintf(f, "Zeile %d\n", i);
+    for (int i = 0; i < 500; i++) fprintf(f, "Count %d\n", i);
     CHECK(fclose(f) == 0);
 
     f = fopen(name, "rb");                  // the disk has \r\n
-    CHECK(fread(line, 1, 9, f) == 9 && memcmp(line, "Zeile 0\r\n", 9) == 0);
+    CHECK(fread(line, 1, 9, f) == 9 && memcmp(line, "Count 0\r\n", 9) == 0);
     fseek(f, 0, SEEK_END);
     CHECK(ftell(f) == 10 * 9 + 90 * 10 + 400 * 11);
     fclose(f);
@@ -279,27 +282,27 @@ static void test_files(void)
     long middle = 0;
     while (fgets(line, sizeof line, f)) {
         char expected[80];
-        sprintf(expected, "Zeile %d\n", count);
+        sprintf(expected, "Count %d\n", count);
         if (strcmp(line, expected) != 0) ok = 0;
         if (++count == 250) middle = ftell(f);
     }
-    check(ok, "Zeilen kommen anders zurück");
+    check(ok, "lines come back differently");
     CHECK(count == 500 && feof(f) && !ferror(f));
     fseek(f, middle, SEEK_SET);
-    CHECK(fgets(line, sizeof line, f) && !strcmp(line, "Zeile 250\n"));
-    CHECK(ungetc('X', f) == 'X' && fgetc(f) == 'X' && fgetc(f) == 'Z');
+    CHECK(fgets(line, sizeof line, f) && !strcmp(line, "Count 250\n"));
+    CHECK(ungetc('X', f) == 'X' && fgetc(f) == 'X' && fgetc(f) == 'C');
     fclose(f);
 
     f = fopen(name, "a");
-    fputs("Ende\n", f);
+    fputs("Done\n", f);
     fclose(f);
     f = fopen(name, "r+b");                 // reading and writing mixed
     fseek(f, -6, SEEK_END);
-    CHECK(fgetc(f) == 'E');
+    CHECK(fgetc(f) == 'D');
     fputc('N', f);
-    CHECK(fgetc(f) == 'd');
+    CHECK(fgetc(f) == 'n');
     fseek(f, -6, SEEK_END);
-    CHECK(fread(line, 1, 10, f) == 6 && memcmp(line, "ENde\r\n", 6) == 0);
+    CHECK(fread(line, 1, 10, f) == 6 && memcmp(line, "DNne\r\n", 6) == 0);
     fclose(f);
 
     f = fopen(name, "wb");
@@ -315,7 +318,7 @@ static void test_files(void)
 
     // Only start real programs, see program.h
     f = fopen("ctest.$$$", "w");
-    fputs("Das ist ein Text und kein Programm, auch wenn er lang ist", f);
+    fputs("This is a text and not a program, even though it is long", f);
     fclose(f);
     CHECK(spawnl(P_WAIT, "ctest.$$$", "ctest.$$$", NULL) == -1);
     CHECK(errno == ENOEXEC);
@@ -338,20 +341,48 @@ static void test_time(void)
 
 static void goodbye(void)
 {
-    printf("Bis bald.\n");
+    printf("See you soon.\n");
+}
+
+// ---- Languages ----
+
+static void test_languages(void)
+{
+    char date[11], *old = getenv("LANG"), before[32];
+    snprintf(before, sizeof before, "%s", old ? old : "");
+
+    setenv("LANG", "", 1);
+    CHECK(strcmp(strerror(ENOENT), "File not found") == 0);
+    CHECK(strcmp(nls_date(date, 2026, 1, 2), "2026-01-02") == 0);
+    CHECK(nls_answer('Y') == 'y' && nls_answer('j') == 0);
+    setenv("LANG", "xx", 1);                // there is no such language
+    CHECK(strcmp(strerror(ENOENT), "File not found") == 0);
+
+    setenv("LANG", "de_DE", 1);
+    if (access("a:\\dos\\de.mo", 0) == 0) {
+        CHECK(strcmp(strerror(EINVAL), "Ungültige Angabe") == 0);
+        CHECK(strcmp(gettext("no such text"), "no such text") == 0);
+        CHECK(strcmp(nls_date(date, 2026, 1, 2), "02.01.2026") == 0);
+        int v[3] = { 2, 1, 2026 };
+        nls_date_order(v, 0);
+        CHECK(v[0] == 2026 && v[1] == 1 && v[2] == 2);
+        CHECK(nls_decimal() == ',' && nls_thousands() == '.');
+        CHECK(nls_answer('J') == 'y' && nls_answer('k') == 's');
+    }
+    setenv("LANG", before, 1);
 }
 
 int main(int argc, char **argv)
 {
     if (argc > 1 && stricmp(argv[1], "/i") == 0) {  // read input
         char line[100];
-        printf("Wie heißt du? ");
-        if (fgets(line, sizeof line, stdin)) printf("Hallo %s", line);
+        printf("What is your name? ");
+        if (fgets(line, sizeof line, stdin)) printf("Hello %s", line);
         return 0;
     }
     for (int i = 0; i < argc; i++) printf("argv[%d] = [%s]\n", i, argv[i]);
     const char *path = getenv("path");
-    printf("PATH = %s\n", path ? path : "(nicht gesetzt)");
+    printf("PATH = %s\n", path ? path : "(not set)");
 
     atexit(goodbye);
     test_pointers();
@@ -363,6 +394,7 @@ int main(int argc, char **argv)
     test_jump();
     test_files();
     test_time();
-    printf("%d Prüfungen, %d Fehler\n", tests, failures);
+    test_languages();
+    printf("%d checks, %d errors\n", tests, failures);
     return failures != 0;
 }

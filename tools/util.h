@@ -7,6 +7,7 @@
 
 void out(const char *s);                // output, can be redirected
 void out_err(const char *s);            // messages, always to the screen
+void message(const char *s);            // the same with a line end
 
 // copy the next word to dst (at most size bytes), returns the rest of the line.
 // "..." keeps spaces together

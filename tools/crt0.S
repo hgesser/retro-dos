@@ -40,4 +40,12 @@ _start:
     b.hs 2f
     str xzr, [x9], #8
     b 1b
-2:  b dos_main              // b, not bl: x30 points to program_return
+2:  adrp x9, __environment          // for getenv and gettext
+    str x1, [x9, :lo12:__environment]
+    b dos_main              // b, not bl: x30 points to program_return
+
+.bss
+.balign 8
+.global __environment
+__environment:
+    .skip 8

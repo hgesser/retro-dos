@@ -27,7 +27,7 @@ static void print_size(const struct volume *v)
         print(" MB");
     } else {
         uint32_t tenths = (uint64_t)mb * 10 / 1024;
-        print_decimal(tenths / 10);  print(",");
+        print_decimal(tenths / 10);  print(".");
         print_decimal(tenths % 10);  print(" GB");
     }
 }
@@ -35,16 +35,16 @@ static void print_size(const struct volume *v)
 static void print_medium(int dev)
 {
     if (dev == DEV_RAMDISK) {
-        print("RAM-Disk");
+        print("RAM disk");
     } else if (dev == DEV_SD) {
-        print("SD-Karte");
+        print("SD card");
     } else {
         uint32_t device;
         int slot = usbdisk_where(dev - DEV_USB, &device);
-        print("USB-Gerät ");
+        print("USB device ");
         print_decimal(device);
         if (slot > 0) {
-            print(", Schacht ");
+            print(", slot ");
             print_decimal(slot);
         }
     }
@@ -54,7 +54,7 @@ static void print_partition(int dev, const struct partition *p)
 {
     print_medium(dev);
     if (p->number > 0) {
-        print(", Partition ");
+        print(", partition ");
         print_decimal(p->number);
     }
 }
@@ -62,7 +62,7 @@ static void print_partition(int dev, const struct partition *p)
 static void print_letter(int drive)
 {
     const char letter[] = { 'A' + drive, 0 };
-    print("Laufwerk ");  print(letter);  print(": ");
+    print("Drive ");  print(letter);  print(": ");
 }
 
 static void print_drive(int drive, int dev, const struct partition *p)
@@ -86,20 +86,20 @@ static void explain(int dev, const struct partition *list, int count)
 {
     if (count == PART_UNREADABLE) {
         print_medium(dev);
-        print(": nicht lesbar\r\n");
+        print(": cannot be read\r\n");
         return;
     }
     if (count == PART_NONE) {
         static const struct partition whole;
         print_medium(dev);
-        print(": keine Partitionen, Dateisystem ");
+        print(": no partitions, file system ");
         print(partition_system(dev, &whole));
         print("\r\n");
         return;
     }
     for (int i = 0; i < count; i++) {
         print_partition(dev, &list[i]);
-        print(": Dateisystem ");
+        print(": file system ");
         print(partition_system(dev, &list[i]));
         print("\r\n");
     }
@@ -126,7 +126,7 @@ static int add(int first, int dev, const struct partition *p)
         struct volume v;
         if (fat_mount(&v, dev, p->start) != 0) return -1;
         print_partition(dev, p);
-        print(": kein Laufwerksbuchstabe mehr frei\r\n");
+        print(": no drive letter left\r\n");
         return 0;
     }
     if (drive_mount(drive, dev, p->start) != 0) return -1;
@@ -143,7 +143,7 @@ void ramdisk_init(void)
             partition_of[0] = list[i].number;
             return;
         }
-    print("Laufwerk A: nicht gefunden.\r\n");
+    print("Drive A: not found.\r\n");
 }
 
 int drive_place(int drive, struct drive_place *place)
@@ -172,7 +172,7 @@ static void remove(int dev)
         file_forget(v);
         drive_unmount(d);
         print_letter(d);
-        print("entfernt\r\n");
+        print("removed\r\n");
     }
 }
 

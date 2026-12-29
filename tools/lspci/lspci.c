@@ -3,6 +3,7 @@
 //
 // lspci [-n | -nn]     -n = numbers instead of names, -nn = both
 
+#include <libintl.h>
 #include <stdio.h>
 #include <string.h>
 #include "bdos.h"
@@ -20,7 +21,7 @@ int main(int argc, char **argv)
         } else if (strcmp(argv[i], "-nn") == 0) {
             names = numbers = 1;
         } else {
-            fprintf(stderr, "Aufruf: lspci [-n | -nn]\n");
+            fprintf(stderr, _("Usage: lspci [-n | -nn]\n"));
             return 2;
         }
     }
@@ -31,11 +32,11 @@ int main(int argc, char **argv)
         if (!names) {
             printf("%04x: %04x:%04x", p.class, p.vendor_id, p.device_id);
         } else {
-            printf("%s", p.class_name[0] ? p.class_name : "Klasse");
+            printf("%s", p.class_name[0] ? p.class_name : _("Class"));
             if (numbers || !p.class_name[0]) printf(" [%04x]", p.class);
             printf(": %s %s",
-                   p.vendor[0] ? p.vendor : "Unbekannter Hersteller",
-                   p.name[0]   ? p.name   : "Unbekanntes Gerät");
+                   p.vendor[0] ? p.vendor : _("Unknown vendor"),
+                   p.name[0]   ? p.name   : _("Unknown device"));
             if (numbers || !p.name[0])
                 printf(" [%04x:%04x]", p.vendor_id, p.device_id);
         }
@@ -43,7 +44,7 @@ int main(int argc, char **argv)
         printf("\n");
     }
     if (n == 0) {
-        fprintf(stderr, "lspci: keine PCI-Geräte gefunden\n");
+        fprintf(stderr, _("lspci: no PCI devices found\n"));
         return 1;
     }
     return 0;

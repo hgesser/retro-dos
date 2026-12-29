@@ -1,7 +1,7 @@
-; Dateizuordnungen: was Enter, F3 und F4 mit einer Datei tun
-;   endungen: befehl       Enter
-;   F3 endungen: befehl    F3 statt des eingebauten Betrachters
-;   F4 endungen: befehl    F4 statt des eingebauten Editors
-; !.! = Datei mit Pfad, ! = Name ohne Endung, !: = Laufwerk, !\ = Ordner
+; File associations: what Enter, F3 and F4 do with a file
+;   extensions: command       Enter
+;   F3 extensions: command    F3 instead of the built-in viewer
+;   F4 extensions: command    F4 instead of the built-in editor
+; !.! = file with path, ! = name without extension, !: = drive, !\ = directory
 bas: GWBASIC !.!
 txt ini mnu ext: EDIT !.!

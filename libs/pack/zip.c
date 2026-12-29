@@ -1,6 +1,7 @@
 // Retro-DOS
 // zip.c: read and write the structure of ZIP files
 
+#include <libintl.h>
 #include <stdlib.h>
 #include <string.h>
 #include "bdos.h"
@@ -31,9 +32,9 @@ static uint8_t *put32(uint8_t *p, uint32_t v)
 const char *zip_error(int error)
 {
     switch (error) {
-        case ZIP_BIG:    return "ZIP64 wird nicht unterstützt";
-        case ZIP_MEMORY: return "zu wenig Speicher";
-        default:         return "ist kein ZIP-Archiv oder beschädigt";
+        case ZIP_BIG:    return _("ZIP64 is not supported");
+        case ZIP_MEMORY: return _("not enough memory");
+        default:         return _("not a ZIP archive, or damaged");
     }
 }
 

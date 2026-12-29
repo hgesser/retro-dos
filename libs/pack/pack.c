@@ -1,6 +1,7 @@
 // Retro-DOS
 // pack.c: write files packed and read them unpacked
 
+#include <libintl.h>
 #include <stdlib.h>
 #include <string.h>
 #include "bdos.h"
@@ -25,15 +26,15 @@ struct pack_file {
 const char *pack_error(int error)
 {
     switch (error) {
-        case PACK_DAMAGED: return "Daten sind beschädigt";
-        case PACK_MEMORY:  return "zu wenig Speicher";
-        case PACK_READ:    return "Lesefehler";
-        case PACK_WRITE:   return "Schreibfehler";
-        case PACK_FULL:    return "Datenträger voll";
-        case PACK_SHORT:   return "Datei ist unvollständig";
-        case PACK_BREAK:   return "abgebrochen";
-        case PACK_UNKNOWN: return "dieses Verfahren wird nicht unterstützt";
-        default:           return "Fehler";
+        case PACK_DAMAGED: return _("data is damaged");
+        case PACK_MEMORY:  return _("not enough memory");
+        case PACK_READ:    return _("read error");
+        case PACK_WRITE:   return _("write error");
+        case PACK_FULL:    return _("disk full");
+        case PACK_SHORT:   return _("file is incomplete");
+        case PACK_BREAK:   return _("cancelled");
+        case PACK_UNKNOWN: return _("this method is not supported");
+        default:           return _("error");
     }
 }
 

@@ -3,7 +3,6 @@
 
 #include <ctype.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <string.h>
 
 // otherwise GCC turns the loops into calls of the same function
@@ -164,13 +163,6 @@ char *strtok(char *s, const char *set)
     return word;
 }
 
-char *strdup(const char *s)
-{
-    size_t n = strlen(s) + 1;
-    char *copy = malloc(n);
-    return copy ? memcpy(copy, s, n) : 0;
-}
-
 char *strupr(char *s)
 {
     for (char *p = s; *p; p++) *p = toupper((uint8_t)*p);
@@ -181,15 +173,4 @@ char *strlwr(char *s)
 {
     for (char *p = s; *p; p++) *p = tolower((uint8_t)*p);
     return s;
-}
-
-char *strndup(const char *s, size_t n)
-{
-    size_t length = 0;
-    while (length < n && s[length]) length++;
-    char *copy = malloc(length + 1);
-    if (!copy) return 0;
-    memcpy(copy, s, length);
-    copy[length] = 0;
-    return copy;
 }

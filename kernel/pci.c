@@ -54,11 +54,11 @@ void pci_list(void)
         print_digits(p.bus, 2);       print(":");
         print_digits(p.device, 2);    print(".");
         print_digits(p.function, 1);
-        print(" ");    print(p.class_name[0] ? p.class_name : "Klasse");
+        print(" ");    print(p.class_name[0] ? p.class_name : "Class");
         print(" [");   print_digits(p.class, 4);
         print("]: ");
-        print(p.vendor[0] ? p.vendor : "Unbekannter Hersteller");
-        print(" ");    print(p.name[0] ? p.name : "Unbekanntes Gerät");
+        print(p.vendor[0] ? p.vendor : "Unknown vendor");
+        print(" ");    print(p.name[0] ? p.name : "Unknown device");
         print(" [");   print_digits(p.vendor_id, 4);
         print(":");    print_digits(p.device_id, 4);
         print("]");

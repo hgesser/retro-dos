@@ -1,0 +1,818 @@
+# German messages of Retro-DOS
+#
+# "make po" adds new texts, "make" turns this file into de.mo
+msgid ""
+msgstr ""
+"Project-Id-Version: Retro-DOS\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-29 23:24+0100\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: libc/errno.c
+msgid "No error"
+msgstr "Kein Fehler"
+
+#: libc/errno.c libs/pack/main.c tools/command/command.c tools/tar/tar.c
+#: tools/touch/touch.c tools/util.c tools/zip/zip.c
+msgid "File not found"
+msgstr "Datei nicht gefunden"
+
+#: libc/errno.c
+msgid "Input/output error"
+msgstr "Ein-/Ausgabefehler"
+
+#: libc/errno.c
+msgid "File is not open"
+msgstr "Datei ist nicht offen"
+
+#: libc/errno.c
+msgid "Not a program for this Retro-DOS"
+msgstr "Kein Programm für dieses Retro-DOS"
+
+#: libc/errno.c tools/command/command.c
+msgid "Not enough memory"
+msgstr "Zu wenig Speicher"
+
+#: libc/errno.c tools/command/command.c tools/tar/tar.c tools/touch/touch.c
+#: tools/unzip/unzip.c tools/util.c
+msgid "Access denied"
+msgstr "Zugriff verweigert"
+
+#: libc/errno.c tools/command/command.c
+msgid "Name already exists"
+msgstr "Name ist schon vergeben"
+
+#: libc/errno.c
+msgid "Different drives"
+msgstr "Verschiedene Laufwerke"
+
+#: libc/errno.c
+msgid "Drive not found"
+msgstr "Laufwerk nicht gefunden"
+
+#: libc/errno.c
+msgid "Invalid argument"
+msgstr "Ungültige Angabe"
+
+#: libc/errno.c tools/command/command.c
+msgid "Too many open files"
+msgstr "Zu viele offene Dateien"
+
+#: libc/errno.c tools/command/command.c tools/touch/touch.c
+msgid "Disk full"
+msgstr "Datenträger voll"
+
+#: libc/errno.c tools/command/command.c
+msgid "Directory is not empty"
+msgstr "Verzeichnis ist nicht leer"
+
+#: libc/errno.c
+msgid "Not supported here"
+msgstr "Gibt es hier nicht"
+
+#: libc/errno.c
+msgid "Value not allowed"
+msgstr "Wert nicht erlaubt"
+
+#: libc/errno.c
+msgid "Number too large"
+msgstr "Zahl zu groß"
+
+#: libc/errno.c
+msgid "Unknown error"
+msgstr "Unbekannter Fehler"
+
+#: libc/errno.c
+#, c-format
+msgid "%s:%d: assert(%s) failed\n"
+msgstr "%s:%d: assert(%s) trifft nicht zu\n"
+
+#. TRANSLATORS: the same date in your notation, with these three numbers
+#: libc/nls.c
+msgid "2026-12-29"
+msgstr "29.12.2026"
+
+#. TRANSLATORS: the same number with your separators
+#: libc/nls.c
+msgid "1,234.5"
+msgstr "1.234,5"
+
+#. TRANSLATORS: keys for yes, no, all and skip all, in this order. They must
+#. match the questions
+#: libc/nls.c
+msgid "ynas"
+msgstr "jnak"
+
+#: libc/stdlib.c
+msgid "Program aborted"
+msgstr "Programm abgebrochen"
+
+#: libs/pack/bzip2.c
+#, c-format
+msgid "bzip2: internal error %d\n"
+msgstr "bzip2: interner Fehler %d\n"
+
+#: libs/pack/main.c
+#, c-format
+msgid ""
+"Usage: %s [-cdfktv] [-1 to -9] [file ...]\n"
+"  -d  unpack             -c  write to the output\n"
+"  -t  only test          -k  keep the original file\n"
+"  -f  overwrite          -v  show the result\n"
+"  -1  fast               -9  small, the default is -%d\n"
+msgstr ""
+"Aufruf: %s [-cdfktv] [-1 bis -9] [Datei ...]\n"
+"  -d  entpacken          -c  auf die Ausgabe schreiben\n"
+"  -t  nur prüfen         -k  ursprüngliche Datei behalten\n"
+"  -f  überschreiben      -v  Ergebnis anzeigen\n"
+"  -1  schnell            -9  klein, üblich ist -%d\n"
+
+#: libs/pack/main.c
+#, c-format
+msgid "%s: %ld -> %ld bytes, %s%ld.%ld%% saved\n"
+msgstr "%s: %ld -> %ld Bytes, %s%ld,%ld%% gespart\n"
+
+#: libs/pack/main.c
+msgid "name is too long"
+msgstr "Name ist zu lang"
+
+#: libs/pack/main.c
+msgid "is already packed"
+msgstr "ist schon gepackt"
+
+#: libs/pack/main.c
+msgid "unknown extension"
+msgstr "unbekannte Endung"
+
+#: libs/pack/main.c
+#, c-format
+msgid "%s: %s already exists, overwrite (Y/N)? "
+msgstr "%s: %s gibt es schon, überschreiben (J/N)? "
+
+#: libs/pack/main.c tools/tar/tar.c tools/unzip/unzip.c tools/zip/zip.c
+msgid "cannot open"
+msgstr "lässt sich nicht öffnen"
+
+#: libs/pack/main.c tools/tar/tar.c tools/unzip/unzip.c tools/zip/zip.c
+msgid "cannot create"
+msgstr "lässt sich nicht anlegen"
+
+#: libs/pack/main.c
+msgid "cannot delete"
+msgstr "lässt sich nicht löschen"
+
+#: libs/pack/main.c
+#, c-format
+msgid "%s: OK\n"
+msgstr "%s: in Ordnung\n"
+
+#: libs/pack/main.c
+msgid "input"
+msgstr "Eingabe"
+
+#: libs/pack/main.c
+msgid "output"
+msgstr "Ausgabe"
+
+#: libs/pack/main.c
+msgid "packed data does not belong on the screen"
+msgstr "Gepacktes gehört nicht auf den Bildschirm"
+
+#: libs/pack/pack.c
+msgid "data is damaged"
+msgstr "Daten sind beschädigt"
+
+#: libs/pack/pack.c libs/pack/zip.c
+msgid "not enough memory"
+msgstr "zu wenig Speicher"
+
+#: libs/pack/pack.c
+msgid "read error"
+msgstr "Lesefehler"
+
+#: libs/pack/pack.c
+msgid "write error"
+msgstr "Schreibfehler"
+
+#: libs/pack/pack.c
+msgid "disk full"
+msgstr "Datenträger voll"
+
+#: libs/pack/pack.c
+msgid "file is incomplete"
+msgstr "Datei ist unvollständig"
+
+#: libs/pack/pack.c
+msgid "cancelled"
+msgstr "abgebrochen"
+
+#: libs/pack/pack.c
+msgid "this method is not supported"
+msgstr "dieses Verfahren wird nicht unterstützt"
+
+#: libs/pack/pack.c
+msgid "error"
+msgstr "Fehler"
+
+#: libs/pack/zip.c
+msgid "ZIP64 is not supported"
+msgstr "ZIP64 wird nicht unterstützt"
+
+#: libs/pack/zip.c
+msgid "not a ZIP archive, or damaged"
+msgstr "ist kein ZIP-Archiv oder beschädigt"
+
+#: tools/command/command.c
+msgid "Invalid parameter: "
+msgstr "Ungültiger Parameter: "
+
+#: tools/command/command.c tools/df/df.c tools/touch/touch.c
+msgid "Invalid drive"
+msgstr "Ungültiges Laufwerk"
+
+#: tools/command/command.c tools/touch/touch.c
+msgid "Path not found"
+msgstr "Pfad nicht gefunden"
+
+#: tools/command/command.c
+msgid " Volume in drive "
+msgstr " Datenträger in Laufwerk "
+
+#: tools/command/command.c
+msgid ": has no name"
+msgstr ": hat keinen Namen"
+
+#: tools/command/command.c
+msgid ": is "
+msgstr ": ist "
+
+#: tools/command/command.c
+msgid " Directory of "
+msgstr " Verzeichnis von "
+
+#: tools/command/command.c
+msgid " file(s)"
+msgstr " Datei(en)"
+
+#: tools/command/command.c
+msgid " bytes"
+msgstr " Byte"
+
+#: tools/command/command.c
+msgid " directory(ies)"
+msgstr " Verzeichnis(se)"
+
+#: tools/command/command.c
+msgid " bytes free"
+msgstr " Byte frei"
+
+#: tools/command/command.c
+msgid "Invalid directory"
+msgstr "Ungültiges Verzeichnis"
+
+#: tools/command/command.c tools/touch/touch.c
+msgid "Invalid file name"
+msgstr "Ungültiger Dateiname"
+
+#: tools/command/command.c
+msgid "Cancelled"
+msgstr "Abgebrochen"
+
+#: tools/command/command.c
+msgid "Not a Retro-DOS program, or damaged"
+msgstr "Kein Programm für Retro-DOS oder beschädigt"
+
+#: tools/command/command.c
+msgid "The program needs a newer Retro-DOS"
+msgstr "Das Programm braucht ein neueres Retro-DOS"
+
+#: tools/command/command.c
+msgid "Directory is a current directory"
+msgstr "Verzeichnis ist gerade aktuell"
+
+#: tools/command/command.c
+msgid "Not possible across drives"
+msgstr "Nicht auf ein anderes Laufwerk möglich"
+
+#: tools/command/command.c
+msgid "File name missing"
+msgstr "Dateiname fehlt"
+
+#: tools/command/command.c
+msgid "Read error"
+msgstr "Lesefehler"
+
+#: tools/command/command.c
+msgid ": overwrite (Yes/No/All)? "
+msgstr " überschreiben (Ja/Nein/Alle)? "
+
+#: tools/command/command.c
+msgid "Too many parameters"
+msgstr "Zu viele Parameter"
+
+#: tools/command/command.c
+msgid " file(s) copied"
+msgstr " Datei(en) kopiert"
+
+#: tools/command/command.c
+msgid "Target is not a directory"
+msgstr "Ziel ist kein Verzeichnis"
+
+#: tools/command/command.c
+msgid "File cannot be copied onto itself"
+msgstr "Datei kann nicht auf sich selbst kopiert werden"
+
+#: tools/command/command.c
+msgid "All files in the directory will be deleted!"
+msgstr "Alle Dateien im Verzeichnis werden gelöscht!"
+
+#: tools/command/command.c
+msgid "Are you sure (Y/N)? "
+msgstr "Sind Sie sicher (J/N)? "
+
+#: tools/command/command.c
+msgid "Name missing"
+msgstr "Name fehlt"
+
+#: tools/command/command.c
+msgid "Too many files"
+msgstr "Zu viele Dateien"
+
+#: tools/command/command.c
+msgid "The new name must not contain a path"
+msgstr "Der neue Name darf keinen Pfad enthalten"
+
+#: tools/command/command.c
+msgid " file(s) or directory(ies) moved"
+msgstr " Datei(en) oder Verzeichnis(se) verschoben"
+
+#: tools/command/command.c
+msgid "Mon"
+msgstr "Mo"
+
+#: tools/command/command.c
+msgid "Sun"
+msgstr "So"
+
+#: tools/command/command.c
+msgid "Tue"
+msgstr "Di"
+
+#: tools/command/command.c
+msgid "Fri"
+msgstr "Fr"
+
+#: tools/command/command.c
+msgid "Sat"
+msgstr "Sa"
+
+#: tools/command/command.c
+msgid "Thu"
+msgstr "Do"
+
+#: tools/command/command.c
+msgid "Wed"
+msgstr "Mi"
+
+#: tools/command/command.c
+msgid "Current date: "
+msgstr "Aktuelles Datum: "
+
+#: tools/command/command.c
+msgid "Current time: "
+msgstr "Aktuelle Uhrzeit: "
+
+#: tools/command/command.c
+msgid "New date (YYYY-MM-DD): "
+msgstr "Neues Datum (TT.MM.JJJJ): "
+
+#: tools/command/command.c
+msgid "New time (HH:MM:SS): "
+msgstr "Neue Uhrzeit (HH:MM:SS): "
+
+#: tools/command/command.c
+msgid "Invalid date"
+msgstr "Ungültiges Datum"
+
+#: tools/command/command.c
+msgid "Invalid time"
+msgstr "Ungültige Uhrzeit"
+
+#: tools/command/command.c
+msgid "No more room for environment variables"
+msgstr "Kein Platz mehr für Umgebungsvariablen"
+
+#: tools/command/command.c
+msgid "Syntax error"
+msgstr "Syntaxfehler"
+
+#: tools/command/command.c
+msgid "No search path"
+msgstr "Kein Suchpfad"
+
+#: tools/command/command.c
+msgid "Too many nested batch files"
+msgstr "Zu viele verschachtelte Batch-Dateien"
+
+#: tools/command/command.c
+msgid "Batch file missing"
+msgstr "Batch-Datei fehlt"
+
+#: tools/command/command.c
+msgid "Label not found"
+msgstr "Marke nicht gefunden"
+
+#: tools/command/command.c
+msgid "ECHO is off"
+msgstr "ECHO ist ausgeschaltet (off)"
+
+#: tools/command/command.c
+msgid "ECHO is on"
+msgstr "ECHO ist eingeschaltet (on)"
+
+#: tools/command/command.c
+msgid "Press any key to continue . . . "
+msgstr "Weiter mit beliebiger Taste . . . "
+
+#: tools/command/command.c
+msgid "Usage: color [BT]  (B = background, T = text)"
+msgstr "Aufruf: color [HV]  (H = Hintergrund, V = Schrift)"
+
+#: tools/command/command.c
+msgid "  0 Black      1 Blue        2 Green        3 Cyan"
+msgstr "  0 Schwarz  1 Blau      2 Grün      3 Cyan"
+
+#: tools/command/command.c
+msgid "  4 Red        5 Magenta     6 Brown        7 Light gray"
+msgstr "  4 Rot      5 Magenta   6 Braun     7 Hellgrau"
+
+#: tools/command/command.c
+msgid "  8 Gray       9 Light blue  a Light green  b Light cyan"
+msgstr "  8 Grau     9 Hellblau  a Hellgrün  b Hellcyan"
+
+#: tools/command/command.c
+msgid "  c Light red  d Pink        e Yellow       f White"
+msgstr "  c Hellrot  d Rosa      e Gelb      f Weiß"
+
+#: tools/command/command.c
+msgid "Unknown command: "
+msgstr "Unbekannter Befehl: "
+
+#: tools/command/command.c
+msgid "Cancel batch file (Y/N)? "
+msgstr "Batch-Datei abbrechen (J/N)? "
+
+#: tools/df/df.c
+#, c-format
+msgid "RAM disk"
+msgstr "RAM-Disk"
+
+#: tools/df/df.c
+#, c-format
+msgid "SD card"
+msgstr "SD-Karte"
+
+#: tools/df/df.c
+#, c-format
+msgid "USB device %u"
+msgstr "USB-Gerät %u"
+
+#: tools/df/df.c
+#, c-format
+msgid ", slot %u"
+msgstr ", Schacht %u"
+
+#: tools/df/df.c
+#, c-format
+msgid ", partition %u"
+msgstr ", Partition %u"
+
+#: tools/df/df.c
+#, c-format
+msgid "%u.%u%c"
+msgstr "%u,%u%c"
+
+#: tools/df/df.c
+#, c-format
+msgid "Usage: df [-h] [-k] [drive or file ...]\n"
+msgstr "Aufruf: df [-h] [-k] [Laufwerk oder Datei ...]\n"
+
+#: tools/df/df.c
+msgid "Medium"
+msgstr "Datenträger"
+
+#: tools/df/df.c
+msgid "1K blocks"
+msgstr "1K-Blöcke"
+
+#: tools/df/df.c
+msgid "Size"
+msgstr "Größe"
+
+#: tools/df/df.c
+msgid "Used"
+msgstr "Benutzt"
+
+#: tools/df/df.c
+msgid "Free"
+msgstr "Frei"
+
+#: tools/df/df.c
+msgid "Use%"
+msgstr "Verw%"
+
+#: tools/df/df.c
+msgid "Drv"
+msgstr "Lw."
+
+#: tools/df/df.c
+msgid "File or path not found"
+msgstr "Datei oder Pfad nicht gefunden"
+
+#: tools/file/main.c
+#, c-format
+msgid "file: not enough memory\n"
+msgstr "file: zu wenig Speicher\n"
+
+#: tools/find/find.c
+msgid "Usage: find [/v] [/c] [/n] [/i] \"text\" [file ...]"
+msgstr "Aufruf: find [/v] [/c] [/n] [/i] \"Text\" [Datei ...]"
+
+#: tools/hello/hello.c
+msgid "Hello from HELLO.COM, address "
+msgstr "Hallo aus HELLO.COM, Adresse "
+
+#: tools/hello/hello.c
+msgid "Parameters: "
+msgstr "Parameter: "
+
+#: tools/lspci/lspci.c
+#, c-format
+msgid "Usage: lspci [-n | -nn]\n"
+msgstr "Aufruf: lspci [-n | -nn]\n"
+
+#: tools/lspci/lspci.c
+msgid "Class"
+msgstr "Klasse"
+
+#: tools/lspci/lspci.c tools/lsusb/lsusb.c
+msgid "Unknown vendor"
+msgstr "Unbekannter Hersteller"
+
+#: tools/lspci/lspci.c tools/lsusb/lsusb.c
+msgid "Unknown device"
+msgstr "Unbekanntes Gerät"
+
+#: tools/lspci/lspci.c
+#, c-format
+msgid "lspci: no PCI devices found\n"
+msgstr "lspci: keine PCI-Geräte gefunden\n"
+
+#: tools/lsusb/lsusb.c
+msgid "Audio"
+msgstr "Audio"
+
+#: tools/lsusb/lsusb.c
+msgid "Communication"
+msgstr "Kommunikation"
+
+#: tools/lsusb/lsusb.c
+msgid "Input device"
+msgstr "Eingabegerät"
+
+#: tools/lsusb/lsusb.c
+msgid "Camera"
+msgstr "Kamera"
+
+#: tools/lsusb/lsusb.c
+msgid "Printer"
+msgstr "Drucker"
+
+#: tools/lsusb/lsusb.c
+msgid "Mass storage"
+msgstr "Massenspeicher"
+
+#: tools/lsusb/lsusb.c
+msgid "Hub"
+msgstr "Hub"
+
+#: tools/lsusb/lsusb.c
+msgid "Video"
+msgstr "Video"
+
+#: tools/lsusb/lsusb.c
+msgid "Wireless"
+msgstr "Funk"
+
+#: tools/lsusb/lsusb.c
+msgid "Other"
+msgstr "Sonstiges"
+
+#: tools/lsusb/lsusb.c
+#, c-format
+msgid "%s%s Port %u: Device %u, %s"
+msgstr "%s%s Anschluss %u: Gerät %u, %s"
+
+#: tools/lsusb/lsusb.c
+#, c-format
+msgid " with %u ports"
+msgstr " mit %u Anschlüssen"
+
+#: tools/lsusb/lsusb.c
+#, c-format
+msgid ", %u Gbit/s"
+msgstr ", %u GBit/s"
+
+#: tools/lsusb/lsusb.c
+#, c-format
+msgid ", 1.5 Mbit/s"
+msgstr ", 1,5 MBit/s"
+
+#: tools/lsusb/lsusb.c
+#, c-format
+msgid ", %u Mbit/s"
+msgstr ", %u MBit/s"
+
+#: tools/lsusb/lsusb.c
+#, c-format
+msgid "Usage: lsusb [-t]\n"
+msgstr "Aufruf: lsusb [-t]\n"
+
+#: tools/lsusb/lsusb.c
+#, c-format
+msgid "lsusb: no USB devices found\n"
+msgstr "lsusb: keine USB-Geräte gefunden\n"
+
+#: tools/more/more.c
+msgid "-- More --"
+msgstr "-- Fortsetzung --"
+
+#: tools/sort/sort.c
+msgid "Usage: sort [/r] [/+n] [file]"
+msgstr "Aufruf: sort [/r] [/+n] [Datei]"
+
+#: tools/sort/sort.c
+msgid "sort: text is too large"
+msgstr "sort: Text ist zu groß"
+
+#: tools/tar/tar.c
+#, c-format
+msgid ""
+"Usage: tar c|x|t [options] f archive [-C directory] [file ...]\n"
+"  c  create       x  extract        t  list the content\n"
+"  z  gzip         j  bzip2          J  xz       -1 to -9  level\n"
+"  v  name the files                 k  keep existing files\n"
+"  C  from or to this directory\n"
+"Examples: tar czf games.tgz games     tar xf games.tgz\n"
+"Without z, j and J the extension of the archive decides.\n"
+msgstr ""
+"Aufruf: tar c|x|t [Optionen] f Archiv [-C Verzeichnis] [Datei ...]\n"
+"  c  anlegen      x  auspacken      t  Inhalt zeigen\n"
+"  z  gzip         j  bzip2          J  xz       -1 bis -9  Stufe\n"
+"  v  Dateien nennen                 k  Vorhandenes behalten\n"
+"  C  von oder nach diesem Verzeichnis\n"
+"Beispiele: tar czf spiele.tgz spiele     tar xf spiele.tgz\n"
+"Ohne z, j und J entscheidet die Endung des Archivs.\n"
+
+#: tools/tar/tar.c
+msgid "read error, filled the rest with zeros"
+msgstr "Lesefehler, Rest mit Nullen gefüllt"
+
+#: tools/tar/tar.c
+msgid "does not fit on the disk any more"
+msgstr "passt nicht mehr auf den Datenträger"
+
+#: tools/tar/tar.c tools/unzip/unzip.c
+msgid "name not allowed, skipped"
+msgstr "Name nicht erlaubt, übersprungen"
+
+#: tools/tar/tar.c
+msgid "not a regular file, skipped"
+msgstr "ist keine normale Datei, übersprungen"
+
+#: tools/tar/tar.c
+msgid "already exists, skipped"
+msgstr "gibt es schon, übersprungen"
+
+#: tools/tar/tar.c
+msgid "archive"
+msgstr "Archiv"
+
+#: tools/tar/tar.c
+msgid "not a tar archive, or damaged"
+msgstr "ist kein tar-Archiv oder beschädigt"
+
+#: tools/tar/tar.c
+#, c-format
+msgid "tar: no files given\n"
+msgstr "tar: keine Dateien angegeben\n"
+
+#: tools/touch/touch.c
+msgid "Usage: touch [-c] file ..."
+msgstr "Aufruf: touch [-c] Datei ..."
+
+#: tools/touch/touch.c
+msgid "  -c  do not create missing files"
+msgstr "  -c  fehlende Dateien nicht anlegen"
+
+#: tools/unzip/unzip.c
+#, c-format
+msgid ""
+"Usage: unzip [-ltponjq] archive [file ...] [-d directory]\n"
+"  -l  list the content      -t  only test\n"
+"  -p  to the output         -d  extract to this directory\n"
+"  -o  always overwrite      -n  never overwrite\n"
+"  -j  without directories   -q  show nothing\n"
+msgstr ""
+"Aufruf: unzip [-ltponjq] Archiv [Datei ...] [-d Verzeichnis]\n"
+"  -l  Inhalt zeigen         -t  nur prüfen\n"
+"  -p  auf die Ausgabe       -d  in dieses Verzeichnis auspacken\n"
+"  -o  immer überschreiben   -n  nie überschreiben\n"
+"  -j  ohne Verzeichnisse    -q  nichts anzeigen\n"
+
+#: tools/unzip/unzip.c
+#, c-format
+msgid "%s already exists, overwrite (Y = yes, N = no, A = all, S = skip all)? "
+msgstr ""
+"%s gibt es schon, überschreiben (J = ja, N = nein, A = alle, K = keine)? "
+
+#: tools/unzip/unzip.c
+#, c-format
+msgid "       Size     Packed        Date   Time  Name\n"
+msgstr "      Größe    Gepackt       Datum   Zeit  Name\n"
+
+#: tools/unzip/unzip.c
+#, c-format
+msgid "(invalid name)"
+msgstr "(ungültiger Name)"
+
+#: tools/unzip/unzip.c
+msgid "entries"
+msgstr "Einträge"
+
+#: tools/unzip/unzip.c
+msgid "entry"
+msgstr "Eintrag"
+
+#: tools/unzip/unzip.c
+msgid "is encrypted, skipped"
+msgstr "ist verschlüsselt, übersprungen"
+
+#: tools/unzip/unzip.c
+#, c-format
+msgid "  %s: OK\n"
+msgstr "  %s: in Ordnung\n"
+
+#: tools/unzip/unzip.c
+msgid "no matching file found"
+msgstr "keine passende Datei gefunden"
+
+#: tools/unzip/unzip.c
+#, c-format
+msgid "No errors found.\n"
+msgstr "Keine Fehler gefunden.\n"
+
+#: tools/zip/zip.c
+#, c-format
+msgid ""
+"Usage: zip [-rjqd] [-0 to -9] archive file ...\n"
+"  -r  with subdirectories        -j  names without directories\n"
+"  -d  delete files from the archive\n"
+"  -q  show nothing               -0  do not pack, -9  small\n"
+msgstr ""
+"Aufruf: zip [-rjqd] [-0 bis -9] Archiv Datei ...\n"
+"  -r  mit Unterverzeichnissen    -j  Namen ohne Verzeichnisse\n"
+"  -d  Dateien aus dem Archiv löschen\n"
+"  -q  nichts anzeigen            -0  nicht packen, -9  klein\n"
+
+#: tools/zip/zip.c
+msgid "already exists"
+msgstr "gibt es schon"
+
+#: tools/zip/zip.c
+msgid "not found"
+msgstr "nicht gefunden"
+
+#: tools/zip/zip.c
+#, c-format
+msgid "  %s deleted\n"
+msgstr "  %s gelöscht\n"
+
+#: tools/zip/zip.c
+msgid "is not in the archive"
+msgstr "ist nicht im Archiv"
+
+#: tools/zip/zip.c
+msgid "no file found (directories only with -r)"
+msgstr "keine Datei gefunden (Verzeichnisse nur mit -r)"
+
+#: tools/zip/zip.c
+msgid "duplicate name, skipped"
+msgstr "Name kommt doppelt vor, übersprungen"
+
+#: tools/zip/zip.c
+msgid "cannot replace"
+msgstr "lässt sich nicht ersetzen"

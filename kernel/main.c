@@ -100,7 +100,7 @@ void exception(uint64_t nr, struct frame *f)
         return;
     }
 
-    print("\r\n*** Ausnahme ");  print_hex(nr);
+    print("\r\n*** Exception ");  print_hex(nr);
     print("\r\nESR: ");          print_hex(esr);
     print("\r\nELR: ");          print_hex(f->elr);
     print("\r\nFAR: ");          print_hex(far);
@@ -133,6 +133,6 @@ void main (void) {
     for (;;) {
         exec("a:\\dos\\command.com", args, 0);
         args = "";
-        print("\r\nProgramm beendet, Code "); print_hex(exec_code()); print("\r\n");
+        print("\r\nProgram ended, code "); print_hex(exec_code()); print("\r\n");
     }
 }
