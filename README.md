@@ -157,18 +157,24 @@ QEMU does not emulate USB for the Pi 4. There, input comes from the terminal.
 
 These files go on a FAT32 partition:
 
-- `start4.elf`, `fixup4.dat` and `bcm2711-rpi-400.dtb` from the Raspberry Pi
-  firmware (link below)
 - `pi4_firmware/config.txt`, `kernel8.img` and `disk.img` from this project
+- only for the Pi 4B and 400: `start4.elf`, `fixup4.dat` and the `.dtb` file of
+  the model from the Raspberry Pi firmware (link below). For the Pi 400 this is
+  `bcm2711-rpi-400.dtb`, for the Pi 4B `bcm2711-rpi-4-b.dtb`
 
-`ksync.sh` copies the last three to a stick named `RDOSBOOT`.
+`start4.elf` and `fixup4.dat` must come from the same version of the firmware.
+The `.dtb` file describes the hardware. Retro-DOS does not read it, but without it
+the Pi 400 does not start.
+
+`ksync.sh` copies the three files from this project to a stick named `RDOSBOOT`.
 
 ### Raspberry Pi 5 and 500
 
 `kernel8.img` is the same for all models. It recognizes the processor and chooses
 the matching BIOS. The Pi 5 has its firmware in a chip on the board, so it only
-needs the three files from this project. The same stick can start a Pi 4 and a
-Pi 5.
+needs the three files from this project, and neither `start4.elf` and `fixup4.dat`
+nor a `.dtb` file. `os_check=0` in `config.txt` switches off the check for it. The
+same stick can start a Pi 4 and a Pi 5.
 
 This part is new. It is tested on a Pi 500, because QEMU does not emulate the
 Pi 5.
