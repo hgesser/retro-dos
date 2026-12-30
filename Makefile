@@ -192,7 +192,7 @@ po/%.mo: po/%.po
 # that the new ones still have to be translated there
 PO_SOURCES = $(wildcard libc/*.c libs/pack/*.c tools/*.c) \
              $(filter-out tools/edit/% tools/gwbasic/% tools/nc/% tools/netcat/% \
-                          tools/httpserv/%,$(TOOL_SOURCES))
+                          tools/httpserv/% tools/ircjr/%,$(TOOL_SOURCES))
 po:
 	xgettext --from-code=UTF-8 --language=C --keyword --keyword=_ --keyword=N_ \
 	    --add-comments=TRANSLATORS --add-location=file --sort-by-file \

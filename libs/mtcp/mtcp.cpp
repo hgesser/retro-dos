@@ -181,12 +181,13 @@ bool TcpSocket::recvDataWaiting(void)
     return get_info(number, &info) && info.received > 0;
 }
 
-int16_t TcpSocket::recv(uint8_t *buf, uint16_t size)
+int16_t TcpSocket::recv(uint8_t *buf, uint16_t size, uint32_t ms)
 {
     struct tcp_data d = {};
     d.socket = number;
     d.size   = size > INT16_MAX ? INT16_MAX : size;
     d.data   = buf;
+    d.timeout = ms;
     int error = (int)bdos_call(0x114, (uint64_t)&d);
     if (error == ERR_NO_ANSWER) return 0;
     if (!error && d.size > 0) lastActivity = Timer_now();

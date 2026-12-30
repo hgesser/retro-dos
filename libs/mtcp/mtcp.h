@@ -95,7 +95,8 @@ class TcpSocket {
     bool    recvDataWaiting(void);
     void    flushRecv(void);            // forget what we have not fetched. Otherwise
                                         // close() breaks the connection off
-    int16_t recv(uint8_t *buf, uint16_t size);  // 0 = nothing there, does not wait
+    int16_t recv(uint8_t *buf, uint16_t size,   // 0 = nothing there. Does not wait,
+                 uint32_t ms = 0);              // or, not as in mTCP, at most ms
     int16_t send(uint8_t *buf, uint16_t size);  // takes as much as fits, does not
                                                 // wait
     int16_t enqueue(TcpBuffer *b);      // 0 = OK. The buffer is free afterwards

@@ -80,6 +80,7 @@ any language is set.
 | `nc` | file manager in the style of Norton Commander |
 | `netcat` | sends and receives data over the network, as a client (`-target`) or server (`-listen`), see [here](tools/netcat/README.md) |
 | `httpserv` | web server, shows a directory to browsers: `httpserv -doc_root d:\www -dir_indexes`, see [here](tools/httpserv/README.md) |
+| `ircjr` | chat over IRC: `ircjr -nick Anna irc.libera.chat #retro`, not encrypted, see [here](tools/ircjr/README.md) |
 | `gwbasic` | GW-BASIC with graphics (`SCREEN 1` and `2`), no sound yet |
 | `gzip`, `bzip2`, `xz` | pack and unpack single files |
 | `tar`, `zip`, `unzip` | archives, `tar` supports gzip, bzip2 and xz |
@@ -162,6 +163,7 @@ in `/etc` on Linux:
 | `TZ` | time zone for `ntpdate` and `httpserv`, at first the one of Germany. The variable `TZ` has priority |
 | `ssl\cert.pem` | certificates of the authorities that `wget` trusts with `https` |
 | `httpserv.conf` | settings of the web server `httpserv`, which does not exist on Linux |
+| `ircjr.conf` | settings of the IRC client `ircjr`, for example your name in the chat |
 
 `make disk` copies these files from `etc` in this repository, so change them there:
 drive A: forgets changes when the power goes off. At startup `autoexec.bat` calls
@@ -260,7 +262,7 @@ four USB buses, because the RP1 has two controllers.
 | FreeDOS EDIT 0.9c, based on D-Flat | [boeckmann/edit](https://github.com/boeckmann/edit) | GPL 2 | [`tools/edit`](tools/edit/README.md) |
 | GW-BASIC 2026 by Eremey Valetov | [evvaletov/gw-basic-2026](https://github.com/evvaletov/gw-basic-2026) | MIT | [`tools/gwbasic`](tools/gwbasic/README.md) |
 | NCN 0.8 (Network Commander for DOS) by Kopf2k | [dos-smb-commander](https://sourceforge.net/projects/dos-smb-commander/) | MPL 2.0 | [`tools/nc`](tools/nc/README.md) |
-| Netcat and HTTPServ from mTCP by Michael B. Brutman | [mbbrutman/mTCP](https://github.com/mbbrutman/mTCP) | GPL 3 or later | [`tools/netcat`](tools/netcat/README.md), [`tools/httpserv`](tools/httpserv/README.md) |
+| Netcat, HTTPServ and IRCjr from mTCP by Michael B. Brutman | [mbbrutman/mTCP](https://github.com/mbbrutman/mTCP) | GPL 3 or later | [`tools/netcat`](tools/netcat/README.md), [`tools/httpserv`](tools/httpserv/README.md), [`tools/ircjr`](tools/ircjr/README.md) |
 | Mathematical functions from musl 1.1.21, originally FreeBSD and Sun | [musl.libc.org](https://musl.libc.org) | MIT and Sun license | [`libc/math`](libc/math/README.md) |
 | TCP/IP: lwIP 2.2.1 by Adam Dunkels and others | [lwip-tcpip/lwip](https://github.com/lwip-tcpip/lwip) | 3-clause BSD | [`kernel/lwip`](kernel/lwip/README.md) |
 | Encryption: Mbed TLS 4.1.2 with TF-PSA-Crypto by its contributors | [Mbed-TLS/mbedtls](https://github.com/Mbed-TLS/mbedtls) | GPL 2 or later, or Apache 2.0 | [`libs/mbedtls`](libs/README.md) |
@@ -315,8 +317,8 @@ version, see [`LICENSE`](LICENSE). It comes without any warranty.
 
 This covers everything in this repository except the parts taken from others.
 They keep the licenses from the table above. In their directories (`tools/edit`,
-`tools/gwbasic`, `tools/nc`, `tools/netcat`, `tools/httpserv`, `libc/math`, `libc/regex`,
-`libs/zlib`, `libs/bzip2`, `libs/xz` and `libs/magic`) our changes and additions are under the
+`tools/gwbasic`, `tools/nc`, `tools/netcat`, `tools/httpserv`, `tools/ircjr`,
+`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz` and `libs/magic`) our changes and additions are under the
 license of the directory as well. The fonts, the lists in `ids` and the
 certificates in `etc/ssl` also keep their own licenses. `libs/mtcp` is ours, but
 under GPL 3 or later like the programs from mTCP that use it.
