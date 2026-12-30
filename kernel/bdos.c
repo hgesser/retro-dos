@@ -498,6 +498,12 @@ void bdos(struct frame *f)
         case 0x11A:         // send nothing more by TCP: x0 = number
             f->x[0] = (uint64_t)net_tcp_finish((int)f->x[0]);
             break;
+        case 0x11B:         // copy all packets: x0 = bytes of each, 0 = stop
+            f->x[0] = (uint64_t)net_capture_start((uint32_t)f->x[0]);
+            break;
+        case 0x11C:         // fetch a copy: x0 = pointer
+            f->x[0] = (uint64_t)net_capture_next((struct net_capture *)f->x[0]);
+            break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;
     }

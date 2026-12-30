@@ -134,6 +134,23 @@ struct tcp_info {
 };
 // Function 11Ah: x0 = number. We send nothing more, but still receive
 
+// Keep copies of all packets that the adapter sends and receives, also while other
+// programs run that this one has started. Function 11Bh: x0 = keep at most so many
+// bytes of each packet, 0 = stop, then the copies can still be fetched. ERR_ACCESS =
+// another program is doing this. It stops by itself at the end of the program.
+// Function 11Ch: x0 = pointer. Fetch the next packet, ERR_NO_ANSWER = none in this
+// time. What does not fit is lost
+struct net_capture {
+    uint32_t size;              // room at data, afterwards the bytes there
+    uint32_t timeout;           // in milliseconds, 0 = do not wait
+    void    *data;              // begins with the header of Ethernet
+    // Result
+    uint32_t length;            // size of the packet on the cable
+    uint32_t lost;              // so many packets since the start had no room
+    uint64_t time;              // when we saw it, in microseconds since some moment
+    uint64_t now;               // the time at this moment, also with ERR_NO_ANSWER
+};
+
 // Function 106h: where is a drive?
 #define PLACE_RAMDISK 0
 #define PLACE_SD      1

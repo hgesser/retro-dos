@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 22:27+0100\n"
+"POT-Creation-Date: 2026-12-30 23:02+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -880,6 +880,97 @@ msgstr "%u gesendet, %u beantwortet\n"
 #, c-format
 msgid "Shortest %u.%02u ms, longest %u.%02u ms, average %u.%02u ms\n"
 msgstr "Kürzeste Zeit %u,%02u ms, längste %u,%02u ms, Mittel %u,%02u ms\n"
+
+#: tools/sniffer/sniffer.c
+#, c-format
+msgid ""
+"Usage: sniffer [options] [filter]\n"
+"  -x        show the contents, too    -n count  stop after so many packets\n"
+"  -w file   write to a file for Wireshark (pcap)\n"
+"  -r file   show the packets of such a file\n"
+"  -s size   keep only so many bytes of each packet\n"
+"  -q        do not show packets, only write them\n"
+"  -run command   capture while this command runs, show it afterwards.\n"
+"                 This must be the last option, after the filter\n"
+"Filter: arp ip ip6 icmp tcp udp dns dhcp, port number, host address or "
+"name.\n"
+"Several must all be true, \"not\" reverses the next one: tcp not port 80\n"
+msgstr ""
+"Aufruf: sniffer [Optionen] [Filter]\n"
+"  -x        auch die Inhalte zeigen   -n Anzahl  nach so vielen Paketen enden\n"
+"  -w Datei  in eine Datei für Wireshark schreiben (pcap)\n"
+"  -r Datei  die Pakete aus so einer Datei zeigen\n"
+"  -s Größe  von jedem Paket nur so viele Bytes behalten\n"
+"  -q        Pakete nicht zeigen, nur schreiben\n"
+"  -run Befehl    mitschneiden, während dieser Befehl läuft, danach zeigen.\n"
+"                 Das muss die letzte Option sein, hinter dem Filter\n"
+"Filter: arp ip ip6 icmp tcp udp dns dhcp, port Nummer, host Adresse oder Name.\n"
+"Mehrere müssen alle zutreffen, \"not\" kehrt das nächste um: tcp not port 80\n"
+
+#: tools/sniffer/sniffer.c
+#, c-format
+msgid "sniffer: unknown word \"%s\" in the filter\n"
+msgstr "sniffer: unbekanntes Wort \"%s\" im Filter\n"
+
+#: tools/sniffer/sniffer.c
+#, c-format
+msgid "sniffer: %s: write error, disk full?\n"
+msgstr "sniffer: %s: Schreibfehler, Laufwerk voll?\n"
+
+#: tools/sniffer/sniffer.c
+#, c-format
+msgid "sniffer: cannot create %s\n"
+msgstr "sniffer: kann %s nicht anlegen\n"
+
+#: tools/sniffer/sniffer.c
+#, c-format
+msgid "sniffer: cannot open %s\n"
+msgstr "sniffer: kann %s nicht öffnen\n"
+
+#: tools/sniffer/sniffer.c
+#, c-format
+msgid "sniffer: %s is not a pcap file with Ethernet packets\n"
+msgstr "sniffer: %s ist keine pcap-Datei mit Ethernet-Paketen\n"
+
+#: tools/sniffer/sniffer.c
+#, c-format
+msgid "sniffer: %s is damaged or incomplete\n"
+msgstr "sniffer: %s ist beschädigt oder unvollständig\n"
+
+#: tools/sniffer/sniffer.c
+#, c-format
+msgid "sniffer: another sniffer is already running\n"
+msgstr "sniffer: es läuft schon ein anderer Sniffer\n"
+
+#: tools/sniffer/sniffer.c
+#, c-format
+msgid "sniffer: no network adapter found\n"
+msgstr "sniffer: kein Netzwerkadapter gefunden\n"
+
+#: tools/sniffer/sniffer.c
+#, c-format
+msgid "Waiting for packets, q ends the program\n"
+msgstr "Warte auf Pakete, q beendet das Programm\n"
+
+#: tools/sniffer/sniffer.c
+#, c-format
+msgid "sniffer: cannot start COMMAND.COM\n"
+msgstr "sniffer: kann COMMAND.COM nicht starten\n"
+
+#: tools/sniffer/sniffer.c
+#, c-format
+msgid "Packets written to %s: %lu\n"
+msgstr "Pakete in %s geschrieben: %lu\n"
+
+#: tools/sniffer/sniffer.c
+#, c-format
+msgid "Packets: %lu\n"
+msgstr "Pakete: %lu\n"
+
+#: tools/sniffer/sniffer.c
+#, c-format
+msgid "Lost because the memory was full: %u\n"
+msgstr "Verloren, weil der Speicher voll war: %u\n"
 
 #: tools/sort/sort.c
 msgid "Usage: sort [/r] [/+n] [file]"

@@ -33,6 +33,99 @@ static int busy = 0;                // lwIP is working
 // One packet, behind the two bytes that lwIP wants in front (ETH_PAD_SIZE)
 static uint8_t frame[2 + 2048] __attribute__((aligned(8)));
 
+// ---- Copies of all packets ----
+
+#define COPIES (4u << 20)
+
+// A ring, every packet begins at a multiple of 8. The bytes in use are first to
+// first + used
+static uint8_t copies[COPIES] __attribute__((aligned(8), section(".bss.network")));
+static struct {
+    uint32_t keep;                  // bytes of each packet, 0 = do nothing
+    unsigned owner;                 // level of the program, 0 = nobody
+    uint32_t first, used;
+    uint32_t lost;
+} capture;
+
+struct copy {
+    uint64_t time;
+    uint32_t length;                // on the cable
+    uint32_t size;                  // so much of it follows
+};
+
+static uint32_t copy_room(uint32_t size)
+{
+    return (sizeof(struct copy) + size + 7) & ~7u;
+}
+
+static void ring_write(uint32_t at, const void *from, uint32_t size)
+{
+    at %= COPIES;
+    uint32_t part = size < COPIES - at ? size : COPIES - at;
+    __builtin_memcpy(copies + at, from, part);
+    __builtin_memcpy(copies, (const uint8_t *)from + part, size - part);
+}
+
+static void ring_read(uint32_t at, void *to, uint32_t size)
+{
+    at %= COPIES;
+    uint32_t part = size < COPIES - at ? size : COPIES - at;
+    __builtin_memcpy(to, copies + at, part);
+    __builtin_memcpy((uint8_t *)to + part, copies, size - part);
+}
+
+static void keep_copy(const uint8_t *data, uint32_t length)
+{
+    if (!capture.keep) return;
+    struct copy c = { micros(), length,
+                      length < capture.keep ? length : capture.keep };
+    if (copy_room(c.size) > COPIES - capture.used) {
+        capture.lost++;
+        return;
+    }
+    uint32_t at = capture.first + capture.used;
+    ring_write(at, &c, sizeof c);
+    ring_write(at + sizeof c, data, c.size);
+    capture.used += copy_room(c.size);
+}
+
+int net_capture_start(uint32_t keep)
+{
+    if (!running) return ERR_NETWORK;
+    if (capture.owner && capture.owner != exec_level()) return ERR_ACCESS;
+    if (keep) {
+        net_poll();                 // what is waiting there came in before
+        capture.owner = exec_level();
+        capture.first = capture.used = capture.lost = 0;
+    }
+    capture.keep = keep;
+    return 0;
+}
+
+int net_capture_next(struct net_capture *packet)
+{
+    if (!capture.owner || capture.owner != exec_level()) return ERR_ACCESS;
+    uint64_t start = micros();
+    net_poll();
+    while (!capture.used) {
+        packet->now  = micros();
+        packet->lost = capture.lost;
+        if (packet->now - start >= packet->timeout * 1000ull) return ERR_NO_ANSWER;
+        keep_waiting();             // also calls net_poll()
+    }
+    struct copy c;
+    ring_read(capture.first, &c, sizeof c);
+    if (packet->size > c.size) packet->size = c.size;
+    ring_read(capture.first + sizeof c, packet->data, packet->size);
+    capture.first = (capture.first + copy_room(c.size)) % COPIES;
+    capture.used -= copy_room(c.size);
+    packet->length = c.length;
+    packet->time   = c.time;
+    packet->now    = micros();
+    packet->lost   = capture.lost;
+    return 0;
+}
+
 // ---- Adapter ----
 
 static err_t send(struct netif *netif, struct pbuf *p)
@@ -42,7 +135,9 @@ static err_t send(struct netif *netif, struct pbuf *p)
     if (size > NET_FRAME) return ERR_BUF;
     static uint8_t out[NET_FRAME] __attribute__((aligned(8)));
     pbuf_copy_partial(p, out, size, ETH_PAD_SIZE);
-    return bios.net_send(ADAPTER, out, size) == 0 ? ERR_OK : ERR_IF;
+    if (bios.net_send(ADAPTER, out, size) != 0) return ERR_IF;
+    keep_copy(out, size);
+    return ERR_OK;
 }
 
 static err_t adapter_init(struct netif *netif)
@@ -107,6 +202,7 @@ static int receive(void)
     }
     if (!netif_is_link_up(&adapter)) netif_set_link_up(&adapter);
     if (size == 0) return 0;
+    keep_copy(frame + ETH_PAD_SIZE, size);
 
     // Without memory the packet is lost, as if it had been on the cable
     struct pbuf *p = pbuf_alloc(PBUF_RAW, size + ETH_PAD_SIZE, PBUF_POOL);
@@ -142,7 +238,8 @@ void net_addresses(uint32_t n, struct net_info *info)
     copy_ip(info->ip,      netif_ip4_addr(&adapter));
     copy_ip(info->mask,    netif_ip4_netmask(&adapter));
     copy_ip(info->gateway, netif_ip4_gw(&adapter));
-    copy_ip(info->dns,     ip_2_ip4(dns_getserver(0)));
+    if (!info->dns[0])                  // otherwise the adapter knows better, see
+        copy_ip(info->dns, ip_2_ip4(dns_getserver(0)));     // qemunet.c
 }
 
 static int have_address(void)
@@ -741,4 +838,5 @@ void net_close_all(unsigned owner)
     for (int i = 0; i < CONNECTIONS; i++)
         if (connections[i].used && connections[i].owner == owner)
             close_connection(&connections[i]);
+    if (capture.owner == owner) capture.keep = capture.owner = capture.used = 0;
 }
