@@ -250,6 +250,14 @@ static void pi4_poll_devices(void)
     usb_poll();
 }
 
+// The driver for its network controller is still missing
+static int pi4_net_device(uint32_t n, struct net_info *info)
+{
+    (void)n;
+    (void)info;
+    return -1;
+}
+
 // Without a running bus even looking would crash
 static int pi4_pci_device(uint32_t n, struct pci_info *info)
 {
@@ -296,6 +304,7 @@ const struct bios bios_pi4 = {
     .medium = pi4_medium,
     .pci_device = pi4_pci_device,
     .usb_device = usb_device_info,
+    .net_device = pi4_net_device,
     .free_memory = common_free_memory,
     .read_block = pi4_read_block,
     .write_block = pi4_write_block,

@@ -26,6 +26,7 @@ struct bios {
     // Information about device number n in the list, from 0. -1 = end
     int  (*pci_device)(uint32_t n, struct pci_info *info);
     int  (*usb_device)(uint32_t n, struct usb_info *info);
+    int  (*net_device)(uint32_t n, struct net_info *info);
     // Memory not needed by the kernel, the programs and the RAM disk
     void (*free_memory)(uint64_t *start, uint64_t *end);
     int  (*read_block)(int dev, uint32_t block, void *buf);  // 0 = OK

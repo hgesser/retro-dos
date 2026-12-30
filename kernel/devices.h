@@ -32,6 +32,21 @@ struct usb_info {
     char     product[DEVICE_NAME];
 };
 
+// Function 10Ah: network adapters
+#define NET_NO_PHY 0            // the chip at the cable does not answer
+#define NET_DOWN   1            // no cable, or still agreeing on the speed
+#define NET_UP     2
+struct net_info {
+    char     name[32];          // type of the controller
+    uint8_t  mac[6];            // address of the adapter
+    uint8_t  mac_known;         // 0 = we could not find it out
+    uint8_t  full_duplex;       // can send and receive at the same time
+    uint32_t state;             // NET_...
+    uint32_t speed;             // in Mbit/s, 0 = not connected
+    uint32_t phy_id;            // the chip at the cable: type and address
+    uint32_t phy_address;
+};
+
 // Function 106h: where is a drive?
 #define PLACE_RAMDISK 0
 #define PLACE_SD      1

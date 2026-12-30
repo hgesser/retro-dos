@@ -22,6 +22,7 @@ uint32_t mbox_tag(uint32_t tag, uint32_t a, uint32_t b);
 
 // Some tags
 #define TAG_BOARD_REVISION 0x00010002   // first value of the answer
+#define TAG_MAC_ADDRESS    0x00010003   // six bytes from mbox[5] on
 #define TAG_ARM_MEMORY     0x00010005   // start and size
 #define TAG_CLOCK_RATE     0x00030002   // clock, the answer is in Hz
 #define TAG_CLOCK_MAX      0x00030004

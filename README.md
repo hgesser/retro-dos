@@ -84,6 +84,7 @@ any language is set.
 | `file` | tells from the content what a file contains |
 | `df` | size and free space of the drives |
 | `lspci`, `lsusb` | devices on the PCI bus and on USB |
+| `ipconfig` | network adapter with address and connection, so far only on the Pi 5 and 500 |
 | `find`, `more`, `sort` | search text, show it page by page, sort it |
 | `touch` | set the time of a file |
 | `x86` | runs programs for MS-DOS, see below |
@@ -123,6 +124,20 @@ More about it is in
 
 Among other things sound, network, mouse, a German keyboard layout and support
 for other Pi models.
+
+### Network
+
+Support for the network is being added in stages. It cannot transfer any data yet.
+
+| Stage | Content | State |
+|---|---|---|
+| 1 | Pi 5 and 500: find the Ethernet adapter, detect the cable and speed (`ipconfig`) | works on the Pi 500 |
+| 2 | Pi 5 and 500: send and receive packets | planned |
+| 3 | TCP/IP, DHCP and `ping` | planned |
+| 4 | Ethernet on the Pi 4 and 400 | planned |
+| 5 | UDP and DNS | planned |
+| 6 | TCP for programs, download by HTTP | planned |
+| 7 | WLAN | planned |
 
 ## Building and running
 
@@ -242,8 +257,9 @@ were looked up here:
   and [PCI Express](https://github.com/raspberrypi/linux/blob/rpi-5.10.y/drivers/pci/controller/pcie-brcmstb.c)
 - Pi 5: [device tree](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/bcm2712.dtsi)
   and [USB controllers of the RP1](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/rp1.dtsi),
-  [PCI Express](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/pci/controller/pcie-brcmstb.c)
-  and [pins of the RP1](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/pinctrl/pinctrl-rp1.c)
+  [PCI Express](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/pci/controller/pcie-brcmstb.c),
+  [pins of the RP1](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/pinctrl/pinctrl-rp1.c)
+  and [network controller](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/net/ethernet/cadence/macb_main.c)
   in Linux, [Arm Trusted Firmware](https://github.com/ARM-software/arm-trusted-firmware/tree/master/plat/rpi/rpi5)
   and the [documentation of config.txt](https://www.raspberrypi.com/documentation/computers/config_txt.html)
 

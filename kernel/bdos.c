@@ -431,6 +431,10 @@ void bdos(struct frame *f)
             bios.symbol(f->x[0]);
             f->x[0] = 0;
             break;
+        case 0x10A:         // network adapter, parameters as for 104h
+            f->x[0] = (uint64_t)bios.net_device(f->x[0],
+                                                (struct net_info *)f->x[1]);
+            break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;
     }

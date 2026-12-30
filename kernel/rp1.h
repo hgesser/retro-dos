@@ -30,6 +30,9 @@ void rp1_report(void);          // for debugging: show these registers
 #define RP1_UART0 0x030000
 #define RP1_GPIO  0x0D0000      // function of the pins
 #define RP1_PADS  0x0F0000      // their electrical properties
+#define RP1_CLOCKS 0x018000
+#define RP1_GPIO_OUT 0x0E0000   // level of the pins if we decide about it
+#define RP1_ETH   0x100000      // network controller, Cadence GEM
 #define RP1_USB0  0x200000      // two USB controllers of type xHCI
 #define RP1_USB1  0x300000
 #define RP1_SIZE  0x410000

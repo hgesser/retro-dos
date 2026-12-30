@@ -86,6 +86,7 @@ seine Meldungen, bevor eine Sprache eingestellt ist.
 | `file` | erkennt am Inhalt, was in einer Datei steckt |
 | `df` | Größe und freier Platz der Laufwerke |
 | `lspci`, `lsusb` | Geräte am PCI-Bus und am USB |
+| `ipconfig` | Netzwerkadapter mit Adresse und Verbindung, bisher nur auf dem Pi 5 und 500 |
 | `find`, `more`, `sort` | Text durchsuchen, seitenweise zeigen, sortieren |
 | `touch` | Zeit einer Datei setzen |
 | `x86` | führt Programme für MS-DOS aus, siehe unten |
@@ -127,6 +128,21 @@ finden einen DPMI-Host und bis zu 64 MB Speicher vor. Mehr dazu steht in
 
 Unter anderem Ton, Netzwerk, Maus, eine deutsche Tastaturbelegung und die
 Unterstützung für andere Pi-Modelle.
+
+### Netzwerk
+
+Die Unterstützung für das Netzwerk kommt in Stufen dazu. Daten kann es noch
+nicht übertragen.
+
+| Stufe | Inhalt | Stand |
+|---|---|---|
+| 1 | Pi 5 und 500: Ethernet-Adapter finden, Kabel und Tempo erkennen (`ipconfig`) | läuft auf dem Pi 500 |
+| 2 | Pi 5 und 500: Pakete senden und empfangen | geplant |
+| 3 | TCP/IP, DHCP und `ping` | geplant |
+| 4 | Ethernet auf dem Pi 4 und 400 | geplant |
+| 5 | UDP und DNS | geplant |
+| 6 | TCP für Programme, Download über HTTP | geplant |
+| 7 | WLAN | geplant |
 
 ## Übersetzen und starten
 
@@ -246,8 +262,9 @@ sind hier nachgelesen:
   und [PCI-Express](https://github.com/raspberrypi/linux/blob/rpi-5.10.y/drivers/pci/controller/pcie-brcmstb.c)
 - Pi 5: [Device-Tree](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/bcm2712.dtsi)
   und [USB-Controller des RP1](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/rp1.dtsi),
-  [PCI-Express](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/pci/controller/pcie-brcmstb.c)
-  und [Pins des RP1](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/pinctrl/pinctrl-rp1.c)
+  [PCI-Express](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/pci/controller/pcie-brcmstb.c),
+  [Pins des RP1](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/pinctrl/pinctrl-rp1.c)
+  und [Netzwerk-Controller](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/net/ethernet/cadence/macb_main.c)
   in Linux, [Arm Trusted Firmware](https://github.com/ARM-software/arm-trusted-firmware/tree/master/plat/rpi/rpi5)
   und die [Dokumentation zu config.txt](https://www.raspberrypi.com/documentation/computers/config_txt.html)
 

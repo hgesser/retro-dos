@@ -8,6 +8,7 @@
 #include "bios.h"
 #include "bios_common.h"
 #include "console.h"
+#include "gem.h"
 #include "mailbox.h"
 #include "mmu.h"
 #include "pcie.h"
@@ -448,6 +449,135 @@ static void pi5_usb_init(void)
     }
 }
 
+// ---- Network ----
+
+// Clocks for the network, control and divider. Names and values as in Linux
+// (clk-rp1.c, rp1.dtsi)
+#define CLOCK_ETH      0x064        // 125 MHz for sending
+#define CLOCK_ETH_TIME 0x134        // 50 MHz for time stamps
+
+// Pin 32 resets the PHY while it is low. It is the fifth one of its group
+#define PHY_RESET      32
+#define PHY_RESET_CTRL (RP1_GPIO + 0x4000 + 8 * (PHY_RESET - 28) + 4)
+#define PHY_RESET_PAD  (RP1_PADS + 0x4004 + 4 * (PHY_RESET - 28))
+#define PHY_RESET_OUT  (RP1_GPIO_OUT + 0x4000)
+#define PHY_RESET_BIT  (1u << (PHY_RESET - 28))
+#define OUT_ENABLE     0x0004
+#define OUT_SET        0x2000       // here a 1 sets the bit,
+#define OUT_CLEAR      0x3000       // and here it clears it
+#define PHY_ADDRESS    1
+
+static int     net_found;           // there is a controller
+static uint8_t net_mac[6];
+static int     net_mac_known;
+
+static volatile uint32_t *rp1_reg(uint32_t offset)
+{
+    return (volatile uint32_t *)(rp1 + offset);
+}
+
+// Hold the network still before the way to our memory changes
+static void pi5_net_stop(void)
+{
+    if (rp1) net_found = gem_open(rp1 + RP1_ETH);
+}
+
+static void print_mac(const uint8_t *mac)
+{
+    for (int i = 0; i < 6; i++) {
+        if (i) print(":");
+        print_digits(mac[i], 2);
+    }
+}
+
+static int mac_valid(const uint8_t *mac)
+{
+    int any = 0;
+    for (int i = 0; i < 6; i++) any |= mac[i];
+    return any && !(mac[0] & 1);    // bit 0 = for groups of receivers
+}
+
+// Ask the firmware, otherwise see what it has left in the controller
+static void find_mac(void)
+{
+    uint8_t left[6];
+    int usable = gem_get_mac(left);
+    print("Network: address left in the controller ");
+    print_mac(left);
+
+    mbox_tag(TAG_MAC_ADDRESS, 0, 0);
+    print("\r\nNetwork: address from the firmware ");
+    print_hex(mbox[1]);             // 80000000 = message understood
+    print(" ");
+    print_hex(mbox[4]);             // 80000006 = tag answered, 6 bytes
+    print(" ");
+    for (int i = 0; i < 6; i++) net_mac[i] = mbox[5 + i / 4] >> 8 * (i % 4);
+    print_mac(net_mac);
+    print("\r\n");
+
+    net_mac_known = mbox[1] == 0x80000000 && mbox[4] >> 31 && mac_valid(net_mac);
+    if (!net_mac_known && usable) {
+        for (int i = 0; i < 6; i++) net_mac[i] = left[i];
+        net_mac_known = 1;
+    }
+    if (net_mac_known) gem_set_mac(net_mac);
+}
+
+static void phy_reset(void)
+{
+    print("Network: reset pin, function ");  print_hex(*rp1_reg(PHY_RESET_CTRL));
+    print(", pad ");                         print_hex(*rp1_reg(PHY_RESET_PAD));
+    print("\r\n");
+    // First the level, then make it an output, then take over the pin.
+    // Function 5 = we decide. Bits 12-17: 0 = no exceptions
+    *rp1_reg(PHY_RESET_OUT + OUT_CLEAR) = PHY_RESET_BIT;
+    *rp1_reg(PHY_RESET_OUT + OUT_SET + OUT_ENABLE) = PHY_RESET_BIT;
+    *rp1_reg(PHY_RESET_PAD) &= ~(1u << 7);              // output on
+    *rp1_reg(PHY_RESET_CTRL) =
+        (*rp1_reg(PHY_RESET_CTRL) & ~(0x1Fu | 0x3Fu << 12)) | 5;
+    (void)*rp1_reg(PHY_RESET_CTRL);
+    wait(5000);
+    *rp1_reg(PHY_RESET_OUT + OUT_SET) = PHY_RESET_BIT;
+    (void)*rp1_reg(PHY_RESET_CTRL);
+    wait(10000);
+}
+
+static void pi5_net_init(void)
+{
+    if (!net_found) {
+        print("Network: no controller found.\r\n");
+        return;
+    }
+    print("Network: ");
+    gem_report();
+    print("\r\nNetwork: clocks ");
+    print_hex(*rp1_reg(RP1_CLOCKS + CLOCK_ETH));           print(" ");
+    print_hex(*rp1_reg(RP1_CLOCKS + CLOCK_ETH + 4));       print(", ");
+    print_hex(*rp1_reg(RP1_CLOCKS + CLOCK_ETH_TIME));      print(" ");
+    print_hex(*rp1_reg(RP1_CLOCKS + CLOCK_ETH_TIME + 4));  print("\r\n");
+    find_mac();
+    phy_reset();
+    if (gem_start(PHY_ADDRESS) != 0) {
+        print("Network: the PHY does not answer.\r\n");
+        return;
+    }
+    struct net_info info;
+    gem_info(&info);
+    print("Network: PHY ");   print_hex(info.phy_id);
+    print(" at address ");    print_decimal(info.phy_address);
+    print("\r\n");
+}
+
+static int pi5_net_device(uint32_t n, struct net_info *info)
+{
+    if (n > 0 || !net_found) return -1;
+    *info = (struct net_info){ .name = "Cadence GEM",
+                               .mac_known = net_mac_known };
+    for (int i = 0; i < 6; i++) info->mac[i] = net_mac[i];
+    gem_info(info);
+    return 0;
+}
+
 // ---- Start ----
 
 static void memory_init(void)
@@ -504,7 +634,9 @@ static void pi5_find_devices(void)
 {
     common_print_speed();
     pi5_sd_init();
+    pi5_net_stop();
     pi5_usb_init();
+    pi5_net_init();
 }
 
 static void pi5_poll_devices(void)
@@ -548,6 +680,7 @@ const struct bios bios_pi5 = {
     .medium = pi5_medium,
     .pci_device = pi5_pci_device,
     .usb_device = usb_device_info,
+    .net_device = pi5_net_device,
     .free_memory = common_free_memory,
     .read_block = pi5_read_block,
     .write_block = pi5_write_block,
