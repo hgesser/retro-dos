@@ -20,8 +20,9 @@
 void mmu_map(uint64_t start, uint64_t end, int kind);
 
 // Switch on. It enters kernel code and FOR_DEVICES itself. Accessing anything
-// outside all areas raises an exception afterwards
-void mmu_start(void);
+// outside all areas raises an exception afterwards. keep = 1: the firmware is
+// still using memory of its own through the caches, do not destroy that
+void mmu_start(int keep);
 
 // After loading a program: its instructions are only in the data cache so far,
 // but they are fetched through the instruction cache

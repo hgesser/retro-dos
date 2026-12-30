@@ -1,32 +1,21 @@
 // Retro-DOS
-// bios_pi4.c
+// bios_pi4.c: Raspberry Pi 4B and 400, also QEMU (raspi4b)
 
 #include <stdint.h>
 #include "bios.h"
+#include "bios_common.h"
 #include "console.h"
-#include "cp437.h"
+#include "mailbox.h"
 #include "mmu.h"
-#include "usbkbd.h"
 #include "pcie.h"
 #include "sd.h"
+#include "serial.h"
 #include "timer.h"
 #include "usb.h"
 #include "xhci.h"
 
 #define UART_BASE 0xFE201000UL
-#define UART_DR   (*(volatile uint32_t *)(UART_BASE + 0x00))
-#define UART_FR   (*(volatile uint32_t *)(UART_BASE + 0x18))
-
-// Baud rate, integer part
-#define UART_IBRD (*(volatile uint32_t *)(UART_BASE + 0x24))
-// Baud rate, fraction in 1/64
-#define UART_FBRD (*(volatile uint32_t *)(UART_BASE + 0x28))
-// Data format and buffers
-#define UART_LCRH (*(volatile uint32_t *)(UART_BASE + 0x2C))
-// On/off
-#define UART_CR   (*(volatile uint32_t *)(UART_BASE + 0x30))
-// Clear interrupts
-#define UART_ICR  (*(volatile uint32_t *)(UART_BASE + 0x44))
+#define UART_CLOCK 48000000
 
 // GPIO registers
 #define GPIO_BASE 0xFE200000UL
@@ -35,20 +24,12 @@
 
 // MBOX, communication with the firmware
 #define MBOX_BASE   0xFE00B880UL
-#define MBOX_R_DATA (*(volatile uint32_t *)(MBOX_BASE + 0x00))
-#define MBOX_R_STAT (*(volatile uint32_t *)(MBOX_BASE + 0x18))
-#define MBOX_W_DATA (*(volatile uint32_t *)(MBOX_BASE + 0x20))
-#define MBOX_W_STAT (*(volatile uint32_t *)(MBOX_BASE + 0x38))
-
-// The graphics processor writes its answers here
-static FOR_DEVICES(16) volatile uint32_t mbox[36];
-
 
 // FUNCTIONS
 
 void pi4_uart_init()
 {
-    UART_CR = 0;   // turn the UART off
+    UART_CR(UART_BASE) = 0;     // turn the UART off
     
     // Switch the pins
     // In GPFSEL1, GPIO 14 (transmit) and 15 (receive) occupy bits 12–14 and
@@ -66,198 +47,9 @@ void pi4_uart_init()
     v |=  (0u << 28) | (1u << 30);    // 14: no pull, 15: pull-up
     GPPUD0 = v;
     
-    UART_ICR = 0x7FF;
-    
-    // 115200 baud with a 48 MHz clock, because 48,000,000 / (16 × 115,200) =
-    // 26.04.
-    UART_IBRD = 26; UART_FBRD = 3;
-    
-    // 8 data bits, no parity, one stop bit, buffers on.
-    UART_LCRH = 0x70;
-    
-    UART_CR = 0x301; // UART, transmit and receive on.
+    serial_setup(UART_BASE, UART_CLOCK);
+    serial_add(UART_BASE);
 }
-
-static uint64_t counter(void)
-{
-    uint64_t v;
-    asm volatile("mrs %0, cntvct_el0" : "=r"(v));
-    return v;
-}
-
-static int      cursor_shown = 0;
-static uint64_t last_output = 0;
-
-static void show_cursor(int on)
-{
-    if (on != cursor_shown) console_cursor(on);
-    cursor_shown = on;
-}
-
-// Blink while a program waits for a key or checks whether there is one. Not
-// shortly after output, otherwise it flickers
-static void blink_cursor(void)
-{
-    uint64_t frequency;
-    asm volatile("mrs %0, cntfrq_el0" : "=r"(frequency));
-    uint64_t t = (counter() - last_output) * 20 / frequency;
-    show_cursor(t > 0 && t % 10 < 6);       // twentieths of a second
-}
-
-// ---- Serial port: UTF-8 outside, CP437 inside ----
-
-static void serial_send(uint8_t byte)
-{
-    while (UART_FR & (1 << 5))
-        ;                       // transmit buffer full: wait
-    UART_DR = byte;
-}
-
-static void serial_unicode(uint32_t u)
-{
-    if (u < 0x80) {
-        serial_send(u);
-    } else if (u < 0x800) {
-        serial_send(0xC0 | u >> 6);
-        serial_send(0x80 | (u & 0x3F));
-    } else {
-        serial_send(0xE0 | u >> 12);
-        serial_send(0x80 | (u >> 6 & 0x3F));
-        serial_send(0x80 | (u & 0x3F));
-    }
-}
-
-static void serial_put(uint8_t c)
-{
-    // The terminal should execute these control characters, our screen shows
-    // the others as symbols
-    int control = c == '\a' || c == '\b' || c == '\t' || c == '\n'
-                  || c == '\r' || c == 0x1B;
-    serial_unicode(control ? c : console_unicode(c));
-}
-
-static uint8_t serial_char;         // finished character
-static int     serial_has_char = 0;
-
-// Is a complete character waiting? Umlauts consist of two bytes, other
-// characters of up to four. The first byte tells the length
-static int serial_ready(void)
-{
-    static uint32_t u;
-    static int      missing = 0;    // this many bytes are still missing
-
-    while (!serial_has_char && !(UART_FR & (1 << 4))) {
-        uint8_t byte = UART_DR;
-        if ((byte & 0xC0) == 0x80) {            // continuation
-            if (missing == 0) continue;         // without a start: throw it
-                                                // away
-            u = u << 6 | (byte & 0x3F);
-            if (--missing > 0) continue;
-            serial_char = cp437_from_unicode(u);
-            if (serial_char == 0) serial_char = '?';
-        } else if (byte >= 0xC0) {
-            missing = byte >= 0xF0 ? 3 : byte >= 0xE0 ? 2 : 1;
-            u = byte & (0x3F >> missing);
-            continue;
-        } else {
-            missing = 0;
-            serial_char = byte;
-        }
-        serial_has_char = 1;
-    }
-    return serial_has_char;
-}
-
-// ---- Console ----
-
-static void pi4_conout(char c)
-{
-    show_cursor(0);
-    last_output = counter();
-
-    // send to framebuffer
-    console_put(c);
-
-    // send to serial console
-    serial_put(c);
-}
-
-static void pi4_symbol(uint8_t c)
-{
-    show_cursor(0);
-    last_output = counter();
-    console_symbol(c);
-    serial_unicode(console_unicode(c));
-}
-
-static void mbox_dump(void)
-{
-    for (uint32_t i = 0; i < mbox[0] / 4 && i < 36; i++) {
-        print_hex(i);
-        pi4_conout(':');
-        pi4_conout(' ');
-        print_hex(mbox[i]);
-        pi4_conout('\r');
-        pi4_conout('\n');
-    }
-}
-
-static int pi4_conready(void)
-{
-    if (keyboard_ready() || serial_ready()) return 1;
-    blink_cursor();
-    return 0;
-}
-
-static char pi4_conin(void)
-{
-    while (!pi4_conready())
-        ;                       // no key: wait
-    if (keyboard_ready()) return keyboard_read();
-    serial_has_char = 0;
-    return serial_char;
-}
-
-
-
-
-int mbox_call () {
-    uint32_t msg = (uint32_t)(uintptr_t)mbox | 8;
-
-    while (MBOX_W_STAT & ( 1u << 31 ))
-        ;
-    asm volatile("dsb sy");
-    MBOX_W_DATA = msg;
-    
-    for (;;) {
-        while (MBOX_R_STAT & (1u << 30))
-            ;                           // empty: wait
-        if (MBOX_R_DATA == msg)
-            break;                      // our acknowledgement
-    }
-    asm volatile("dsb sy");
-    
-    return mbox[1] == 0x80000000;
-}
-
-
-void pi4_mbox_test(void)
-{
-    mbox[0] = 7*4; // total size in bytes
-    mbox[1] = 0; // request. After success this is 0x80000000
-    mbox[2] = 0x00010002; // tag: "read board revision"
-    mbox[3] = 4; // room for the answer in bytes
-    mbox[4] = 0; // status of the tag
-    mbox[5] = 0; // the answer ends up here
-    mbox[6] = 0; // end of the list
-    
-    mbox_dump();
-    mbox_call();
-    mbox_dump();
-}
-
-
-
 
 void pi4_fb_init(void)
 {
@@ -307,28 +99,16 @@ void pi4_fb_init(void)
     // 29    0    end
     mbox[29] = 0;
     
+    console_init();
     if (!mbox_call())
         return;
     
-    
-    uint32_t fbaddr = mbox[23] & 0x3FFFFFFF;
-    uint32_t pitch = mbox[28];
-    
-    console_init((volatile uint32_t *)(uintptr_t)fbaddr, pitch / 4);
-}
-
-// Tag with two values to the firmware, returns the second one of the answer
-static uint32_t mbox_tag(uint32_t tag, uint32_t a, uint32_t b)
-{
-    mbox[0] = 8*4;
-    mbox[1] = 0;
-    mbox[2] = tag;
-    mbox[3] = 8;
-    mbox[4] = 0;
-    mbox[5] = a;
-    mbox[6] = b;
-    mbox[7] = 0;
-    return mbox_call() ? mbox[6] : 0;
+    struct framebuffer fb = {
+        .address = mbox[23] & 0x3FFFFFFF,
+        .width = 640, .height = 480, .bits = 32,
+        .pitch = mbox[28]
+    };
+    console_attach(&fb);
 }
 
 // ---- SD card ----
@@ -353,7 +133,7 @@ static int find_sd(void)
     // If no card was present at boot, the firmware may have turned off the
     // clock
     mbox_tag(0x00038001, id, 1);
-    uint32_t clock = mbox_tag(0x00030002, id, 0);
+    uint32_t clock = mbox_tag(TAG_CLOCK_RATE, id, 0);
     int r = sd_init(in_qemu ? EMMC_BASE : EMMC2_BASE,
                     clock ? clock : 100000000);
     if (r == SD_OK) sd_medium = ++sd_cards;
@@ -445,43 +225,30 @@ static void pi4_usb_init(void)
 
 // ---- Memory and clock ----
 
-// RAM disk: the firmware loads disk.img here
-#define RAMDISK_BASE 0x08000000UL   // must match config.txt and the Makefile
-#define BLOCK_SIZE   512
-#define RAMDISK_SIZE 0x04000000UL   // 64 MB
-
-static uint64_t memory_end = RAMDISK_BASE + RAMDISK_SIZE;
-
 static void memory_init(void)
 {
-    // A part at the very top belongs to the graphics processor, including the
-    // screen. The firmware tells start and size of our part, below 1 GB
-    uint32_t size = mbox_tag(0x00010005, 0, 0);
-    uint64_t end  = ((uint64_t)mbox[5] + size) & ~0xFFFUL;
-    if (size && end > memory_end) memory_end = end;
+    uint64_t memory_end = common_memory_end(0x40000000);
 
     mmu_map(0, memory_end, MMU_MEMORY);
     mmu_map(memory_end, 0x40000000, MMU_SCREEN);
     mmu_map(0xFC000000, 0x100000000, MMU_DEVICE);
     mmu_map(PCIE_WINDOW, PCIE_WINDOW + 0x40000000, MMU_DEVICE);
-    mmu_start();
+    mmu_start(0);
 }
 
 // After boot the firmware runs the processor slowly, at 600 MHz on the Pi 4,
 // until someone asks for more. If it gets too hot, the firmware slows it down
 // by itself
-#define ARM_CLOCK 3
-
 static void clock_up(void)
 {
-    uint32_t fastest = mbox_tag(0x00030004, ARM_CLOCK, 0);
+    uint32_t fastest = mbox_tag(TAG_CLOCK_MAX, CLOCK_ARM, 0);
     if (!fastest) return;
     mbox[0] = 9*4;
     mbox[1] = 0;
     mbox[2] = 0x00038002;           // set clock
     mbox[3] = 12;
     mbox[4] = 0;
-    mbox[5] = ARM_CLOCK;
+    mbox[5] = CLOCK_ARM;
     mbox[6] = fastest;
     mbox[7] = 0;                    // raise the voltage to match
     mbox[8] = 0;
@@ -490,6 +257,7 @@ static void clock_up(void)
 
 void pi4_init()
 {
+    mbox_init(MBOX_BASE, 0);
     pi4_uart_init();
     pi4_fb_init();
     memory_init();
@@ -498,12 +266,7 @@ void pi4_init()
 
 static void pi4_find_devices(void)
 {
-    // Not what is configured, but what the firmware is measuring right now
-    uint32_t speed = mbox_tag(0x00030047, ARM_CLOCK, 0);
-    if (speed) {
-        print("Processor: ");  print_decimal((speed + 500000) / 1000000);
-        print(" MHz\r\n");
-    }
+    common_print_speed();
     pi4_sd_init();
     pi4_usb_init();
 }
@@ -528,12 +291,6 @@ static uint32_t pi4_medium(int dev)
     return dev == DEV_SD ? sd_medium : usbdisk_medium(dev - DEV_USB);
 }
 
-static void pi4_free_memory(uint64_t *start, uint64_t *end)
-{
-    *start = RAMDISK_BASE + RAMDISK_SIZE;
-    *end   = memory_end;
-}
-
 static int pi4_read_block(int dev, uint32_t block, void *buf)
 {
     if (dev == DEV_SD)
@@ -543,9 +300,7 @@ static int pi4_read_block(int dev, uint32_t block, void *buf)
     if (dev != DEV_RAMDISK)
         return -1;              // no such device
 
-    __builtin_memcpy(buf, (const void *)(RAMDISK_BASE
-                     + (uint64_t)block * BLOCK_SIZE), BLOCK_SIZE);
-    return 0;
+    return ramdisk_read(block, buf);
 }
 
 static int pi4_write_block(int dev, uint32_t block, const void *buf)
@@ -557,29 +312,27 @@ static int pi4_write_block(int dev, uint32_t block, const void *buf)
     if (dev != DEV_RAMDISK)
         return -1;
 
-    __builtin_memcpy((void *)(RAMDISK_BASE + (uint64_t)block * BLOCK_SIZE),
-                     buf, BLOCK_SIZE);
-    return 0;
+    return ramdisk_write(block, buf);
 }
 
-const struct bios bios = {
-    .conout = pi4_conout,
-    .conin  = pi4_conin,
-    .conready = pi4_conready,
+const struct bios bios_pi4 = {
+    .conout = common_conout,
+    .conin  = common_conin,
+    .conready = common_conready,
     .init   = pi4_init,
     .find_devices = pi4_find_devices,
     .poll_devices = pi4_poll_devices,
     .medium = pi4_medium,
     .pci_device = pi4_pci_device,
     .usb_device = usb_device_info,
-    .free_memory = pi4_free_memory,
+    .free_memory = common_free_memory,
     .read_block = pi4_read_block,
     .write_block = pi4_write_block,
     .column = console_column,
     .graphics = console_graphics,
     .draw = console_draw,
     .read_text = console_read,
-    .symbol = pi4_symbol,
+    .symbol = common_symbol,
     .set_glyphs = console_set_glyphs,
     .get_glyphs = console_get_glyphs
 };

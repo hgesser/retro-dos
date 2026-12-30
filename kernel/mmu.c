@@ -79,8 +79,9 @@ void mmu_map(uint64_t start, uint64_t end, int kind)
 
 // Declare everything in the data caches invalid without writing it. Up to here
 // everything bypassed them, so at most they hold old data. The processor tells
-// how large they are
-static void forget_caches(void)
+// how large they are. keep = 1: write changed data to memory first, because it
+// belongs to someone else
+static void forget_caches(int keep)
 {
     uint64_t levels;
     asm volatile("mrs %0, clidr_el1" : "=r"(levels));
@@ -94,24 +95,26 @@ static void forget_caches(void)
         uint32_t last_set  = shape >> 13 & 0x7FFF;
         uint32_t way_shift = last_way ? __builtin_clz(last_way) : 0;
         for (uint64_t way = 0; way <= last_way; way++)
-            for (uint64_t set = 0; set <= last_set; set++)
-                asm volatile("dc isw, %0" : : "r"(way << way_shift
-                                    | set << line_bits | level << 1));
+            for (uint64_t set = 0; set <= last_set; set++) {
+                uint64_t line = way << way_shift | set << line_bits | level << 1;
+                if (keep) asm volatile("dc cisw, %0" : : "r"(line));
+                else      asm volatile("dc isw, %0"  : : "r"(line));
+            }
     }
     asm volatile("dsb sy; isb");
 }
 
-void mmu_start(void)
+void mmu_start(int keep)
 {
     mmu_map((uint64_t)__code_start, (uint64_t)__code_end, MMU_CODE);
     mmu_map((uint64_t)__devices_start, (uint64_t)__devices_end, MMU_DEVICE);
 
-    // 39 bits for addresses, up to 36 go out. The tables themselves are read
-    // through the cache as well
+    // 39 bits for addresses, up to 40 go out: on the Pi 5 the devices are above
+    // 64 GB. The tables themselves are read through the cache as well
     uint64_t control = 25 | 1UL << 8 | 1UL << 10 | 3UL << 12 | 1UL << 23
-                       | 1UL << 32;
+                       | 2UL << 32;
     asm volatile("dsb sy");
-    forget_caches();
+    forget_caches(keep);
     asm volatile("msr mair_el1, %0  \n"
                  "msr tcr_el1, %1   \n"
                  "msr ttbr0_el1, %2 \n"

@@ -1,0 +1,114 @@
+// Retro-DOS
+// bios_common.c: the parts of the BIOS that are the same on all Pi models
+
+#include "bios.h"
+#include "bios_common.h"
+#include "console.h"
+#include "mailbox.h"
+#include "serial.h"
+#include "usbkbd.h"
+
+// ---- Console ----
+
+static uint64_t counter(void)
+{
+    uint64_t v;
+    asm volatile("mrs %0, cntvct_el0" : "=r"(v));
+    return v;
+}
+
+static int      cursor_shown = 0;
+static uint64_t last_output = 0;
+
+static void show_cursor(int on)
+{
+    if (on != cursor_shown) console_cursor(on);
+    cursor_shown = on;
+}
+
+// Blink while a program waits for a key or checks whether there is one. Not
+// shortly after output, otherwise it flickers
+static void blink_cursor(void)
+{
+    uint64_t frequency;
+    asm volatile("mrs %0, cntfrq_el0" : "=r"(frequency));
+    uint64_t t = (counter() - last_output) * 20 / frequency;
+    show_cursor(t > 0 && t % 10 < 6);       // twentieths of a second
+}
+
+void common_conout(char c)
+{
+    show_cursor(0);
+    last_output = counter();
+
+    // send to framebuffer
+    console_put(c);
+
+    // send to serial console
+    serial_put(c);
+}
+
+void common_symbol(uint8_t c)
+{
+    show_cursor(0);
+    last_output = counter();
+    console_symbol(c);
+    serial_symbol(c);
+}
+
+int common_conready(void)
+{
+    if (keyboard_ready() || serial_ready()) return 1;
+    blink_cursor();
+    return 0;
+}
+
+char common_conin(void)
+{
+    while (!common_conready())
+        ;                       // no key: wait
+    if (keyboard_ready()) return keyboard_read();
+    return serial_read();
+}
+
+// ---- Memory ----
+
+static uint64_t memory_end = RAMDISK_BASE + RAMDISK_SIZE;
+
+uint64_t common_memory_end(uint64_t limit)
+{
+    uint32_t size = mbox_tag(TAG_ARM_MEMORY, 0, 0);
+    uint64_t end  = ((uint64_t)mbox[5] + size) & ~0xFFFUL;
+    if (end > limit) end = limit & ~0xFFFUL;
+    if (size && end > memory_end) memory_end = end;
+    return memory_end;
+}
+
+void common_free_memory(uint64_t *start, uint64_t *end)
+{
+    *start = RAMDISK_BASE + RAMDISK_SIZE;
+    *end   = memory_end;
+}
+
+int ramdisk_read(uint32_t block, void *buf)
+{
+    __builtin_memcpy(buf, (const void *)(RAMDISK_BASE
+                     + (uint64_t)block * BLOCK_SIZE), BLOCK_SIZE);
+    return 0;
+}
+
+int ramdisk_write(uint32_t block, const void *buf)
+{
+    __builtin_memcpy((void *)(RAMDISK_BASE + (uint64_t)block * BLOCK_SIZE),
+                     buf, BLOCK_SIZE);
+    return 0;
+}
+
+// Not what is configured, but what the firmware is measuring right now
+void common_print_speed(void)
+{
+    uint32_t speed = mbox_tag(TAG_CLOCK_MEASURED, CLOCK_ARM, 0);
+    if (!speed) return;
+    print("Processor: ");  print_decimal((speed + 500000) / 1000000);
+    print(" MHz\r\n");
+}

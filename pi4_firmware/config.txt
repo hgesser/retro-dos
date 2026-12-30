@@ -3,3 +3,16 @@ kernel=kernel8.img
 initramfs disk.img 0x08000000
 disable_overscan=1
 
+# Raspberry Pi 5 and 500
+[pi5]
+kernel_address=0x80000
+# Start without checking for a device tree that Linux would need
+os_check=0
+# Leave PCI Express and the RP1 as the firmware has set them up, and switch on
+# the serial port at GPIO 14/15
+pciex4_reset=0
+enable_rp1_uart=1
+# The firmware reports what it is doing on the serial port
+uart_2ndstage=1
+
+[all]

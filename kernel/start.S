@@ -8,12 +8,20 @@
 
 _start:
 	mrs x0, mpidr_el1
-	and x0, x0, #255
-	cbnz x0, sleep        // use only one core
+	and x0, x0, #0xFFFF   // the Pi 4 numbers its cores in bits 0-7, the Pi 5 in
+	cbnz x0, sleep        // bits 8-15. Use only one core
+
+    // First sign of life on the Pi 5, see early_port below: 1 = started, 2 = in
+    // EL1, 3 = variables cleared. x19 = serial port, 0 = none
+    bl  early_port
+    mov w0, #'1'
+    bl  early_mark
 
     // Prepare the change from EL2 to EL1
     mov x0, #(1 << 31)      // bit RW: EL1 runs in 64 bits
     msr hcr_el2, x0
+    isb                     // changes the meaning of cptr_el2
+    msr cntvoff_el2, xzr    // CNTVCT_EL0 is the counter without an offset
 
     mov x0, #0x33FF         // do not report floating-point instructions to EL2
     msr cptr_el2, x0
@@ -48,8 +56,13 @@ el1_start:
     msr vbar_el1, x0
     isb
 
-    // Set up the stack
-    mov sp, #0x80000
+    mov w0, #'2'
+    bl  early_mark
+
+    // Set up the stack. It must not be below 0x80000, on the Pi 5 that memory
+    // belongs to a part of the firmware that keeps running
+    ldr x0, =__stack_end
+    mov sp, x0
 
     ldr x0, =__bss_start
     ldr x1, =__bss_end
@@ -61,9 +74,52 @@ clear_bss:
     b clear_bss
 clear_bss_end:
 
+    mov w0, #'3'
+    bl  early_mark
+
     bl main
 
 sleep:
     wfe
     b sleep
 
+// ---- Early messages on the Pi 5 ----
+
+// The firmware has switched on the port at GPIO 14/15 and has told its address:
+// "RP1_UART 0000001c00030000". Check whether it is really there. If not, the
+// access raises an exception, and early_vectors skips the instruction
+.equ CORTEX_A76, 0xD0B
+
+early_port:
+    mov  x19, #0
+    mrs  x0, midr_el1
+    ubfx x0, x0, #4, #12
+    cmp  x0, #CORTEX_A76
+    b.ne 1f
+    ldr  x0, =early_vectors
+    msr  vbar_el2, x0
+    isb
+    ldr  x0, =0x1C00030000
+    mov  w1, #0
+    ldr  w1, [x0, #0x30]    // control register: bit 0 = switched on
+    dsb  sy
+    isb
+    cmn  w1, #1             // all ones = nothing there
+    b.eq 1f
+    tbz  w1, #0, 1f
+    mov  x19, x0
+1:  ret
+
+// Print the character in w0
+early_mark:
+    cbz  x19, 1f
+    str  w0, [x19]
+1:  ret
+
+.balign 0x800
+early_vectors:
+    .skip 0x200             // exceptions from EL2 itself start here
+    mrs  x2, elr_el2
+    add  x2, x2, #4
+    msr  elr_el2, x2
+    eret

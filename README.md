@@ -8,8 +8,9 @@ Retro-DOS is a small operating system in the style of MS-DOS that runs directly
 on the Raspberry Pi, without Linux. It does not run old DOS programs: kernel and
 programs are written in C and run as 64-bit code (AArch64).
 
-It is tested on a **Raspberry Pi 400** and in QEMU (`raspi4b`). Other models are
-planned but not supported yet.
+It is tested on a **Raspberry Pi 400** and in QEMU (`raspi4b`). Support for the
+**Raspberry Pi 5 and 500** has just begun, see
+[below](#raspberry-pi-5-and-500). Other models are planned.
 
 ## Structure
 
@@ -17,7 +18,7 @@ As in CP/M and MS-DOS there are three layers:
 
 | Layer | Purpose |
 |---|---|
-| **BIOS** (`kernel/bios.h`, `kernel/bios_pi4.c`) | everything that depends on the Pi model |
+| **BIOS** (`kernel/bios.h`, `kernel/bios_pi4.c`, `kernel/bios_pi5.c`) | everything that depends on the Pi model |
 | **BDOS** (`kernel/bdos.c`) | files, drives, input and output, starting programs |
 | **Programs** (`tools/`) | COMMAND.COM and all others |
 
@@ -162,6 +163,36 @@ These files go on a FAT32 partition:
 
 `ksync.sh` copies the last three to a stick named `RDOSBOOT`.
 
+### Raspberry Pi 5 and 500
+
+`kernel8.img` is the same for all models. It recognizes the processor and chooses
+the matching BIOS. The Pi 5 has its firmware in a chip on the board, so it only
+needs the three files from this project. The same stick can start a Pi 4 and a
+Pi 5.
+
+This part is new. It is tested on a Pi 500, because QEMU does not emulate the
+Pi 5.
+
+| Stage | Content | State |
+|---|---|---|
+| 1 | start, serial ports, RAM disk A:, COMMAND.COM | works on the Pi 500 |
+| 2 | screen | works on the Pi 500 |
+| 3 | SD card | planned |
+| 4 | PCI Express, USB keyboards and USB media in the RP1 | planned |
+
+The firmware decides about the resolution. Retro-DOS enlarges its 640 x 480
+pixels as far as whole numbers allow and centers them. The monitor has to be
+connected and switched on at boot.
+
+Keyboards do not work yet, so for now it is operated through a serial port with
+115200 baud. Both of these work at the same time:
+
+- the small connector labeled UART between the HDMI sockets of the Pi 5
+- GPIO 14 and 15 at the 40-pin header, as on the Pi 4
+
+On the Pi 500 use the second one. The kernel reports every step on the serial
+ports. The digits 123 at the start are its first signs of life.
+
 ## Sources
 
 ### Code and data from others
@@ -192,7 +223,7 @@ GW-BASIC 2026 is itself based on the assembly sources
 
 ### For reference
 
-Addresses, registers and procedures of the Pi 4 that were needed for the drivers
+Addresses, registers and procedures of the Pi 4 and 5 that were needed for the drivers
 were looked up here:
 
 - [Circle](https://github.com/rsta2/circle) by Rene Stange:
@@ -201,6 +232,10 @@ were looked up here:
 - Linux for the Raspberry Pi:
   [SD controller](https://github.com/raspberrypi/linux/blob/rpi-6.6.y/drivers/mmc/host/sdhci-iproc.c)
   and [PCI Express](https://github.com/raspberrypi/linux/blob/rpi-5.10.y/drivers/pci/controller/pcie-brcmstb.c)
+- Pi 5: [device tree](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/bcm2712.dtsi)
+  and [pins of the RP1](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/pinctrl/pinctrl-rp1.c)
+  in Linux, [Arm Trusted Firmware](https://github.com/ARM-software/arm-trusted-firmware/tree/master/plat/rpi/rpi5)
+  and the [documentation of config.txt](https://www.raspberrypi.com/documentation/computers/config_txt.html)
 
 ## License
 

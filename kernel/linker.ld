@@ -28,6 +28,14 @@ SECTIONS {
     __bss_end = .;
   }
 
+  /* Stack of the kernel, grows downwards */
+  .stack (NOLOAD) : {
+    . = ALIGN(16);
+    . += 0x40000;
+    __stack_end = .;
+  }
+
   __end = .;
+  ASSERT(__end <= 0x200000, "The kernel overlaps the programs, see exec.c")
 }
 

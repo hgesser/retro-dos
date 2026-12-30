@@ -39,7 +39,11 @@ struct bios {
     void (*get_glyphs)(uint8_t *glyphs);
 };
 
-extern const struct bios bios;
+// The BIOS of this model, bios_select() chooses it. That has to happen before
+// anything else
+extern struct bios bios;
+extern const struct bios bios_pi4, bios_pi5;
+void bios_select(void);
 
 // Read a register that may not exist: 1 = read, 0 = not there
 int probe_read(uintptr_t address, uint32_t *value);

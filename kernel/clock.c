@@ -1,8 +1,9 @@
 // Retro-DOS
 // clock.c: date and time
 //
-// The Pi 4 has no clock that keeps running without power. We remember the time
-// at boot and keep counting with the counter of the ARM core.
+// The Pi 4 has no clock that keeps running without power, and we do not use the
+// one of the Pi 5 yet. We remember the time at boot and keep counting with the
+// counter of the ARM core.
 
 #include "clock.h"
 

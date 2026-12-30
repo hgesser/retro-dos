@@ -116,6 +116,7 @@ void exception(uint64_t nr, struct frame *f)
 
 void main (void) {
     // Initialization
+    bios_select();
     bios.init();
     
     // Greeting

@@ -19,8 +19,14 @@ static const uint8_t font[256 * FONT_H] = {
 static uint8_t  glyphs[256 * FONT_H];
 static uint16_t similar[256];       // 0 = the usual one
 
-static volatile uint32_t *fb;
-static uint32_t fb_stride;      // pixels per line
+// We always draw 640 x 480 pixels. If the screen has more, each of them becomes
+// a square of scale x scale, in the middle of a black border
+#define WIDTH  (COLUMNS * FONT_W)
+#define HEIGHT (ROWS * FONT_H)
+
+static struct framebuffer fb;       // address = 0: there is no screen
+static uint32_t scale;
+static uint32_t left, above;        // width of the border
 static int graphics = 0;        // framebuffer belongs to a program
 
 // Text buffer: the authoritative screen content, the framebuffer is only an
@@ -64,18 +70,55 @@ static uint8_t attribute(void)
 
 // ---- Drawing ----
 
+// Convert a color from 0x00RRGGBB to what belongs into the framebuffer
+static uint32_t native(uint32_t c)
+{
+    if (fb.swapped) c = (c >> 16 & 0xFF) | (c & 0xFF00) | (c & 0xFF) << 16;
+    if (fb.bits == 16)
+        return (c >> 8 & 0xF800) | (c >> 5 & 0x07E0) | (c >> 3 & 0x001F);
+    return c | fb.opaque;
+}
+
+// Everything on the screen passes through here: draw count pixels of our 640 x
+// 480 from (x, y) to the right. The colors are already converted
+static void draw_pixels(uint32_t x, uint32_t y, const uint32_t *colors,
+                        uint32_t count)
+{
+    uintptr_t line = fb.address + (above + (uint64_t)y * scale) * fb.pitch
+                     + (left + x * scale) * (fb.bits / 8);
+    for (uint32_t i = 0; i < scale; i++, line += fb.pitch) {
+        if (fb.bits == 16) {
+            volatile uint16_t *p = (volatile uint16_t *)line;
+            for (uint32_t n = 0; n < count; n++)
+                for (uint32_t j = 0; j < scale; j++) *p++ = colors[n];
+        } else {
+            volatile uint32_t *p = (volatile uint32_t *)line;
+            for (uint32_t n = 0; n < count; n++)
+                for (uint32_t j = 0; j < scale; j++) *p++ = colors[n];
+        }
+    }
+}
+
 // put one cell of the text buffer on the screen
 static void draw_cell(int x, int y)
 {
-    if (graphics) return;
+    if (fb.address == 0 || graphics) return;
     struct cell z = screen[y][x];
     const uint8_t *glyph = &glyphs[z.ch * FONT_H];
-    uint32_t f = palette[z.attr & 0x0F], b = palette[z.attr >> 4];
-    volatile uint32_t *p = fb + y * FONT_H * fb_stride + x * FONT_W;
+    uint32_t f = native(palette[z.attr & 0x0F]), b = native(palette[z.attr >> 4]);
 
-    for (int line = 0; line < FONT_H; line++, p += fb_stride)
+    for (int line = 0; line < FONT_H; line++) {
+        uint32_t colors[FONT_W];
         for (int bit = 0; bit < FONT_W; bit++)
-            p[bit] = glyph[line] & (0x80 >> bit) ? f : b;
+            colors[bit] = glyph[line] & (0x80 >> bit) ? f : b;
+        draw_pixels(x * FONT_W, y * FONT_H + line, colors, FONT_W);
+    }
+}
+
+static void draw_all(void)
+{
+    for (int y = 0; y < ROWS; y++)
+        for (int x = 0; x < COLUMNS; x++) draw_cell(x, y);
 }
 
 // clear the cells from x1 up to but not including x2 in the current color
@@ -107,19 +150,27 @@ static void line_feed(void)
         if (row < ROWS - 1) row++;
         return;
     }
+    // Without a border the whole image can move up. Otherwise the framebuffer is
+    // large, and reading from it is slow. Then only draw what is different
+    int move = scale == 1 && left == 0 && fb.bits == 32;
     for (int y = top + 1; y <= bottom; y++)
-        for (int x = 0; x < COLUMNS; x++)
-            screen[y-1][x] = screen[y][x];
-    volatile uint32_t *first = fb + top * FONT_H * fb_stride;
-    if (bottom > top && !graphics)
-        copy_up(first, first + FONT_H * fb_stride,
-                (bottom - top) * FONT_H * fb_stride * 4);
+        for (int x = 0; x < COLUMNS; x++) {
+            struct cell old = screen[y-1][x], new = screen[y][x];
+            screen[y-1][x] = new;
+            if (!move && (old.ch != new.ch || old.attr != new.attr))
+                draw_cell(x, y - 1);
+        }
+    if (move && bottom > top && fb.address && !graphics) {
+        uintptr_t first = fb.address + (above + top * FONT_H) * fb.pitch;
+        copy_up((volatile void *)first, (volatile void *)(first + FONT_H * fb.pitch),
+                (bottom - top) * FONT_H * fb.pitch);
+    }
     clear_cells(bottom, 0, COLUMNS);
 }
 
 void console_cursor(int on)
 {
-    if (fb == 0 || graphics) return;
+    if (fb.address == 0 || graphics) return;
     draw_cell(col, row);
     if (!on || cursor_hidden) return;
 
@@ -128,10 +179,10 @@ void console_cursor(int on)
     uint8_t attr = screen[row][col].attr;
     uint8_t color = attr & 0x0F;
     if (color == attr >> 4) color ^= 7;
-    volatile uint32_t *p = fb + (row * FONT_H + 13) * fb_stride + col * FONT_W;
-    for (int line = 0; line < 2; line++, p += fb_stride)
-        for (int bit = 0; bit < FONT_W; bit++)
-            p[bit] = palette[color];
+    uint32_t colors[FONT_W];
+    for (int bit = 0; bit < FONT_W; bit++) colors[bit] = native(palette[color]);
+    for (int line = 13; line < 15; line++)
+        draw_pixels(col * FONT_W, row * FONT_H + line, colors, FONT_W);
 }
 
 // ---- ANSI sequences ----
@@ -273,7 +324,6 @@ static int parse(char c)
 
 void console_put(char c)
 {
-    if (fb == 0) return;
     if (parse(c)) return;
 
     switch (c) {
@@ -295,7 +345,6 @@ void console_put(char c)
 
 void console_symbol(uint8_t c)
 {
-    if (fb == 0) return;
     if (wrap) {
         wrap = 0;
         col = 0;
@@ -327,7 +376,7 @@ void console_set_glyphs(unsigned first, unsigned count, const uint8_t *new)
         }
         if (changed[c]) similar[c] = usual ? 0 : symbol_similar(c, old, font);
     }
-    if (fb == 0) return;
+    if (fb.address == 0) return;
     for (int y = 0; y < ROWS; y++)
         for (int x = 0; x < COLUMNS; x++)
             if (changed[screen[y][x].ch]) draw_cell(x, y);
@@ -348,23 +397,23 @@ uint32_t console_unicode(uint8_t c)
 int console_graphics(int on)
 {
     int before = graphics;
-    if (fb == 0 || on == before) return before;
+    if (fb.address == 0 || on == before) return before;
     graphics = on;
     if (on) {
-        for (int y = 0; y < ROWS * FONT_H; y++)
-            for (int x = 0; x < COLUMNS * FONT_W; x++)
-                fb[y * fb_stride + x] = 0;
+        uint32_t black[FONT_W];
+        for (int i = 0; i < FONT_W; i++) black[i] = native(0);
+        for (int y = 0; y < HEIGHT; y++)
+            for (int x = 0; x < WIDTH; x += FONT_W)
+                draw_pixels(x, y, black, FONT_W);
     } else {
-        for (int y = 0; y < ROWS; y++)
-            for (int x = 0; x < COLUMNS; x++)
-                draw_cell(x, y);
+        draw_all();
     }
     return before;
 }
 
 void console_draw(const struct image *image)
 {
-    const uint32_t screen_width = COLUMNS * FONT_W, screen_height = ROWS * FONT_H;
+    const uint32_t screen_width = WIDTH, screen_height = HEIGHT;
     uint32_t sx = image->scale_x, sy = image->scale_y;
     uint32_t w = image->width, h = image->height;
 
@@ -374,10 +423,11 @@ void console_draw(const struct image *image)
     if (h > (screen_height - image->y) / sy) h = (screen_height - image->y) / sy;
     if (w == 0) return;
 
-    uint32_t color = image->palette[0];
+    uint32_t color = native(image->palette[0]);
+    uint32_t colors[WIDTH];
     uint8_t  last = 0;
     for (uint32_t y = 0; y < h; y++) {
-        volatile uint32_t *p = fb + (image->y + y * sy) * fb_stride + image->x;
+        uint32_t n = 0;
         uintptr_t src = (uintptr_t)image->pixels + (uint64_t)y * image->stride;
 
         // Always read 8 pixels at once
@@ -386,12 +436,12 @@ void console_draw(const struct image *image)
             if (x > 0 && (src & 7) == 0) eight = *(const uint64_t *)src;
             if ((uint8_t)eight != last) {
                 last = (uint8_t)eight;
-                color = image->palette[last];
+                color = native(image->palette[last]);
             }
-            for (uint32_t i = 0; i < sx; i++, p++)
-                for (uint32_t j = 0; j < sy; j++)
-                    p[j * fb_stride] = color;
+            for (uint32_t i = 0; i < sx; i++) colors[n++] = color;
         }
+        for (uint32_t j = 0; j < sy; j++)
+            draw_pixels(image->x, image->y + y * sy + j, colors, n);
     }
 }
 
@@ -408,10 +458,31 @@ int console_column(void)
     return wrap ? COLUMNS : col;
 }
 
-void console_init(volatile uint32_t *framebuffer, uint32_t stride)
+void console_init(void)
 {
-    fb = framebuffer;
-    fb_stride = stride;
     console_set_glyphs(0, 256, 0);
     clear_screen(2);
+}
+
+int console_attach(const struct framebuffer *new)
+{
+    if (new->address == 0 || new->width < WIDTH || new->height < HEIGHT
+        || (new->bits != 16 && new->bits != 32)
+        || new->pitch < new->width * (new->bits / 8)) return 0;
+
+    fb = *new;
+    scale = fb.width / WIDTH;
+    if (scale > fb.height / HEIGHT) scale = fb.height / HEIGHT;
+    left  = (fb.width  - WIDTH  * scale) / 2;
+    above = (fb.height - HEIGHT * scale) / 2;
+
+    if (left || above)
+        for (uint32_t y = 0; y < fb.height; y++) {
+            uintptr_t line = fb.address + (uint64_t)y * fb.pitch;
+            for (uint32_t x = 0; x < fb.width; x++)
+                if (fb.bits == 16) ((volatile uint16_t *)line)[x] = native(0);
+                else               ((volatile uint32_t *)line)[x] = native(0);
+        }
+    draw_all();
+    return 1;
 }

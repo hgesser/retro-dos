@@ -6,8 +6,23 @@
 #include <stdint.h>
 #include "image.h"
 
-// fb = framebuffer with 640 x 480 pixels of 32 bits, stride = pixels per line
-void console_init(volatile uint32_t *fb, uint32_t stride);
+// Framebuffer as we get it from the firmware
+struct framebuffer {
+    uintptr_t address;
+    uint32_t  width, height;    // at least 640 x 480 pixels
+    uint32_t  pitch;            // bytes from one line to the next
+    uint32_t  bits;             // per pixel, 16 or 32
+    int       swapped;          // 1 = red and blue are the other way round
+    uint32_t  opaque;           // with 32 bits: also set these bits
+};
+
+// Clear the text buffer. It works without a screen, too, so that the column is
+// right on the serial port
+void console_init(void);
+
+// Show the text buffer on a screen, enlarged if there is room. 0 = it does not
+// fit
+int  console_attach(const struct framebuffer *fb);
 
 // Print a character. Understands \r, \n, \b and these ANSI sequences:
 //   ESC[...m                colors: 0, 1, 5, 7, 22, 25, 27, 30-37, 39,
