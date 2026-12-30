@@ -86,7 +86,9 @@ any language is set.
 | `lspci`, `lsusb` | devices on the PCI bus and on USB |
 | `ipconfig` | network adapter with addresses and connection |
 | `arp` | shows which network adapters belong to IP addresses, `arp 192.168.1.1` asks for one |
-| `ping` | tests whether a device answers, for example `ping 192.168.1.1`, options `-n` count and `-l` size |
+| `host` | shows the addresses of a name, for example `host example.org` |
+| `ntpdate` | sets the clock from a time server on the network |
+| `ping` | tests whether a device answers, for example `ping 192.168.1.1` or `ping example.org`, options `-n` count and `-l` size |
 | `find`, `more`, `sort` | search text, show it page by page, sort it |
 | `touch` | set the time of a file |
 | `x86` | runs programs for MS-DOS, see below |
@@ -124,7 +126,7 @@ More about it is in
 
 ### What is still missing
 
-Among other things sound, network, mouse, a German keyboard layout and support
+Among other things sound, WLAN, mouse, a German keyboard layout and support
 for other Pi models.
 
 ### Network
@@ -141,9 +143,25 @@ wait, up to 512 of them on the Pi 5 and 500 and 256 on the Pi 4 and 400.
 | 2 | Pi 5 and 500: send and receive packets (`arp`) | works on the Pi 500 |
 | 3 | TCP/IP, DHCP and `ping` | works on the Pi 500 |
 | 4 | Ethernet on the Pi 4 and 400 | works on the Pi 400 |
-| 5 | UDP and DNS | planned |
+| 5 | UDP and DNS (`host`), time from the network (`ntpdate`) | works on the Pi 400 |
 | 6 | TCP for programs, download by HTTP | planned |
 | 7 | WLAN | planned |
+
+The configuration is in text files in `\dos\etc`. Names and contents are the same as
+in `/etc` on Linux:
+
+| File | Content |
+|---|---|
+| `hosts` | addresses and names of devices, looked up first |
+| `resolv.conf` | DNS servers (`nameserver`) and endings for names without a dot (`search`). Without a server, the one from DHCP is used |
+| `ntp.conf` | time servers (`server` or `pool`), at first `pool.ntp.org` |
+| `TZ` | time zone for `ntpdate`, at first the one of Germany. The variable `TZ` has priority |
+
+`make disk` copies these files from `etc` in this repository, so change them there:
+drive A: forgets changes when the power goes off. At startup `autoexec.bat` calls
+`ntpdate`, which asks a time server on the internet. Only if that does not work,
+Retro-DOS asks for date and time. Summer time begins and ends with the next call of
+`ntpdate`.
 
 ## Building and running
 
@@ -167,7 +185,7 @@ After that:
 | Command | Effect |
 |---|---|
 | `make` | build everything that has changed |
-| `make disk` | copy the programs and `autoexec.bat` to `disk.img` |
+| `make disk` | copy the programs, `etc` and `autoexec.bat` to `disk.img` |
 | `make run` | start in QEMU, Ctrl-Q quits |
 | `make po` | take over new texts into the translations in `po/` |
 | `make clean` | delete everything built, the images stay |

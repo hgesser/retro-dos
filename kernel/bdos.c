@@ -457,6 +457,18 @@ void bdos(struct frame *f)
         case 0x10D:         // ping: x0 = pointer
             f->x[0] = (uint64_t)net_ping((struct ping *)f->x[0]);
             break;
+        case 0x10E:         // open UDP socket: x0 = port, 0 = any
+            f->x[0] = (uint64_t)net_udp_open(f->x[0]);
+            break;
+        case 0x10F:         // send UDP packet: x0 = pointer
+            f->x[0] = (uint64_t)net_udp_send((const struct udp_packet *)f->x[0]);
+            break;
+        case 0x110:         // receive UDP packet: x0 = pointer
+            f->x[0] = (uint64_t)net_udp_receive((struct udp_packet *)f->x[0]);
+            break;
+        case 0x111:         // close UDP socket: x0 = number
+            f->x[0] = (uint64_t)net_udp_close((int)f->x[0]);
+            break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;
     }

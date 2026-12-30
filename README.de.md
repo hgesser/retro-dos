@@ -88,7 +88,9 @@ seine Meldungen, bevor eine Sprache eingestellt ist.
 | `lspci`, `lsusb` | Geräte am PCI-Bus und am USB |
 | `ipconfig` | Netzwerkadapter mit Adressen und Verbindung |
 | `arp` | zeigt, welche Netzwerkadapter zu IP-Adressen gehören, `arp 192.168.1.1` fragt nach einer |
-| `ping` | prüft, ob ein Gerät antwortet, zum Beispiel `ping 192.168.1.1`, Optionen `-n` Anzahl und `-l` Größe |
+| `host` | zeigt die Adressen zu einem Namen, zum Beispiel `host example.org` |
+| `ntpdate` | stellt die Uhr nach einem Zeitserver im Netz |
+| `ping` | prüft, ob ein Gerät antwortet, zum Beispiel `ping 192.168.1.1` oder `ping example.org`, Optionen `-n` Anzahl und `-l` Größe |
 | `find`, `more`, `sort` | Text durchsuchen, seitenweise zeigen, sortieren |
 | `touch` | Zeit einer Datei setzen |
 | `x86` | führt Programme für MS-DOS aus, siehe unten |
@@ -128,7 +130,7 @@ finden einen DPMI-Host und bis zu 64 MB Speicher vor. Mehr dazu steht in
 
 ### Was noch fehlt
 
-Unter anderem Ton, Netzwerk, Maus, eine deutsche Tastaturbelegung und die
+Unter anderem Ton, WLAN, Maus, eine deutsche Tastaturbelegung und die
 Unterstützung für andere Pi-Modelle.
 
 ### Netzwerk
@@ -146,9 +148,25 @@ auf dem Pi 5 und 500 und 256 auf dem Pi 4 und 400.
 | 2 | Pi 5 und 500: Pakete senden und empfangen (`arp`) | läuft auf dem Pi 500 |
 | 3 | TCP/IP, DHCP und `ping` | läuft auf dem Pi 500 |
 | 4 | Ethernet auf dem Pi 4 und 400 | läuft auf dem Pi 400 |
-| 5 | UDP und DNS | geplant |
+| 5 | UDP und DNS (`host`), Uhrzeit aus dem Netz (`ntpdate`) | läuft auf dem Pi 400 |
 | 6 | TCP für Programme, Download über HTTP | geplant |
 | 7 | WLAN | geplant |
+
+Die Konfiguration steht in Textdateien in `\dos\etc`. Namen und Inhalt sind wie in
+`/etc` unter Linux:
+
+| Datei | Inhalt |
+|---|---|
+| `hosts` | Adressen und Namen von Geräten, hier wird zuerst nachgesehen |
+| `resolv.conf` | DNS-Server (`nameserver`) und Endungen für Namen ohne Punkt (`search`). Ohne Server gilt der von DHCP |
+| `ntp.conf` | Zeitserver (`server` oder `pool`), anfangs `pool.ntp.org` |
+| `TZ` | Zeitzone für `ntpdate`, anfangs die von Deutschland. Die Variable `TZ` hat Vorrang |
+
+`make disk` kopiert diese Dateien aus `etc` in diesem Repository, also dort ändern:
+Laufwerk A: vergisst Änderungen beim Ausschalten. Beim Start ruft `autoexec.bat`
+`ntpdate` auf, das einen Zeitserver im Internet fragt. Nur wenn das nicht klappt,
+fragt Retro-DOS nach Datum und Uhrzeit. Sommerzeit beginnt und endet erst mit dem
+nächsten Aufruf von `ntpdate`.
 
 ## Übersetzen und starten
 
@@ -171,7 +189,7 @@ Danach:
 | Befehl | Wirkung |
 |---|---|
 | `make` | alles übersetzen, was sich geändert hat |
-| `make disk` | Programme und `autoexec.bat` in `disk.img` kopieren |
+| `make disk` | Programme, `etc` und `autoexec.bat` in `disk.img` kopieren |
 | `make run` | in QEMU starten, Strg-Q beendet |
 | `make po` | neue Texte in die Übersetzungen in `po/` übernehmen |
 | `make clean` | alles Übersetzte löschen, die Images bleiben |

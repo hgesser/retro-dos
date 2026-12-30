@@ -3,6 +3,7 @@
 // ipconfig.c: show the network adapters
 
 #include <libintl.h>
+#include <netname.h>
 #include <stdio.h>
 #include <string.h>
 #include "bdos.h"
@@ -53,7 +54,11 @@ int main(int argc, char **argv)
         show_ip(_("IP address"), net.ip);
         show_ip(_("Netmask"), net.mask);
         show_ip(_("Router"), net.gateway);
-        show_ip(_("DNS server"), net.dns);
+        // Those from resolv.conf, otherwise the one from DHCP
+        uint8_t dns[3][4] = { 0 };
+        int servers = net_dns_servers(dns, 3);
+        for (int i = 0; i == 0 || i < servers; i++)
+            show_ip(i ? "" : _("DNS server"), dns[i]);
 
         printf("  %-12s ", _("Packets"));
         printf(_("%u sent, %u received, %u damaged, %u dropped\n"), net.sent,

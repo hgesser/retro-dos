@@ -12,8 +12,13 @@ void net_init(void);                // after bios.find_devices()
 void net_poll(void);
 // Add the addresses of adapter n. Its other fields come from the BIOS
 void net_addresses(uint32_t n, struct net_info *info);
-// These are the BDOS functions 10Bh to 10Dh, see devices.h. Two of them wait, and
+// These are the BDOS functions 10Bh to 111h, see devices.h. Some of them wait, and
 // Ctrl-C can end the program meanwhile
 int  net_arp_entry(uint32_t n, struct arp_entry *entry);
 int  net_arp(struct arp_entry *entry);
 int  net_ping(struct ping *ping);
+int  net_udp_open(uint32_t port);
+int  net_udp_send(const struct udp_packet *packet);
+int  net_udp_receive(struct udp_packet *packet);
+int  net_udp_close(int socket);
+void net_close_all(unsigned owner);         // owner = level of the program

@@ -15,10 +15,10 @@
 #define LWIP_IPV6           0
 #define LWIP_ICMP           1
 #define LWIP_RAW            1       // for ping
-#define LWIP_UDP            1       // for DHCP and DNS
+#define LWIP_UDP            1       // for DHCP and programs
 #define LWIP_TCP            0       // follows later
 #define LWIP_DHCP           1
-#define LWIP_DNS            1
+#define LWIP_DNS            1       // only keeps the server that DHCP tells us
 // Do not check for several seconds whether someone else uses the new address
 #define LWIP_DHCP_DOES_ACD_CHECK 0
 #define LWIP_ACD            0
@@ -36,6 +36,7 @@
 #define PBUF_POOL_BUFSIZE   1536    // a whole packet fits into one buffer
 #define IP_REASS_MAX_PBUFS  20      // waiting for the rest of a large packet
 #define MEMP_NUM_PBUF       64
+#define MEMP_NUM_UDP_PCB    12      // 8 for programs, see net.c
 #define ARP_TABLE_SIZE      32
 // While we ask for the address of a device, keep all parts of a large packet.
 // Otherwise only the last one would be left

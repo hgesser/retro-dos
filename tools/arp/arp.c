@@ -3,13 +3,14 @@
 // arp.c: which network adapter has an IP address?
 //
 // arp            the addresses we know so far
-// arp address    ask on the network
+// arp address    ask on the network, a name also works
 
 #include <libintl.h>
+#include <netname.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 #include "bdos.h"
-#include "ip.h"
 
 static int show_table(void)
 {
@@ -18,8 +19,7 @@ static int show_table(void)
     int64_t r;
     for (; (r = (int64_t)bdos_call2(0x10B, n, (uint64_t)&e)) == 0; n++) {
         char ip[16];
-        snprintf(ip, sizeof ip, "%u.%u.%u.%u", e.ip[0], e.ip[1], e.ip[2], e.ip[3]);
-        printf("%-15s  %02x:%02x:%02x:%02x:%02x:%02x\n", ip, e.mac[0], e.mac[1],
+        printf("%-15s  %02x:%02x:%02x:%02x:%02x:%02x\n", net_format_ip(ip, e.ip), e.mac[0], e.mac[1],
                e.mac[2], e.mac[3], e.mac[4], e.mac[5]);
     }
     if (r == ERR_NETWORK) {
@@ -34,10 +34,17 @@ int main(int argc, char **argv)
 {
     struct arp_entry e;
     if (argc == 1) return show_table();
-    if (argc != 2 || !parse_ip(argv[1], e.ip)) {
-        fprintf(stderr, _("Usage: arp [address]\n"));
+    if (argc != 2) {
+        fprintf(stderr, _("Usage: arp [address or name]\n"));
         return 2;
     }
+    uint8_t ip[1][4];
+    int found = net_lookup(argv[1], ip, 1, 0);
+    if (found < 0) {
+        fprintf(stderr, "arp: %s: %s\n", argv[1], net_message(found));
+        return 1;
+    }
+    memcpy(e.ip, ip[0], 4);
     int64_t r = (int64_t)bdos_call(0x10C, (uint64_t)&e);
     if (r == ERR_NO_ANSWER) {
         printf(_("No answer from %s\n"), argv[1]);

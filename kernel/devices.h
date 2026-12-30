@@ -74,6 +74,24 @@ struct ping {
     uint32_t ttl;               // it could have gone through so many more routers
 };
 
+// UDP: single packets to and from programs on other devices. Function 10Eh opens a
+// socket: x0 = our port, 0 = any that is free. Returns its number or an error,
+// ERR_ACCESS = the port is taken. Function 111h: x0 = number, close it. At the end
+// of a program this happens by itself.
+// Function 10Fh: x0 = pointer. Send size bytes to port at ip. Function 110h: x0 =
+// pointer. Wait for the next packet, ERR_NO_ANSWER = none in this time. Fills in
+// the sender and size, before that size is the room at data. What does not fit is
+// lost
+#define UDP_MAX 8192            // largest size
+struct udp_packet {
+    int32_t  socket;
+    uint8_t  ip[4];
+    uint32_t port;
+    uint32_t size;
+    uint32_t timeout;           // in milliseconds, 0 = do not wait
+    void    *data;
+};
+
 // Function 106h: where is a drive?
 #define PLACE_RAMDISK 0
 #define PLACE_SD      1

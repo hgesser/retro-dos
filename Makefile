@@ -145,6 +145,9 @@ $(eval $(foreach t,$(TOOLS),$(call TOOL_RULE,$(t))))
 # are further files for \dos, make clean deletes CLEAN_FILES
 -include $(wildcard tools/*/build.mk)
 
+# Configuration of the network, goes to \dos\etc
+ETC_FILES = $(wildcard etc/*)
+
 # Names of the PCI and USB devices, read by the kernel at boot. It does not
 # need comments and lines with two tabs (variants of a device)
 DISK_FILES += ids/disk/pci.ids ids/disk/usb.ids
@@ -194,12 +197,12 @@ sdcard.img:
 	    -volname SDCARD -o sdcard.dmg
 	mv sdcard.dmg $@
 
-# Copy the programs to \dos and autoexec.bat to the image (eject the image in
-# the Finder first)
+# Copy the programs to \dos, etc to \dos\etc and autoexec.bat to the image (eject
+# the image in the Finder first)
 disk: all
 	mkdir -p mnt
 	hdiutil attach disk.img -nobrowse -mountpoint mnt
-	mkdir -p mnt/dos && cp -X $(TOOL_FILES) $(DISK_FILES) mnt/dos/ && cp -X autoexec.bat mnt/ ; hdiutil detach mnt
+	mkdir -p mnt/dos/etc && cp -X $(TOOL_FILES) $(DISK_FILES) mnt/dos/ && cp -X $(ETC_FILES) mnt/dos/etc/ && cp -X autoexec.bat mnt/ ; hdiutil detach mnt
 	rmdir mnt
 
 clean:

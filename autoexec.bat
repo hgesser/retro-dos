@@ -5,5 +5,7 @@ rem set LANG=de
 path a:\dos
 prompt $p$g
 ver
-date
-time
+rem Set the clock from the network, otherwise ask
+ntpdate -w 15
+if errorlevel 1 date
+if errorlevel 1 time

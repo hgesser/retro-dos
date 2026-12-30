@@ -19,6 +19,7 @@
 #include "lwip/ip4.h"
 #include "lwip/raw.h"
 #include "lwip/timeouts.h"
+#include "lwip/udp.h"
 
 #define ADAPTER       0             // so far there is at most one
 #define POLL_INTERVAL 100           // microseconds
@@ -279,4 +280,150 @@ int net_ping(struct ping *ping)
     ping->received = answer.size;
     ping->ttl      = answer.ttl;
     return 0;
+}
+
+// ---- UDP ----
+
+#define SOCKETS     8
+#define QUEUE       16              // packets waiting at one socket
+// Buffers that may be waiting at all sockets together. The others must stay free,
+// otherwise we could not receive anything else, see PBUF_POOL_SIZE
+#define WAITING_MAX 24
+
+static struct socket {
+    struct udp_pcb *pcb;            // 0 = this one is free
+    unsigned owner;                 // level of the program
+    unsigned count;
+    struct {
+        struct pbuf *p;
+        ip4_addr_t   ip;
+        uint16_t     port;
+    } queue[QUEUE];                 // the oldest one is at the front
+} sockets[SOCKETS];
+
+static unsigned waiting;            // buffers
+
+// lwIP calls this for every packet to one of our ports
+static void udp_received(void *arg, struct udp_pcb *pcb, struct pbuf *p,
+                         const ip_addr_t *from, u16_t port)
+{
+    (void)pcb;
+    struct socket *s = arg;
+    unsigned buffers = pbuf_clen(p);
+    if (s->count == QUEUE || waiting + buffers > WAITING_MAX) {
+        pbuf_free(p);
+        return;
+    }
+    waiting += buffers;
+    s->queue[s->count].p    = p;
+    s->queue[s->count].ip   = *ip_2_ip4(from);
+    s->queue[s->count].port = port;
+    s->count++;
+}
+
+static void drop_first(struct socket *s)
+{
+    waiting -= pbuf_clen(s->queue[0].p);
+    pbuf_free(s->queue[0].p);
+    s->count--;
+    for (unsigned i = 0; i < s->count; i++) s->queue[i] = s->queue[i + 1];
+}
+
+static void close_socket(struct socket *s)
+{
+    udp_remove(s->pcb);
+    while (s->count) drop_first(s);
+    s->pcb = 0;
+}
+
+// Programs can only use their own ones
+static struct socket *find_socket(int n)
+{
+    if (n < 0 || n >= SOCKETS || !sockets[n].pcb
+        || sockets[n].owner != exec_level()) return 0;
+    return &sockets[n];
+}
+
+int net_udp_open(uint32_t port)
+{
+    if (!running) return ERR_NETWORK;
+    if (port > 0xFFFF) return ERR_INVALID;
+    int n = 0;
+    while (n < SOCKETS && sockets[n].pcb) n++;
+    if (n == SOCKETS) return ERR_TOO_MANY;
+    struct socket *s = &sockets[n];
+    struct udp_pcb *pcb = udp_new();
+    if (!pcb) return ERR_MEMORY;
+
+    // Nobody should be able to guess the port, that makes wrong answers harder.
+    // The numbers from C000h on are free for this
+    err_t error;
+    int tries = 0;
+    do error = udp_bind(pcb, IP_ADDR_ANY,
+                        port ? port : 0xC000 + LWIP_RAND() % 0x4000);
+    while (error != ERR_OK && !port && ++tries < 20);
+    if (error != ERR_OK) {
+        udp_remove(pcb);
+        return ERR_ACCESS;
+    }
+    s->pcb   = pcb;
+    s->owner = exec_level();
+    s->count = 0;
+    udp_recv(pcb, udp_received, s);
+    return n;
+}
+
+int net_udp_send(const struct udp_packet *packet)
+{
+    struct socket *s = find_socket(packet->socket);
+    if (!s) return ERR_HANDLE;
+    if (packet->size > UDP_MAX || packet->port < 1 || packet->port > 0xFFFF)
+        return ERR_INVALID;
+    net_poll();
+    ip_addr_t to;
+    ip_addr_set_zero_ip4(&to);
+    __builtin_memcpy(ip_2_ip4(&to), packet->ip, 4);
+    if (!ip4_addr_isloopback(ip_2_ip4(&to)) && !have_address())
+        return ERR_NETWORK;
+
+    struct pbuf *p = pbuf_alloc(PBUF_TRANSPORT, packet->size, PBUF_RAM);
+    if (!p) return ERR_MEMORY;
+    if (packet->size) pbuf_take(p, packet->data, packet->size);
+    err_t error = udp_sendto(s->pcb, p, &to, packet->port);
+    pbuf_free(p);
+    return error == ERR_OK ? 0 : ERR_NETWORK;
+}
+
+int net_udp_receive(struct udp_packet *packet)
+{
+    struct socket *s = find_socket(packet->socket);
+    if (!s) return ERR_HANDLE;
+    uint64_t start = micros();
+    net_poll();
+    while (s->count == 0) {
+        if (micros() - start >= (uint64_t)packet->timeout * 1000)
+            return ERR_NO_ANSWER;
+        keep_waiting();                 // also calls net_poll()
+    }
+    struct pbuf *p = s->queue[0].p;
+    copy_ip(packet->ip, &s->queue[0].ip);
+    packet->port = s->queue[0].port;
+    if (packet->size > p->tot_len) packet->size = p->tot_len;
+    pbuf_copy_partial(p, packet->data, packet->size, 0);
+    drop_first(s);
+    return 0;
+}
+
+int net_udp_close(int n)
+{
+    struct socket *s = find_socket(n);
+    if (!s) return ERR_HANDLE;
+    close_socket(s);
+    return 0;
+}
+
+void net_close_all(unsigned owner)
+{
+    for (int i = 0; i < SOCKETS; i++)
+        if (sockets[i].pcb && sockets[i].owner == owner) close_socket(&sockets[i]);
 }

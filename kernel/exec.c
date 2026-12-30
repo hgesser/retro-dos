@@ -9,6 +9,7 @@
 #include "file.h"
 #include "memory.h"
 #include "mmu.h"
+#include "net.h"
 
 #define PROG_BASE 0x200000UL    // slot 0, must match program.ld
 #define PROG_SIZE 0x200000UL    // 2 MB per program, with the environment
@@ -114,6 +115,7 @@ int exec(const char *name, const char *args, const char *env)
     bios.graphics(graphics);
     bios.set_glyphs(0, 256, 0);             // images of characters as usual
     file_close_all(level);
+    net_close_all(level);
     memory_free_all(level);
     level--;
     return 0;
