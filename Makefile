@@ -206,6 +206,16 @@ po:
 
 # ---- Running and copying ----
 
+# Retro-DOS can reach the Mac at 10.0.2.2 and the internet. The other way round only
+# ports that are passed on: "make run FORWARD=8080:80" connects port 8080 of the Mac
+# to port 80 of Retro-DOS, several with spaces between them and in quotes
+FORWARD =
+QEMU_NET = user,id=net$(subst $() ,,$(foreach f,$(FORWARD),$(comma)hostfwd=tcp:127.0.0.1:$(subst :,-:,$f)))
+comma   = ,
+# The first DNS server of the Mac with IPv4, see kernel/qemunet.c
+HOST_DNS = $(shell awk '$$1 == "nameserver" && $$2 ~ /^[0-9.]+$$/ && $$2 !~ /^127/ \
+                        { print $$2; exit }' /etc/resolv.conf)
+
 # Ctrl-C and Ctrl-Z belong to Retro-DOS. While QEMU is running, Ctrl-Q quits
 # it and Ctrl-_ suspends it. Afterwards the terminal gets its old settings
 # back
@@ -216,7 +226,9 @@ run: all sdcard.img
 	fi; \
 	qemu-system-aarch64 -M raspi4b -kernel kernel8.img -serial stdio \
 	    -device loader,file=disk.img,addr=0x08000000,force-raw=on \
-	    -drive file=sdcard.img,if=sd,format=raw
+	    -drive file=sdcard.img,if=sd,format=raw \
+	    -netdev $(QEMU_NET) \
+	    -device usb-net,netdev=net,port=1$(HOST_DNS:%=$(comma)serial=%)
 
 # SD card for QEMU, drive C:. Only created if it is missing. Its size must be
 # a power of two

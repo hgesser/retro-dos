@@ -205,13 +205,18 @@ Danach:
 |---|---|
 | `make` | alles übersetzen, was sich geändert hat |
 | `make disk` | Programme, `etc` und `autoexec.bat` in `disk.img` kopieren |
-| `make run` | in QEMU starten, Strg-Q beendet |
+| `make run` | in QEMU mit Netzwerk starten, Strg-Q beendet |
 | `make dist` | Image für SD-Karten und USB-Sticks bauen, siehe [`dist`](dist/README.md) |
 | `make firmware` | die Firmware des Raspberry Pi dafür holen |
 | `make po` | neue Texte in die Übersetzungen in `po/` übernehmen |
 | `make clean` | alles Übersetzte löschen, die Images bleiben |
 
-QEMU bildet beim Pi 4 kein USB nach. Dort kommt die Eingabe über das Terminal.
+In QEMU kommt die Eingabe über das Terminal. Den USB-Controller und den Netzwerkadapter
+des Pi 4 bildet QEMU nicht nach. Stattdessen schließt `make run` einen eigenen
+Netzwerkadapter an (`kernel/qemunet.c`). Damit erreicht Retro-DOS das Internet und unter
+10.0.2.2 den eigenen Rechner. Umgekehrt geht es für einzelne Ports: Mit
+`make run FORWARD=8080:80` ist `httpserv` unter `http://localhost:8080` zu sehen. `https`
+geht in QEMU nicht, weil dort die Zufallszahlen der Hardware fehlen.
 
 ### Auf dem Pi
 
@@ -312,6 +317,7 @@ sind hier nachgelesen:
   und [PCI-Express](https://github.com/raspberrypi/linux/blob/rpi-5.10.y/drivers/pci/controller/pcie-brcmstb.c)
 - Netzwerk-Controller des Pi 4: [U-Boot](https://github.com/u-boot/u-boot/blob/v2024.10/drivers/net/bcmgenet.c)
   und [Linux](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/net/ethernet/broadcom/genet/bcmgenet.c)
+- USB-Controller für das Netzwerk in QEMU: [Linux](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/usb/dwc2/hw.h)
 - Zufallszahlen: [Linux](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/char/hw_random/iproc-rng200.c)
 - Pi 5: [Device-Tree](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/bcm2712.dtsi)
   und [USB-Controller des RP1](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/rp1.dtsi),

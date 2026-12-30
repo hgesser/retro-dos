@@ -11,6 +11,7 @@
 #include "mailbox.h"
 #include "mmu.h"
 #include "pcie.h"
+#include "qemunet.h"
 #include "rng.h"
 #include "sd.h"
 #include "serial.h"
@@ -202,15 +203,20 @@ static void pi4_usb_init(void)
 #define GENET_BASE  0xFD580000UL
 #define RNG_BASE    0xFE104000UL    // random numbers
 #define PHY_ADDRESS 1
+#define QEMU_USB    0xFE980000UL    // USB controller of the processor
 
 static uint64_t net_memory;             // for packets
 static int      net_found;              // there is a controller
+static int      net_qemu;               // no, but QEMU has given us another one
 static uint8_t  net_mac[6];
 static int      net_mac_known;
 
 static void pi4_net_init(void)
 {
-    if (!net_found) return;             // QEMU
+    if (!net_found) {                   // QEMU
+        net_qemu = qemunet_open(QEMU_USB);
+        return;
+    }
     print("Network: ");
     genet_report();
     print("\r\n");
@@ -231,6 +237,10 @@ static void pi4_net_init(void)
 
 static int pi4_net_device(uint32_t n, struct net_info *info)
 {
+    if (n == 0 && net_qemu) {
+        qemunet_info(info);
+        return 0;
+    }
     if (n > 0 || !net_found) return -1;
     *info = (struct net_info){ .name = "Broadcom GENET",
                                .mac_known = net_mac_known };
@@ -241,11 +251,13 @@ static int pi4_net_device(uint32_t n, struct net_info *info)
 
 static int pi4_net_send(uint32_t n, const void *data, uint32_t size)
 {
+    if (n == 0 && net_qemu) return qemunet_send(data, size);
     return n > 0 || !net_found ? ERR_NOT_FOUND : genet_send(data, size);
 }
 
 static int pi4_net_receive(uint32_t n, void *data, uint32_t room)
 {
+    if (n == 0 && net_qemu) return qemunet_receive(data, room);
     return n > 0 || !net_found ? ERR_NOT_FOUND : genet_receive(data, room);
 }
 
