@@ -111,6 +111,7 @@ int exec(const char *name, const char *args, const char *env)
     last_code = run_user(base, (uint64_t)own_env, args, own_env);
     bios.graphics(0);
     bios.graphics(graphics);
+    bios.set_glyphs(0, 256, 0);             // images of characters as usual
     file_close_all(level);
     memory_free_all(level);
     level--;

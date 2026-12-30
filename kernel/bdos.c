@@ -416,6 +416,20 @@ void bdos(struct frame *f)
                                   (struct drive_place *)f->x[1]) == 0
                       ? 0 : (uint64_t)ERR_DRIVE;
             break;
+        // Images of the characters, see console.h
+        case 0x107:         // change: x0 = first one, x1 = count, x2 = pointer,
+                            // 0 = back to the usual ones
+            bios.set_glyphs(f->x[0], f->x[1], (const uint8_t *)f->x[2]);
+            f->x[0] = 0;
+            break;
+        case 0x108:         // get all 256: x0 = pointer
+            bios.get_glyphs((uint8_t *)f->x[0]);
+            f->x[0] = 0;
+            break;
+        case 0x109:         // print the symbol of character x0, also of \r etc.
+            bios.symbol(f->x[0]);
+            f->x[0] = 0;
+            break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;
     }

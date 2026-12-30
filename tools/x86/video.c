@@ -44,6 +44,16 @@ static int      blinking = 1;           // bit 7 of the color: or bright
 static uint16_t shown[ROWS * COLUMNS];  // what is visible
 static uint8_t  crtc[256], crtc_index;  // registers of the graphics chip
 
+// Images of the characters. As on a VGA card, they are at A000h, 32 bytes for
+// each, as soon as a program switches there by a register
+#define FONT_SEGMENT 0xA000
+#define GLYPH 16                        // bytes in use
+#define FONT_COPY 0xE100                // segment, for programs that ask for them
+static uint8_t  usual[256 * GLYPH], current[256 * GLYPH];
+static uint8_t  sequencer_index;
+static int      font_open = 0;          // the program is changing it now
+static int      font_changed = 0;       // to be compared
+
 // The console: position (-1 = unknown), color, is the cursor visible?
 static int at = -1, color = -1, visible = 1;
 
@@ -117,10 +127,13 @@ static void show_cell(int cell, uint16_t value)
     uint8_t c = value;
     move_to(cell);
     set_color(value >> 8);
-    // These have an effect as control characters, their image is missing
-    if (c == 0) c = ' ';
-    if (c == '\b' || c == '\n' || c == '\r' || c == 0x1B) c = '.';
-    add((char *)&c, 1);
+    // These have an effect as control characters, but here we want the symbol
+    if (c == 0 || (c >= '\a' && c <= '\r') || c == 0x1B) {
+        send();
+        bdos_call(0x109, c);
+    } else {
+        add((char *)&c, 1);
+    }
     // At the end of a line, and because a terminal on the serial port does not
     // show the arrows below 32: set the position again
     at = cell % COLUMNS == COLUMNS - 1 || c < ' ' ? -1 : cell + 1;
@@ -174,12 +187,71 @@ static void refresh(void)
     at = color = -1;
 }
 
+// ---- Images of the characters ----
+
+static void put_glyph(unsigned c, const uint8_t *image, unsigned height)
+{
+    for (unsigned i = 0; i < 32; i++)
+        write8(FONT_SEGMENT, c * 32 + i, i < height ? image[i] : 0);
+    font_changed = 1;
+}
+
+static void usual_font(void)
+{
+    for (int c = 0; c < 256; c++) put_glyph(c, &usual[c * GLYPH], GLYPH);
+}
+
+// Pass the changes on to the console
+static void send_font(void)
+{
+    font_changed = 0;
+    for (int c = 0; c < 256; c++) {
+        const uint8_t *now = address(FONT_SEGMENT, c * 32);
+        if (memcmp(now, &current[c * GLYPH], GLYPH) == 0) continue;
+        memcpy(&current[c * GLYPH], now, GLYPH);
+        bdos_call3(0x107, c, 1, (uint64_t)now);
+        // A terminal does not know about it: print these cells again
+        for (int i = 0; i < ROWS * COLUMNS; i++)
+            if ((shown[i] & 0xFF) == c) shown[i] ^= 0xFFFF;
+    }
+}
+
+static void character_set(void)             // int 10h, function 11h
+{
+    switch (AL) {
+        case 0x00:                          // images of the program
+        case 0x10:
+            // Other heights would need another number of lines
+            if (BL != 0 || BH > GLYPH || BH < 14) break;
+            for (unsigned i = 0; i < cpu.r[CX].x && cpu.r[DX].x + i < 256; i++) {
+                uint8_t image[GLYPH];
+                for (unsigned y = 0; y < BH; y++)
+                    image[y] = read8(cpu.s[ES], cpu.r[BP].x + i * BH + y);
+                put_glyph(cpu.r[DX].x + i, image, BH);
+            }
+            break;
+        case 0x04:                          // the usual ones
+        case 0x14:
+            usual_font();
+            break;
+        case 0x30:                          // where are they?
+            if (BH == 1 || BH == 6) {
+                cpu_segment(ES, FONT_COPY);
+                cpu.r[BP].x = 0;
+            }
+            cpu.r[CX].x = GLYPH;
+            DL = ROWS - 1;
+            break;
+    }
+}
+
 // ---- Memory -> console ----
 
 static void update(void)
 {
     const uint16_t *now = memory(page());
     if (graphics) return;
+    if (font_changed && !font_open) send_font();
     if (memcmp(now, shown, sizeof shown) != 0) {
         int blank = (now[0] & 0xFF) == ' ';
         for (int i = 1; blank && i < ROWS * COLUMNS; i++)
@@ -267,6 +339,9 @@ void video_end(void)
     sequence(1, ROWS, 'r');
     at = -1;
     visible = -1;
+    // After a program, the kernel goes back to the usual images
+    memcpy(current, usual, sizeof current);
+    font_changed = 1;
     update();
 }
 
@@ -477,6 +552,7 @@ static void set_mode(unsigned mode)
         return;
     }
     graphics = 0;
+    usual_font();
     if (!keep) {
         for (int i = 0; i < 8 * PAGE_SIZE / 2; i++) memory(0)[i] = BLANK;
         dos_colors = 1;
@@ -559,9 +635,7 @@ void video_interrupt(void)
             if (AL == 0x03) blinking = BL != 0;
             break;
         case 0x11:                          // character set
-            if (AL != 0x30) break;
-            cpu.r[CX].x = 16;
-            DL = ROWS - 1;
+            character_set();
             break;
         case 0x12:                          // more about the card: a VGA
             if (BL != 0x10) break;
@@ -587,6 +661,13 @@ void video_out(unsigned port, unsigned value)
 {
     if (port == 0x3D4) crtc_index = value;
     if (port == 0x3D5) crtc[crtc_index] = value;
+    if (port == 0x3C4) sequencer_index = value;
+    if (port == 0x3C5 && sequencer_index == 2) {
+        // Which parts of the memory can be written? Part 2 = the images
+        int open = (value & 0x0F) == 0x04;
+        if (font_open && !open) font_changed = 1;
+        font_open = open;
+    }
     if (port == 0x3D8) blinking = (value & 0x20) != 0;
 }
 
@@ -601,6 +682,10 @@ void video_init(void)
     write16(BDA, BDA_HEIGHT, 16);
     crtc[0x0A] = 6;
     crtc[0x0B] = 7;
+    bdos_call(0x108, (uint64_t)usual);
+    memcpy(current, usual, sizeof current);
+    memcpy(address(FONT_COPY, 0), usual, sizeof usual);
+    usual_font();
     for (int i = 0; i < 8 * PAGE_SIZE / 2; i++) memory(0)[i] = BLANK;
     refresh();
 }

@@ -33,6 +33,10 @@ struct bios {
     int  (*graphics)(int on);   // graphics on or off, returns the old value
     void (*draw)(const struct image *image);    // only in graphics mode
     int  (*read_text)(uint16_t *cells);         // get text from the screen
+    void (*symbol)(uint8_t c);  // print the symbol, also of control characters
+    // Images of the characters, see console.h
+    void (*set_glyphs)(unsigned first, unsigned count, const uint8_t *glyphs);
+    void (*get_glyphs)(uint8_t *glyphs);
 };
 
 extern const struct bios bios;

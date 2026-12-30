@@ -32,6 +32,10 @@ with 80 x 25 characters in the upper part of the console. The memory is compared
 regularly with what is visible, and the differences are printed as ANSI sequences.
 So it also works through the serial port.
 
+Programs may give characters new images, through the BIOS or in the memory of the VGA
+card. The kernel shows them on the screen (BDOS function 107h). A terminal cannot, so
+the serial port sends the character that looks most similar.
+
 Files with long names appear with their short ones, such as `LONGNA~1.TXT`.
 
 We claim to be MS-DOS 6.22. Some programs, such as the COMMAND.COM of MS-DOS, only

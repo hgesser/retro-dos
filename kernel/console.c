@@ -2,15 +2,22 @@
 // console.c: text screen with ANSI colors
 
 #include "console.h"
+#include "cp437.h"
+#include "symbol.h"
 
 #define COLUMNS 80
 #define ROWS    30
 #define FONT_W  8
-#define FONT_H  16
+#define FONT_H  GLYPH_SIZE
 
 static const uint8_t font[256 * FONT_H] = {
 #embed "fonts/spleen-8x16-cp437.raw"
 };
+
+// The images in use, programs may change them. For those they have changed,
+// there is a similar character for the serial port
+static uint8_t  glyphs[256 * FONT_H];
+static uint16_t similar[256];       // 0 = the usual one
 
 static volatile uint32_t *fb;
 static uint32_t fb_stride;      // pixels per line
@@ -62,7 +69,7 @@ static void draw_cell(int x, int y)
 {
     if (graphics) return;
     struct cell z = screen[y][x];
-    const uint8_t *glyph = &font[z.ch * FONT_H];
+    const uint8_t *glyph = &glyphs[z.ch * FONT_H];
     uint32_t f = palette[z.attr & 0x0F], b = palette[z.attr >> 4];
     volatile uint32_t *p = fb + y * FONT_H * fb_stride + x * FONT_W;
 
@@ -283,16 +290,57 @@ void console_put(char c)
             if (col > 0) col--;
             return;
     }
+    console_symbol(c);
+}
+
+void console_symbol(uint8_t c)
+{
+    if (fb == 0) return;
     if (wrap) {
         wrap = 0;
         col = 0;
         line_feed();
     }
-    screen[row][col].ch   = (uint8_t)c;
+    screen[row][col].ch   = c;
     screen[row][col].attr = attribute();
     draw_cell(col, row);
     if (col < COLUMNS - 1) col++;
     else                   wrap = 1;
+}
+
+// ---- Images of the characters ----
+
+void console_set_glyphs(unsigned first, unsigned count, const uint8_t *new)
+{
+    uint8_t changed[256] = { 0 };
+    if (first > 255) return;
+    if (count > 256 - first) count = 256 - first;
+    if (new == 0) new = &font[first * FONT_H];
+
+    for (unsigned c = first; c < first + count; c++, new += FONT_H) {
+        uint8_t *old = &glyphs[c * FONT_H];
+        int usual = 1;
+        for (int i = 0; i < FONT_H; i++) {
+            if (old[i] != new[i]) changed[c] = 1;
+            if (new[i] != font[c * FONT_H + i]) usual = 0;
+            old[i] = new[i];
+        }
+        if (changed[c]) similar[c] = usual ? 0 : symbol_similar(c, old, font);
+    }
+    if (fb == 0) return;
+    for (int y = 0; y < ROWS; y++)
+        for (int x = 0; x < COLUMNS; x++)
+            if (changed[screen[y][x].ch]) draw_cell(x, y);
+}
+
+void console_get_glyphs(uint8_t *copy)
+{
+    for (int i = 0; i < 256 * FONT_H; i++) copy[i] = glyphs[i];
+}
+
+uint32_t console_unicode(uint8_t c)
+{
+    return similar[c] ? similar[c] : cp437_glyph(c);
 }
 
 // ---- Graphics ----
@@ -364,5 +412,6 @@ void console_init(volatile uint32_t *framebuffer, uint32_t stride)
 {
     fb = framebuffer;
     fb_stride = stride;
+    console_set_glyphs(0, 256, 0);
     clear_screen(2);
 }

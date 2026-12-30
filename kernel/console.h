@@ -21,6 +21,15 @@ void console_init(volatile uint32_t *fb, uint32_t stride);
 //   ESC[?25l  ESC[?25h      cursor off and on
 void console_put(char c);
 
+// Print the symbol of a character, also for \r, \n and the like
+void console_symbol(uint8_t c);
+
+// Give count characters from first on a new image: 16 bytes each, one for every
+// line, bit 7 on the left. 0 instead of the images = the usual ones
+void console_set_glyphs(unsigned first, unsigned count, const uint8_t *glyphs);
+void console_get_glyphs(uint8_t *glyphs);       // all 256
+uint32_t console_unicode(uint8_t c);    // the most similar character for a terminal
+
 // Show or hide the cursor while waiting for a key
 void console_cursor(int on);
 int  console_column(void);      // 0 to 79, 80 = line is full

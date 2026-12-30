@@ -113,13 +113,8 @@ static void serial_send(uint8_t byte)
     UART_DR = byte;
 }
 
-static void serial_put(uint8_t c)
+static void serial_unicode(uint32_t u)
 {
-    // The terminal should execute these control characters, our screen shows
-    // the others as symbols
-    int control = c == '\a' || c == '\b' || c == '\t' || c == '\n'
-                  || c == '\r' || c == 0x1B;
-    uint32_t u = control ? c : cp437_glyph(c);
     if (u < 0x80) {
         serial_send(u);
     } else if (u < 0x800) {
@@ -130,6 +125,15 @@ static void serial_put(uint8_t c)
         serial_send(0x80 | (u >> 6 & 0x3F));
         serial_send(0x80 | (u & 0x3F));
     }
+}
+
+static void serial_put(uint8_t c)
+{
+    // The terminal should execute these control characters, our screen shows
+    // the others as symbols
+    int control = c == '\a' || c == '\b' || c == '\t' || c == '\n'
+                  || c == '\r' || c == 0x1B;
+    serial_unicode(control ? c : console_unicode(c));
 }
 
 static uint8_t serial_char;         // finished character
@@ -176,6 +180,14 @@ static void pi4_conout(char c)
 
     // send to serial console
     serial_put(c);
+}
+
+static void pi4_symbol(uint8_t c)
+{
+    show_cursor(0);
+    last_output = counter();
+    console_symbol(c);
+    serial_unicode(console_unicode(c));
 }
 
 static void mbox_dump(void)
@@ -566,5 +578,8 @@ const struct bios bios = {
     .column = console_column,
     .graphics = console_graphics,
     .draw = console_draw,
-    .read_text = console_read
+    .read_text = console_read,
+    .symbol = pi4_symbol,
+    .set_glyphs = console_set_glyphs,
+    .get_glyphs = console_get_glyphs
 };
