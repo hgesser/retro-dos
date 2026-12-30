@@ -88,6 +88,7 @@ any language is set.
 | `arp` | shows which network adapters belong to IP addresses, `arp 192.168.1.1` asks for one |
 | `host` | shows the addresses of a name, for example `host example.org` |
 | `ntpdate` | sets the clock from a time server on the network |
+| `wget` | downloads a file from a web server, for example `wget http://example.org/file.zip`, only `http` so far |
 | `ping` | tests whether a device answers, for example `ping 192.168.1.1` or `ping example.org`, options `-n` count and `-l` size |
 | `find`, `more`, `sort` | search text, show it page by page, sort it |
 | `touch` | set the time of a file |
@@ -131,7 +132,7 @@ for other Pi models.
 
 ### Network
 
-Support for the network is being added in stages. It cannot transfer files yet.
+Support for the network is being added in stages. `wget` downloads files.
 At startup Retro-DOS asks for an IP address by DHCP and shows it at the prompt.
 There are no interrupts: the kernel looks for packets while it waits for a key and
 with most calls of the BDOS. While a program computes without calling it, packets
@@ -144,8 +145,9 @@ wait, up to 512 of them on the Pi 5 and 500 and 256 on the Pi 4 and 400.
 | 3 | TCP/IP, DHCP and `ping` | works on the Pi 500 |
 | 4 | Ethernet on the Pi 4 and 400 | works on the Pi 400 |
 | 5 | UDP and DNS (`host`), time from the network (`ntpdate`) | works on the Pi 400 |
-| 6 | TCP for programs, download by HTTP | planned |
-| 7 | WLAN | planned |
+| 6 | TCP for programs, download by HTTP (`wget`) | works on the Pi 400 |
+| 7 | Encryption, download by HTTPS | planned |
+| 8 | WLAN | planned |
 
 The configuration is in text files in `\dos\etc`. Names and contents are the same as
 in `/etc` on Linux:

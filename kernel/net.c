@@ -18,6 +18,7 @@
 #include "lwip/init.h"
 #include "lwip/ip4.h"
 #include "lwip/raw.h"
+#include "lwip/tcp.h"
 #include "lwip/timeouts.h"
 #include "lwip/udp.h"
 
@@ -422,8 +423,182 @@ int net_udp_close(int n)
     return 0;
 }
 
+// ---- TCP ----
+
+static struct connection {
+    int      used;
+    unsigned owner;                 // level of the program
+    struct tcp_pcb *pcb;            // 0 = lwIP has given up the connection
+    int      connected;
+    int      finished;              // the other side sends nothing more
+    int      error;                 // why there is no pcb any more
+    struct pbuf *data;              // received, but not fetched yet
+    uint32_t taken;                 // so many bytes of the first buffer are fetched
+} connections[SOCKETS];
+
+static err_t tcp_connected(void *arg, struct tcp_pcb *pcb, err_t error)
+{
+    (void)pcb;
+    (void)error;
+    ((struct connection *)arg)->connected = 1;
+    return ERR_OK;
+}
+
+// There cannot be more than TCP_WND bytes, because we only make room for new ones
+// when the program fetches them
+static err_t tcp_received(void *arg, struct tcp_pcb *pcb, struct pbuf *p,
+                          err_t error)
+{
+    (void)pcb;
+    (void)error;
+    struct connection *c = arg;
+    if (!p)           c->finished = 1;
+    else if (c->data) pbuf_cat(c->data, p);
+    else              c->data = p;
+    return ERR_OK;
+}
+
+// The pcb no longer exists when lwIP calls this
+static void tcp_failed(void *arg, err_t error)
+{
+    struct connection *c = arg;
+    c->pcb = 0;
+    c->error = error == ERR_RST && !c->connected ? ERR_REFUSED
+               : error == ERR_ABRT && !c->connected ? ERR_NO_ANSWER : ERR_BROKEN;
+}
+
+static void close_connection(struct connection *c)
+{
+    if (c->pcb) {
+        tcp_arg(c->pcb, 0);
+        tcp_recv(c->pcb, 0);
+        tcp_err(c->pcb, 0);
+        // lwIP sends the rest and closes. Without memory for that, break it off
+        if (!c->connected || tcp_close(c->pcb) != ERR_OK) tcp_abort(c->pcb);
+    }
+    if (c->data) pbuf_free(c->data);
+    c->data = 0;
+    c->pcb  = 0;
+    c->used = 0;
+}
+
+static struct connection *find_connection(int n)
+{
+    if (n < 0 || n >= SOCKETS || !connections[n].used
+        || connections[n].owner != exec_level()) return 0;
+    return &connections[n];
+}
+
+int net_tcp_connect(const struct tcp_connect *to)
+{
+    if (to->port < 1 || to->port > 0xFFFF) return ERR_INVALID;
+    net_poll();
+    ip_addr_t ip;
+    ip_addr_set_zero_ip4(&ip);
+    __builtin_memcpy(ip_2_ip4(&ip), to->ip, 4);
+    if (!running || (!ip4_addr_isloopback(ip_2_ip4(&ip)) && !have_address()))
+        return ERR_NETWORK;
+
+    int n = 0;
+    while (n < SOCKETS && connections[n].used) n++;
+    if (n == SOCKETS) return ERR_TOO_MANY;
+    struct connection *c = &connections[n];
+    *c = (struct connection){ .owner = exec_level(), .pcb = tcp_new() };
+    if (!c->pcb) return ERR_MEMORY;
+    c->used = 1;
+    tcp_arg(c->pcb, c);
+    tcp_recv(c->pcb, tcp_received);
+    tcp_err(c->pcb, tcp_failed);
+    int result = 0;
+    uint64_t start = micros();
+    if (tcp_connect(c->pcb, &ip, to->port, tcp_connected) != ERR_OK)
+        result = ERR_NETWORK;
+    while (!result && !c->connected) {
+        if (!c->pcb) result = c->error;
+        else if (micros() - start > (uint64_t)to->timeout * 1000)
+            result = ERR_NO_ANSWER;
+        else keep_waiting();            // also calls net_poll()
+    }
+    if (!result) return n;
+    close_connection(c);
+    return result;
+}
+
+int net_tcp_send(const struct tcp_data *data)
+{
+    struct connection *c = find_connection(data->socket);
+    if (!c) return ERR_HANDLE;
+    const uint8_t *from = data->data;
+    uint32_t left = data->size;
+    uint64_t start = micros();
+    while (left > 0) {
+        if (!c->pcb) return c->error;
+        uint32_t part = tcp_sndbuf(c->pcb);
+        if (part > left) part = left;
+        if (part && tcp_write(c->pcb, from, part, TCP_WRITE_FLAG_COPY
+                              | (part < left ? TCP_WRITE_FLAG_MORE : 0)) == ERR_OK) {
+            tcp_output(c->pcb);
+            from += part;
+            left -= part;
+            start = micros();
+            continue;
+        }
+        if (micros() - start >= (uint64_t)data->timeout * 1000) return ERR_NO_ANSWER;
+        keep_waiting();                 // also calls net_poll()
+    }
+    return 0;
+}
+
+int net_tcp_receive(struct tcp_data *data)
+{
+    struct connection *c = find_connection(data->socket);
+    if (!c) return ERR_HANDLE;
+    if (data->size == 0) return ERR_INVALID;
+    uint64_t start = micros();
+    net_poll();
+    while (!c->data) {
+        if (c->finished) {
+            data->size = 0;
+            return 0;
+        }
+        if (!c->pcb) return c->error;
+        if (micros() - start >= (uint64_t)data->timeout * 1000) return ERR_NO_ANSWER;
+        keep_waiting();                 // also calls net_poll()
+    }
+
+    uint8_t *to = data->data;
+    uint32_t size = 0;
+    while (c->data && size < data->size) {
+        struct pbuf *p = c->data;
+        uint32_t part = p->len - c->taken;
+        if (part > data->size - size) part = data->size - size;
+        __builtin_memcpy(to + size, (uint8_t *)p->payload + c->taken, part);
+        size += part;
+        c->taken += part;
+        if (c->taken < p->len) break;
+        c->taken = 0;
+        c->data = p->next;              // free the first one, keep the others
+        if (p->next) pbuf_ref(p->next);
+        pbuf_free(p);
+    }
+    data->size = size;
+    if (c->pcb) tcp_recved(c->pcb, size);       // now there is room again
+    return 0;
+}
+
+int net_tcp_close(int n)
+{
+    struct connection *c = find_connection(n);
+    if (!c) return ERR_HANDLE;
+    close_connection(c);
+    return 0;
+}
+
 void net_close_all(unsigned owner)
 {
-    for (int i = 0; i < SOCKETS; i++)
+    for (int i = 0; i < SOCKETS; i++) {
         if (sockets[i].pcb && sockets[i].owner == owner) close_socket(&sockets[i]);
+        if (connections[i].used && connections[i].owner == owner)
+            close_connection(&connections[i]);
+    }
 }

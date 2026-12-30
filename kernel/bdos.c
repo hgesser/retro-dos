@@ -469,6 +469,18 @@ void bdos(struct frame *f)
         case 0x111:         // close UDP socket: x0 = number
             f->x[0] = (uint64_t)net_udp_close((int)f->x[0]);
             break;
+        case 0x112:         // connect by TCP: x0 = pointer
+            f->x[0] = (uint64_t)net_tcp_connect((const struct tcp_connect *)f->x[0]);
+            break;
+        case 0x113:         // send by TCP: x0 = pointer
+            f->x[0] = (uint64_t)net_tcp_send((const struct tcp_data *)f->x[0]);
+            break;
+        case 0x114:         // receive by TCP: x0 = pointer
+            f->x[0] = (uint64_t)net_tcp_receive((struct tcp_data *)f->x[0]);
+            break;
+        case 0x115:         // close TCP socket: x0 = number
+            f->x[0] = (uint64_t)net_tcp_close((int)f->x[0]);
+            break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;
     }

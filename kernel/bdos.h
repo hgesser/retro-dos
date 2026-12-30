@@ -41,6 +41,8 @@ void bdos(struct frame *f);
 
 #define ERR_NETWORK   -21       // no network, or we have no address yet
 #define ERR_NO_ANSWER -22       // nobody has answered
+#define ERR_REFUSED   -23       // the other side does not want a connection
+#define ERR_BROKEN    -24       // the connection was interrupted
 
 #define PROG_MAX      8         // this many programs fit into memory
 

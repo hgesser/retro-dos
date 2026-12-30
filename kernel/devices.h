@@ -92,6 +92,25 @@ struct udp_packet {
     void    *data;
 };
 
+// TCP: connections, on which both sides send bytes in a row. Function 112h: x0 =
+// pointer. Connect to port at ip, returns the number of the socket or an error.
+// Function 115h: x0 = number, close it. What we have sent still arrives. At the end
+// of a program this happens by itself
+struct tcp_connect {
+    uint8_t  ip[4];
+    uint32_t port;
+    uint32_t timeout;           // in milliseconds
+};
+// Function 113h: x0 = pointer. Send size bytes. Function 114h: x0 = pointer. Wait
+// for data. size is the room and then the number of bytes, at least 1. 0 = the other
+// side has finished. ERR_NO_ANSWER = nothing has happened during the timeout
+struct tcp_data {
+    int32_t  socket;
+    uint32_t size;
+    uint32_t timeout;           // in milliseconds
+    void    *data;
+};
+
 // Function 106h: where is a drive?
 #define PLACE_RAMDISK 0
 #define PLACE_SD      1

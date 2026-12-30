@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 20:51+0100\n"
+"POT-Creation-Date: 2026-12-30 21:09+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1010,6 +1010,107 @@ msgstr "keine passende Datei gefunden"
 #, c-format
 msgid "No errors found.\n"
 msgstr "Keine Fehler gefunden.\n"
+
+#: tools/wget/http.c
+msgid "https is not possible yet, only http"
+msgstr "https geht noch nicht, nur http"
+
+#: tools/wget/http.c
+msgid "only addresses with http:// are possible"
+msgstr "nur Adressen mit http:// sind möglich"
+
+#: tools/wget/http.c
+msgid "the address is not valid"
+msgstr "die Adresse ist ungültig"
+
+#: tools/wget/http.c tools/wget/stream.c
+msgid "the connection was interrupted"
+msgstr "die Verbindung wurde unterbrochen"
+
+#: tools/wget/http.c
+msgid "this is not a web server"
+msgstr "das ist kein Webserver"
+
+#: tools/wget/http.c
+#, c-format
+msgid "wget: the server answers:%s\n"
+msgstr "wget: der Server antwortet:%s\n"
+
+#: tools/wget/http.c
+msgid "the server sends a wrong size"
+msgstr "der Server schickt eine falsche Größe"
+
+#: tools/wget/http.c
+msgid "the server uses an unknown encoding"
+msgstr "der Server benutzt eine unbekannte Kodierung"
+
+#: tools/wget/http.c
+#, c-format
+msgid "wget: unexpected answer %d of the server\n"
+msgstr "wget: unerwartete Antwort %d des Servers\n"
+
+#: tools/wget/http.c
+#, c-format
+msgid "The server sends us to %s\n"
+msgstr "Der Server schickt uns zu %s\n"
+
+#: tools/wget/http.c
+msgid "the server sends us on again and again"
+msgstr "der Server schickt uns immer wieder weiter"
+
+#: tools/wget/stream.c
+msgid "the server does not answer"
+msgstr "der Server antwortet nicht"
+
+#: tools/wget/stream.c
+msgid "the server refuses the connection"
+msgstr "der Server lehnt die Verbindung ab"
+
+#: tools/wget/wget.c
+#, c-format
+msgid "%s bytes, %s KB/s"
+msgstr "%s Byte, %s KB/s"
+
+#: tools/wget/wget.c
+#, c-format
+msgid "wget: the file is too large for the drive\n"
+msgstr "wget: die Datei ist zu groß für das Laufwerk\n"
+
+#: tools/wget/wget.c
+#, c-format
+msgid "wget: cannot write to %s, is the drive full?\n"
+msgstr "wget: kann nicht in %s schreiben, ist das Laufwerk voll?\n"
+
+#: tools/wget/wget.c
+#, c-format
+msgid "wget: %s is not complete\n"
+msgstr "wget: %s ist nicht vollständig\n"
+
+#: tools/wget/wget.c
+#, c-format
+msgid ""
+"Usage: wget [-q] [-O file] address\n"
+"  -q  show nothing except errors\n"
+"  -O  name of the file, \"-\" = output\n"
+msgstr ""
+"Aufruf: wget [-q] [-O Datei] Adresse\n"
+"  -q  nur Fehler anzeigen\n"
+"  -O  Name der Datei, \"-\" = Ausgabe\n"
+
+#: tools/wget/wget.c
+#, c-format
+msgid "wget: %s already exists, use -O to overwrite it\n"
+msgstr "wget: %s gibt es schon, mit -O überschreiben\n"
+
+#: tools/wget/wget.c
+#, c-format
+msgid "wget: cannot create %s\n"
+msgstr "wget: kann %s nicht anlegen\n"
+
+#: tools/wget/wget.c
+#, c-format
+msgid "Saving as %s\n"
+msgstr "Speichere als %s\n"
 
 #: tools/x86/bios.c
 msgid "This program is a part of DOSBox and only works there"

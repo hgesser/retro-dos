@@ -16,7 +16,7 @@
 #define LWIP_ICMP           1
 #define LWIP_RAW            1       // for ping
 #define LWIP_UDP            1       // for DHCP and programs
-#define LWIP_TCP            0       // follows later
+#define LWIP_TCP            1
 #define LWIP_DHCP           1
 #define LWIP_DNS            1       // only keeps the server that DHCP tells us
 // Do not check for several seconds whether someone else uses the new address
@@ -32,7 +32,7 @@
 // Memory
 #define MEM_ALIGNMENT       8
 #define MEM_SIZE            (64 * 1024)
-#define PBUF_POOL_SIZE      48
+#define PBUF_POOL_SIZE      80
 #define PBUF_POOL_BUFSIZE   1536    // a whole packet fits into one buffer
 #define IP_REASS_MAX_PBUFS  20      // waiting for the rest of a large packet
 #define MEMP_NUM_PBUF       64
@@ -43,5 +43,17 @@
 #define ARP_QUEUEING        1
 #define ARP_QUEUE_LEN       8
 #define ETH_PAD_SIZE        2       // then IP headers are at even addresses
+
+// TCP
+#define TCP_MSS             1460
+// So many bytes may be on the way to us without waiting for an answer. More is not
+// possible without another extension of the protocol, and it has to fit into the pool
+#define TCP_WND             (44 * TCP_MSS)
+#define TCP_SND_BUF         (16 * TCP_MSS)
+#define TCP_SND_QUEUELEN    64
+#define MEMP_NUM_TCP_SEG    128
+#define MEMP_NUM_TCP_PCB    16      // 8 for programs, others are still closing
+#define LWIP_TCP_SACK_OUT   1       // tell which parts are missing
+#define LWIP_RANDOMIZE_INITIAL_LOCAL_PORTS 1
 
 #define LWIP_STATS          0
