@@ -95,6 +95,7 @@ seine Meldungen, bevor eine Sprache eingestellt ist.
 | `ntpdate` | stellt die Uhr nach einem Zeitserver im Netz |
 | `wget` | lädt eine Datei von einem Webserver, zum Beispiel `wget https://example.org/datei.zip` |
 | `ping` | prüft, ob ein Gerät antwortet, zum Beispiel `ping 192.168.1.1` oder `ping example.org`, Optionen `-n` Anzahl und `-l` Größe |
+| `sniffer` | zeigt die Pakete im Netzwerk und schreibt Dateien für Wireshark, zum Beispiel `sniffer -run ping example.org`, siehe [hier](tools/sniffer/README.md) |
 | `find`, `more`, `sort` | Text durchsuchen, seitenweise zeigen, sortieren |
 | `touch` | Zeit einer Datei setzen |
 | `x86` | führt Programme für MS-DOS aus, siehe unten |
@@ -152,9 +153,9 @@ auf dem Pi 5 und 500 und 256 auf dem Pi 4 und 400.
 | 2 | Pi 5 und 500: Pakete senden und empfangen (`arp`) | läuft auf dem Pi 500 |
 | 3 | TCP/IP, DHCP und `ping` | läuft auf dem Pi 500 |
 | 4 | Ethernet auf dem Pi 4 und 400 | läuft auf dem Pi 400 |
-| 5 | UDP und DNS (`host`), Uhrzeit aus dem Netz (`ntpdate`) | läuft auf dem Pi 400 |
-| 6 | TCP für Programme, Download über HTTP (`wget`) | läuft auf dem Pi 400 |
-| 7 | Verschlüsselung, Download über HTTPS (`wget`) | läuft auf dem Pi 400 |
+| 5 | UDP und DNS (`host`), Uhrzeit aus dem Netz (`ntpdate`) | läuft auf dem Pi 400, DNS auch auf dem Pi 500 |
+| 6 | TCP für Programme, Download über HTTP (`wget`) | läuft auf dem Pi 400 und 500 |
+| 7 | Verschlüsselung, Download über HTTPS (`wget`) | läuft auf dem Pi 400 und 500 |
 | 8 | WLAN | geplant |
 
 Die Konfiguration steht in Textdateien in `\dos\etc`. Namen und Inhalt sind wie in
@@ -205,6 +206,8 @@ Danach:
 | `make` | alles übersetzen, was sich geändert hat |
 | `make disk` | Programme, `etc` und `autoexec.bat` in `disk.img` kopieren |
 | `make run` | in QEMU starten, Strg-Q beendet |
+| `make dist` | Image für SD-Karten und USB-Sticks bauen, siehe [`dist`](dist/README.md) |
+| `make firmware` | die Firmware des Raspberry Pi dafür holen |
 | `make po` | neue Texte in die Übersetzungen in `po/` übernehmen |
 | `make clean` | alles Übersetzte löschen, die Images bleiben |
 
@@ -212,7 +215,9 @@ QEMU bildet beim Pi 4 kein USB nach. Dort kommt die Eingabe über das Terminal.
 
 ### Auf dem Pi
 
-Auf eine FAT32-Partition gehören:
+Am einfachsten geht es mit dem fertigen Image in [`dist`](dist/README.md). Es
+enthält alles und startet auf allen Modellen. Wer Retro-DOS selbst baut, braucht
+auf einer FAT32-Partition:
 
 - `pi4_firmware/config.txt`, `kernel8.img` und `disk.img` aus diesem Projekt
 - nur für den Pi 4B und 400: `start4.elf`, `fixup4.dat` und die `.dtb`-Datei des
@@ -287,9 +292,12 @@ Was an den Programmen geändert wurde, steht jeweils in der README ihres Ordners
 GW-BASIC 2026 beruht seinerseits auf den Assembler-Quellen, die
 [Microsoft veröffentlicht hat](https://github.com/microsoft/GW-BASIC).
 
-### Nötig, aber nicht enthalten
+### Nötig, aber nicht im Quelltext
 
-- Firmware des Raspberry Pi: [raspberrypi/firmware](https://github.com/raspberrypi/firmware/tree/master/boot)
+- Firmware des Raspberry Pi: [raspberrypi/firmware](https://github.com/raspberrypi/firmware/tree/master/boot).
+  `make firmware` holt die Dateien für den Pi 4B und 400. Sie stecken nur im
+  fertigen Image in `dist` und behalten ihre eigenen Lizenzen, siehe
+  [`dist/licenses`](dist/licenses/readme.txt)
 
 ### Zum Nachschlagen
 

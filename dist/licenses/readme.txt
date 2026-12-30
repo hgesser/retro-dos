@@ -1,0 +1,116 @@
+Licenses of Retro-DOS and of everything that comes with it
+==========================================================
+
+Version @VERSION@
+
+The source code of all programs here, including the parts from others but not
+the Raspberry Pi firmware, is at
+
+  https://github.com/hgesser/retro-dos
+  commit @COMMIT@
+
+The README files there tell what was changed in the parts from others.
+
+Retro-DOS itself: kernel, C library and all programs not listed below
+  Copyright (C) 2026 Hans-Georg Esser
+  GNU GPL, version 2 or later: gpl-2.0.txt
+
+
+Programs
+--------
+
+EDIT (edit.com, edit.hlp): FreeDOS EDIT 0.9c, based on D-Flat
+  Authors: edit-authors.txt. https://github.com/boeckmann/edit
+  GNU GPL, version 2: gpl-2.0.txt
+
+GW-BASIC 2026 (gwbasic.com)
+  Copyright (c) 2026 Eremey Valetov
+  https://github.com/evvaletov/gw-basic-2026
+  MIT license: gwbasic.txt
+
+NC (nc.com, ncn.mnu, ncn.ext, tools.mnu): NCN 0.8, Network Commander for DOS
+  Copyright (c) 2026 Kopf2k
+  https://sourceforge.net/projects/dos-smb-commander/
+  Mozilla Public License 2.0: mpl-2.0.txt
+  Source code: directory tools/nc at the address above
+
+netcat.com, httpserv.com, ircjr.com: from mTCP
+  Copyright (C) Michael B. Brutman. https://github.com/mbbrutman/mTCP
+  GNU GPL, version 3 or later: gpl-3.0.txt
+
+
+Libraries inside the kernel and the programs
+--------------------------------------------
+
+lwIP 2.2.1 (kernel), TCP/IP
+  Copyright (c) 2001-2004 Swedish Institute of Computer Science and others
+  3-clause BSD license: lwip.txt
+
+musl 1.1.21 (C library), mathematical functions and regular expressions
+  Copyright (c) 2005-2014 Rich Felker, et al.
+  Parts by Sun Microsystems, FreeBSD and Ville Laurikari (TRE)
+  MIT license and others: musl.txt
+
+Mbed TLS 4.1.2 with TF-PSA-Crypto (wget.com)
+  Copyright The Mbed TLS Contributors. https://github.com/Mbed-TLS/mbedtls
+  Used under the GNU GPL, version 2 or later: mbedtls.txt
+
+zlib 1.4 (programs for archives, file.com)
+  Copyright (C) Jean-loup Gailly and Mark Adler
+  zlib license: zlib.txt
+
+bzip2 1.0.8 (programs for archives, file.com)
+  Copyright (C) Julian Seward
+  BSD-style license: bzip2.txt
+
+liblzma from XZ Utils 5.8.5 (programs for archives, file.com)
+  https://tukaani.org/xz/
+  0BSD: xz.txt
+
+file and libmagic 5.48 (file.com, magic.mgc)
+  Copyright (c) Ian F. Darwin, Christos Zoulas and others
+  2-clause BSD license: libmagic.txt
+
+
+Fonts and data
+--------------
+
+Spleen 8x16 (font of the text screen)
+  Copyright (c) 2018-2026, Frederic Cambus
+  2-clause BSD license: spleen.txt
+
+font8x8 (font of GW-BASIC in graphics modes)
+  Daniel Hepper, Marcel Sondaar, IBM. Public domain: font8x8.txt
+
+pci.ids, usb.ids (names of devices, comments and variants removed)
+  pci.ids: Copyright Martin Mares and Albert Pool. https://pci-ids.ucw.cz/
+  usb.ids: maintained by Stephen J. Gowdy. http://www.linux-usb.org/
+  Used under the GNU GPL, version 2 or later: gpl-2.0.txt
+
+cert.pem (certificates of the authorities that Mozilla trusts)
+  From https://curl.se/docs/caextract.html, unchanged
+  Mozilla Public License 2.0: mpl-2.0.txt
+
+
+Raspberry Pi firmware
+---------------------
+
+These files are not part of Retro-DOS, they are only on the same medium. They
+come unchanged from https://github.com/raspberrypi/firmware
+commit 9e4cd2592a1012a79b70e1abe6ed71953c4a0c37
+
+start4.elf, fixup4.dat
+  Copyright (c) 2006, Broadcom Corporation.
+  Copyright (c) 2015, Raspberry Pi (Trading) Ltd
+  Not free software. They may be passed on unchanged, and may only be used with
+  a Raspberry Pi: raspberry-pi-firmware.txt
+
+bcm2711-rpi-400.dtb, bcm2711-rpi-4-b.dtb
+  Descriptions of the hardware from Linux, GNU GPL, version 2: linux.txt
+  Source code: directory dtb-source, from https://github.com/raspberrypi/linux
+  commit 303cc1dea26799eb7e81fc76d40779d8239eb01f. To build them:
+
+  cd dtb-source
+  cpp -nostdinc -undef -D__DTS__ -x assembler-with-cpp -I include \
+      arch/arm/boot/dts/broadcom/bcm2711-rpi-400.dts | \
+      dtc -@ -I dts -O dtb -o bcm2711-rpi-400.dtb -

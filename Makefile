@@ -4,6 +4,8 @@
 # make         build everything that has changed
 # make run     start in QEMU
 # make disk    copy the programs and autoexec.bat to the image
+# make dist    build the image for an SD card or a USB stick, see dist/README.md
+# make firmware  fetch the Raspberry Pi firmware that make dist needs
 # make po      take over new texts into the translations
 # make clean   delete everything built (disk.img and sdcard.img stay)
 
@@ -231,7 +233,26 @@ disk: all
 	mkdir -p mnt/dos/etc/ssl && cp -X $(TOOL_FILES) $(DISK_FILES) mnt/dos/ && cp -X $(ETC_FILES) mnt/dos/etc/ && cp -X $(SSL_FILES) mnt/dos/etc/ssl/ && cp -X autoexec.bat mnt/ ; hdiutil detach mnt
 	rmdir mnt
 
+# ---- Distribution ----
+
+# Image with everything a Raspberry Pi needs. It names the commit it was built
+# from, so commit all changes before
+dist: all
+	@TOOL_FILES="$(TOOL_FILES)" DISK_FILES="$(DISK_FILES)" ETC_FILES="$(ETC_FILES)" \
+	    SSL_FILES="$(SSL_FILES)" dist/image.sh
+
+# Firmware for the Pi 4B and 400, always the same tested version. For a new one
+# change the commit here and in dist/licenses/readme.txt, the checksums and the
+# source code in dist/licenses/dtb-source
+FIRMWARE_COMMIT = 9e4cd2592a1012a79b70e1abe6ed71953c4a0c37
+FIRMWARE_URL    = https://raw.githubusercontent.com/raspberrypi/firmware/$(FIRMWARE_COMMIT)/boot
+firmware:
+	cd pi4_firmware && for f in $$(awk '{ print $$2 }' ../dist/firmware.sha256); do \
+	    curl -fsSL -o $$f $(FIRMWARE_URL)/$$f || exit 1; \
+	done && shasum -a 256 -c ../dist/firmware.sha256
+
 clean:
+	rm -f dist/*.img
 	rm -f kernel8.elf kernel8.img kernel/*.o kernel/*.d tools/*.o tools/*.d tools/*.a
 	rm -f $(LWIP_OBJS) $(LWIP_OBJS:.o=.d)
 	rm -f libc/*.o libc/*.d libc/*.a libc/math/*.o libc/math/*.d \
@@ -241,6 +262,6 @@ clean:
 	rm -f $(CLEAN_FILES) ids/disk/*.ids po/*.mo
 	rm -f tools/*/*.o tools/*/*.d tools/*/*.elf tools/*/*.com
 
-.PHONY: all run disk po clean
+.PHONY: all run disk dist firmware po clean
 
 -include $(wildcard $(MBEDTLS_OBJS:.o=.d) kernel/*.d kernel/lwip/*/*.d kernel/lwip/*/*/*.d kernel/lwip/*/*/*/*.d libc/*.d libc/math/*.d libc/regex/*.d tools/*.d tools/*/*.d libs/*/*.d libs/*/*/*.d)
