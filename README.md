@@ -178,8 +178,8 @@ Pi 5.
 | 1 | start, serial ports, RAM disk A:, COMMAND.COM | works on the Pi 500 |
 | 2 | screen | works on the Pi 500 |
 | 3 | SD card as C: | works on the Pi 500 |
-| 4 | USB keyboards at the RP1 | built in, not yet tested on real hardware |
-| 5 | USB media as D: and up | planned |
+| 4 | USB keyboards at the RP1 | works on the Pi 500 |
+| 5 | USB media as D: and up | built in, not yet tested on real hardware |
 
 The firmware decides about the resolution. Retro-DOS enlarges its 640 x 480
 pixels as far as whole numbers allow and centers them. The monitor has to be

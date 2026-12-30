@@ -182,7 +182,7 @@ static int wait_ready(struct disk *k)
 
 static void message(const struct disk *k, const char *s)
 {
-    print("USB device ");  print_decimal(k->device->slot);
+    print("USB device ");  print_decimal(usb_number(k->device));
     if (k->units > 1) {
         print(", slot ");  print_decimal(k->unit + 1);
     }
@@ -225,8 +225,8 @@ void usbdisk_add(struct usb_device *d, uint32_t interface)
             start_medium(k);
             continue;
         }
-        message(k, r == NO_MEDIUM ? ": kein Medium eingelegt\r\n"
-                                  : ": Speicher ist nicht bereit\r\n");
+        message(k, r == NO_MEDIUM ? ": no medium inserted\r\n"
+                                  : ": storage is not ready\r\n");
         if (k->gone) return;
     }
 }
@@ -258,7 +258,7 @@ uint32_t usbdisk_medium(int disk)
 int usbdisk_where(int disk, uint32_t *device)
 {
     const struct disk *k = &disks[disk];
-    *device = k->device ? k->device->slot : 0;
+    *device = k->device ? usb_number(k->device) : 0;
     return k->units > 1 ? k->unit + 1 : 0;
 }
 

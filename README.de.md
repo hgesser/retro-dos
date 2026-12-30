@@ -180,8 +180,8 @@ nicht nach.
 | 1 | Start, serielle Anschlüsse, RAM-Disk A:, COMMAND.COM | läuft auf dem Pi 500 |
 | 2 | Bildschirm | läuft auf dem Pi 500 |
 | 3 | SD-Karte als C: | läuft auf dem Pi 500 |
-| 4 | USB-Tastaturen am RP1 | eingebaut, auf echter Hardware noch ungetestet |
-| 5 | USB-Datenträger ab D: | geplant |
+| 4 | USB-Tastaturen am RP1 | läuft auf dem Pi 500 |
+| 5 | USB-Datenträger ab D: | eingebaut, auf echter Hardware noch ungetestet |
 
 Die Auflösung bestimmt die Firmware. Retro-DOS vergrößert seine 640 x 480 Pixel
 so weit, wie es ganzzahlig passt, und zeigt sie in der Mitte. Der Monitor muss

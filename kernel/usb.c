@@ -147,6 +147,13 @@ static uint32_t bus_number(const struct usb_device *d)
     return d->controller * 2 + (d->speed >= USB_SUPER ? 2 : 1);
 }
 
+// Every controller counts its slots from 1. So use the place in our own list,
+// then no two devices have the same number
+uint32_t usb_number(const struct usb_device *d)
+{
+    return d - devices + 1;
+}
+
 // A line like that of lsusb. What is
 // not in usb.ids the device should name itself
 static void list(struct usb_device *d, uint32_t vendor_text,
@@ -159,9 +166,10 @@ static void list(struct usb_device *d, uint32_t vendor_text,
     print("Bus 00");
     print_decimal(bus_number(d));
     print(" Device ");
-    print_decimal(d->slot / 100);
-    print_decimal(d->slot / 10 % 10);
-    print_decimal(d->slot % 10);
+    uint32_t number = usb_number(d);
+    print_decimal(number / 100);
+    print_decimal(number / 10 % 10);
+    print_decimal(number % 10);
     print(": ID ");  print_digits(d->id >> 16, 4);
     print(":");      print_digits(d->id & 0xFFFF, 4);
     print(" ");      print(d->vendor[0] ? d->vendor : "Unknown vendor");
@@ -179,12 +187,12 @@ int usb_device_info(uint32_t n, struct usb_info *info)
         if (!d->slot || n-- > 0) continue;
         *info = (struct usb_info){
             .bus        = bus_number(d),
-            .number     = d->slot,
+            .number     = usb_number(d),
             .vendor_id  = d->id >> 16,
             .product_id = d->id & 0xFFFF,
             .class      = d->class,
             .speed      = d->speed <= 5 ? speeds[d->speed] : 0,
-            .hub        = d->hub ? d->hub->slot : 0,
+            .hub        = d->hub ? usb_number(d->hub) : 0,
             .port       = d->port,
             .ports      = d->ports,
         };

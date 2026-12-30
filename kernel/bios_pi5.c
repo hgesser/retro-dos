@@ -1,9 +1,8 @@
 // Retro-DOS
 // bios_pi5.c: Raspberry Pi 5 and 500 (Broadcom BCM2712)
 //
-// This works so far: start, serial ports, screen, RAM disk, SD card, USB
-// keyboards. USB media will follow. Many things can go wrong on a new model, so
-// every step reports on the serial ports
+// Many things can go wrong on a new model that no emulator knows, so every step
+// reports on the serial ports
 
 #include "bios.h"
 #include "bios_common.h"
@@ -303,8 +302,10 @@ static void sd_report(void)
     print("\r\n");
 }
 
-// Read the start of the card twice. Both times it has to be the same
-static void sd_test(void)
+static int pi5_read_block(int dev, uint32_t block, void *buf);
+
+// Read the start of a medium twice. Both times it has to be the same
+static int medium_test(int dev)
 {
     static uint8_t block[512];
     uint32_t sums[2];
@@ -312,20 +313,20 @@ static void sd_test(void)
     for (int i = 0; i < 2; i++) {
         uint32_t sum = 0;
         for (uint32_t n = 0; n < 256; n++) {
-            if (sd_read(n, block) != 0) {
-                print("SD card: cannot read block ");  print_decimal(n);
+            if (pi5_read_block(dev, n, block) != 0) {
+                print("cannot read block ");  print_decimal(n);
                 print("\r\n");
-                common_sd_error();
-                return;
+                return -1;
             }
             for (int j = 0; j < 512; j++) sum = sum * 31 + block[j];
         }
         sums[i] = sum;
     }
     uint32_t us = micros() - start;
-    print("SD card: read 2 x 128 KB in ");  print_decimal(us / 1000);
+    print("read 2 x 128 KB in ");  print_decimal(us / 1000);
     print(sums[0] == sums[1] ? " ms, both the same.\r\n"
                              : " ms, but they are DIFFERENT.\r\n");
+    return 0;
 }
 
 static void pi5_sd_init(void)
@@ -358,7 +359,8 @@ static void pi5_sd_init(void)
 
     int r = common_sd_find(&pi5_sd);
     if (r == SD_OK) {
-        sd_test();
+        print("SD card: ");
+        if (medium_test(DEV_SD) != 0) common_sd_error();
         return;
     }
     print(r == SD_NO_CARD ? "No SD card found.\r\n" : "SD card: failed.\r\n");
@@ -429,6 +431,18 @@ static void pi5_usb_init(void)
         print_hex(xhci_port_state(port));
     }
     print("\r\n");
+
+    for (int i = 0; i < USB_DISKS; i++) {
+        uint32_t device;
+        if (!usbdisk_medium(i)) continue;
+        int slot = usbdisk_where(i, &device);
+        print("USB medium, device ");  print_decimal(device);
+        if (slot) {
+            print(", slot ");          print_decimal(slot);
+        }
+        print(": ");
+        medium_test(DEV_USB + i);
+    }
 }
 
 // ---- Start ----
@@ -488,7 +502,6 @@ static void pi5_find_devices(void)
     common_print_speed();
     pi5_sd_init();
     pi5_usb_init();
-    print("USB media are not supported on this model yet.\r\n");
 }
 
 static void pi5_poll_devices(void)
@@ -500,7 +513,7 @@ static void pi5_poll_devices(void)
 static uint32_t pi5_medium(int dev)
 {
     if (dev == DEV_RAMDISK) return 1;
-    return dev == DEV_SD ? common_sd_medium() : 0;
+    return dev == DEV_SD ? common_sd_medium() : usbdisk_medium(dev - DEV_USB);
 }
 
 static int pi5_pci_device(uint32_t n, struct pci_info *info)
@@ -513,12 +526,14 @@ static int pi5_pci_device(uint32_t n, struct pci_info *info)
 static int pi5_read_block(int dev, uint32_t block, void *buf)
 {
     if (dev == DEV_SD) return sd_read(block, buf);
+    if (dev >= DEV_USB) return usbdisk_read(dev - DEV_USB, block, buf);
     return dev == DEV_RAMDISK ? ramdisk_read(block, buf) : -1;
 }
 
 static int pi5_write_block(int dev, uint32_t block, const void *buf)
 {
     if (dev == DEV_SD) return sd_write(block, buf);
+    if (dev >= DEV_USB) return usbdisk_write(dev - DEV_USB, block, buf);
     return dev == DEV_RAMDISK ? ramdisk_write(block, buf) : -1;
 }
 

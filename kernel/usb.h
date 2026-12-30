@@ -16,6 +16,9 @@ int  usb_device_info(uint32_t n, struct usb_info *info);
 // Requests to the device without data
 int  usb_clear_halt(struct usb_device *d, struct endpoint *e);
 
+// Number of a device in messages, from 1
+uint32_t usb_number(const struct usb_device *d);
+
 // ---- usbdisk.c ----
 
 // Take over a device with mass storage, also several cards in one reader. Its
