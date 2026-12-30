@@ -86,7 +86,21 @@ seine Meldungen, bevor eine Sprache eingestellt ist.
 | `lspci`, `lsusb` | Geräte am PCI-Bus und am USB |
 | `find`, `more`, `sort` | Text durchsuchen, seitenweise zeigen, sortieren |
 | `touch` | Zeit einer Datei setzen |
+| `x86` | führt Programme für MS-DOS aus, siehe unten |
 | `hello`, `ctest` | Beispiel und Test der C-Bibliothek |
+
+### Programme für MS-DOS
+
+COMMAND.COM startet auch `.com`- und `.exe`-Dateien für MS-DOS. Ist ein Programm
+nicht für Retro-DOS gemacht, gibt es dieses an `x86` weiter. Der Emulator führt
+die Befehle eines 8086 und 80186 nacheinander aus und reicht Aufrufe von DOS
+(`int 21h`) an unser eigenes BDOS weiter. Es gibt also keinen nachgebildeten PC,
+und die Programme arbeiten mit denselben Laufwerken und Dateien wie alle anderen.
+
+Das reicht für Programme, die ihren Text über DOS oder das BIOS ausgeben. Es
+fehlen noch: Bildschirmspeicher (`B800h`), Grafik, File Control Blocks von DOS 1,
+residente Programme, Koprozessor und Befehle ab dem 286. Mehr dazu steht in
+[`tools/x86`](tools/x86/README.md) (englisch).
 
 ### Für eigene Programme
 
@@ -96,7 +110,7 @@ seine Meldungen, bevor eine Sprache eingestellt ist.
 - Bibliotheken zum Packen in `libs/`, mit gemeinsamer Schnittstelle (`pack.h`),
   und zum Erkennen von Dateitypen (`magic.h`)
 - Ein Programm ist eine `.com`-Datei mit kleinem Kopf (`kernel/program.h`). Der Kernel
-  prüft ihn und startet nichts, was nicht für Retro-DOS gemacht ist
+  prüft ihn vor dem Start
 - Meldungen in mehreren Sprachen mit `gettext` (`libintl.h`): im Programm
   `_("text")` schreiben und die Übersetzung in `po/de.po` eintragen. `make po`
   sammelt neue Texte ein

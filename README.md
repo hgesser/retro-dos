@@ -85,7 +85,21 @@ any language is set.
 | `lspci`, `lsusb` | devices on the PCI bus and on USB |
 | `find`, `more`, `sort` | search text, show it page by page, sort it |
 | `touch` | set the time of a file |
+| `x86` | runs programs for MS-DOS, see below |
 | `hello`, `ctest` | example and test of the C library |
+
+### Programs for MS-DOS
+
+COMMAND.COM also starts `.com` and `.exe` files for MS-DOS. If a program was not
+made for Retro-DOS, it passes it on to `x86`. This emulator executes the
+instructions of an 8086 and 80186 one after the other and passes calls of DOS
+(`int 21h`) on to our own BDOS. So there is no emulated PC, and the programs work
+with the same drives and files as all the others.
+
+This is enough for programs that print their text through DOS or the BIOS. Not
+there yet: screen memory (`B800h`), graphics, file control blocks of DOS 1,
+resident programs, coprocessor, instructions of the 286 and later. More about it
+is in [`tools/x86`](tools/x86/README.md).
 
 ### For your own programs
 
@@ -95,7 +109,7 @@ any language is set.
 - Compression libraries in `libs/` with a common interface (`pack.h`), and one
   for recognizing file types (`magic.h`)
 - A program is a `.com` file with a small header (`kernel/program.h`). The kernel
-  checks it and starts nothing that was not made for Retro-DOS
+  checks it before the start
 - Messages in several languages with `gettext` (`libintl.h`): write `_("text")` in
   the program and add the translation to `po/de.po`. `make po` collects new texts
 - 2 MB of space per program, more is available through `malloc`

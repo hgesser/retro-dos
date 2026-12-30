@@ -27,9 +27,10 @@ static int handles_break[PROG_MAX + 1];
 // May a program with this header start? 0 = yes, otherwise ERR_...
 static int check_header(const struct program_header *h, uint64_t size)
 {
-    if (size < sizeof *h) return ERR_FORMAT;
+    if (size == 0) return ERR_FORMAT;
+    if (size < sizeof *h) return ERR_FOREIGN;
     for (int i = 0; i < 8; i++)
-        if (h->magic[i] != PROGRAM_MAGIC[i]) return ERR_FORMAT;
+        if (h->magic[i] != PROGRAM_MAGIC[i]) return ERR_FOREIGN;
     if (h->version > PROGRAM_VERSION) return ERR_VERSION;
     if (size < h->file_size) return ERR_FORMAT;     // truncated
     if (size > PROG_ROOM || h->memory_size > PROG_ROOM) return ERR_MEMORY;

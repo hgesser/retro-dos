@@ -2,6 +2,7 @@
 // command.c
 
 #include <nls.h>
+#include <process.h>
 #include <stdint.h>
 #include "bdos.h"
 
@@ -204,6 +205,7 @@ static void dir_name(const struct find_data *f, int colors, int brackets)
     const char *c = "";
     if (f->attr & FILE_DIR)                     c = COLOR_DIR;
     else if (equal(extension(f->name), ".com")) c = COLOR_COM;
+    else if (equal(extension(f->name), ".exe")) c = COLOR_COM;
     else if (equal(extension(f->name), ".bat")) c = COLOR_BAT;
 
     brackets = brackets && (f->attr & FILE_DIR);
@@ -404,7 +406,8 @@ static void out_error(int64_t error)
         case ERR_BREAK:     text = _("Cancelled");                          break;
         case ERR_EXISTS:    text = _("Name already exists");                break;
         case ERR_NOT_EMPTY: text = _("Directory is not empty");             break;
-        case ERR_FORMAT:    text = _("Not a Retro-DOS program, or damaged"); break;
+        case ERR_FORMAT:    text = _("Not a program, or damaged"); break;
+        case ERR_FOREIGN:   text = _("x86.com is missing, it runs MS-DOS programs"); break;
         case ERR_VERSION:   text = _("The program needs a newer Retro-DOS"); break;
         case ERR_MEMORY:    text = _("Not enough memory");                  break;
         case ERR_CURRENT:   text = _("Directory is a current directory");   break;
@@ -1264,13 +1267,13 @@ static const char *extension(const char *path)
 }
 
 // Find and start a program or batch file in a directory, 0 = found. Without an
-// extension first .com, then .bat
+// extension first .com, then .exe, then .bat
 static int run_in(const char *dir, const char *cmd, const char *args)
 {
-    static const char endings[2][5] = { ".com", ".bat" };
+    static const char endings[3][5] = { ".com", ".exe", ".bat" };
     char name[2 * LINE_SIZE + 8], full[PATH_SIZE];
 
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < 3; i++) {
         copy(name, dir);
         copy(name + length(name), cmd);
         if (*extension(cmd) == 0)
@@ -1280,9 +1283,8 @@ static int run_in(const char *dir, const char *cmd, const char *args)
 
         int64_t attr = bdos_call(0x43, (uint64_t)name);
         if (attr < 0 || (attr & FILE_DIR)) continue;
-        if (i == 0) {
-            int64_t error = bdos_call3(0x4B, (uint64_t)name, (uint64_t)args,
-                                       (uint64_t)env);
+        if (i < 2) {
+            int64_t error = run_program(name, args, env);
             if (error) out_error(error);
             return 0;
         }

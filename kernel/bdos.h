@@ -33,9 +33,10 @@ void bdos(struct frame *f);
 #define ERR_BREAK     -15       // cancelled with Ctrl-C
 
 #define ERR_END       -16       // end of redirected input
-#define ERR_FORMAT    -17       // not a Retro-DOS program, or damaged
+#define ERR_FORMAT    -17       // program is damaged
 #define ERR_VERSION   -18       // program needs a newer Retro-DOS
 #define ERR_MEMORY    -19       // not enough memory for the program
+#define ERR_FOREIGN   -20       // not made for Retro-DOS, maybe for MS-DOS
 
 #define PROG_MAX      8         // this many programs fit into memory
 

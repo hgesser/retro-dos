@@ -1,0 +1,42 @@
+# x86: programs for MS-DOS
+
+`x86 program [parameters]` runs a `.com` or `.exe` file for MS-DOS. COMMAND.COM
+does this on its own as soon as the kernel reports that a program was not made for
+Retro-DOS. The header of the file decides about `.com` or `.exe`, not the name.
+
+| File | Task |
+|---|---|
+| `cpu.c` | the processor: 8086 with the instructions of the 80186 |
+| `main.c` | loads the program, relocates `.exe` files, creates the PSP |
+| `memory.c` | the 640 KB with control blocks as in MS-DOS |
+| `dos.c` | `int 21h`, translates calls for the BDOS |
+| `files.c` | handles, short names, searching for files |
+| `bios.c` | the other interrupts, clock, keyboard |
+
+## How it works
+
+The emulator is a normal program with 1 MB of memory for the x86 program. All
+interrupt vectors point to segment `F000h`. For every interrupt there is the
+instruction `F1h` with a number, which calls our C code, and an `IRET`. Programs can
+therefore change vectors and call the old routine as usual.
+
+If the program starts another one (`int 21h`, function `4Bh`), that runs in an
+emulator of its own, or directly if it was made for Retro-DOS.
+
+Files with long names appear with their short ones, such as `LONGNA~1.TXT`. We
+claim to be MS-DOS 5.0.
+
+## What is missing
+
+- Text that is written directly to the screen memory. The program runs, but one
+  sees nothing. `x86` points this out
+- Graphics, mouse, sound, printer and serial port. The latter two swallow
+  everything
+- The file functions of DOS 1 with file control blocks (`0Fh` to `28h`)
+- Resident programs, DOS extenders, extended memory
+- Coprocessor. Programs that check for one work without it
+- Instructions of the 286 and later. The flags look as on an 8086, so programs
+  usually notice that
+
+Ctrl-C also ends a program that only computes, unless it reads single keys or
+handles Ctrl-C itself.

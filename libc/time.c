@@ -6,40 +6,9 @@
 #include <time.h>
 #include "internal.h"
 
-// Days from 1970-01-01 to the date. Here the year starts in March, so that the
-// leap day is at the end
-static long days_from_date(long y, int m, int d)
-{
-    if (m <= 2) y--;
-    long era = (y >= 0 ? y : y - 399) / 400;
-    long year = y - era * 400;
-    long day = (153 * (m > 2 ? m - 3 : m + 9) + 2) / 5 + d - 1;
-    return era * 146097 + year * 365 + year / 4 - year / 100 + day - 719468;
-}
-
-static long clock_now(void)             // hundredths since 1970
-{
-    struct date_time t;
-    bdos_call(0x2A, (uint64_t)&t);
-    return ((days_from_date(t.year, t.month, t.day) * 24 + t.hour) * 3600
-            + t.minute * 60 + t.second) * 100 + t.hundredth;
-}
-
-static long clock_start;
-
-void __clock_init(void)
-{
-    clock_start = clock_now();
-}
-
-clock_t clock(void)
-{
-    return clock_now() - clock_start;
-}
-
 time_t time(time_t *t)
 {
-    time_t now = clock_now() / 100;
+    time_t now = __clock_now() / 100;
     if (t) *t = now;
     return now;
 }
@@ -47,7 +16,7 @@ time_t time(time_t *t)
 int timespec_get(struct timespec *t, int base)
 {
     if (base != TIME_UTC) return 0;
-    long now = clock_now();
+    long now = __clock_now();
     t->tv_sec  = now / 100;
     t->tv_nsec = now % 100 * 10000000;
     return base;
@@ -68,13 +37,13 @@ struct tm *localtime(const time_t *t)
 
     long year = 1970 + days / 366;              // at most too small
     if (days < 0) year = 1970 + days / 365 - 1;
-    while (days_from_date(year + 1, 1, 1) <= days) year++;
+    while (__days_from_date(year + 1, 1, 1) <= days) year++;
     int month = 1;
-    while (month < 12 && days_from_date(year, month + 1, 1) <= days) month++;
+    while (month < 12 && __days_from_date(year, month + 1, 1) <= days) month++;
     r.tm_year  = year - 1900;
     r.tm_mon   = month - 1;
-    r.tm_mday  = days - days_from_date(year, month, 1) + 1;
-    r.tm_yday  = days - days_from_date(year, 1, 1);
+    r.tm_mday  = days - __days_from_date(year, month, 1) + 1;
+    r.tm_yday  = days - __days_from_date(year, 1, 1);
     r.tm_isdst = 0;
     return &r;
 }
@@ -92,7 +61,7 @@ time_t mktime(struct tm *t)
         month += 12;
         year--;
     }
-    time_t r = ((days_from_date(year + 1900, month + 1, 1) + t->tm_mday - 1)
+    time_t r = ((__days_from_date(year + 1900, month + 1, 1) + t->tm_mday - 1)
                 * 24 + t->tm_hour) * 3600 + t->tm_min * 60L + t->tm_sec;
     *t = *localtime(&r);
     return r;

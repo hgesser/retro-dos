@@ -16,3 +16,4 @@ tools/file/mkmagic
 tools/edit/help/fixhelp
 Documentation/*
 ids/disk/
+*.dmg

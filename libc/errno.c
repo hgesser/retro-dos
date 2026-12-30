@@ -25,6 +25,7 @@ int __set_errno(int64_t error)
         case ERR_NAME:
         case ERR_INVALID:   errno = EINVAL;     break;
         case ERR_FORMAT:
+        case ERR_FOREIGN:
         case ERR_VERSION:   errno = ENOEXEC;    break;
         case ERR_MEMORY:    errno = ENOMEM;     break;
         case ERR_FULL:      errno = ENOSPC;     break;
