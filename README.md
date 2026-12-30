@@ -85,6 +85,7 @@ any language is set.
 | `df` | size and free space of the drives |
 | `lspci`, `lsusb` | devices on the PCI bus and on USB |
 | `ipconfig` | network adapter with address and connection, so far only on the Pi 5 and 500 |
+| `arp` | asks on the network who has an IP address |
 | `find`, `more`, `sort` | search text, show it page by page, sort it |
 | `touch` | set the time of a file |
 | `x86` | runs programs for MS-DOS, see below |
@@ -127,12 +128,12 @@ for other Pi models.
 
 ### Network
 
-Support for the network is being added in stages. It cannot transfer any data yet.
+Support for the network is being added in stages. It cannot transfer files yet.
 
 | Stage | Content | State |
 |---|---|---|
 | 1 | Pi 5 and 500: find the Ethernet adapter, detect the cable and speed (`ipconfig`) | works on the Pi 500 |
-| 2 | Pi 5 and 500: send and receive packets | planned |
+| 2 | Pi 5 and 500: send and receive packets (`arp`) | works on the Pi 500 |
 | 3 | TCP/IP, DHCP and `ping` | planned |
 | 4 | Ethernet on the Pi 4 and 400 | planned |
 | 5 | UDP and DNS | planned |

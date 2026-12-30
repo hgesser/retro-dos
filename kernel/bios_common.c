@@ -87,6 +87,12 @@ uint64_t common_memory_end(uint64_t limit)
     return memory_end;
 }
 
+uint64_t common_reserve(uint64_t size)
+{
+    memory_end = (memory_end & ~(size - 1)) - size;
+    return memory_end;
+}
+
 void common_free_memory(uint64_t *start, uint64_t *end)
 {
     *start = RAMDISK_BASE + RAMDISK_SIZE;

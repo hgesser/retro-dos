@@ -54,6 +54,37 @@ void phy_start(const struct phy_bus *bus, uint32_t address)
     bus->write(address, CONTROL, CONTROL_NEGOTIATE | CONTROL_RESTART);
 }
 
+// As in Linux (drivers/net/phy/broadcom.c, bcm54xx_config_clock_delay). These
+// chips have more settings than registers, so some registers are doors to
+// several of them
+#define BROADCOM        0x600D84A0  // BCM54210E and BCM54213PE
+#define EXTRA           0x18        // bits 0-2 or 12-14: number of the setting
+#define EXTRA_MISC      7
+#define EXTRA_READ      (EXTRA_MISC << 12 | 7)
+#define EXTRA_WRITE     (1u << 15 | EXTRA_MISC)
+#define DELAY_RECEIVE   (1u << 8)
+#define SHADOW          0x1C        // bits 10-14: number of the setting
+#define SHADOW_CLOCK    (3u << 10)
+#define SHADOW_WRITE    (1u << 15)
+#define DELAY_SEND      (1u << 9)
+
+void phy_delays(const struct phy_bus *bus, uint32_t address, int receiving,
+                int sending, uint32_t *before)
+{
+    *before = 0;
+    if ((phy_id(bus, address) & ~0xFu) != BROADCOM) return;
+    bus->write(address, EXTRA, EXTRA_READ);
+    uint32_t misc = bus->read(address, EXTRA);
+    bus->write(address, SHADOW, SHADOW_CLOCK);
+    uint32_t clock = bus->read(address, SHADOW) & 0x3FF;
+    *before = misc << 16 | clock;
+
+    misc = receiving ? misc | DELAY_RECEIVE : misc & ~DELAY_RECEIVE;
+    bus->write(address, EXTRA, EXTRA_WRITE | misc);
+    clock = sending ? clock | DELAY_SEND : clock & ~DELAY_SEND;
+    bus->write(address, SHADOW, SHADOW_WRITE | SHADOW_CLOCK | clock);
+}
+
 void phy_state(const struct phy_bus *bus, uint32_t address,
                struct net_info *info)
 {

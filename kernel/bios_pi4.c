@@ -3,6 +3,7 @@
 // bios_pi4.c: Raspberry Pi 4B and 400, also QEMU (raspi4b)
 
 #include <stdint.h>
+#include "bdos.h"
 #include "bios.h"
 #include "bios_common.h"
 #include "console.h"
@@ -258,6 +259,22 @@ static int pi4_net_device(uint32_t n, struct net_info *info)
     return -1;
 }
 
+static int pi4_net_send(uint32_t n, const void *data, uint32_t size)
+{
+    (void)n;
+    (void)data;
+    (void)size;
+    return ERR_NOT_FOUND;
+}
+
+static int pi4_net_receive(uint32_t n, void *data, uint32_t room)
+{
+    (void)n;
+    (void)data;
+    (void)room;
+    return ERR_NOT_FOUND;
+}
+
 // Without a running bus even looking would crash
 static int pi4_pci_device(uint32_t n, struct pci_info *info)
 {
@@ -305,6 +322,8 @@ const struct bios bios_pi4 = {
     .pci_device = pi4_pci_device,
     .usb_device = usb_device_info,
     .net_device = pi4_net_device,
+    .net_send = pi4_net_send,
+    .net_receive = pi4_net_receive,
     .free_memory = common_free_memory,
     .read_block = pi4_read_block,
     .write_block = pi4_write_block,

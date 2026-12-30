@@ -27,6 +27,10 @@ struct bios {
     int  (*pci_device)(uint32_t n, struct pci_info *info);
     int  (*usb_device)(uint32_t n, struct usb_info *info);
     int  (*net_device)(uint32_t n, struct net_info *info);
+    // Packets as they are on the cable, from the address of the receiver on.
+    // Neither waits. receive returns the size, 0 = none there. Errors: ERR_...
+    int  (*net_send)(uint32_t n, const void *data, uint32_t size);
+    int  (*net_receive)(uint32_t n, void *data, uint32_t room);
     // Memory not needed by the kernel, the programs and the RAM disk
     void (*free_memory)(uint64_t *start, uint64_t *end);
     int  (*read_block)(int dev, uint32_t block, void *buf);  // 0 = OK

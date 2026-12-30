@@ -87,6 +87,7 @@ seine Meldungen, bevor eine Sprache eingestellt ist.
 | `df` | Größe und freier Platz der Laufwerke |
 | `lspci`, `lsusb` | Geräte am PCI-Bus und am USB |
 | `ipconfig` | Netzwerkadapter mit Adresse und Verbindung, bisher nur auf dem Pi 5 und 500 |
+| `arp` | fragt im Netzwerk, wer eine IP-Adresse hat |
 | `find`, `more`, `sort` | Text durchsuchen, seitenweise zeigen, sortieren |
 | `touch` | Zeit einer Datei setzen |
 | `x86` | führt Programme für MS-DOS aus, siehe unten |
@@ -131,13 +132,13 @@ Unterstützung für andere Pi-Modelle.
 
 ### Netzwerk
 
-Die Unterstützung für das Netzwerk kommt in Stufen dazu. Daten kann es noch
-nicht übertragen.
+Die Unterstützung für das Netzwerk kommt in Stufen dazu. Dateien kann es
+noch nicht übertragen.
 
 | Stufe | Inhalt | Stand |
 |---|---|---|
 | 1 | Pi 5 und 500: Ethernet-Adapter finden, Kabel und Tempo erkennen (`ipconfig`) | läuft auf dem Pi 500 |
-| 2 | Pi 5 und 500: Pakete senden und empfangen | geplant |
+| 2 | Pi 5 und 500: Pakete senden und empfangen (`arp`) | läuft auf dem Pi 500 |
 | 3 | TCP/IP, DHCP und `ping` | geplant |
 | 4 | Ethernet auf dem Pi 4 und 400 | geplant |
 | 5 | UDP und DNS | geplant |

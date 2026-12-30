@@ -40,6 +40,10 @@ int main(int argc, char **argv)
                    net.full_duplex ? _("full duplex") : _("half duplex"));
         else
             printf("%s\n", _("none"));
+
+        printf("  %-12s ", _("Packets"));
+        printf(_("%u sent, %u received, %u damaged, %u dropped\n"), net.sent,
+               net.received, net.damaged, net.dropped);
     }
     if (n == 0) {
         fprintf(stderr, _("ipconfig: no network adapter found\n"));

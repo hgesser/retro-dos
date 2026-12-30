@@ -39,6 +39,8 @@ void bdos(struct frame *f);
 #define ERR_MEMORY    -19       // not enough memory for the program
 #define ERR_FOREIGN   -20       // not made for Retro-DOS, maybe for MS-DOS
 
+#define ERR_NETWORK   -21       // the network is not connected
+
 #define PROG_MAX      8         // this many programs fit into memory
 
 #define CTRL_C        0x03

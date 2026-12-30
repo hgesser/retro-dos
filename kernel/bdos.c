@@ -435,6 +435,16 @@ void bdos(struct frame *f)
             f->x[0] = (uint64_t)bios.net_device(f->x[0],
                                                 (struct net_info *)f->x[1]);
             break;
+        case 0x10B:         // send a packet: x0 = adapter, x1 = pointer,
+                            // x2 = size, up to NET_FRAME
+            f->x[0] = (uint64_t)bios.net_send(f->x[0], (const void *)f->x[1],
+                                              f->x[2]);
+            break;
+        case 0x10C:         // get a packet: x0 = adapter, x1 = room for it,
+                            // x2 = size of the room. Returns its size, 0 = none
+            f->x[0] = (uint64_t)bios.net_receive(f->x[0], (void *)f->x[1],
+                                                 f->x[2]);
+            break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;
     }

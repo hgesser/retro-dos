@@ -45,7 +45,11 @@ struct net_info {
     uint32_t speed;             // in Mbit/s, 0 = not connected
     uint32_t phy_id;            // the chip at the cable: type and address
     uint32_t phy_address;
+    uint32_t sent, received;    // number of packets since boot
+    uint32_t damaged;           // arrived with errors on the way
+    uint32_t dropped;           // arrived, but there was no room for them
 };
+#define NET_FRAME 1514          // largest packet: 14 bytes of header, 1500 data
 
 // Function 106h: where is a drive?
 #define PLACE_RAMDISK 0

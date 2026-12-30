@@ -23,6 +23,9 @@ char common_conin(void);
 // part above belongs to the graphics processor, including the screen. The result
 // is at most limit
 uint64_t common_memory_end(uint64_t limit);
+// Take memory from the end of what programs get. Only before mmu_start(). size
+// must be a power of two, the result is divisible by it
+uint64_t common_reserve(uint64_t size);
 void common_free_memory(uint64_t *start, uint64_t *end);
 
 int  ramdisk_read(uint32_t block, void *buf);

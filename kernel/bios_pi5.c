@@ -5,6 +5,7 @@
 // Many things can go wrong on a new model that no emulator knows, so every step
 // reports on the serial ports
 
+#include "bdos.h"
 #include "bios.h"
 #include "bios_common.h"
 #include "console.h"
@@ -45,6 +46,7 @@
 static uint32_t    board_type;
 static uintptr_t   rp1;             // address of the RP1, 0 = not found
 static const char *rp1_state;
+static int         memory_open;     // the RP1 can reach our memory
 static int         header_uart;     // the port at the 40-pin header works
 
 // ---- LED ----
@@ -424,6 +426,7 @@ static void pi5_usb_init(void)
         }
     }
     rp1_open_memory(rp1);
+    memory_open = 1;
     pci_list(rp1_read_config);
     for (int i = 0; i < 2; i++) running += usb_start(i, places[i]);
     if (!running) return;
@@ -467,6 +470,7 @@ static void pi5_usb_init(void)
 #define OUT_CLEAR      0x3000       // and here it clears it
 #define PHY_ADDRESS    1
 
+static uint64_t net_memory;         // for packets
 static int     net_found;           // there is a controller
 static uint8_t net_mac[6];
 static int     net_mac_known;
@@ -566,6 +570,7 @@ static void pi5_net_init(void)
     print("Network: PHY ");   print_hex(info.phy_id);
     print(" at address ");    print_decimal(info.phy_address);
     print("\r\n");
+    if (memory_open) gem_use_memory(net_memory, RP1_MEMORY);
 }
 
 static int pi5_net_device(uint32_t n, struct net_info *info)
@@ -578,6 +583,16 @@ static int pi5_net_device(uint32_t n, struct net_info *info)
     return 0;
 }
 
+static int pi5_net_send(uint32_t n, const void *data, uint32_t size)
+{
+    return n > 0 || !net_found ? ERR_NOT_FOUND : gem_send(data, size);
+}
+
+static int pi5_net_receive(uint32_t n, void *data, uint32_t room)
+{
+    return n > 0 || !net_found ? ERR_NOT_FOUND : gem_receive(data, room);
+}
+
 // ---- Start ----
 
 static void memory_init(void)
@@ -585,6 +600,8 @@ static void memory_init(void)
     // Do not give the framebuffer to programs, wherever it is
     uint64_t memory_end = common_memory_end(screen.address ? screen.address
                                                            : 0x40000000);
+    // The part behind the new end is mapped without cache below
+    memory_end = net_memory = common_reserve(GEM_MEMORY);
     print("Memory: ");  print_decimal(memory_end >> 20);  print(" MB\r\n");
 
     mmu_map(MEMORY_START, memory_end, MMU_MEMORY);
@@ -643,6 +660,7 @@ static void pi5_poll_devices(void)
 {
     common_sd_poll(&pi5_sd);
     usb_poll();
+    gem_poll();
 }
 
 static uint32_t pi5_medium(int dev)
@@ -681,6 +699,8 @@ const struct bios bios_pi5 = {
     .pci_device = pi5_pci_device,
     .usb_device = usb_device_info,
     .net_device = pi5_net_device,
+    .net_send = pi5_net_send,
+    .net_receive = pi5_net_receive,
     .free_memory = common_free_memory,
     .read_block = pi5_read_block,
     .write_block = pi5_write_block,

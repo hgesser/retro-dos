@@ -23,6 +23,11 @@ uint32_t phy_id(const struct phy_bus *bus, uint32_t address);
 // Agree with the other end of the cable on a speed. Takes a few seconds, this
 // function does not wait for it
 void phy_start(const struct phy_bus *bus, uint32_t address);
+// The signals between controller and PHY must not all change at the same moment.
+// Broadcom's chips can delay their clock for that: when receiving, sending or
+// both. Does nothing with other chips. *before = the old settings, for debugging
+void phy_delays(const struct phy_bus *bus, uint32_t address, int receiving,
+                int sending, uint32_t *before);
 // Fill in state, speed and full_duplex
 void phy_state(const struct phy_bus *bus, uint32_t address,
                struct net_info *info);
