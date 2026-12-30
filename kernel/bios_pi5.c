@@ -1,8 +1,8 @@
 // Retro-DOS
 // bios_pi5.c: Raspberry Pi 5 and 500 (Broadcom BCM2712)
 //
-// This works so far: start, serial ports, screen, RAM disk, reading the SD
-// card. Writing to it and USB will follow. Many things can go wrong on a new model, so every step
+// This works so far: start, serial ports, screen, RAM disk, SD card. USB will
+// follow. Many things can go wrong on a new model, so every step
 // reports on the serial ports
 
 #include "bios.h"
@@ -285,22 +285,19 @@ static int pi5_sd_find(void)
 
 static const struct sd_slot pi5_sd = { pi5_sd_find, pi5_sd_power };
 
-static void sd_report(const char *when)
+static void sd_report(void)
 {
-    print("SD ");           print(when);
-    print(": state ");      print_hex(SDIO1_REG(0x24));
-    print(", power ");      print_hex(SDIO1_REG(0x28));
-    print(", clock ");      print_hex(SDIO1_REG(0x2C));
-    print(", mode ");       print_hex(SDIO1_REG(0x3C));
-    print("\r\nSD ");       print(when);
-    print(": control ");    print_hex(PINS_CONTROL);
-    print(", select ");     print_hex(PINS_SELECT);
-    print(", 50 MHz ");     print_hex(PINS_50MHZ);
-    print("\r\nSD ");       print(when);
-    print(": GPIO ");       print_hex(GPIO_DATA);
-    print(", inputs ");     print_hex(GPIO_INPUT);
-    print(", functions ");  print_hex(PIN_FUNCTIONS);
-    print(", pulls ");      print_hex(PULLS_D0);
+    print("SD: state ");             print_hex(SDIO1_REG(0x24));
+    print(", power ");               print_hex(SDIO1_REG(0x28));
+    print(", clock ");               print_hex(SDIO1_REG(0x2C));
+    print(", mode ");                print_hex(SDIO1_REG(0x3C));
+    print("\r\nSD: control ");       print_hex(PINS_CONTROL);
+    print(", select ");              print_hex(PINS_SELECT);
+    print(", 50 MHz ");              print_hex(PINS_50MHZ);
+    print("\r\nSD: GPIO ");          print_hex(GPIO_DATA);
+    print(", inputs ");              print_hex(GPIO_INPUT);
+    print(", functions ");           print_hex(PIN_FUNCTIONS);
+    print(", pulls ");               print_hex(PULLS_D0);
     print("\r\n");
 }
 
@@ -340,7 +337,6 @@ static void pi5_sd_init(void)
     print(", capabilities ");          print_hex(SDIO1_REG(0x40));
     print(" ");                        print_hex(SDIO1_REG(0x44));
     print("\r\n");
-    sd_report("before");
     print(GPIO_DATA & SD_MISSING ? "SD slot: empty\r\n"
                                  : "SD slot: card inserted\r\n");
 
@@ -365,7 +361,7 @@ static void pi5_sd_init(void)
     }
     print(r == SD_NO_CARD ? "No SD card found.\r\n" : "SD card: failed.\r\n");
     common_sd_error();
-    sd_report("after");
+    sd_report();
 }
 
 // ---- Start ----
@@ -424,8 +420,7 @@ static void pi5_find_devices(void)
 {
     common_print_speed();
     pi5_sd_init();
-    print("On this model the SD card is read-only for now, and there is no USB "
-          "yet.\r\n");
+    print("USB is not supported on this model yet.\r\n");
 }
 
 static void pi5_poll_devices(void)
@@ -461,7 +456,7 @@ static int pi5_read_block(int dev, uint32_t block, void *buf)
 
 static int pi5_write_block(int dev, uint32_t block, const void *buf)
 {
-    // Not to the SD card until reading has proven to be reliable
+    if (dev == DEV_SD) return sd_write(block, buf);
     return dev == DEV_RAMDISK ? ramdisk_write(block, buf) : -1;
 }
 

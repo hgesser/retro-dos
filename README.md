@@ -177,7 +177,7 @@ Pi 5.
 |---|---|---|
 | 1 | start, serial ports, RAM disk A:, COMMAND.COM | works on the Pi 500 |
 | 2 | screen | works on the Pi 500 |
-| 3 | SD card as C:, read-only for now | built in, to be tested |
+| 3 | SD card as C: | reading works on the Pi 500, writing to be tested |
 | 4 | PCI Express, USB keyboards and USB media in the RP1 | planned |
 
 The firmware decides about the resolution. Retro-DOS enlarges its 640 x 480
