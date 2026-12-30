@@ -1,0 +1,46 @@
+// Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
+// lwipopts.h: which parts of lwIP we use. Everything else has its default from
+// lwip/opt.h
+
+#pragma once
+
+// There are no threads. lwIP only works while net_poll() calls it
+#define NO_SYS              1
+#define SYS_LIGHTWEIGHT_PROT 0
+#define LWIP_NETCONN        0
+#define LWIP_SOCKET         0
+
+#define LWIP_IPV4           1
+#define LWIP_IPV6           0
+#define LWIP_ICMP           1
+#define LWIP_RAW            1       // for ping
+#define LWIP_UDP            1       // for DHCP and DNS
+#define LWIP_TCP            0       // follows later
+#define LWIP_DHCP           1
+#define LWIP_DNS            1
+// Do not check for several seconds whether someone else uses the new address
+#define LWIP_DHCP_DOES_ACD_CHECK 0
+#define LWIP_ACD            0
+
+#define LWIP_NETIF_HOSTNAME 1
+#define LWIP_NETIF_STATUS_CALLBACK 1
+// Packets to ourselves, also to 127.0.0.1
+#define LWIP_HAVE_LOOPIF    1
+#define LWIP_NETIF_LOOPBACK 1
+
+// Memory
+#define MEM_ALIGNMENT       8
+#define MEM_SIZE            (64 * 1024)
+#define PBUF_POOL_SIZE      48
+#define PBUF_POOL_BUFSIZE   1536    // a whole packet fits into one buffer
+#define IP_REASS_MAX_PBUFS  20      // waiting for the rest of a large packet
+#define MEMP_NUM_PBUF       64
+#define ARP_TABLE_SIZE      32
+// While we ask for the address of a device, keep all parts of a large packet.
+// Otherwise only the last one would be left
+#define ARP_QUEUEING        1
+#define ARP_QUEUE_LEN       8
+#define ETH_PAD_SIZE        2       // then IP headers are at even addresses
+
+#define LWIP_STATS          0

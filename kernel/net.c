@@ -1,0 +1,282 @@
+// Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
+// net.c: TCP/IP, connects lwIP to the network adapter and the BDOS
+//
+// lwIP does nothing by itself, net_poll() drives it. Nothing else may call lwIP
+// at the same time, see "busy"
+
+#include "bdos.h"
+#include "bios.h"
+#include "net.h"
+#include "timer.h"
+
+#include "lwip/dhcp.h"
+#include "lwip/dns.h"
+#include "lwip/etharp.h"
+#include "lwip/icmp.h"
+#include "lwip/inet_chksum.h"
+#include "lwip/init.h"
+#include "lwip/ip4.h"
+#include "lwip/raw.h"
+#include "lwip/timeouts.h"
+
+#define ADAPTER       0             // so far there is at most one
+#define POLL_INTERVAL 100           // microseconds
+#define POLL_PACKETS  64            // then let the program go on
+
+static struct netif adapter;
+static int running = 0;             // there is an adapter
+static int busy = 0;                // lwIP is working
+
+// One packet, behind the two bytes that lwIP wants in front (ETH_PAD_SIZE)
+static uint8_t frame[2 + 2048] __attribute__((aligned(8)));
+
+// ---- Adapter ----
+
+static err_t send(struct netif *netif, struct pbuf *p)
+{
+    (void)netif;
+    uint32_t size = p->tot_len - ETH_PAD_SIZE;
+    if (size > NET_FRAME) return ERR_BUF;
+    static uint8_t out[NET_FRAME] __attribute__((aligned(8)));
+    pbuf_copy_partial(p, out, size, ETH_PAD_SIZE);
+    return bios.net_send(ADAPTER, out, size) == 0 ? ERR_OK : ERR_IF;
+}
+
+static err_t adapter_init(struct netif *netif)
+{
+    netif->name[0]    = 'e';
+    netif->name[1]    = 'n';
+    netif->hostname   = "retrodos";
+    netif->output     = etharp_output;
+    netif->linkoutput = send;
+    netif->mtu        = 1500;
+    netif->flags      = NETIF_FLAG_BROADCAST | NETIF_FLAG_ETHARP
+                        | NETIF_FLAG_ETHERNET;
+    return ERR_OK;
+}
+
+static void print_ip(const ip4_addr_t *ip)
+{
+    for (int i = 0; i < 4; i++) {
+        if (i) print(".");
+        print_decimal(ip4_addr_get_u32(ip) >> 8 * i & 0xFF);
+    }
+}
+
+// Tell about a new address, but not in the middle of a program
+static void address_changed(struct netif *netif)
+{
+    static uint32_t told;
+    const ip4_addr_t *ip = netif_ip4_addr(netif);
+    uint32_t now = ip4_addr_get_u32(ip);
+    if (now == told) return;
+    told = now;
+    if (!now) return;
+    print_later(1);
+    print("Network: address ");  print_ip(ip);  print("\r\n");
+    print_later(0);
+}
+
+void net_init(void)
+{
+    static struct net_info info;
+    if (bios.net_device(ADAPTER, &info) != 0 || !info.mac_known) return;
+
+    lwip_init();
+    netif_add_noaddr(&adapter, 0, adapter_init, netif_input);
+    adapter.hwaddr_len = 6;
+    __builtin_memcpy(adapter.hwaddr, info.mac, 6);
+    netif_set_status_callback(&adapter, address_changed);
+    netif_set_default(&adapter);
+    netif_set_up(&adapter);
+    dhcp_start(&adapter);           // waits until the cable is connected
+    running = 1;
+}
+
+// Hand over one packet to lwIP. 0 = none there
+static int receive(void)
+{
+    int size = bios.net_receive(ADAPTER, frame + ETH_PAD_SIZE,
+                                sizeof frame - ETH_PAD_SIZE);
+    if (size < 0) {
+        if (netif_is_link_up(&adapter)) netif_set_link_down(&adapter);
+        return 0;
+    }
+    if (!netif_is_link_up(&adapter)) netif_set_link_up(&adapter);
+    if (size == 0) return 0;
+
+    // Without memory the packet is lost, as if it had been on the cable
+    struct pbuf *p = pbuf_alloc(PBUF_RAW, size + ETH_PAD_SIZE, PBUF_POOL);
+    if (!p) return 1;
+    pbuf_take(p, frame, size + ETH_PAD_SIZE);
+    if (adapter.input(p, &adapter) != ERR_OK) pbuf_free(p);
+    return 1;
+}
+
+void net_poll(void)
+{
+    static uint64_t last;
+    if (!running || busy || micros() - last < POLL_INTERVAL) return;
+    busy = 1;
+    for (int i = 0; i < POLL_PACKETS && receive(); i++)
+        ;
+    sys_check_timeouts();
+    netif_poll_all();               // packets to ourselves
+    busy = 0;
+    last = micros();
+}
+
+// ---- Information ----
+
+static void copy_ip(uint8_t *to, const ip4_addr_t *ip)
+{
+    __builtin_memcpy(to, ip, 4);    // lwIP keeps them in the order of the network
+}
+
+void net_addresses(uint32_t n, struct net_info *info)
+{
+    if (!running || n != ADAPTER) return;
+    copy_ip(info->ip,      netif_ip4_addr(&adapter));
+    copy_ip(info->mask,    netif_ip4_netmask(&adapter));
+    copy_ip(info->gateway, netif_ip4_gw(&adapter));
+    copy_ip(info->dns,     ip_2_ip4(dns_getserver(0)));
+}
+
+static int have_address(void)
+{
+    return running && netif_is_link_up(&adapter)
+           && !ip4_addr_isany(netif_ip4_addr(&adapter));
+}
+
+// ---- ARP ----
+
+int net_arp_entry(uint32_t n, struct arp_entry *entry)
+{
+    if (!running) return ERR_NETWORK;
+    for (size_t i = 0; i < ARP_TABLE_SIZE; i++) {
+        ip4_addr_t *ip;
+        struct netif *netif;
+        struct eth_addr *mac;
+        if (!etharp_get_entry(i, &ip, &netif, &mac) || n-- > 0) continue;
+        copy_ip(entry->ip, ip);
+        __builtin_memcpy(entry->mac, mac->addr, 6);
+        return 0;
+    }
+    return ERR_NOT_FOUND;
+}
+
+int net_arp(struct arp_entry *entry)
+{
+    ip4_addr_t ip;
+    const ip4_addr_t *found;
+    struct eth_addr *mac;
+
+    net_poll();
+    if (!have_address()) return ERR_NETWORK;
+    __builtin_memcpy(&ip, entry->ip, 4);
+    if (ip4_addr_eq(&ip, netif_ip4_addr(&adapter))) {
+        __builtin_memcpy(entry->mac, adapter.hwaddr, 6);
+        return 0;
+    }
+    for (int i = 0; i < 3; i++) {
+        uint64_t start = micros();
+        if (etharp_find_addr(&adapter, &ip, &mac, &found) < 0)
+            etharp_request(&adapter, &ip);
+        do {
+            if (etharp_find_addr(&adapter, &ip, &mac, &found) >= 0) {
+                __builtin_memcpy(entry->mac, mac->addr, 6);
+                return 0;
+            }
+            keep_waiting();             // also calls net_poll()
+        } while (micros() - start < 1000000);
+    }
+    return ERR_NO_ANSWER;
+}
+
+// ---- Ping ----
+
+#define PING_ID 0x5244              // tells our answers from others
+
+static struct raw_pcb *ping_pcb;
+static struct {
+    int      waiting;
+    uint16_t sequence;
+    uint64_t arrived;
+    uint32_t size;
+    uint8_t  ttl;
+} answer;
+
+// lwIP calls this for every ICMP packet, returns 1 = was for us. Questions from
+// others are answered by lwIP itself
+static u8_t ping_received(void *arg, struct raw_pcb *pcb, struct pbuf *p,
+                          const ip_addr_t *from)
+{
+    (void)arg;
+    (void)pcb;
+    (void)from;
+    struct ip_hdr ip;
+    struct icmp_echo_hdr icmp;
+    if (pbuf_copy_partial(p, &ip, sizeof ip, 0) != sizeof ip) return 0;
+    uint32_t start = IPH_HL_BYTES(&ip);
+    if (pbuf_copy_partial(p, &icmp, sizeof icmp, start) != sizeof icmp
+        || ICMPH_TYPE(&icmp) != ICMP_ER || !answer.waiting
+        || icmp.id != lwip_htons(PING_ID)
+        || icmp.seqno != lwip_htons(answer.sequence)) return 0;
+    answer.arrived = micros();
+    answer.size    = p->tot_len - start - sizeof icmp;
+    answer.ttl     = IPH_TTL(&ip);
+    answer.waiting = 0;
+    pbuf_free(p);
+    return 1;
+}
+
+int net_ping(struct ping *ping)
+{
+    net_poll();
+    if (!running || ping->size > PING_MAX) return running ? ERR_INVALID
+                                                          : ERR_NETWORK;
+    if (!ping_pcb) {
+        ping_pcb = raw_new(IP_PROTO_ICMP);
+        if (!ping_pcb) return ERR_MEMORY;
+        raw_recv(ping_pcb, ping_received, 0);
+        raw_bind(ping_pcb, IP_ADDR_ANY);
+    }
+
+    ip_addr_t to;
+    ip_addr_set_zero_ip4(&to);
+    __builtin_memcpy(ip_2_ip4(&to), ping->ip, 4);
+    if (!ip4_addr_isloopback(ip_2_ip4(&to)) && !have_address())
+        return ERR_NETWORK;
+
+    uint32_t size = sizeof(struct icmp_echo_hdr) + ping->size;
+    struct pbuf *p = pbuf_alloc(PBUF_IP, size, PBUF_RAM);
+    if (!p) return ERR_MEMORY;
+    struct icmp_echo_hdr *icmp = p->payload;
+    ICMPH_TYPE_SET(icmp, ICMP_ECHO);
+    ICMPH_CODE_SET(icmp, 0);
+    icmp->chksum = 0;
+    icmp->id     = lwip_htons(PING_ID);
+    icmp->seqno  = lwip_htons(++answer.sequence);
+    for (uint32_t i = 0; i < ping->size; i++)
+        ((uint8_t *)(icmp + 1))[i] = 'a' + i % 26;
+    icmp->chksum = inet_chksum(icmp, size);
+
+    answer.waiting = 1;
+    uint64_t start = micros();
+    err_t error = raw_sendto(ping_pcb, p, &to);
+    pbuf_free(p);
+    if (error != ERR_OK) return ERR_NETWORK;
+
+    while (answer.waiting) {
+        if (micros() - start > (uint64_t)ping->timeout * 1000) {
+            answer.waiting = 0;
+            return ERR_NO_ANSWER;
+        }
+        keep_waiting();                 // also calls net_poll()
+    }
+    ping->time     = answer.arrived - start;
+    ping->received = answer.size;
+    ping->ttl      = answer.ttl;
+    return 0;
+}

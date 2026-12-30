@@ -9,6 +9,7 @@
 #include "clock.h"
 #include "drives.h"
 #include "memory.h"
+#include "net.h"
 #include "timer.h"
 
 static void copy_str(char *dst, const char *src)
@@ -142,6 +143,7 @@ static void idle(void)
 
 static void poll_keys(void)
 {
+    net_poll();
     while (key_count < sizeof keys && bios.conready()) {
         char c = bios.conin();
         last_check = micros();
@@ -163,6 +165,12 @@ static void check_break(void)
         print_str("^C\r\n");
         exit_user(EXIT_BREAK);
     }
+}
+
+void keep_waiting(void)
+{
+    check_break();
+    idle();
 }
 
 int key_or_message(void)
@@ -432,18 +440,22 @@ void bdos(struct frame *f)
             f->x[0] = 0;
             break;
         case 0x10A:         // network adapter, parameters as for 104h
-            f->x[0] = (uint64_t)bios.net_device(f->x[0],
-                                                (struct net_info *)f->x[1]);
+        {
+            struct net_info *info = (struct net_info *)f->x[1];
+            uint32_t n = f->x[0];
+            f->x[0] = (uint64_t)bios.net_device(n, info);
+            if (f->x[0] == 0) net_addresses(n, info);
+        }
             break;
-        case 0x10B:         // send a packet: x0 = adapter, x1 = pointer,
-                            // x2 = size, up to NET_FRAME
-            f->x[0] = (uint64_t)bios.net_send(f->x[0], (const void *)f->x[1],
-                                              f->x[2]);
+        case 0x10B:         // known addresses: x0 = number from 0, x1 = pointer
+            f->x[0] = (uint64_t)net_arp_entry(f->x[0],
+                                              (struct arp_entry *)f->x[1]);
             break;
-        case 0x10C:         // get a packet: x0 = adapter, x1 = room for it,
-                            // x2 = size of the room. Returns its size, 0 = none
-            f->x[0] = (uint64_t)bios.net_receive(f->x[0], (void *)f->x[1],
-                                                 f->x[2]);
+        case 0x10C:         // who has this address? x0 = pointer
+            f->x[0] = (uint64_t)net_arp((struct arp_entry *)f->x[0]);
+            break;
+        case 0x10D:         // ping: x0 = pointer
+            f->x[0] = (uint64_t)net_ping((struct ping *)f->x[0]);
             break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;

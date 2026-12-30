@@ -39,7 +39,8 @@ void bdos(struct frame *f);
 #define ERR_MEMORY    -19       // not enough memory for the program
 #define ERR_FOREIGN   -20       // not made for Retro-DOS, maybe for MS-DOS
 
-#define ERR_NETWORK   -21       // the network is not connected
+#define ERR_NETWORK   -21       // no network, or we have no address yet
+#define ERR_NO_ANSWER -22       // nobody has answered
 
 #define PROG_MAX      8         // this many programs fit into memory
 
@@ -138,6 +139,9 @@ static inline uint64_t bdos_call3(uint64_t nr, uint64_t arg0, uint64_t arg1,
     return x0;
 }
 
+// Functions that wait call this again and again. It keeps network and devices
+// going and ends the program if Ctrl-C was pressed
+void keep_waiting(void);
 char read_key(void);            // wait for a key
 int  key_or_message(void);            // the same, 0 = a message is waiting
 char next_sequence_key(void);   // next character of an ESC sequence, 0 = end

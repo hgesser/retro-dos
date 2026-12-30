@@ -24,7 +24,12 @@ FLOAT = -mgeneral-regs-only
 HOST_CC = cc
 
 KERNEL_OBJS = $(patsubst %.c,%.o,$(wildcard kernel/*.c)) \
-              kernel/start.o kernel/vectors.o
+              kernel/start.o kernel/vectors.o $(LWIP_OBJS)
+
+# TCP/IP, comes from others except for port/, see kernel/lwip/README.md
+LWIP_OBJS = $(patsubst %.c,%.o,$(wildcard kernel/lwip/src/core/*.c \
+              kernel/lwip/src/core/ipv4/*.c kernel/lwip/src/netif/*.c \
+              kernel/lwip/port/*.c))
 
 # C library for the programs
 LIBC_OBJS = $(patsubst %.c,%.o,$(wildcard libc/*.c libc/math/*.c libc/regex/*.c)) \
@@ -54,6 +59,9 @@ kernel8.elf: $(KERNEL_OBJS) kernel/linker.ld
 # Files built in with #embed
 kernel/exec.o: tools/command/command.com
 kernel/console.o: fonts/spleen-8x16-cp437.raw
+
+kernel/net.o kernel/lwip/%.o: CFLAGS += -Ikernel/lwip/port \
+                                         -Ikernel/lwip/src/include
 
 %.o: %.c Makefile
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -196,6 +204,7 @@ disk: all
 
 clean:
 	rm -f kernel8.elf kernel8.img kernel/*.o kernel/*.d tools/*.o tools/*.d tools/*.a
+	rm -f $(LWIP_OBJS) $(LWIP_OBJS:.o=.d)
 	rm -f libc/*.o libc/*.d libc/*.a libc/math/*.o libc/math/*.d \
 	      libc/regex/*.o libc/regex/*.d
 	rm -f libs/*/*.o libs/*/*.d libs/*/*.a libs/*/*/*.o libs/*/*/*.d
@@ -204,4 +213,4 @@ clean:
 
 .PHONY: all run disk po clean
 
--include $(wildcard kernel/*.d libc/*.d libc/math/*.d libc/regex/*.d tools/*.d tools/*/*.d libs/*/*.d libs/*/*/*.d)
+-include $(wildcard kernel/*.d kernel/lwip/*/*.d kernel/lwip/*/*/*.d kernel/lwip/*/*/*/*.d libc/*.d libc/math/*.d libc/regex/*.d tools/*.d tools/*/*.d libs/*/*.d libs/*/*/*.d)

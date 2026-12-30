@@ -84,8 +84,9 @@ any language is set.
 | `file` | tells from the content what a file contains |
 | `df` | size and free space of the drives |
 | `lspci`, `lsusb` | devices on the PCI bus and on USB |
-| `ipconfig` | network adapter with address and connection, so far only on the Pi 5 and 500 |
-| `arp` | asks on the network who has an IP address |
+| `ipconfig` | network adapter with addresses and connection, so far only on the Pi 5 and 500 |
+| `arp` | shows which network adapters belong to IP addresses, `arp 192.168.1.1` asks for one |
+| `ping` | tests whether a device answers, for example `ping 192.168.1.1`, options `-n` count and `-l` size |
 | `find`, `more`, `sort` | search text, show it page by page, sort it |
 | `touch` | set the time of a file |
 | `x86` | runs programs for MS-DOS, see below |
@@ -129,12 +130,16 @@ for other Pi models.
 ### Network
 
 Support for the network is being added in stages. It cannot transfer files yet.
+At startup Retro-DOS asks for an IP address by DHCP and shows it at the prompt.
+There are no interrupts: the kernel looks for packets while it waits for a key and
+with most calls of the BDOS. While a program computes without calling it, packets
+wait, up to 512 of them.
 
 | Stage | Content | State |
 |---|---|---|
 | 1 | Pi 5 and 500: find the Ethernet adapter, detect the cable and speed (`ipconfig`) | works on the Pi 500 |
 | 2 | Pi 5 and 500: send and receive packets (`arp`) | works on the Pi 500 |
-| 3 | TCP/IP, DHCP and `ping` | planned |
+| 3 | TCP/IP, DHCP and `ping` | works on the Pi 500 |
 | 4 | Ethernet on the Pi 4 and 400 | planned |
 | 5 | UDP and DNS | planned |
 | 6 | TCP for programs, download by HTTP | planned |
@@ -227,6 +232,7 @@ four USB buses, because the RP1 has two controllers.
 | GW-BASIC 2026 by Eremey Valetov | [evvaletov/gw-basic-2026](https://github.com/evvaletov/gw-basic-2026) | MIT | [`tools/gwbasic`](tools/gwbasic/README.md) |
 | NCN 0.8 (Network Commander for DOS) by Kopf2k | [dos-smb-commander](https://sourceforge.net/projects/dos-smb-commander/) | MPL 2.0 | [`tools/nc`](tools/nc/README.md) |
 | Mathematical functions from musl 1.1.21, originally FreeBSD and Sun | [musl.libc.org](https://musl.libc.org) | MIT and Sun license | [`libc/math`](libc/math/README.md) |
+| TCP/IP: lwIP 2.2.1 by Adam Dunkels and others | [lwip-tcpip/lwip](https://github.com/lwip-tcpip/lwip) | 3-clause BSD | [`kernel/lwip`](kernel/lwip/README.md) |
 | Regular expressions: TRE by Ville Laurikari, from musl 1.1.21 | [musl.libc.org](https://musl.libc.org) | 2-clause BSD and MIT | [`libc/regex`](libc/regex/README.md) |
 | Compression: zlib 1.4 by Jean-loup Gailly and Mark Adler | [zlib.net](https://zlib.net) | zlib license | [`libs/zlib`](libs/README.md) |
 | Compression: bzip2 1.0.8 by Julian Seward | [sourceware.org/bzip2](https://sourceware.org/bzip2/) | BSD-style | [`libs/bzip2`](libs/README.md) |

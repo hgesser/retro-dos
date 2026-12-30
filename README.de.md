@@ -86,8 +86,9 @@ seine Meldungen, bevor eine Sprache eingestellt ist.
 | `file` | erkennt am Inhalt, was in einer Datei steckt |
 | `df` | Größe und freier Platz der Laufwerke |
 | `lspci`, `lsusb` | Geräte am PCI-Bus und am USB |
-| `ipconfig` | Netzwerkadapter mit Adresse und Verbindung, bisher nur auf dem Pi 5 und 500 |
-| `arp` | fragt im Netzwerk, wer eine IP-Adresse hat |
+| `ipconfig` | Netzwerkadapter mit Adressen und Verbindung, bisher nur auf dem Pi 5 und 500 |
+| `arp` | zeigt, welche Netzwerkadapter zu IP-Adressen gehören, `arp 192.168.1.1` fragt nach einer |
+| `ping` | prüft, ob ein Gerät antwortet, zum Beispiel `ping 192.168.1.1`, Optionen `-n` Anzahl und `-l` Größe |
 | `find`, `more`, `sort` | Text durchsuchen, seitenweise zeigen, sortieren |
 | `touch` | Zeit einer Datei setzen |
 | `x86` | führt Programme für MS-DOS aus, siehe unten |
@@ -133,13 +134,16 @@ Unterstützung für andere Pi-Modelle.
 ### Netzwerk
 
 Die Unterstützung für das Netzwerk kommt in Stufen dazu. Dateien kann es
-noch nicht übertragen.
+noch nicht übertragen. Beim Start holt sich Retro-DOS per DHCP eine IP-Adresse und
+zeigt sie am Prompt an. Interrupts gibt es nicht: Der Kernel sieht nach Paketen,
+während er auf eine Taste wartet und bei den meisten Aufrufen des BDOS. Rechnet ein
+Programm, ohne es aufzurufen, warten die Pakete, bis zu 512 Stück.
 
 | Stufe | Inhalt | Stand |
 |---|---|---|
 | 1 | Pi 5 und 500: Ethernet-Adapter finden, Kabel und Tempo erkennen (`ipconfig`) | läuft auf dem Pi 500 |
 | 2 | Pi 5 und 500: Pakete senden und empfangen (`arp`) | läuft auf dem Pi 500 |
-| 3 | TCP/IP, DHCP und `ping` | geplant |
+| 3 | TCP/IP, DHCP und `ping` | läuft auf dem Pi 500 |
 | 4 | Ethernet auf dem Pi 4 und 400 | geplant |
 | 5 | UDP und DNS | geplant |
 | 6 | TCP für Programme, Download über HTTP | geplant |
@@ -232,6 +236,7 @@ seriellen Anschlüsse. Die Ziffern 123 am Anfang sind seine ersten Lebenszeichen
 | GW-BASIC 2026 von Eremey Valetov | [evvaletov/gw-basic-2026](https://github.com/evvaletov/gw-basic-2026) | MIT | [`tools/gwbasic`](tools/gwbasic/README.md) |
 | NCN 0.8 (Network Commander for DOS) von Kopf2k | [dos-smb-commander](https://sourceforge.net/projects/dos-smb-commander/) | MPL 2.0 | [`tools/nc`](tools/nc/README.md) |
 | Mathematische Funktionen aus musl 1.1.21, ursprünglich FreeBSD und Sun | [musl.libc.org](https://musl.libc.org) | MIT und Sun-Lizenz | [`libc/math`](libc/math/README.md) |
+| TCP/IP: lwIP 2.2.1 von Adam Dunkels und anderen | [lwip-tcpip/lwip](https://github.com/lwip-tcpip/lwip) | BSD, 3 Klauseln | [`kernel/lwip`](kernel/lwip/README.md) |
 | Reguläre Ausdrücke: TRE von Ville Laurikari, aus musl 1.1.21 | [musl.libc.org](https://musl.libc.org) | BSD, 2 Klauseln, und MIT | [`libc/regex`](libc/regex/README.md) |
 | Kompression: zlib 1.4 von Jean-loup Gailly und Mark Adler | [zlib.net](https://zlib.net) | zlib-Lizenz | [`libs/zlib`](libs/README.md) |
 | Kompression: bzip2 1.0.8 von Julian Seward | [sourceware.org/bzip2](https://sourceware.org/bzip2/) | nach Art von BSD | [`libs/bzip2`](libs/README.md) |

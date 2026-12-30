@@ -4,7 +4,16 @@
 
 #include <libintl.h>
 #include <stdio.h>
+#include <string.h>
 #include "bdos.h"
+
+static void show_ip(const char *name, const uint8_t *ip)
+{
+    static const uint8_t none[4];
+    printf("  %-12s ", name);
+    if (memcmp(ip, none, 4) == 0) printf("%s\n", _("none"));
+    else printf("%u.%u.%u.%u\n", ip[0], ip[1], ip[2], ip[3]);
+}
 
 int main(int argc, char **argv)
 {
@@ -40,6 +49,11 @@ int main(int argc, char **argv)
                    net.full_duplex ? _("full duplex") : _("half duplex"));
         else
             printf("%s\n", _("none"));
+
+        show_ip(_("IP address"), net.ip);
+        show_ip(_("Netmask"), net.mask);
+        show_ip(_("Router"), net.gateway);
+        show_ip(_("DNS server"), net.dns);
 
         printf("  %-12s ", _("Packets"));
         printf(_("%u sent, %u received, %u damaged, %u dropped\n"), net.sent,

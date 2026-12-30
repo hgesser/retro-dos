@@ -48,8 +48,31 @@ struct net_info {
     uint32_t sent, received;    // number of packets since boot
     uint32_t damaged;           // arrived with errors on the way
     uint32_t dropped;           // arrived, but there was no room for them
+    // All 0 = not known yet
+    uint8_t  ip[4], mask[4];    // our own address and which part is the network
+    uint8_t  gateway[4];        // the way to all other networks
+    uint8_t  dns[4];            // knows the addresses that belong to names
 };
 #define NET_FRAME 1514          // largest packet: 14 bytes of header, 1500 data
+
+// Function 10Bh: x0 = number from 0, x1 = pointer. The addresses we know so far,
+// ERR_NOT_FOUND = no more. Function 10Ch: x0 = pointer. Ask for the mac of ip
+struct arp_entry {
+    uint8_t  ip[4];
+    uint8_t  mac[6];
+};
+
+// Function 10Dh: x0 = pointer. Send a packet to ip and wait until it comes back
+#define PING_MAX 8192           // largest size
+struct ping {
+    uint8_t  ip[4];
+    uint32_t size;              // so many bytes of data
+    uint32_t timeout;           // in milliseconds
+    // Result
+    uint32_t time;              // in microseconds
+    uint32_t received;          // bytes of data
+    uint32_t ttl;               // it could have gone through so many more routers
+};
 
 // Function 106h: where is a drive?
 #define PLACE_RAMDISK 0

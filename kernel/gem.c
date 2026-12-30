@@ -273,17 +273,36 @@ static int connected(void)
     return memory && link.state == NET_UP;
 }
 
+// 1 = everything is sent. SENDING alone does not tell: it may still be 0 shortly
+// after CONTROL_GO. The driver of Linux also warns that CONTROL_GO can get lost. Then the
+// last packet stays in the list although nothing is being sent: say it again
+#define GO_AGAIN 50                 // microseconds, it needs a moment to start
+static uint64_t last_go;
+
+static int all_sent(void)
+{
+    uint32_t last = (next_send + SEND_MAX - 1) % SEND_MAX;
+    int sending = (REG(SEND_STATUS) & SENDING) != 0;
+    if (lists()->send[last].state & SEND_OURS) return !sending;
+    if (!sending && micros() - last_go > GO_AGAIN) {
+        barrier();
+        REG(CONTROL) |= CONTROL_GO;
+        last_go = micros();
+    }
+    return 0;
+}
+
 int gem_send(const void *data, uint32_t size)
 {
     if (size < 14 || size > NET_FRAME) return ERR_INVALID;
     if (!connected()) return ERR_NETWORK;
 
-    // The controller must have finished the last one. If we told it to go just
-    // as it stops, it would miss that. Even with 10 Mbit/s a packet only takes
+    // The controller must have finished the last one, otherwise it could stop
+    // just before it sees the new one. Even with 10 Mbit/s a packet only takes
     // 1.3 ms
     struct entry *e = &lists()->send[next_send];
     uint64_t start = micros();
-    while (REG(SEND_STATUS) & SENDING || !(e->state & SEND_OURS))
+    while (!all_sent())
         if (micros() - start > 10000) {
             link.state = NET_DOWN;          // set it up again
             return ERR_NETWORK;
@@ -296,6 +315,7 @@ int gem_send(const void *data, uint32_t size)
     e->state = size | SEND_END | (last ? SEND_LAST : 0);
     barrier();
     REG(CONTROL) |= CONTROL_GO;
+    last_go = micros();
     next_send = last ? 0 : next_send + 1;
     return 0;
 }
@@ -303,6 +323,7 @@ int gem_send(const void *data, uint32_t size)
 int gem_receive(void *data, uint32_t room)
 {
     if (!connected()) return ERR_NETWORK;
+    all_sent();
     for (;;) {
         struct entry *e = &lists()->receive[next_receive];
         uint32_t address = e->address;

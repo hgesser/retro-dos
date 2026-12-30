@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 19:44+0100\n"
+"POT-Creation-Date: 2026-12-30 20:06+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -228,33 +228,33 @@ msgstr "ist kein ZIP-Archiv oder beschädigt"
 
 #: tools/arp/arp.c
 #, c-format
-msgid "Usage: arp [-s own address] address\n"
-msgstr "Aufruf: arp [-s eigene Adresse] Adresse\n"
-
-#: tools/arp/arp.c
-#, c-format
 msgid "arp: no network adapter found\n"
 msgstr "arp: kein Netzwerkadapter gefunden\n"
 
 #: tools/arp/arp.c
 #, c-format
-msgid "arp: the network is not connected\n"
-msgstr "arp: das Netzwerk ist nicht verbunden\n"
+msgid "No addresses known yet\n"
+msgstr "Noch keine Adressen bekannt\n"
 
 #: tools/arp/arp.c
 #, c-format
-msgid "arp: cannot send\n"
-msgstr "arp: Senden nicht möglich\n"
+msgid "Usage: arp [address]\n"
+msgstr "Aufruf: arp [Adresse]\n"
+
+#: tools/arp/arp.c tools/ping/ping.c
+#, c-format
+msgid "No answer from %s\n"
+msgstr "Keine Antwort von %s\n"
 
 #: tools/arp/arp.c
 #, c-format
-msgid "%s has the address %02x:%02x:%02x:%02x:%02x:%02x (%u.%02u ms)\n"
-msgstr "%s hat die Adresse %02x:%02x:%02x:%02x:%02x:%02x (%u,%02u ms)\n"
+msgid "arp: no connection, see ipconfig\n"
+msgstr "arp: keine Verbindung, siehe ipconfig\n"
 
 #: tools/arp/arp.c
 #, c-format
-msgid "No answer from %s, %u other packets received\n"
-msgstr "Keine Antwort von %s, %u andere Pakete empfangen\n"
+msgid "%s has the address %02x:%02x:%02x:%02x:%02x:%02x\n"
+msgstr "%s hat die Adresse %02x:%02x:%02x:%02x:%02x:%02x\n"
 
 #: tools/command/command.c
 msgid "Invalid parameter: "
@@ -585,6 +585,10 @@ msgid "Parameters: "
 msgstr "Parameter: "
 
 #: tools/ipconfig/ipconfig.c
+msgid "none"
+msgstr "keine"
+
+#: tools/ipconfig/ipconfig.c
 #, c-format
 msgid "Usage: ipconfig\n"
 msgstr "Aufruf: ipconfig\n"
@@ -629,8 +633,20 @@ msgid "half duplex"
 msgstr "Halbduplex"
 
 #: tools/ipconfig/ipconfig.c
-msgid "none"
-msgstr "keine"
+msgid "IP address"
+msgstr "IP-Adresse"
+
+#: tools/ipconfig/ipconfig.c
+msgid "Netmask"
+msgstr "Netzmaske"
+
+#: tools/ipconfig/ipconfig.c
+msgid "Router"
+msgstr "Router"
+
+#: tools/ipconfig/ipconfig.c
+msgid "DNS server"
+msgstr "DNS-Server"
 
 #: tools/ipconfig/ipconfig.c
 msgid "Packets"
@@ -746,6 +762,35 @@ msgstr "lsusb: keine USB-Geräte gefunden\n"
 #: tools/more/more.c
 msgid "-- More --"
 msgstr "-- Fortsetzung --"
+
+#: tools/ping/ping.c
+#, c-format
+msgid ""
+"Usage: ping [-n count] [-l size] address\n"
+"The size can be up to %u bytes\n"
+msgstr ""
+"Aufruf: ping [-n Anzahl] [-l Größe] Adresse\n"
+"Die Größe darf bis zu %u Byte betragen\n"
+
+#: tools/ping/ping.c
+#, c-format
+msgid "Answer from %s: %u bytes, %u.%02u ms, TTL %u\n"
+msgstr "Antwort von %s: %u Byte, %u,%02u ms, TTL %u\n"
+
+#: tools/ping/ping.c
+#, c-format
+msgid "ping: no connection, see ipconfig\n"
+msgstr "ping: keine Verbindung, siehe ipconfig\n"
+
+#: tools/ping/ping.c
+#, c-format
+msgid "%u sent, %u answered\n"
+msgstr "%u gesendet, %u beantwortet\n"
+
+#: tools/ping/ping.c
+#, c-format
+msgid "Shortest %u.%02u ms, longest %u.%02u ms, average %u.%02u ms\n"
+msgstr "Kürzeste Zeit %u,%02u ms, längste %u,%02u ms, Mittel %u,%02u ms\n"
 
 #: tools/sort/sort.c
 msgid "Usage: sort [/r] [/+n] [file]"

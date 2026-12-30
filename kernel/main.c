@@ -8,6 +8,7 @@
 #include "path.h"
 #include "clock.h"
 #include "drives.h"
+#include "net.h"
 
 // Messages that have to wait
 static char collected[2048];
@@ -129,6 +130,7 @@ void main (void) {
     clock_init();
     ramdisk_init();                 // the names of the devices are there
     bios.find_devices();
+    net_init();
     drives_update();
 
     const char *args = "/p";        // autoexec.bat only the first time
