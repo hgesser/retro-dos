@@ -8,9 +8,10 @@ Retro-DOS ist ein kleines Betriebssystem im Stil von MS-DOS, das ohne Linux
 direkt auf dem Raspberry Pi läuft. Es führt keine alten DOS-Programme aus:
 Kernel und Programme sind in C geschrieben und laufen als 64-Bit-Code (AArch64).
 
-Getestet wird auf einem **Raspberry Pi 400** und in QEMU (`raspi4b`). Die
-Unterstützung für **Raspberry Pi 5 und 500** hat gerade erst begonnen, siehe
-[unten](#raspberry-pi-5-und-500). Andere Modelle sind geplant.
+Getestet wird auf einem **Raspberry Pi 400**, einem **Raspberry Pi 500** und in
+QEMU (`raspi4b`). Der Raspberry Pi 5 nutzt denselben Code wie der Pi 500, ist aber
+noch nicht getestet, siehe [unten](#raspberry-pi-5-und-500). Andere Modelle sind
+geplant.
 
 ## Aufbau
 
@@ -181,7 +182,7 @@ nicht nach.
 | 2 | Bildschirm | läuft auf dem Pi 500 |
 | 3 | SD-Karte als C: | läuft auf dem Pi 500 |
 | 4 | USB-Tastaturen am RP1 | läuft auf dem Pi 500 |
-| 5 | USB-Datenträger ab D: | eingebaut, auf echter Hardware noch ungetestet |
+| 5 | USB-Datenträger ab D: | läuft auf dem Pi 500 |
 
 Die Auflösung bestimmt die Firmware. Retro-DOS vergrößert seine 640 x 480 Pixel
 so weit, wie es ganzzahlig passt, und zeigt sie in der Mitte. Der Monitor muss

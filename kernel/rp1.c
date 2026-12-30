@@ -157,6 +157,16 @@ static void enable_device(void)
     print("\r\n");
 }
 
+uint32_t rp1_read_config(uint32_t bus, uint32_t device, uint32_t function,
+                         uint32_t offset)
+{
+    // Both buses only have device 0, and the bridge only has one function
+    if (bus > 1 || device > 0 || (bus == 0 && function > 0)) return 0xFFFFFFFF;
+    if (bus == 0) return reg(offset);
+    set(DEVICE_SELECT, bus << 20 | function << 12);
+    return reg(DEVICE_CONFIG + offset);
+}
+
 // Pins 42 and 43 switch the power of the USB ports and report an overload.
 // Function 2 = the USB controller decides. Bits 12-17: 0 = no exceptions
 static void enable_power(uintptr_t rp1)

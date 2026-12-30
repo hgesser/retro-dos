@@ -12,11 +12,11 @@
 #define MANY_FUNCTIONS (1u << 23)
 
 // Read the description of a function and look up its names
-static void describe(uint32_t bus, uint32_t device, uint32_t function,
-                     struct pci_info *p)
+static void describe(pci_reader *read, uint32_t bus, uint32_t device,
+                     uint32_t function, struct pci_info *p)
 {
-    uint32_t id = pcie_read_config(bus, device, function, PCI_ID);
-    uint32_t c  = pcie_read_config(bus, device, function, PCI_CLASS);
+    uint32_t id = read(bus, device, function, PCI_ID);
+    uint32_t c  = read(bus, device, function, PCI_CLASS);
     p->bus       = bus;
     p->device    = device;
     p->function  = function;
@@ -28,29 +28,28 @@ static void describe(uint32_t bus, uint32_t device, uint32_t function,
     ids_class(IDS_PCI, p->class >> 8, p->class & 0xFF, p->class_name);
 }
 
-int pci_device(uint32_t n, struct pci_info *info)
+int pci_device(pci_reader *read, uint32_t n, struct pci_info *info)
 {
     for (uint32_t bus = 0; bus < PCIE_BUSES; bus++)
         for (uint32_t device = 0; device < 32; device++) {
             uint32_t functions = 1;
             for (uint32_t f = 0; f < functions; f++) {
-                uint32_t id = pcie_read_config(bus, device, f, PCI_ID);
+                uint32_t id = read(bus, device, f, PCI_ID);
                 if ((id & 0xFFFF) == 0xFFFF || id == 0) continue;
-                if (f == 0 && pcie_read_config(bus, device, 0, PCI_HEADER)
-                              & MANY_FUNCTIONS)
+                if (f == 0 && read(bus, device, 0, PCI_HEADER) & MANY_FUNCTIONS)
                     functions = 8;
                 if (n-- > 0) continue;
-                describe(bus, device, f, info);
+                describe(read, bus, device, f, info);
                 return 0;
             }
         }
     return -1;
 }
 
-void pci_list(void)
+void pci_list(pci_reader *read)
 {
     static struct pci_info p;
-    for (uint32_t n = 0; pci_device(n, &p) == 0; n++) {
+    for (uint32_t n = 0; pci_device(read, n, &p) == 0; n++) {
         print_digits(p.bus, 2);       print(":");
         print_digits(p.device, 2);    print(".");
         print_digits(p.function, 1);

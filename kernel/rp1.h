@@ -20,6 +20,9 @@ uintptr_t rp1_find(const char **reason);
 void rp1_open_memory(uintptr_t rp1);
 // It then sees our memory at our addresses + RP1_MEMORY, as with Linux
 #define RP1_MEMORY   0x1000000000UL
+// Read the configuration of the bridge (bus 0) and the RP1 (bus 1), see pcie.h
+uint32_t rp1_read_config(uint32_t bus, uint32_t device, uint32_t function,
+                         uint32_t reg);
 void rp1_report(void);          // for debugging: show these registers
 
 // Devices in the RP1, relative to the address from rp1_find

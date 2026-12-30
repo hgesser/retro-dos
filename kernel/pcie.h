@@ -29,6 +29,10 @@ uint32_t pcie_status(void);     // for debugging
 
 // ---- pci.c ----
 
-void pci_list(void);            // show all devices
+// Reads the configuration, see pcie_read_config. Every model has its own function
+typedef uint32_t pci_reader(uint32_t bus, uint32_t device, uint32_t function,
+                            uint32_t reg);
+
+void pci_list(pci_reader *read);    // show all devices
 // Information about device number n in the list, from 0. -1 = end
-int  pci_device(uint32_t n, struct pci_info *info);
+int  pci_device(pci_reader *read, uint32_t n, struct pci_info *info);

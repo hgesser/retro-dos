@@ -177,7 +177,7 @@ static void pi4_usb_init(void)
     wait(10000);
 
     pci_running = 1;
-    pci_list();
+    pci_list(pcie_read_config);
     if (pcie_read_config(1, 0, 0, 0) != VL805_ID) return;
     pcie_enable_device();
 
@@ -252,7 +252,7 @@ static void pi4_poll_devices(void)
 // Without a running bus even looking would crash
 static int pi4_pci_device(uint32_t n, struct pci_info *info)
 {
-    return pci_running ? pci_device(n, info) : -1;
+    return pci_running ? pci_device(pcie_read_config, n, info) : -1;
 }
 
 static uint32_t pi4_medium(int dev)

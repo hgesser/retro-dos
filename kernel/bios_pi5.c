@@ -9,6 +9,7 @@
 #include "console.h"
 #include "mailbox.h"
 #include "mmu.h"
+#include "pcie.h"
 #include "rp1.h"
 #include "sd.h"
 #include "serial.h"
@@ -421,6 +422,7 @@ static void pi5_usb_init(void)
         }
     }
     rp1_open_memory(rp1);
+    pci_list(rp1_read_config);
     for (int i = 0; i < 2; i++) running += usb_start(i, places[i]);
     if (!running) return;
 
@@ -518,9 +520,7 @@ static uint32_t pi5_medium(int dev)
 
 static int pi5_pci_device(uint32_t n, struct pci_info *info)
 {
-    (void)n;
-    (void)info;
-    return -1;
+    return rp1 ? pci_device(rp1_read_config, n, info) : -1;
 }
 
 static int pi5_read_block(int dev, uint32_t block, void *buf)
