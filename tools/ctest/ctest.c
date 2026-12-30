@@ -316,9 +316,11 @@ static void test_files(void)
     CHECK(errno == ENOENT);
     CHECK(remove("ctest2.$$$") == 0 && remove("ctest2.$$$") != 0);
 
-    // Only start real programs, see program.h
-    f = fopen("ctest.$$$", "w");
-    fputs("This is a text and not a program, even though it is long", f);
+    // Do not start a damaged program, see program.h. This one has the right
+    // header, but the file is shorter than it says
+    static const char damaged[32] = "0000RETRODOS\1\0\0\0\0\1\0\0\0\1";
+    f = fopen("ctest.$$$", "wb");
+    fwrite(damaged, 1, sizeof damaged, f);
     fclose(f);
     CHECK(spawnl(P_WAIT, "ctest.$$$", "ctest.$$$", NULL) == -1);
     CHECK(errno == ENOEXEC);

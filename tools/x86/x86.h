@@ -38,8 +38,11 @@ extern uint16_t psp;                // segment of the running program
 // Before the program: the program segment prefix, PSP
 #define PSP_TOP         0x02        // segment after the memory
 #define PSP_HANDLES     0x18        // 20 bytes, FFh = free
+#define PSP_END         0x0A        // int 22h to 24h, where to go on at the end
+#define PSP_PARENT      0x16        // the program that started this one
 #define PSP_ENV         0x2C
 #define PSP_COUNT       0x32        // number of handles
+#define PSP_TABLE       0x34        // where they are
 #define PSP_FCB1        0x5C
 #define PSP_FCB2        0x6C
 #define PSP_TAIL        0x80        // length and parameters
@@ -67,6 +70,8 @@ extern unsigned memory_first;       // segment of the first control block
 
 // ---- dos.c ----
 
+void dos_init(void);
+int  end_program(int code);         // like dos_call()
 int  dos_call(void);                // int 21h, 1 = end cpu_run()
 
 // ---- files.c ----
@@ -75,6 +80,7 @@ void files_init(void);
 int  dos_error(int64_t error);      // ERR_... -> error number of MS-DOS
 
 // All of these return a negative ERR_... in case of an error
+int device_name(const char *path);          // 0 = no device
 int64_t handle_open(const char *path, int mode);
 int64_t handle_create(const char *path, int attr, int only_new);
 int64_t handle_close(unsigned handle);
@@ -104,6 +110,12 @@ int  find_first(const char *pattern, int attributes, uint8_t *dta);
 int  find_next(uint8_t *dta);               // 0 = found, or error number
 // Name -> 11 characters without a point, "*" becomes "?"
 const char *split_name(char *dst, const char *src);
+char upper(char c);                         // also umlauts (CP437)
+
+// The same with file control blocks, 0 = found or done, or error number
+int fcb_find(uint8_t *fcb, uint8_t *dta, int first);
+int fcb_delete(uint8_t *fcb);
+int fcb_rename(uint8_t *fcb);
 
 // ---- bios.c ----
 

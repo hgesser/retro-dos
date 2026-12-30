@@ -125,7 +125,7 @@ int control_c(void)
 
 static int break_end(void)
 {
-    if (cpu.r[SP] != break_stack && cpu.carry) finish(EXIT_BREAK);
+    if (cpu.r[SP] != break_stack && cpu.carry) return end_program(EXIT_BREAK);
     cpu.r[SP] = break_stack;
     cpu.ip = STUB(0x21);
     return 1;
@@ -431,6 +431,10 @@ int cpu_call(int nr)
             write_console(&c, 1);
             break;
         }
+        case 0x2F:                                  // extensions of DOS
+            if (cpu.r[AX] == 0x1213)                // character in upper case
+                AL = upper(read8(cpu.s[SS], cpu.r[SP] + 6));
+            break;
         case 0x33: cpu.r[AX] = 0;           break;  // no mouse
         case CALL_BREAK_END: return break_end();
         case CALL_CPM: cpm_call();          break;

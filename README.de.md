@@ -97,9 +97,10 @@ die Befehle eines 8086 und 80186 nacheinander aus und reicht Aufrufe von DOS
 (`int 21h`) an unser eigenes BDOS weiter. Es gibt also keinen nachgebildeten PC,
 und die Programme arbeiten mit denselben Laufwerken und Dateien wie alle anderen.
 
-Das reicht für Programme, die ihren Text über DOS oder das BIOS ausgeben. Es
-fehlen noch: Bildschirmspeicher (`B800h`), Grafik, File Control Blocks von DOS 1,
-residente Programme, Koprozessor und Befehle ab dem 286. Mehr dazu steht in
+Das reicht für Programme, die ihren Text über DOS oder das BIOS ausgeben, sogar für
+das COMMAND.COM von MS-DOS 6.22. Es fehlen noch: Bildschirmspeicher (`B800h`),
+Grafik, Dateien über File Control Blocks wie in DOS 1, residente Programme,
+Koprozessor und Befehle ab dem 286. Mehr dazu steht in
 [`tools/x86`](tools/x86/README.md) (englisch).
 
 ### Für eigene Programme

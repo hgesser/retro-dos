@@ -59,7 +59,7 @@ static const char *last_part(const char *path)
 
 // Devices exist in every directory and with every extension. We have no
 // printer and no serial port, what goes there disappears
-static int device_name(const char *path)
+int device_name(const char *path)
 {
     static const char names[][7] = {
         "con", "nul", "prn", "aux", "lpt1", "lpt2", "lpt3",
@@ -94,7 +94,7 @@ static int is_short(const char *s, int n)
     return dot < 0 ? n <= 8 : dot <= 8 && n - dot - 1 <= 3;
 }
 
-static char upper(char c)
+char upper(char c)
 {
     if (c >= 'a' && c <= 'z') return c - ('a' - 'A');
     if ((uint8_t)c == 0x84) return (char)0x8E;      // ä -> Ä
@@ -202,7 +202,8 @@ const char *split_name(char *dst, const char *src)
 static uint8_t *slot(unsigned handle)       // place in the PSP
 {
     if (handle >= read16(psp, PSP_COUNT)) return 0;
-    return address(read16(psp, 0x36), read16(psp, 0x34) + handle);
+    return address(read16(psp, PSP_TABLE + 2),
+                   read16(psp, PSP_TABLE) + handle);
 }
 
 static struct open_file *get(unsigned handle)
@@ -539,6 +540,12 @@ int find_first(const char *pattern, int attributes, uint8_t *dta)
     strcat(all, "*");
     int64_t r = bdos_call2(0x4E, (uint64_t)all, (uint64_t)&f);
     if (r == ERR_DRIVE || r == ERR_PATH) return DOS_PATH;
+    if (device_name(last)) {                // is in every directory
+        copy_text(s->name, last, sizeof s->name);
+        for (char *p = s->name; *p; p++) *p = upper(*p);
+        s->attr = 0x40;
+        return 0;
+    }
     return report(s, &f, r);
 }
 
@@ -552,4 +559,138 @@ int find_next(uint8_t *dta)
     strcpy(f.pattern, "*");
     if (f.cluster == 0) return DOS_NO_MORE;
     return report(s, &f, bdos_call(0x4F, (uint64_t)&f));
+}
+
+// ---- File control blocks ----
+
+// DOS 1 knew no paths. A file control block has the drive, then the name with
+// 11 characters. COMMAND.COM of MS-DOS still searches this way. If there is an
+// FFh in front of it, this extended block also has the attributes
+#define FCB_NAME    1
+#define FCB_NEW     0x11            // for renaming: the new name
+#define FCB_NOTES   0x18            // 8 bytes for DOS
+
+static uint8_t *skip_extension(uint8_t *fcb, int *attributes)
+{
+    *attributes = fcb[0] == 0xFF ? fcb[6] : 0;
+    return fcb[0] == 0xFF ? fcb + 7 : fcb;
+}
+
+// "a:*" for the directory in which the file control block searches
+static void fcb_path(char *dst, const uint8_t *fcb, const char *name)
+{
+    *dst = 0;
+    if (fcb[0]) {
+        *dst++ = 'a' + fcb[0] - 1;
+        *dst++ = ':';
+    }
+    copy_text(dst, name, 14);
+}
+
+// Name with 11 characters -> "NAME.EXT"
+static void join_name(char *dst, const uint8_t *name)
+{
+    for (int i = 0; i < 11; i++) {
+        if (i == 8 && name[8] != ' ') *dst++ = '.';
+        if (name[i] != ' ') *dst++ = name[i];
+    }
+    *dst = 0;
+}
+
+static int fcb_search(const uint8_t *fcb, int attributes, struct search *s,
+                      int first)
+{
+    char pattern[16], name[14];
+    if (!first) return find_next((uint8_t *)s);
+    join_name(name, &fcb[FCB_NAME]);
+    if (device_name(name)) {
+        fcb_path(pattern, fcb, name);
+        return find_first(pattern, attributes, (uint8_t *)s);
+    }
+    fcb_path(pattern, fcb, "*.*");
+    int error = find_first(pattern, attributes, (uint8_t *)s);
+    if (error || attributes == 0x08) return error;
+    // It has found the first one of all files, now with the right name
+    memcpy(s->pattern, &fcb[FCB_NAME], 11);
+    for (int i = 0; i < 11; i++)
+        if (s->pattern[i] != '?')
+            s->pattern[i] = upper(s->pattern[i]);
+    split_name(name, s->name);
+    for (int i = 0; i < 11; i++)
+        if (s->pattern[i] != '?' && s->pattern[i] != (uint8_t)name[i])
+            return find_next((uint8_t *)s);
+    return 0;
+}
+
+int fcb_find(uint8_t *fcb, uint8_t *dta, int first)
+{
+    struct search s;
+    int attributes, extended = fcb[0] == 0xFF;
+    fcb = skip_extension(fcb, &attributes);
+
+    memset(&s, 0, sizeof s);
+    s.attributes = attributes;
+    memcpy(s.pattern, &fcb[FCB_NAME], 11);
+    memcpy(s.mount, &fcb[FCB_NOTES], 8);
+    int error = fcb_search(fcb, attributes, &s, first);
+    if (error) return error;
+    memcpy(&fcb[FCB_NOTES], s.mount, 8);
+
+    // The result looks like the entry on the disk, preceded by the drive
+    if (extended) {
+        memset(dta, 0, 7);
+        dta[0] = 0xFF;
+        dta[6] = attributes;
+        dta += 7;
+    }
+    dta[0] = fcb[0] ? fcb[0] : bdos_call(0x19, 0) + 1;
+    memset(++dta, 0, 32);
+    if (s.attr & 0x08) {
+        memset(dta, ' ', 11);
+        memcpy(dta, s.name, strlen(s.name) > 11 ? 11 : strlen(s.name));
+    } else {
+        split_name((char *)dta, s.name);
+    }
+    dta[11] = s.attr;
+    memcpy(&dta[22], s.time, 2);
+    memcpy(&dta[24], s.date, 2);
+    memcpy(&dta[28], s.size, 4);
+    return 0;
+}
+
+int fcb_delete(uint8_t *fcb)
+{
+    struct search s;
+    char path[16];
+    int attributes, count = 0;
+    fcb = skip_extension(fcb, &attributes);
+    for (int r = fcb_search(fcb, 0, &s, 1); r == 0; r = find_next((uint8_t *)&s)) {
+        fcb_path(path, fcb, s.name);
+        int64_t error = bdos_call(0x41, (uint64_t)path);
+        if (error) return dos_error(error);
+        count++;
+    }
+    return count > 0 ? 0 : DOS_NOT_FOUND;
+}
+
+int fcb_rename(uint8_t *fcb)
+{
+    struct search s;
+    char from[16], to[16], name[14];
+    uint8_t parts[11];
+    int attributes, count = 0;
+    fcb = skip_extension(fcb, &attributes);
+    for (int r = fcb_search(fcb, attributes, &s, 1); r == 0;
+         r = find_next((uint8_t *)&s)) {
+        split_name((char *)parts, s.name);
+        for (int i = 0; i < 11; i++)                // "?" keeps the character
+            if (fcb[FCB_NEW + i] != '?') parts[i] = upper(fcb[FCB_NEW + i]);
+        join_name(name, parts);
+        fcb_path(from, fcb, s.name);
+        fcb_path(to, fcb, name);
+        int64_t error = bdos_call2(0x56, (uint64_t)from, (uint64_t)to);
+        if (error) return error == ERR_EXISTS ? DOS_ACCESS : dos_error(error);
+        count++;
+    }
+    return count > 0 ? 0 : DOS_NOT_FOUND;
 }

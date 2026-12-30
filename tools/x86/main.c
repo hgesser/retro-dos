@@ -145,12 +145,34 @@ int load_overlay(const char *path, unsigned segment, unsigned relocation)
 
 // ---- Environment and PSP ----
 
+// COMMAND.COM of MS-DOS sometimes loads parts of itself again, from the path in
+// COMSPEC. Our own COMMAND.COM is of no use to it
+static const char *with_comspec(const char *env, const char *path)
+{
+    static char copy[ENV_SIZE + PATH_SIZE];
+    const char *last = strrchr(path, '\\');
+    char *dst = copy;
+    if (!equal(last ? last + 1 : path, "command.com")) return env;
+    strcpy(dst, "COMSPEC=");
+    strcat(dst, path);
+    dst += strlen(dst) + 1;
+    for (; *env && dst + strlen(env) < copy + sizeof copy - 2;
+         env += strlen(env) + 1) {
+        if (strnicmp(env, "COMSPEC=", 8) == 0) continue;
+        strcpy(dst, env);
+        dst += strlen(dst) + 1;
+    }
+    *dst = 0;
+    return copy;
+}
+
 // Block with the variables and the path of the program, 0 = no room
 static unsigned make_environment(const char *env, const char *path)
 {
     char name[PATH_SIZE];
     unsigned n = 0, largest;
     if (short_path(name, path) != 0) copy_text(name, path, sizeof name);
+    env = with_comspec(env, name);
     while (env[n] || (n > 0 && env[n - 1])) n++;
 
     unsigned size = n + 1 + 1 + 2 + strlen(name) + 1;
@@ -182,14 +204,16 @@ static void make_psp(unsigned env, unsigned top, const char *tail)
     write16(psp, 6, STUB(CALL_CPM));        // come from CP/M
     write16(psp, 8, BIOS_SEGMENT);
     for (int i = 0; i < 3; i++) {           // int 22h to 24h
-        write16(psp, 0x0A + 4 * i, read16(0, (0x22 + i) * 4));
-        write16(psp, 0x0C + 4 * i, read16(0, (0x22 + i) * 4 + 2));
+        write16(psp, PSP_END + 4 * i, read16(0, (0x22 + i) * 4));
+        write16(psp, PSP_END + 2 + 4 * i, read16(0, (0x22 + i) * 4 + 2));
     }
-    write16(psp, 0x16, psp);                // no other program above us
+    // Another segment than our own, which is what only the first COMMAND.COM has.
+    // It would never end
+    write16(psp, PSP_PARENT, memory_first);
     write16(psp, PSP_ENV, env);
     write16(psp, PSP_COUNT, 20);
-    write16(psp, 0x34, PSP_HANDLES);
-    write16(psp, 0x36, psp);
+    write16(psp, PSP_TABLE, PSP_HANDLES);
+    write16(psp, PSP_TABLE + 2, psp);
     memcpy(address(psp, 0x50), call_dos, sizeof call_dos);
 
     // The parameters begin with a space, as COMMAND.COM does it in MS-DOS
@@ -320,6 +344,7 @@ uint64_t dos_main(const char *args, const char *env)
 
     bios_init();
     memory_init();
+    dos_init();
     int error = start(path, tail, env);
     if (error) {
         out_err("x86: ");

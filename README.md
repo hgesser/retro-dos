@@ -96,10 +96,11 @@ instructions of an 8086 and 80186 one after the other and passes calls of DOS
 (`int 21h`) on to our own BDOS. So there is no emulated PC, and the programs work
 with the same drives and files as all the others.
 
-This is enough for programs that print their text through DOS or the BIOS. Not
-there yet: screen memory (`B800h`), graphics, file control blocks of DOS 1,
-resident programs, coprocessor, instructions of the 286 and later. More about it
-is in [`tools/x86`](tools/x86/README.md).
+This is enough for programs that print their text through DOS or the BIOS, even for
+the COMMAND.COM of MS-DOS 6.22. Not there yet: screen memory (`B800h`), graphics,
+files with file control blocks as in DOS 1, resident programs, coprocessor,
+instructions of the 286 and later. More about it is in
+[`tools/x86`](tools/x86/README.md).
 
 ### For your own programs
 

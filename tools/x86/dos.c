@@ -8,23 +8,33 @@
 #include <libintl.h>
 #include <nls.h>
 #include <process.h>
+#include <stdlib.h>
 #include <string.h>
 #include "util.h"
 #include "x86.h"
 
-#define VERSION_MAJOR 5             // we claim to be MS-DOS 5.0
-#define VERSION_MINOR 0
 #define CODE_PAGE     437
 
-// Data for programs, in the BIOS segment behind the routines
-#define IN_DOS      0x600           // 1 byte, always 0
-#define DOS_TABLES  0x620           // only the memory blocks are entered
-#define CASE_MAP    0x500           // routine for upper case, does nothing
+// Segment with data of DOS. Programs know some places in it. The rest is 0
+#define DOS_SEGMENT 0xE000
+#define DOS_TABLES  0x026           // before that: the first memory block
+#define UPPER_AREA  0x08C           // memory above 640 KB, FFFFh = none
+#define NO_DBCS     0x100           // no characters of two bytes
+#define IN_DOS      0x321           // 1 byte, always 0
+#define UPPER_TABLE 0x400           // 80h to FFh in upper case
+#define FILE_TABLE  0x500           // characters in file names
+#define ORDER_TABLE 0x600           // order when sorting
+#define CASE_MAP    0x500           // in the BIOS segment: does nothing
+
+// We claim to be MS-DOS 6.22. Some programs only run with their own version,
+// "set DOSVER=5.0" changes it
+static int version_major = 6, version_minor = 22;
 
 static uint16_t dta_segment, dta_offset;    // results of a search
 static int      dta_set = 0;
 static int      last_error = 0;
 static unsigned exit_code = 0;              // of the last program
+static int      child_break = 0;            // Ctrl-C has ended it
 static int      break_check = 1, verify = 0;
 
 static int scan_waiting = -1;       // second half of a special key
@@ -76,6 +86,27 @@ static int dos_result(int error)            // already a number of MS-DOS
 {
     if (error) return fail(error);
     set_carry(0);
+    return 0;
+}
+
+// Ends the program. COMMAND.COM of MS-DOS enters itself as the program that
+// started it. Then it is not over, but goes on where it wants to
+int end_program(int code)
+{
+    if (read16(psp, PSP_PARENT) != psp) finish(code & 0xFF);
+    exit_code = code;
+    for (int i = 0; i < 6; i++)             // int 22h to 24h
+        write16(0, 0x22 * 4 + 2 * i, read16(psp, PSP_END + 2 * i));
+    cpu.ip    = read16(psp, PSP_END);
+    cpu.s[CS] = read16(psp, PSP_END + 2);
+    cpu.interrupt = 1;
+    return 1;
+}
+
+static int old_result(int error)            // functions of DOS 1 report in AL
+{
+    AL = error ? 0xFF : 0;
+    if (error) last_error = error;          // function 59h tells more
     return 0;
 }
 
@@ -162,7 +193,10 @@ static int read_line_buffer(void)
         n = line[1];
     }
     std_end();
-    if (r == ERR_BREAK) return control_c();
+    if (r == ERR_BREAK) {
+        bdos_call(0x33, BREAK_CLEAR);
+        return control_c();
+    }
     if (n > room - 1) n = room - 1;
     buf[1] = n;
     memcpy(&buf[2], &line[2], n);
@@ -207,6 +241,36 @@ static int flush_and_read(void)
 
 // ---- Date, time, country ----
 
+void dos_init(void)
+{
+    const char *s = getenv("DOSVER");
+    if (s && *s >= '1' && *s <= '9') {
+        version_major = version_minor = 0;
+        for (; *s >= '0' && *s <= '9'; s++)
+            version_major = version_major * 10 + *s - '0';
+        if (*s == '.' && s[1] >= '0' && s[1] <= '9') {
+            version_minor = (s[1] - '0') * 10;
+            if (s[2] >= '0' && s[2] <= '9') version_minor += s[2] - '0';
+        }
+    }
+    write16(DOS_SEGMENT, DOS_TABLES - 2, memory_first);
+    write16(DOS_SEGMENT, UPPER_AREA, 0xFFFF);
+
+    // Each of these tables begins with its length
+    write16(DOS_SEGMENT, UPPER_TABLE, 128);
+    write16(DOS_SEGMENT, ORDER_TABLE, 256);
+    for (int i = 0; i < 128; i++)
+        write8(DOS_SEGMENT, UPPER_TABLE + 2 + i, (uint8_t)upper(128 + i));
+    for (int i = 0; i < 256; i++)
+        write8(DOS_SEGMENT, ORDER_TABLE + 2 + i, (uint8_t)upper(i));
+    static const uint8_t in_names[] = {
+        1, 0, 0xFF, 0, 0, 0x20, 2, 14,          // allowed, forbidden, count
+        '.', '"', '/', '\\', '[', ']', ':', '|', '<', '>', '+', '=', ';', ',',
+    };
+    write16(DOS_SEGMENT, FILE_TABLE, sizeof in_names);
+    memcpy(address(DOS_SEGMENT, FILE_TABLE + 2), in_names, sizeof in_names);
+}
+
 static void get_date(void)
 {
     struct date_time t;
@@ -240,10 +304,9 @@ static void set_time(void)
     AL = (int64_t)bdos_call(0x2D, (uint64_t)&t) == 0 ? 0 : 0xFF;
 }
 
-static int country(void)                            // function 38h
+// Fills 34 bytes, returns the number of the country
+static int country_info(uint8_t *p)
 {
-    if (cpu.r[DX] == 0xFFFF) return done(0);        // setting it: LANG does that
-    uint8_t *p = pointer(DS, DX);
     int german = nls_decimal() == ',';
     memset(p, 0, 34);
     p[0] = german ? 1 : 2;                          // order of a date
@@ -260,25 +323,58 @@ static int country(void)                            // function 38h
     p[20] = BIOS_SEGMENT & 0xFF;
     p[21] = BIOS_SEGMENT >> 8;
     p[22] = german ? ';' : ',';
-    cpu.r[BX] = german ? 49 : 1;
+    return german ? 49 : 1;
+}
+
+static int country(void)                            // function 38h
+{
+    if (cpu.r[DX] == 0xFFFF) return done(0);        // setting it: LANG does that
+    cpu.r[BX] = country_info(pointer(DS, DX));
     return result(cpu.r[BX]);
 }
 
-static int capitalize(void)                         // part of function 65h
+// Function 65h: tables of the country, upper case, answers to questions
+static int extended_country(void)
 {
-    uint8_t *p = pointer(DS, DX);
-    unsigned n = 0;
-    if (AL == 0x20) {
-        char s[12] = { DL, 0 };
-        split_name(s, (char[]){ DL, 0 });
-        if (DL > ' ' && s[0] != ' ') DL = s[0];
-        return done(0);
+    uint8_t *p = pointer(DS, DX), *dst = pointer(ES, DI), info[41];
+    unsigned n = 0, table = 0;
+    switch (AL) {
+        case 0x01:
+            info[0] = 1;
+            info[1] = sizeof info - 3;
+            info[2] = info[4] = info[6] = 0;
+            info[3] = country_info(&info[7]);
+            info[5] = CODE_PAGE & 0xFF;
+            info[6] = CODE_PAGE >> 8;
+            n = cpu.r[CX] < sizeof info ? cpu.r[CX] : sizeof info;
+            memcpy(dst, info, n);
+            return result(cpu.r[CX] = n);
+        case 0x02:
+        case 0x04: table = UPPER_TABLE;     break;
+        case 0x05: table = FILE_TABLE;      break;
+        case 0x06: table = ORDER_TABLE;     break;
+        case 0x07: table = NO_DBCS;         break;
+        case 0x20:
+            DL = upper(DL);
+            return done(0);
+        case 0x21: n = cpu.r[CX];           break;
+        case 0x22: n = strlen((char *)p);   break;
+        case 0x23: {                                // 1 = yes, 0 = no
+            char c = nls_answer(DL);
+            return result(c == 'y' ? 1 : c == 'n' ? 0 : 2);
+        }
+        default:   return fail(DOS_FUNCTION);
     }
-    if (AL == 0x21)      n = cpu.r[CX];
-    else if (AL == 0x22) n = strlen((char *)p);
-    else                 return fail(DOS_FUNCTION);
-    for (; n > 0; n--, p++)
-        if (*p >= 'a' && *p <= 'z') *p -= 'a' - 'A';
+    if (table) {
+        if (cpu.r[CX] < 5) return fail(DOS_FUNCTION);
+        dst[0] = AL;
+        dst[1] = table & 0xFF;
+        dst[2] = table >> 8;
+        dst[3] = DOS_SEGMENT & 0xFF;
+        dst[4] = DOS_SEGMENT >> 8;
+        return result(cpu.r[CX] = 5);
+    }
+    for (; n > 0; n--, p++) *p = upper(*p);
     return done(0);
 }
 
@@ -341,7 +437,8 @@ static int extended_open(void)                      // function 6Ch
 {
     char path[PATH_SIZE];
     path_at(path, DS, SI);
-    int exists = (int64_t)bdos_call(0x43, (uint64_t)path) >= 0;
+    int exists = device_name(path)
+                 || (int64_t)bdos_call(0x43, (uint64_t)path) >= 0;
     int action = exists ? DL & 15 : DL >> 4;
     int64_t r;
     if (action == 0) return fail(exists ? DOS_EXISTS : DOS_NOT_FOUND);
@@ -468,6 +565,11 @@ static int execute(void)                            // function 4Bh
     int64_t r = run_program(path, tail, (const char *)address(env, 0));
     std_end();
     if (r == 0) exit_code = bdos_call(0x4D, 0) & 0xFF;
+    if (exit_code == EXIT_BREAK) {
+        exit_code |= 0x100;                 // function 4Dh: ended by Ctrl-C
+        bdos_call(0x33, BREAK_CLEAR);
+        child_break = is_hooked(0x23);
+    }
     return done(r);
 }
 
@@ -523,8 +625,9 @@ static void parse_name(void)
 static int unsupported(unsigned nr)
 {
     static int told = 0;
-    // Functions 0Fh to 28h work with file control blocks as in CP/M
-    if ((nr >= 0x0F && nr <= 0x17) || (nr >= 0x21 && nr <= 0x28)) {
+    // They work with file control blocks as in CP/M
+    if (nr == 0x0F || nr == 0x10 || (nr >= 0x14 && nr <= 0x16)
+        || (nr >= 0x21 && nr <= 0x28)) {
         if (!told) warn(_("The program uses file functions of DOS 1, they are missing"));
         told = 1;
         AL = 0xFF;
@@ -543,8 +646,22 @@ int dos_call(void)
     unsigned nr = AH;
     int64_t r;
 
+    // In DOS a program inherits int 23h from the one that started it. COMMAND.COM
+    // of MS-DOS asks there whether to end a batch file. As the programs have
+    // separate emulators, we make up for that afterwards
+    if (child_break && nr != 0x4D) {
+        child_break = 0;
+        return control_c();
+    }
+    if (is_hooked(0x23) && bdos_call(0x33, BREAK_HANDLE)
+        && (nr == 0x02 || nr == 0x09
+            || (nr == 0x40 && handle_is_console(cpu.r[BX])))) {
+        bdos_call(0x33, BREAK_CLEAR);       // Ctrl-C during output
+        write_console("^C\r\n", 4);
+        return control_c();
+    }
     switch (nr) {
-        case 0x00: finish(0);
+        case 0x00: return end_program(0);
         case 0x01: return read_character(1, 1);
         case 0x02:
             c = DL;
@@ -565,6 +682,15 @@ int dos_call(void)
             bdos_call(0x0E, DL);
             AL = 26;                                        // drives A to Z
             return 0;
+        case 0x11:
+        case 0x12: return old_result(fcb_find(pointer(DS, DX), dta(),
+                                              nr == 0x11));
+        case 0x13: return old_result(fcb_delete(pointer(DS, DX)));
+        case 0x17: return old_result(fcb_rename(pointer(DS, DX)));
+        case 0x1B:                                          // tables of a drive
+        case 0x1C:
+        case 0x1F:
+        case 0x32: AL = 0xFF;                               return 0;
         case 0x19: AL = bdos_call(0x19, 0);                 return 0;
         case 0x1A:
             dta_segment = cpu.s[DS];
@@ -589,8 +715,8 @@ int dos_call(void)
             cpu.r[BX] = dta_set ? dta_offset : PSP_TAIL;
             return 0;
         case 0x30:
-            AL = VERSION_MAJOR;
-            AH = VERSION_MINOR;
+            AL = version_major;
+            AH = version_minor;
             cpu.r[BX] = cpu.r[CX] = 0;
             return 0;
         case 0x31:
@@ -601,13 +727,13 @@ int dos_call(void)
             if (AL == 1) break_check = DL & 1;
             if (AL == 5) DL = 1;                            // started from A:
             if (AL == 6) {
-                BL = VERSION_MAJOR;
-                BH = VERSION_MINOR;
+                BL = version_major;
+                BH = version_minor;
                 cpu.r[DX] = 0;
             }
             return 0;
         case 0x34:
-            cpu.s[ES] = BIOS_SEGMENT;
+            cpu.s[ES] = DOS_SEGMENT;
             cpu.r[BX] = IN_DOS;
             return 0;
         case 0x35:
@@ -651,7 +777,7 @@ int dos_call(void)
         case 0x49: return dos_result(memory_release(cpu.s[ES]));
         case 0x4A: return change_memory();
         case 0x4B: return execute();
-        case 0x4C: finish(AL);
+        case 0x4C: return end_program(AL);
         case 0x4D:
             cpu.r[AX] = exit_code;
             exit_code = 0;
@@ -665,15 +791,26 @@ int dos_call(void)
         case 0x51:
         case 0x62: cpu.r[BX] = psp;                         return 0;
         case 0x52:                                          // internal tables
-            write16(BIOS_SEGMENT, DOS_TABLES - 2, memory_first);
-            cpu.s[ES] = BIOS_SEGMENT;
+            cpu.s[ES] = DOS_SEGMENT;
             cpu.r[BX] = DOS_TABLES;
             return 0;
         case 0x54: AL = verify;                             return 0;
+        case 0x55:                                          // PSP of a child
+            memmove(address(cpu.r[DX], 0), address(psp, 0), 256);
+            write16(cpu.r[DX], PSP_PARENT, psp);
+            write16(cpu.r[DX], PSP_TOP, cpu.r[SI]);
+            write16(cpu.r[DX], PSP_TABLE, PSP_HANDLES);
+            write16(cpu.r[DX], PSP_TABLE + 2, cpu.r[DX]);
+            psp = cpu.r[DX];
+            return 0;
         case 0x56: return rename();
         case 0x57: return file_time();
         case 0x58:                                          // memory strategy
             if (AL == 0) return result(0);
+            if (AL == 2) {                                  // above 640 KB?
+                AL = 0;
+                return done(0);
+            }
             return AL == 1 ? done(0) : fail(DOS_FUNCTION);
         case 0x59:
             cpu.r[AX] = last_error;
@@ -690,7 +827,16 @@ int dos_call(void)
                 return fail(DOS_PATH);
             strcpy((char *)pointer(ES, DI), name);
             return done(0);
-        case 0x65: return capitalize();
+        case 0x63:                                          // DBCS
+            if (AL == 0) {
+                cpu.s[DS] = DOS_SEGMENT;
+                cpu.r[SI] = NO_DBCS;
+            }
+            if (AL == 2) DL = 0;
+            AL = 0;
+            set_carry(0);
+            return 0;
+        case 0x65: return extended_country();
         case 0x66:
             if (AL == 1) cpu.r[BX] = cpu.r[DX] = CODE_PAGE;
             return done(0);
