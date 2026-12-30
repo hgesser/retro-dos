@@ -11,6 +11,7 @@ Retro-DOS. The header of the file decides about `.com` or `.exe`, not the name.
 | `memory.c` | the 640 KB with control blocks as in MS-DOS |
 | `dos.c` | `int 21h`, translates calls for the BDOS |
 | `files.c` | handles, short names, searching for files |
+| `video.c` | the text screen: `int 10h` and the memory at `B800h` |
 | `bios.c` | the other interrupts, clock, keyboard |
 
 ## How it works
@@ -22,6 +23,12 @@ therefore change vectors and call the old routine as usual.
 
 If the program starts another one (`int 21h`, function `4Bh`), that runs in an
 emulator of its own, or directly if it was made for Retro-DOS.
+
+A program that only prints text uses our console like all the others. As soon as it
+writes to the screen memory or moves the cursor through the BIOS, it gets a screen
+with 80 x 25 characters in the upper part of the console. The memory is compared
+regularly with what is visible, and the differences are printed as ANSI sequences.
+So it also works through the serial port.
 
 Files with long names appear with their short ones, such as `LONGNA~1.TXT`.
 
@@ -37,10 +44,8 @@ runs in an emulator of its own. `COMSPEC` then points to this COMMAND.COM.
 
 ## What is missing
 
-- Text that is written directly to the screen memory. The program runs, but one
-  sees nothing. `x86` points this out
-- Graphics, mouse, sound, printer and serial port. The latter two swallow
-  everything
+- Graphics, `x86` points this out. Text modes with other sizes than 80 x 25
+- Mouse, sound, printer and serial port. The latter two swallow everything
 - Opening, reading and writing files with file control blocks as in DOS 1.
   Searching, deleting and renaming with them works
 - Resident programs, DOS extenders, extended memory

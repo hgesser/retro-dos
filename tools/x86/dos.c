@@ -184,6 +184,7 @@ static int read_line_buffer(void)
     int64_t r;
 
     if (room == 0) return 0;
+    video_begin();
     std_begin();
     if (room >= 80 && handle_is_console(0)) {
         // The BDOS takes this for COMMAND.COM and offers earlier lines
@@ -197,6 +198,9 @@ static int read_line_buffer(void)
         n = line[1];
     }
     std_end();
+    // The BDOS goes to the next line, but DOS stays in this one
+    if (r != ERR_BREAK && handle_is_console(1)) out_err("\x1b[A");
+    video_end();
     if (r == ERR_BREAK) {
         bdos_call(0x33, BREAK_CLEAR);
         return control_c();
@@ -205,8 +209,6 @@ static int read_line_buffer(void)
     buf[1] = n;
     memcpy(&buf[2], &line[2], n);
     buf[2 + n] = '\r';
-    // The BDOS goes to the next line, but DOS stays in this one
-    if (handle_is_console(1)) handle_write(1, "\x1b[A", 3);
     return 0;
 }
 
@@ -580,9 +582,11 @@ static int execute(void)                            // function 4Bh
         k++;
     }
     tail[k] = 0;
+    video_begin();
     std_begin();
     int64_t r = run_program(path, tail, (const char *)address(env, 0));
     std_end();
+    video_end();
     if (r == 0) exit_code = bdos_call(0x4D, 0) & 0xFF;
     if (exit_code == EXIT_BREAK) {
         exit_code |= 0x100;                 // function 4Dh: ended by Ctrl-C

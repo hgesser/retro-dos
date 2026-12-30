@@ -365,7 +365,12 @@ int64_t handle_read(unsigned handle, void *buf, unsigned n)
 {
     const struct open_file *f = get(handle);
     if (!f) return ERR_HANDLE;
-    return f->bdos < 0 ? 0 : (int64_t)bdos_call3(0x3F, f->bdos, (uint64_t)buf, n);
+    if (f->bdos < 0) return 0;
+    int console = handle_is_console(handle);
+    if (console) video_begin();
+    int64_t r = bdos_call3(0x3F, f->bdos, (uint64_t)buf, n);
+    if (console) video_end();
+    return r;
 }
 
 int64_t handle_seek(unsigned handle, int64_t offset, int from)
@@ -419,29 +424,13 @@ static int64_t set_size(struct open_file *f)
     return bdos < 0 ? bdos : 0;
 }
 
-void write_console(const char *s, unsigned n)
-{
-    static uint16_t cells[80 * 30];
-    unsigned start = 0;
-    for (unsigned i = 0; i <= n; i++) {
-        if (i < n && s[i] != '\t' && s[i] != '\a') continue;
-        if (i > start)
-            bdos_call3(0x40, HANDLE_ERR, (uint64_t)(s + start), i - start);
-        start = i + 1;
-        if (i < n && s[i] == '\t') {
-            unsigned column = bdos_call(0x102, (uint64_t)cells) & 0xFF;
-            bdos_call3(0x40, HANDLE_ERR, (uint64_t)"        ", 8 - column % 8);
-        }
-    }
-}
-
 int64_t handle_write(unsigned handle, const void *buf, unsigned n)
 {
     struct open_file *f = get(handle);
     if (!f) return ERR_HANDLE;
     if (n == 0) return set_size(f);
     if (f->bdos < 0) return n;
-    if (f->bdos == HANDLE_OUT && handle_is_console(handle)) {
+    if (handle_is_console(handle)) {
         write_console(buf, n);
         return n;
     }

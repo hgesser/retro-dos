@@ -1,8 +1,6 @@
 // Retro-DOS
-// bios.c: interrupts of the PC except for int 21h, clock and keyboard
-//
-// So far only what programs need that print their text via DOS or the BIOS. The
-// screen memory at B800h does not appear anywhere yet
+// bios.c: interrupts of the PC except for int 21h, clock and keyboard. The screen
+// is in video.c
 
 #include <keyboard.h>
 #include <libintl.h>
@@ -13,14 +11,10 @@
 
 void __clock_init(void);            // of the library, see time.c
 
-#define COLUMNS 80
-#define ROWS    25
-
 // In the BIOS segment, behind the routines
 #define FAR_RETURN 0x500            // RETF
 #define TEXT_BREAK "^C\r\n"
 
-#define BDA 0x40                    // segment with the variables of the BIOS
 #define BDA_TICKS 0x6C
 
 // ---- Vectors ----
@@ -50,7 +44,6 @@ void set_zero(int on)  { change_flag(FLAG_ZERO, on); }
 // instruction F1h and let the main loop continue
 int retry(void)
 {
-    check_screen();
     cpu.ip -= 2;
     cpu.interrupt = 1;
     return 1;
@@ -111,6 +104,7 @@ static unsigned break_stack;        // SP before int 23h
 int control_c(void)
 {
     if (!is_hooked(0x23)) {
+        video_leave();
         out_err(TEXT_BREAK);
         finish(EXIT_BREAK);
     }
@@ -137,6 +131,7 @@ static void check_break(void)
 {
     if (reads_keys || is_hooked(0x23) || is_hooked(0x09)) return;
     if (key_break()) {
+        video_leave();
         out_err(TEXT_BREAK);
         finish(EXIT_BREAK);
     }
@@ -144,6 +139,7 @@ static void check_break(void)
 
 void bios_poll(void)
 {
+    video_poll();
     update_clock();
     check_break();
     if (cpu.hold || !cpu.interrupt) return;
@@ -151,137 +147,6 @@ void bios_poll(void)
         waiting_ticks--;
         cpu.halted = 0;
         if (is_hooked(0x08) || is_hooked(0x1C)) cpu_interrupt(0x08);
-    }
-}
-
-// ---- Screen ----
-
-static unsigned screen_mode = 3;
-static uint16_t cells[COLUMNS * 30];
-
-static void print(const char *s)
-{
-    bdos_call3(0x40, HANDLE_ERR, (uint64_t)s, strlen(s));
-}
-
-static char *number(char *s, unsigned n)
-{
-    if (n >= 10) s = number(s, n / 10);
-    *s++ = '0' + n % 10;
-    return s;
-}
-
-// ESC[a;b and then the letter
-static void sequence(unsigned a, unsigned b, char letter)
-{
-    char s[24] = "\x1b[";
-    char *p = number(s + 2, a);
-    *p++ = ';';
-    p = number(p, b);
-    *p++ = letter;
-    *p = 0;
-    print(s);
-}
-
-static void set_color(unsigned attribute)
-{
-    static const uint8_t ansi[] = { 0, 4, 2, 6, 1, 5, 3, 7 };
-    unsigned text = ansi[attribute & 7], back = ansi[attribute >> 4 & 7];
-    sequence((attribute & 8 ? 90 : 30) + text, 40 + back, 'm');
-}
-
-static void print_times(char c, unsigned n)
-{
-    if ((uint8_t)c < ' ') c = ' ';          // no control characters
-    while (n-- > 0) bdos_call3(0x40, HANDLE_ERR, (uint64_t)&c, 1);
-}
-
-static void clear_window(void)              // int 10h, functions 6 and 7
-{
-    unsigned lines = AL, top = CH, left = CL, bottom = DH, right = DL;
-    if (right >= COLUMNS) right = COLUMNS - 1;
-    if (bottom >= ROWS)   bottom = ROWS - 1;
-    if (left > right || top > bottom) return;
-    unsigned cursor = bdos_call(0x102, (uint64_t)cells);
-    set_color(BH);
-    if (lines > 0 && lines <= bottom - top && left == 0
-        && right == COLUMNS - 1) {
-        sequence(top + 1, bottom + 1, 'r');
-        if (AH == 6) {
-            sequence(bottom + 1, 1, 'H');
-            while (lines-- > 0) print("\n");
-            print("\x1b[r");
-        } else {
-            // There is no scrolling down, so print the lines again
-            print("\x1b[r");
-            for (unsigned r = bottom + 1; r-- > top; ) {
-                for (unsigned c = 0; c < COLUMNS; c++) {
-                    unsigned cell = r >= top + lines
-                        ? cells[(r - lines) * COLUMNS + c] : BH << 8 | ' ';
-                    if (c == 0) sequence(r + 1, 1, 'H');
-                    set_color(cell >> 8);
-                    print_times(cell, 1);
-                }
-            }
-        }
-    } else {
-        for (unsigned r = top; r <= bottom; r++) {
-            sequence(r + 1, left + 1, 'H');
-            print_times(' ', right - left + 1);
-        }
-    }
-    print("\x1b[0m");
-    sequence((cursor >> 8) + 1, (cursor & 0xFF) + 1, 'H');
-}
-
-static void video(void)                     // int 10h
-{
-    unsigned cursor, column, row;
-    switch (AH) {
-        case 0x00:                          // set mode
-            screen_mode = AL & 0x7F;
-            if (!(AL & 0x80)) print("\x1b[0m\x1b[2J\x1b[H");
-            break;
-        case 0x02:                          // set cursor
-            sequence(DH + 1, DL + 1, 'H');
-            break;
-        case 0x03:                          // where is it?
-            cursor = bdos_call(0x102, (uint64_t)cells);
-            DH = cursor >> 8;
-            DL = (cursor & 0xFF) < COLUMNS ? cursor & 0xFF : COLUMNS - 1;
-            cpu.r[CX] = 0x0607;
-            break;
-        case 0x06:
-        case 0x07:
-            clear_window();
-            break;
-        case 0x08:                          // read character
-            cursor = bdos_call(0x102, (uint64_t)cells);
-            row    = cursor >> 8;
-            column = (cursor & 0xFF) < COLUMNS ? cursor & 0xFF : COLUMNS - 1;
-            cpu.r[AX] = row < 30 ? cells[row * COLUMNS + column] : 0x0720;
-            break;
-        case 0x09:                          // characters, cursor stays there
-        case 0x0A:
-            print("\x1b[s");
-            if (AH == 9) set_color(BL);
-            print_times(AL, cpu.r[CX] > COLUMNS * ROWS ? COLUMNS * ROWS
-                                                       : cpu.r[CX]);
-            if (AH == 9) print("\x1b[0m");
-            print("\x1b[u");
-            break;
-        case 0x0E: {                        // print as on a typewriter
-            char c = AL;
-            write_console(&c, 1);
-            break;
-        }
-        case 0x0F:                          // which mode?
-            AL = screen_mode;
-            AH = COLUMNS;
-            BH = 0;
-            break;
-        case 0x1A:                          // no VGA
-            AL = 0;
     }
 }
 
@@ -357,6 +222,7 @@ static void out_hex(unsigned value, int digits)
 [[noreturn]] static void fatal(const char *text, unsigned segment,
                                unsigned offset)
 {
+    video_leave();
     out_err("\r\nx86: ");
     out_err(text);
     out_err(" ");
@@ -372,6 +238,7 @@ void cpu_invalid(void)
     unsigned op = read8(cpu.s[CS], cpu.ip);
     if (op == 0xFE && read8(cpu.s[CS], cpu.ip + 1) == 0x38) {
         // DOSBox calls its own code this way, the file contains nothing else
+        video_leave();
         out_err("\r\nx86: ");
         message(_("This program is a part of DOSBox and only works there"));
         finish(1);
@@ -407,7 +274,7 @@ int cpu_call(int nr)
         case 0x08:                          // clock
             cpu_interrupt(0x1C);
             break;
-        case 0x10: video();                 break;
+        case 0x10: video_interrupt();       break;
         case 0x11: cpu.r[AX] = 0x0020;      break;  // equipment: color screen
         case 0x12: cpu.r[AX] = 640;         break;  // memory in KB
         case 0x13:                          // disks: only via DOS
@@ -464,12 +331,13 @@ unsigned cpu_in(unsigned port)
         // Programs wait for the electron beam of the graphics card
         case 0x3BA:
         case 0x3DA: return changing & 1 ? 0x09 : 0x00;
-        default:   return 0xFF;
+        default:   return video_in(port);
     }
 }
 
-void cpu_out(unsigned, unsigned)
+void cpu_out(unsigned port, unsigned value)
 {
+    video_out(port, value);
 }
 
 // ---- Start ----
@@ -500,14 +368,9 @@ void bios_init(void)
     write16(BDA, 0x13, 640);
     write16(BDA, 0x1A, 0x1E);               // keyboard buffer is empty
     write16(BDA, 0x1C, 0x1E);
-    write8(BDA, 0x49, 3);                   // screen mode, columns, port
-    write16(BDA, 0x4A, COLUMNS);
-    write16(BDA, 0x4C, 0x1000);
-    write16(BDA, 0x60, 0x0607);
-    write16(BDA, 0x63, 0x3D4);
     write16(BDA, 0x80, 0x1E);
     write16(BDA, 0x82, 0x3E);
-    write8(BDA, 0x84, ROWS - 1);
+    video_init();
 
     bdos_call(0x2A, (uint64_t)&t);
     ticks_at_start = ticks_of(((t.hour * 60 + t.minute) * 60 + t.second) * 100

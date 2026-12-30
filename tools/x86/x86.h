@@ -53,7 +53,6 @@ extern uint16_t psp;                // segment of the running program
 int  load_overlay(const char *path, unsigned segment, unsigned relocation);
 void copy_text(char *dst, const char *src, int size);
 void warn(const char *text);        // message on a line of its own
-void check_screen(void);            // does the program write to B800h?
 
 // ---- memory.c ----
 
@@ -99,8 +98,6 @@ int     handle_is_console(unsigned handle);
 void std_begin(void);
 void std_end(void);
 
-void write_console(const char *s, unsigned n);      // expands tabs
-
 // Path from the program -> path for the BDOS, PATH_SIZE characters
 void dos_path(char *dst, const char *src);
 void new_name(char *path);          // upper case, if it does not exist yet
@@ -117,7 +114,22 @@ int fcb_find(uint8_t *fcb, uint8_t *dta, int first);
 int fcb_delete(uint8_t *fcb);
 int fcb_rename(uint8_t *fcb);
 
+// ---- video.c ----
+
+void video_init(void);
+void video_interrupt(void);         // int 10h
+void video_poll(void);              // show what is new in the memory
+// Between these two calls the BDOS or another program may print
+void video_begin(void);
+void video_end(void);
+void video_leave(void);             // the program ends, only messages follow
+unsigned video_in(unsigned port);
+void video_out(unsigned port, unsigned value);
+void write_console(const char *s, unsigned n);
+
 // ---- bios.c ----
+
+#define BDA 0x40                    // segment with the variables of the BIOS
 
 void bios_init(void);
 void bios_poll(void);               // between the instructions

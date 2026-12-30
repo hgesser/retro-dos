@@ -28,27 +28,15 @@ void copy_text(char *dst, const char *src, int size)
 
 void warn(const char *text)
 {
+    video_begin();
     out_err("x86: ");
     message(text);
-}
-
-// Text that programs write directly to the memory of the graphics card does not
-// appear. Tell that once, otherwise one would wonder
-void check_screen(void)
-{
-    static int told = 0;
-    for (unsigned i = 0; !told && i < 80 * 25; i++) {
-        unsigned c = read8(0xB800, 2 * i);
-        if (c != 0 && c != ' ') {
-            told = 1;
-            warn(_("The program writes directly to the screen memory. This is not visible yet"));
-        }
-    }
+    video_end();
 }
 
 void finish(int code)
 {
-    check_screen();
+    video_leave();
     bdos_call(0x4C, code & 0xFF);
     for (;;)
         ;

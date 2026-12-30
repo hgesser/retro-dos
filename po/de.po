@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 11:43+0100\n"
+"POT-Creation-Date: 2026-12-30 11:57+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -804,19 +804,16 @@ msgid "The program uses file functions of DOS 1, they are missing"
 msgstr "Das Programm benutzt Dateifunktionen von DOS 1, die fehlen noch"
 
 #: tools/x86/main.c
-msgid ""
-"The program writes directly to the screen memory. This is not visible yet"
-msgstr ""
-"Das Programm schreibt direkt in den Bildschirmspeicher. Das ist noch nicht "
-"sichtbar"
-
-#: tools/x86/main.c
 msgid "Usage: x86 program [parameters]"
 msgstr "Aufruf: x86 Programm [Parameter]"
 
 #: tools/x86/main.c
 msgid "Runs .com and .exe files for MS-DOS"
 msgstr "Führt .com- und .exe-Dateien für MS-DOS aus"
+
+#: tools/x86/video.c
+msgid "The program uses graphics. They are not visible yet"
+msgstr "Das Programm benutzt Grafik. Sie ist noch nicht sichtbar"
 
 #: tools/zip/zip.c
 #, c-format
