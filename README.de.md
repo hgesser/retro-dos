@@ -86,7 +86,7 @@ seine Meldungen, bevor eine Sprache eingestellt ist.
 | `file` | erkennt am Inhalt, was in einer Datei steckt |
 | `df` | Größe und freier Platz der Laufwerke |
 | `lspci`, `lsusb` | Geräte am PCI-Bus und am USB |
-| `ipconfig` | Netzwerkadapter mit Adressen und Verbindung, bisher nur auf dem Pi 5 und 500 |
+| `ipconfig` | Netzwerkadapter mit Adressen und Verbindung |
 | `arp` | zeigt, welche Netzwerkadapter zu IP-Adressen gehören, `arp 192.168.1.1` fragt nach einer |
 | `ping` | prüft, ob ein Gerät antwortet, zum Beispiel `ping 192.168.1.1`, Optionen `-n` Anzahl und `-l` Größe |
 | `find`, `more`, `sort` | Text durchsuchen, seitenweise zeigen, sortieren |
@@ -137,14 +137,15 @@ Die Unterstützung für das Netzwerk kommt in Stufen dazu. Dateien kann es
 noch nicht übertragen. Beim Start holt sich Retro-DOS per DHCP eine IP-Adresse und
 zeigt sie am Prompt an. Interrupts gibt es nicht: Der Kernel sieht nach Paketen,
 während er auf eine Taste wartet und bei den meisten Aufrufen des BDOS. Rechnet ein
-Programm, ohne es aufzurufen, warten die Pakete, bis zu 512 Stück.
+Programm, ohne es aufzurufen, warten die Pakete, bis zu 512 Stück
+auf dem Pi 5 und 500 und 256 auf dem Pi 4 und 400.
 
 | Stufe | Inhalt | Stand |
 |---|---|---|
 | 1 | Pi 5 und 500: Ethernet-Adapter finden, Kabel und Tempo erkennen (`ipconfig`) | läuft auf dem Pi 500 |
 | 2 | Pi 5 und 500: Pakete senden und empfangen (`arp`) | läuft auf dem Pi 500 |
 | 3 | TCP/IP, DHCP und `ping` | läuft auf dem Pi 500 |
-| 4 | Ethernet auf dem Pi 4 und 400 | geplant |
+| 4 | Ethernet auf dem Pi 4 und 400 | läuft auf dem Pi 400 |
 | 5 | UDP und DNS | geplant |
 | 6 | TCP für Programme, Download über HTTP | geplant |
 | 7 | WLAN | geplant |
@@ -266,6 +267,8 @@ sind hier nachgelesen:
 - Linux für den Raspberry Pi:
   [SD-Controller](https://github.com/raspberrypi/linux/blob/rpi-6.6.y/drivers/mmc/host/sdhci-iproc.c)
   und [PCI-Express](https://github.com/raspberrypi/linux/blob/rpi-5.10.y/drivers/pci/controller/pcie-brcmstb.c)
+- Netzwerk-Controller des Pi 4: [U-Boot](https://github.com/u-boot/u-boot/blob/v2024.10/drivers/net/bcmgenet.c)
+  und [Linux](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/net/ethernet/broadcom/genet/bcmgenet.c)
 - Pi 5: [Device-Tree](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/bcm2712.dtsi)
   und [USB-Controller des RP1](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/rp1.dtsi),
   [PCI-Express](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/pci/controller/pcie-brcmstb.c),

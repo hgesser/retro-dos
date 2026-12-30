@@ -486,40 +486,15 @@ static void pi5_net_stop(void)
     if (rp1) net_found = gem_open(rp1 + RP1_ETH);
 }
 
-static void print_mac(const uint8_t *mac)
-{
-    for (int i = 0; i < 6; i++) {
-        if (i) print(":");
-        print_digits(mac[i], 2);
-    }
-}
-
-static int mac_valid(const uint8_t *mac)
-{
-    int any = 0;
-    for (int i = 0; i < 6; i++) any |= mac[i];
-    return any && !(mac[0] & 1);    // bit 0 = for groups of receivers
-}
-
 // Ask the firmware, otherwise see what it has left in the controller
 static void find_mac(void)
 {
     uint8_t left[6];
     int usable = gem_get_mac(left);
     print("Network: address left in the controller ");
-    print_mac(left);
-
-    mbox_tag(TAG_MAC_ADDRESS, 0, 0);
-    print("\r\nNetwork: address from the firmware ");
-    print_hex(mbox[1]);             // 80000000 = message understood
-    print(" ");
-    print_hex(mbox[4]);             // 80000006 = tag answered, 6 bytes
-    print(" ");
-    for (int i = 0; i < 6; i++) net_mac[i] = mbox[5 + i / 4] >> 8 * (i % 4);
-    print_mac(net_mac);
+    common_print_mac(left);
     print("\r\n");
-
-    net_mac_known = mbox[1] == 0x80000000 && mbox[4] >> 31 && mac_valid(net_mac);
+    net_mac_known = common_find_mac(net_mac);
     if (!net_mac_known && usable) {
         for (int i = 0; i < 6; i++) net_mac[i] = left[i];
         net_mac_known = 1;

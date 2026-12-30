@@ -171,3 +171,32 @@ uint32_t common_sd_medium(void)
 {
     return sd_medium;
 }
+
+// ---- Network ----
+
+void common_print_mac(const uint8_t *mac)
+{
+    for (int i = 0; i < 6; i++) {
+        if (i) print(":");
+        print_digits(mac[i], 2);
+    }
+}
+
+int common_find_mac(uint8_t *mac)
+{
+    mbox_tag(TAG_MAC_ADDRESS, 0, 0);
+    print("Network: address from the firmware ");
+    print_hex(mbox[1]);             // 80000000 = message understood
+    print(" ");
+    print_hex(mbox[4]);             // 80000006 = tag answered, 6 bytes
+    print(" ");
+    int any = 0;
+    for (int i = 0; i < 6; i++) {
+        mac[i] = mbox[5 + i / 4] >> 8 * (i % 4);
+        any |= mac[i];
+    }
+    common_print_mac(mac);
+    print("\r\n");
+    return mbox[1] == 0x80000000 && mbox[4] >> 31
+           && any && !(mac[0] & 1);     // bit 0 = for groups of receivers
+}

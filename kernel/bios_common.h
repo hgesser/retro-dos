@@ -42,4 +42,8 @@ void common_sd_error(void);         // show which command has failed
 void common_sd_poll(const struct sd_slot *slot);
 uint32_t common_sd_medium(void);    // number of the card, 0 = none
 
+// Ask the firmware for our address on the network, 6 bytes. 1 = found
+int  common_find_mac(uint8_t *mac);
+void common_print_mac(const uint8_t *mac);
+
 void common_print_speed(void);      // current clock of the processor

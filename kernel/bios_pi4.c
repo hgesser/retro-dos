@@ -7,6 +7,7 @@
 #include "bios.h"
 #include "bios_common.h"
 #include "console.h"
+#include "genet.h"
 #include "mailbox.h"
 #include "mmu.h"
 #include "pcie.h"
@@ -195,11 +196,64 @@ static void pi4_usb_init(void)
     usb_scan();
 }
 
+// ---- Network ----
+
+#define GENET_BASE  0xFD580000UL
+#define PHY_ADDRESS 1
+
+static uint64_t net_memory;             // for packets
+static int      net_found;              // there is a controller
+static uint8_t  net_mac[6];
+static int      net_mac_known;
+
+static void pi4_net_init(void)
+{
+    if (!net_found) return;             // QEMU
+    print("Network: ");
+    genet_report();
+    print("\r\n");
+    net_mac_known = common_find_mac(net_mac);
+    int r = genet_start(PHY_ADDRESS);
+    if (net_mac_known) genet_set_mac(net_mac);      // a reset is behind us
+    if (r != 0) {
+        print("Network: the PHY does not answer.\r\n");
+        return;
+    }
+    struct net_info info;
+    genet_info(&info);
+    print("Network: PHY ");   print_hex(info.phy_id);
+    print(" at address ");    print_decimal(info.phy_address);
+    print("\r\n");
+    genet_use_memory(net_memory);
+}
+
+static int pi4_net_device(uint32_t n, struct net_info *info)
+{
+    if (n > 0 || !net_found) return -1;
+    *info = (struct net_info){ .name = "Broadcom GENET",
+                               .mac_known = net_mac_known };
+    for (int i = 0; i < 6; i++) info->mac[i] = net_mac[i];
+    genet_info(info);
+    return 0;
+}
+
+static int pi4_net_send(uint32_t n, const void *data, uint32_t size)
+{
+    return n > 0 || !net_found ? ERR_NOT_FOUND : genet_send(data, size);
+}
+
+static int pi4_net_receive(uint32_t n, void *data, uint32_t room)
+{
+    return n > 0 || !net_found ? ERR_NOT_FOUND : genet_receive(data, room);
+}
+
 // ---- Memory and clock ----
 
 static void memory_init(void)
 {
-    uint64_t memory_end = common_memory_end(0x40000000);
+    common_memory_end(0x40000000);
+    // The part behind the new end is mapped without cache below
+    uint64_t memory_end = net_memory = common_reserve(GENET_MEMORY);
 
     mmu_map(0, memory_end, MMU_MEMORY);
     mmu_map(memory_end, 0x40000000, MMU_SCREEN);
@@ -238,41 +292,19 @@ void pi4_init()
 
 static void pi4_find_devices(void)
 {
+    // Hold it still first, the firmware may have started from the network
+    net_found = genet_open(GENET_BASE);
     common_print_speed();
     pi4_sd_init();
     pi4_usb_init();
+    pi4_net_init();
 }
-
-
 
 static void pi4_poll_devices(void)
 {
     common_sd_poll(&pi4_sd);
     usb_poll();
-}
-
-// The driver for its network controller is still missing
-static int pi4_net_device(uint32_t n, struct net_info *info)
-{
-    (void)n;
-    (void)info;
-    return -1;
-}
-
-static int pi4_net_send(uint32_t n, const void *data, uint32_t size)
-{
-    (void)n;
-    (void)data;
-    (void)size;
-    return ERR_NOT_FOUND;
-}
-
-static int pi4_net_receive(uint32_t n, void *data, uint32_t room)
-{
-    (void)n;
-    (void)data;
-    (void)room;
-    return ERR_NOT_FOUND;
+    genet_poll();
 }
 
 // Without a running bus even looking would crash
