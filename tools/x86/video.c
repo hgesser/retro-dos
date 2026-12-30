@@ -213,6 +213,11 @@ static void use_full(void)
     update();
 }
 
+int video_is_full(void)
+{
+    return full;
+}
+
 // Did the program write to the memory?
 static int changed(void)
 {

@@ -92,14 +92,14 @@ any language is set.
 
 COMMAND.COM also starts `.com` and `.exe` files for MS-DOS. If a program was not
 made for Retro-DOS, it passes it on to `x86`. This emulator executes the
-instructions of an 8086 and 80186 one after the other and passes calls of DOS
+instructions of an 80386 in real mode one after the other and passes calls of DOS
 (`int 21h`) on to our own BDOS. So there is no emulated PC, and the programs work
 with the same drives and files as all the others.
 
 This is enough for programs in text mode, also those that write directly to the
 screen memory (`B800h`), and even for the COMMAND.COM of MS-DOS 6.22. Not there yet:
-graphics, files with file control blocks as in DOS 1, resident programs, coprocessor,
-instructions of the 286 and later. More about it is in
+graphics, files with file control blocks as in DOS 1, resident programs, coprocessor
+and protected mode. More about it is in
 [`tools/x86`](tools/x86/README.md).
 
 ### For your own programs

@@ -77,24 +77,73 @@ static void update_clock(void)
 
 // ---- Keyboard ----
 
-static unsigned waiting_key;
-static int      has_key = 0;
-static int      reads_keys = 0;     // the program looks at single keys
+// Some programs look into the buffer of the BIOS instead of calling int 16h. So
+// the next key is really there, and the program may also remove it itself
+
+#define BDA_SHIFT 0x17              // state of Shift, Ctrl and Alt
+#define BDA_HEAD  0x1A              // next key
+#define BDA_TAIL  0x1C              // behind the last one, equal = empty
+#define KEYS      0x1E
+#define KEYS_END  0x3E
+
+static int reads_keys  = 0;         // the program calls functions for keys
+static int reads_lines = 0;         // it leaves editing the line to us
+
+static int buffer_empty(void)
+{
+    return read16(BDA, BDA_HEAD) == read16(BDA, BDA_TAIL);
+}
+
+static unsigned next_place(unsigned place)
+{
+    place += 2;
+    return place > KEYS && place < KEYS_END ? place : KEYS;
+}
+
+static int put_key(unsigned key)                    // 0 = buffer is full
+{
+    unsigned tail = read16(BDA, BDA_TAIL), next = next_place(tail);
+    if (next == read16(BDA, BDA_HEAD)) return 0;
+    write16(BDA, tail, key);
+    write16(BDA, BDA_TAIL, next);
+    return 1;
+}
+
+static void fetch_key(void)
+{
+    if (!buffer_empty() || !key_ready()) return;
+    write8(BDA, BDA_SHIFT, key_shift());
+    put_key(key_read());
+}
 
 int key_waiting(unsigned *key)
 {
     reads_keys = 1;
-    if (!has_key && key_ready()) {
-        waiting_key = key_read();
-        has_key = 1;
-    }
-    *key = has_key ? waiting_key : 0;
-    return has_key;
+    fetch_key();
+    *key = buffer_empty() ? 0 : read16(BDA, read16(BDA, BDA_HEAD));
+    return !buffer_empty();
 }
 
 void key_take(void)
 {
-    has_key = 0;
+    write16(BDA, BDA_HEAD, next_place(read16(BDA, BDA_HEAD)));
+}
+
+void key_lines(void)
+{
+    reads_lines = 1;
+}
+
+// Only programs with a screen of their own get the keys without asking. From
+// all others we would take away what was typed for the next command
+static void poll_keys(void)
+{
+    static int unused = 0;
+    if (video_is_full() && !reads_lines) fetch_key();
+    // We only know Shift, Ctrl and Alt together with a key. The program has some
+    // time to look at them, then they count as released
+    unused = buffer_empty() ? unused + 1 : 0;
+    if (unused > 10) write8(BDA, BDA_SHIFT, 0);
 }
 
 static unsigned break_stack;        // SP before int 23h
@@ -142,6 +191,7 @@ void bios_poll(void)
     video_poll();
     update_clock();
     check_break();
+    poll_keys();
     if (cpu.hold || !cpu.interrupt) return;
     if (waiting_ticks > 0) {
         waiting_ticks--;
@@ -169,7 +219,11 @@ static int keyboard(void)                   // int 16h
             break;
         case 0x02:                          // Shift, Ctrl, Alt
         case 0x12:
-            AL = 0;
+            AL = read8(BDA, BDA_SHIFT);
+            if (AH == 0x12) AH = 0;
+            break;
+        case 0x05:                          // as if it had been typed
+            AL = !put_key(cpu.r[CX]);
     }
     return 0;
 }
@@ -243,12 +297,15 @@ void cpu_invalid(void)
         message(_("This program is a part of DOSBox and only works there"));
         finish(1);
     }
-    if (!is_hooked(6) && (op == 0x0F || (op >= 0x64 && op <= 0x67)))
-        fatal(_("The program needs an 80286 or 80386, instruction at"),
-              cpu.s[CS], cpu.ip);
     if (!is_hooked(6))
         fatal(_("Unknown instruction at"), cpu.s[CS], cpu.ip);
     cpu_interrupt(6);
+}
+
+void cpu_protected(void)
+{
+    fatal(_("The program needs protected mode, instruction at"), cpu.s[CS],
+          cpu.ip);
 }
 
 // CALL 5 as in CP/M, with the number in CL. On the stack are offset and segment
@@ -366,10 +423,10 @@ void bios_init(void)
 
     write16(BDA, 0x10, 0x0020);
     write16(BDA, 0x13, 640);
-    write16(BDA, 0x1A, 0x1E);               // keyboard buffer is empty
-    write16(BDA, 0x1C, 0x1E);
-    write16(BDA, 0x80, 0x1E);
-    write16(BDA, 0x82, 0x3E);
+    write16(BDA, BDA_HEAD, KEYS);           // keyboard buffer is empty
+    write16(BDA, BDA_TAIL, KEYS);
+    write16(BDA, 0x80, KEYS);
+    write16(BDA, 0x82, KEYS_END);
     video_init();
 
     bdos_call(0x2A, (uint64_t)&t);

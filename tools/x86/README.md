@@ -6,7 +6,7 @@ Retro-DOS. The header of the file decides about `.com` or `.exe`, not the name.
 
 | File | Task |
 |---|---|
-| `cpu.c` | the processor: 8086 with the instructions of the 80186 |
+| `cpu.c` | the processor: an 80386 in real mode |
 | `main.c` | loads the program, relocates `.exe` files, creates the PSP |
 | `memory.c` | the 640 KB with control blocks as in MS-DOS |
 | `dos.c` | `int 21h`, translates calls for the BDOS |
@@ -48,10 +48,11 @@ runs in an emulator of its own. `COMSPEC` then points to this COMMAND.COM.
 - Mouse, sound, printer and serial port. The latter two swallow everything
 - Opening, reading and writing files with file control blocks as in DOS 1.
   Searching, deleting and renaming with them works
-- Resident programs, DOS extenders, extended memory
+- Protected mode and extended memory. Programs with a DOS extender need both and
+  end with a message of their own or of `x86`
+- Resident programs
 - Coprocessor. Programs that check for one work without it
-- Instructions of the 286 and later. The flags look as on an 8086, so programs
-  usually notice that
+- Instructions of the 486 and later. Programs see an 80386
 
 Ctrl-C also ends a program that only computes, unless it reads single keys or
 handles Ctrl-C itself.

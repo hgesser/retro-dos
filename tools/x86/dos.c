@@ -184,6 +184,7 @@ static int read_line_buffer(void)
     int64_t r;
 
     if (room == 0) return 0;
+    key_lines();
     video_begin();
     std_begin();
     if (room >= 80 && handle_is_console(0)) {

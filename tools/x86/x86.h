@@ -122,6 +122,7 @@ void video_poll(void);              // show what is new in the memory
 // Between these two calls the BDOS or another program may print
 void video_begin(void);
 void video_end(void);
+int  video_is_full(void);           // the program has a screen of its own
 void video_leave(void);             // the program ends, only messages follow
 unsigned video_in(unsigned port);
 void video_out(unsigned port, unsigned value);
@@ -142,6 +143,7 @@ int  is_hooked(int nr);             // did the program change this vector?
 
 int  key_waiting(unsigned *key);    // peek, 0 = none
 void key_take(void);
+void key_lines(void);               // the BDOS is going to read a line
 
 // Routines of our own that are not interrupts of the PC
 #define CALL_BREAK_END 0xF0         // return from int 23h

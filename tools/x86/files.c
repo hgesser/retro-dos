@@ -367,7 +367,10 @@ int64_t handle_read(unsigned handle, void *buf, unsigned n)
     if (!f) return ERR_HANDLE;
     if (f->bdos < 0) return 0;
     int console = handle_is_console(handle);
-    if (console) video_begin();
+    if (console) {
+        key_lines();
+        video_begin();
+    }
     int64_t r = bdos_call3(0x3F, f->bdos, (uint64_t)buf, n);
     if (console) video_end();
     return r;

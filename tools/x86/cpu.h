@@ -1,22 +1,24 @@
 // Retro-DOS
-// cpu.h: the processor of the x86 emulator, an 8086 with the additional
-// instructions of the 80186. It knows neither DOS nor the BIOS
+// cpu.h: the processor of the x86 emulator, an 80386 in real mode. There is no
+// protected mode. It knows neither DOS nor the BIOS
 
 #pragma once
 #include <stdint.h>
 
 enum { AX, CX, DX, BX, SP, BP, SI, DI };
-enum { ES, CS, SS, DS };
+enum { ES, CS, SS, DS, FS, GS };
 
 struct cpu {
     uint16_t r[8];
-    uint16_t s[4];
+    uint16_t high[8];           // upper halves of EAX, ECX ...
+    uint16_t s[6];
     uint16_t ip;
     // Flags. The first three are kept as the result they are derived from
     uint16_t zero;              // 0 = zero flag is set
     uint8_t  parity;            // even number of bits = parity flag is set
     uint8_t  sign, carry, aux, overflow;    // 0 or 1
     uint8_t  direction, interrupt, trap;
+    uint16_t top_flags;         // bits 12 to 14, they only keep their value
     uint8_t  halted;            // HLT, waits for an interrupt
     uint8_t  hold;              // SS was just loaded, SP follows: no interrupt
 };
@@ -48,6 +50,7 @@ unsigned cpu_pop(void);
 
 int  cpu_call(int nr);          // F1h in the BIOS segment, 1 = end cpu_run()
 void cpu_invalid(void);         // unknown instruction, cs:ip points to it
+void cpu_protected(void);       // the program wants to go to protected mode
 unsigned cpu_in(unsigned port);
 void cpu_out(unsigned port, unsigned value);
 
@@ -85,6 +88,29 @@ static inline void write16(unsigned segment, unsigned offset, unsigned value)
         write8(segment, 0, value >> 8);
     else
         p[1] = value >> 8;
+}
+
+static inline uint32_t read32(unsigned segment, unsigned offset)
+{
+    return read16(segment, offset)
+           | (uint32_t)read16(segment, offset + 2) << 16;
+}
+
+static inline void write32(unsigned segment, unsigned offset, uint32_t value)
+{
+    write16(segment, offset, value);
+    write16(segment, offset + 2, value >> 16);
+}
+
+static inline uint32_t get32(unsigned nr)       // EAX, ECX ...
+{
+    return cpu.r[nr] | (uint32_t)cpu.high[nr] << 16;
+}
+
+static inline void set32(unsigned nr, uint32_t value)
+{
+    cpu.r[nr]    = value;
+    cpu.high[nr] = value >> 16;
 }
 
 // 8-bit registers: 0 to 3 = AL CL DL BL, 4 to 7 = AH CH DH BH
