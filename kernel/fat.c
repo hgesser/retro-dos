@@ -491,14 +491,14 @@ int fat_flush(struct volume *v)
 int64_t fat_write_at(struct volume *v, struct fat_cursor *c,
                      uint32_t pos, const void *src, uint64_t n)
 {
-    static const uint8_t zeros[64];
+    static const uint8_t zeros[512];
     const uint32_t cluster_bytes = v->cluster_size * 512;
     const uint8_t *s = src;
 
     // jumped past the end: fill the gap with zeros
     while (c->size < pos) {
-        uint32_t gap = pos - c->size;
-        if (gap > sizeof zeros) gap = sizeof zeros;
+        uint32_t gap = pos - c->size, block_left = 512 - c->size % 512;
+        if (gap > block_left) gap = block_left;
         if (fat_write_at(v, c, c->size, zeros, gap) != gap) return 0;
     }
     if (n > 0xFFFFFFFF - pos) n = 0xFFFFFFFF - pos;     // at most 4 GB

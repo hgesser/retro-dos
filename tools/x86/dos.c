@@ -18,12 +18,16 @@
 // Segment with data of DOS. Programs know some places in it. The rest is 0
 #define DOS_SEGMENT 0xE000
 #define DOS_TABLES  0x026           // before that: the first memory block
+#define FILES_COUNT 40              // as set by FILES in CONFIG.SYS
+#define DRIVES      26
 #define UPPER_AREA  0x08C           // memory above 640 KB, FFFFh = none
 #define NO_DBCS     0x100           // no characters of two bytes
 #define IN_DOS      0x321           // 1 byte, always 0
 #define UPPER_TABLE 0x400           // 80h to FFh in upper case
 #define FILE_TABLE  0x500           // characters in file names
 #define ORDER_TABLE 0x600           // order when sorting
+#define OPEN_FILES  0x800           // table, for programs that count entries
+#define OPEN_FCBS   0x820
 #define CASE_MAP    0x500           // in the BIOS segment: does nothing
 
 // We claim to be MS-DOS 6.22. Some programs only run with their own version,
@@ -255,6 +259,21 @@ void dos_init(void)
     }
     write16(DOS_SEGMENT, DOS_TABLES - 2, memory_first);
     write16(DOS_SEGMENT, UPPER_AREA, 0xFFFF);
+    write16(DOS_SEGMENT, DOS_TABLES + 0x04, OPEN_FILES);
+    write16(DOS_SEGMENT, DOS_TABLES + 0x06, DOS_SEGMENT);
+    write16(DOS_SEGMENT, DOS_TABLES + 0x10, 512);       // largest block
+    write16(DOS_SEGMENT, DOS_TABLES + 0x1A, OPEN_FCBS);
+    write16(DOS_SEGMENT, DOS_TABLES + 0x1C, DOS_SEGMENT);
+    write8(DOS_SEGMENT, DOS_TABLES + 0x20, DRIVES);
+    write8(DOS_SEGMENT, DOS_TABLES + 0x21, DRIVES);     // LASTDRIVE
+    write16(DOS_SEGMENT, DOS_TABLES + 0x3F, 20);        // BUFFERS
+    // Only the header of the tables: no further one, number of entries
+    write16(DOS_SEGMENT, OPEN_FILES, 0xFFFF);
+    write16(DOS_SEGMENT, OPEN_FILES + 2, 0xFFFF);
+    write16(DOS_SEGMENT, OPEN_FILES + 4, FILES_COUNT);
+    write16(DOS_SEGMENT, OPEN_FCBS, 0xFFFF);
+    write16(DOS_SEGMENT, OPEN_FCBS + 2, 0xFFFF);
+    write16(DOS_SEGMENT, OPEN_FCBS + 4, 4);
 
     // Each of these tables begins with its length
     write16(DOS_SEGMENT, UPPER_TABLE, 128);
@@ -637,6 +656,11 @@ static int unsupported(unsigned nr)
         AL = 0;
         return 0;
     }
+    if (nr == 0x71) {                       // long names, as DOS 6 answers it
+        cpu.r[AX] = 0x7100;
+        set_carry(1);
+        return 0;
+    }
     return fail(DOS_FUNCTION);
 }
 
@@ -715,9 +739,10 @@ int dos_call(void)
             cpu.r[BX] = dta_set ? dta_offset : PSP_TAIL;
             return 0;
         case 0x30:
+            cpu.r[BX] = AL == 1 ? 0 : 0xFF00;               // Microsoft
+            cpu.r[CX] = 0;
             AL = version_major;
             AH = version_minor;
-            cpu.r[BX] = cpu.r[CX] = 0;
             return 0;
         case 0x31:
             warn(_("Programs cannot stay in memory"));

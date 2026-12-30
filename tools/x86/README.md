@@ -28,6 +28,10 @@ Files with long names appear with their short ones, such as `LONGNA~1.TXT`.
 We claim to be MS-DOS 6.22. Some programs, such as the COMMAND.COM of MS-DOS, only
 run with their own version. `set DOSVER=5.0` changes the one we report.
 
+Many tools of FreeDOS work, such as XCOPY, MOVE, FC, FIND and SORT, also 4DOS. Some
+files from the drive Z: of DOSBox have only 21 bytes, such as TREE.COM. They call
+code inside DOSBox, so they cannot run here.
+
 The COMMAND.COM of MS-DOS 6.22 works. If it starts itself or another program, that
 runs in an emulator of its own. `COMSPEC` then points to this COMMAND.COM.
 

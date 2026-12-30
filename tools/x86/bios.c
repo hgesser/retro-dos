@@ -369,6 +369,16 @@ static void out_hex(unsigned value, int digits)
 
 void cpu_invalid(void)
 {
+    unsigned op = read8(cpu.s[CS], cpu.ip);
+    if (op == 0xFE && read8(cpu.s[CS], cpu.ip + 1) == 0x38) {
+        // DOSBox calls its own code this way, the file contains nothing else
+        out_err("\r\nx86: ");
+        message(_("This program is a part of DOSBox and only works there"));
+        finish(1);
+    }
+    if (!is_hooked(6) && (op == 0x0F || (op >= 0x64 && op <= 0x67)))
+        fatal(_("The program needs an 80286 or 80386, instruction at"),
+              cpu.s[CS], cpu.ip);
     if (!is_hooked(6))
         fatal(_("Unknown instruction at"), cpu.s[CS], cpu.ip);
     cpu_interrupt(6);

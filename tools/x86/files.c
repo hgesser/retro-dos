@@ -103,11 +103,47 @@ char upper(char c)
     return c;
 }
 
+// The BDOS only builds a path if the directories exist. DOS does not check that
+static int full_path(char *dst, const char *src)
+{
+    char start[4] = ".";
+    if (bdos_call2(0x60, (uint64_t)src, (uint64_t)dst) == 0) return 0;
+    if (src[0] && src[1] == ':') {
+        start[0] = src[0];
+        start[1] = ':';
+        start[2] = '.';
+        start[3] = 0;
+        src += 2;
+    }
+    if (bdos_call2(0x60, (uint64_t)start, (uint64_t)dst) != 0) return -1;
+    int n = is_separator(*src) ? 3 : strlen(dst);       // from "A:\\" on
+    while (is_separator(*src)) src++;
+    while (*src) {
+        int len = 0;
+        while (src[len] && !is_separator(src[len])) len++;
+        if (len == 2 && src[0] == '.' && src[1] == '.') {
+            if (n <= 3) return -1;
+            while (n > 3 && dst[n - 1] != '\\') n--;
+            if (n > 3) n--;
+        } else if (len != 1 || src[0] != '.') {
+            if (n + len + 2 > PATH_SIZE) return -1;
+            if (n > 3) dst[n++] = '\\';
+            memcpy(&dst[n], src, len);
+            n += len;
+        }
+        src += len;
+        if (is_separator(*src) && !src[1] && n > 3) dst[n++] = '\\';
+        while (is_separator(*src)) src++;
+    }
+    dst[n] = 0;
+    return 0;
+}
+
 int short_path(char *dst, const char *src)
 {
     char full[PATH_SIZE], part[PATH_SIZE];
     int n = 0;
-    if (bdos_call2(0x60, (uint64_t)src, (uint64_t)full) != 0) return -1;
+    if (full_path(full, src) != 0) return -1;
 
     // "A:\", then part by part
     for (; n < 3 && full[n]; n++) dst[n] = upper(full[n]);
