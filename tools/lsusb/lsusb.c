@@ -10,6 +10,7 @@
 #include "bdos.h"
 
 #define MAX_DEVICES 64
+#define BUSES       4           // the Pi 5 has two controllers with two each
 
 static struct usb_info devices[MAX_DEVICES];
 static int count = 0;
@@ -116,9 +117,9 @@ int main(int argc, char **argv)
         print_list();
         return 0;
     }
-    for (uint32_t bus = 1; bus <= 2; bus++) {
+    for (uint32_t bus = 1; bus <= BUSES; bus++) {
         if (!next_on(bus, 0, 0)) continue;
-        printf("Bus %03u (USB %s)\n", bus, bus == 1 ? "2" : "3");
+        printf("Bus %03u (USB %s)\n", bus, bus % 2 ? "2" : "3");
         print_tree(bus, 0, "");
     }
     return 0;

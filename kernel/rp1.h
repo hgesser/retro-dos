@@ -15,10 +15,17 @@
 // Work out the address from the registers of the PCIe controller. 0 = not found,
 // *reason says why
 uintptr_t rp1_find(const char **reason);
+// Let the RP1 read and write our memory, and give power to the USB ports. The USB
+// controllers must be stopped. rp1 = address from rp1_find
+void rp1_open_memory(uintptr_t rp1);
+// It then sees our memory at our addresses + RP1_MEMORY, as with Linux
+#define RP1_MEMORY   0x1000000000UL
 void rp1_report(void);          // for debugging: show these registers
 
 // Devices in the RP1, relative to the address from rp1_find
 #define RP1_UART0 0x030000
 #define RP1_GPIO  0x0D0000      // function of the pins
 #define RP1_PADS  0x0F0000      // their electrical properties
+#define RP1_USB0  0x200000      // two USB controllers of type xHCI
+#define RP1_USB1  0x300000
 #define RP1_SIZE  0x410000

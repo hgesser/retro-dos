@@ -177,21 +177,23 @@ Pi 5.
 |---|---|---|
 | 1 | start, serial ports, RAM disk A:, COMMAND.COM | works on the Pi 500 |
 | 2 | screen | works on the Pi 500 |
-| 3 | SD card as C: | reading works on the Pi 500, writing to be tested |
-| 4 | PCI Express, USB keyboards and USB media in the RP1 | planned |
+| 3 | SD card as C: | works on the Pi 500 |
+| 4 | USB keyboards at the RP1 | built in, not yet tested on real hardware |
+| 5 | USB media as D: and up | planned |
 
 The firmware decides about the resolution. Retro-DOS enlarges its 640 x 480
 pixels as far as whole numbers allow and centers them. The monitor has to be
 connected and switched on at boot.
 
-Keyboards do not work yet, so for now it is operated through a serial port with
-115200 baud. Both of these work at the same time:
+It can also be operated through a serial port with 115200 baud. Both of these
+work at the same time:
 
 - the small connector labeled UART between the HDMI sockets of the Pi 5
 - GPIO 14 and 15 at the 40-pin header, as on the Pi 4
 
 On the Pi 500 use the second one. The kernel reports every step on the serial
-ports. The digits 123 at the start are its first signs of life.
+ports. The digits 123 at the start are its first signs of life. `lsusb` shows
+four USB buses, because the RP1 has two controllers.
 
 ## Sources
 
@@ -233,6 +235,8 @@ were looked up here:
   [SD controller](https://github.com/raspberrypi/linux/blob/rpi-6.6.y/drivers/mmc/host/sdhci-iproc.c)
   and [PCI Express](https://github.com/raspberrypi/linux/blob/rpi-5.10.y/drivers/pci/controller/pcie-brcmstb.c)
 - Pi 5: [device tree](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/bcm2712.dtsi)
+  and [USB controllers of the RP1](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/rp1.dtsi),
+  [PCI Express](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/pci/controller/pcie-brcmstb.c)
   and [pins of the RP1](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/pinctrl/pinctrl-rp1.c)
   in Linux, [Arm Trusted Firmware](https://github.com/ARM-software/arm-trusted-firmware/tree/master/plat/rpi/rpi5)
   and the [documentation of config.txt](https://www.raspberrypi.com/documentation/computers/config_txt.html)

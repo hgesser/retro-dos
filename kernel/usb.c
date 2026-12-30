@@ -141,7 +141,13 @@ static void read_string(struct usb_device *d, uint32_t index, char *s)
     s[used] = 0;
 }
 
-// A line like that of lsusb. Linux treats USB 2 and USB 3 as two buses. What is
+// Linux treats USB 2 and USB 3 as two buses, for every controller
+static uint32_t bus_number(const struct usb_device *d)
+{
+    return d->controller * 2 + (d->speed >= USB_SUPER ? 2 : 1);
+}
+
+// A line like that of lsusb. What is
 // not in usb.ids the device should name itself
 static void list(struct usb_device *d, uint32_t vendor_text,
                  uint32_t product_text)
@@ -150,7 +156,8 @@ static void list(struct usb_device *d, uint32_t vendor_text,
     if (!d->vendor[0])  read_string(d, vendor_text, d->vendor);
     if (!d->product[0]) read_string(d, product_text, d->product);
 
-    print(d->speed >= USB_SUPER ? "Bus 002" : "Bus 001");
+    print("Bus 00");
+    print_decimal(bus_number(d));
     print(" Device ");
     print_decimal(d->slot / 100);
     print_decimal(d->slot / 10 % 10);
@@ -171,7 +178,7 @@ int usb_device_info(uint32_t n, struct usb_info *info)
     for (struct usb_device *d = devices; d < devices + MAX_DEVICES; d++) {
         if (!d->slot || n-- > 0) continue;
         *info = (struct usb_info){
-            .bus        = d->speed >= USB_SUPER ? 2 : 1,
+            .bus        = bus_number(d),
             .number     = d->slot,
             .vendor_id  = d->id >> 16,
             .product_id = d->id & 0xFFFF,

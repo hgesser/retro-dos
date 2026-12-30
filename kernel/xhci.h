@@ -21,6 +21,7 @@ struct trb {
 
 struct ring {
     struct trb *trbs;
+    uint64_t bus;               // their address as the controller sees it
     uint32_t next;              // the next request goes here
     uint32_t cycle;             // value of bit 0 in this round
 };
@@ -30,7 +31,7 @@ struct endpoint {
     struct ring ring;
     uint32_t index;             // number in the controller, 0 = unused
     uint32_t address;           // number in the device, bit 7 = to us
-    uint64_t last;              // address of the last request
+    uint64_t last;              // address of the last request, on the bus
     int      done;              // done, then code and left are valid
     uint32_t code;
     uint32_t left;              // this many bytes were missing
@@ -40,9 +41,10 @@ struct endpoint {
 };
 
 struct usb_device {
+    uint32_t controller;        // connected to this one, from 0
     uint32_t slot;              // number in the controller, 0 = free
     uint32_t speed;
-    uint32_t root_port;         // port of the controller, from 1
+    uint32_t root_port;         // port from 1, see xhci_ports
     uint32_t route;             // route through hubs, 4 bits per hub
     uint32_t depth;             // number of hubs in between
     // For slow devices the nearest fast hub translates
@@ -59,9 +61,17 @@ struct usb_device {
 #define USB_ERROR -1
 #define USB_STALL -2            // device refuses
 
-// Start the controller, base = address of its registers, 0 = OK
-int  xhci_init(uintptr_t base);
-int  xhci_ports(void);
+// Start a controller, base = address of its registers, 0 = OK. It sees our
+// memory at our addresses + offset. After success its ports follow those of the
+// controllers before it
+int  xhci_init(uintptr_t base, uint64_t offset);
+// Can the last one that was started use our memory? If not, it is removed again
+// and this returns -1
+int  xhci_test(void);
+int  xhci_stop(uintptr_t base); // 0 = it no longer accesses the memory
+uint32_t xhci_status(uintptr_t base);       // for debugging
+uint32_t xhci_port_state(int port);         // for debugging
+int  xhci_ports(void);          // of all controllers together
 int  xhci_connected(int port);  // is anything in the port (from 1)?
 // Has anything been plugged in or removed there since the last call?
 int  xhci_port_changed(int port);

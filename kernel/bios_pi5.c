@@ -1,9 +1,9 @@
 // Retro-DOS
 // bios_pi5.c: Raspberry Pi 5 and 500 (Broadcom BCM2712)
 //
-// This works so far: start, serial ports, screen, RAM disk, SD card. USB will
-// follow. Many things can go wrong on a new model, so every step
-// reports on the serial ports
+// This works so far: start, serial ports, screen, RAM disk, SD card, USB
+// keyboards. USB media will follow. Many things can go wrong on a new model, so
+// every step reports on the serial ports
 
 #include "bios.h"
 #include "bios_common.h"
@@ -14,6 +14,8 @@
 #include "sd.h"
 #include "serial.h"
 #include "timer.h"
+#include "usb.h"
+#include "xhci.h"
 
 // The devices in the processor itself are above 64 GB
 #define DEVICES_START 0x1000000000UL
@@ -364,6 +366,71 @@ static void pi5_sd_init(void)
     sd_report();
 }
 
+// ---- USB ----
+
+// The controllers can do more than hosts have to. This register says which role
+// they play, bits 12-13: 1 = host
+#define USB_ROLE      0xC110
+
+static int usb_start(uint32_t n, uintptr_t base)
+{
+    volatile uint32_t *role = (volatile uint32_t *)(base + USB_ROLE);
+    uint32_t structure = *(volatile uint32_t *)(base + 4);
+    print("USB controller ");   print_decimal(n);
+    print(": version ");        print_hex(*(volatile uint32_t *)base);
+    print(", structure ");      print_hex(structure);
+    print(" ");                 print_hex(*(volatile uint32_t *)(base + 8));
+    print(", role ");           print_hex(*role);
+    if ((*role >> 12 & 3) != 1) *role = (*role & ~(3u << 12)) | 1u << 12;
+
+    print("\r\nUSB controller ");  print_decimal(n);
+    if (xhci_init(base, RP1_MEMORY) != 0) {
+        print(": does not start, status ");
+    } else if (xhci_test() != 0) {
+        print(": cannot use the memory, status ");
+    } else {
+        print(": running.\r\n");
+        return 1;
+    }
+    print_hex(xhci_status(base));
+    print("\r\n");
+    return 0;
+}
+
+static void pi5_usb_init(void)
+{
+    if (!rp1) return;
+    const uintptr_t places[] = { rp1 + RP1_USB0, rp1 + RP1_USB1 };
+    int running = 0;
+    for (int i = 0; i < 2; i++) {
+        uint32_t v;
+        if (!probe_read(places[i], &v) || (v & 0xFF) < 0x20
+            || v == 0xFFFFFFFF) {
+            print("USB controller ");  print_decimal(i);
+            print(": not there.\r\n");
+            return;
+        }
+        // The firmware may have used it. It must no longer access the memory
+        // while we change the way there
+        if (xhci_stop(places[i]) != 0) {
+            print("USB controller ");  print_decimal(i);
+            print(": does not stop.\r\n");
+            return;
+        }
+    }
+    rp1_open_memory(rp1);
+    for (int i = 0; i < 2; i++) running += usb_start(i, places[i]);
+    if (!running) return;
+
+    usb_scan();
+    print("USB ports:");
+    for (int port = 1; port <= xhci_ports(); port++) {
+        print(" ");
+        print_hex(xhci_port_state(port));
+    }
+    print("\r\n");
+}
+
 // ---- Start ----
 
 static void memory_init(void)
@@ -420,12 +487,14 @@ static void pi5_find_devices(void)
 {
     common_print_speed();
     pi5_sd_init();
-    print("USB is not supported on this model yet.\r\n");
+    pi5_usb_init();
+    print("USB media are not supported on this model yet.\r\n");
 }
 
 static void pi5_poll_devices(void)
 {
     common_sd_poll(&pi5_sd);
+    usb_poll();
 }
 
 static uint32_t pi5_medium(int dev)
@@ -435,13 +504,6 @@ static uint32_t pi5_medium(int dev)
 }
 
 static int pi5_pci_device(uint32_t n, struct pci_info *info)
-{
-    (void)n;
-    (void)info;
-    return -1;
-}
-
-static int pi5_usb_device(uint32_t n, struct usb_info *info)
 {
     (void)n;
     (void)info;
@@ -469,7 +531,7 @@ const struct bios bios_pi5 = {
     .poll_devices = pi5_poll_devices,
     .medium = pi5_medium,
     .pci_device = pi5_pci_device,
-    .usb_device = pi5_usb_device,
+    .usb_device = usb_device_info,
     .free_memory = common_free_memory,
     .read_block = pi5_read_block,
     .write_block = pi5_write_block,

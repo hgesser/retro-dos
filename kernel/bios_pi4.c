@@ -186,7 +186,7 @@ static void pi4_usb_init(void)
         print("USB controller: cannot access the registers.\r\n");
         return;
     }
-    if (xhci_init(PCIE_WINDOW) != 0) {
+    if (xhci_init(PCIE_WINDOW, 0) != 0) {
         print("USB controller: does not start.\r\n");
         return;
     }

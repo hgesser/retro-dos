@@ -5,12 +5,15 @@
 // works through them by itself and puts the answers into a ring of their own,
 // the event ring. All of this memory is uncached (see mmu.h), so both sides
 // always see the same
+//
+// The Pi 4 has one controller, the Pi 5 has two. Their ports are numbered
+// consecutively. A device may see our memory at other addresses than the
+// processor, so everything it reads goes through to_bus()
 
 #include "mmu.h"
 #include "timer.h"
 #include "xhci.h"
 
-static uintptr_t base, operational, runtime, doorbells;
 #define REG(address) (*(volatile uint32_t *)(address))
 
 // fixed properties, from base
@@ -64,6 +67,7 @@ static uintptr_t base, operational, runtime, doorbells;
 #define RESET_ENDPOINT   TRB(14)
 #define STOP_ENDPOINT    TRB(15)
 #define SET_POSITION     TRB(16)
+#define NO_OPERATION     TRB(23)
 #define TRANSFER_EVENT   32
 #define COMMAND_EVENT    33
 
@@ -86,28 +90,55 @@ static uintptr_t base, operational, runtime, doorbells;
 #define EVENTS      256
 #define MAX_SCRATCH 64
 #define PAGE        4096
+#define CONTROLLERS 2
 
+// These two are for all controllers together
 static FOR_DEVICES(PAGE) uint8_t scratch[MAX_SCRATCH][PAGE];
 static FOR_DEVICES(PAGE) uint8_t input[PAGE];               // input context
-static FOR_DEVICES(2048) uint8_t contexts[MAX_SLOTS + 1][2048];
-static FOR_DEVICES(1024) struct trb rings[MAX_SLOTS + 1][3][RING_SIZE];
-static FOR_DEVICES(1024) struct trb command_trbs[RING_SIZE];
-static FOR_DEVICES(4096) struct trb events[EVENTS];
-static FOR_DEVICES(64)   uint64_t device_table[MAX_SLOTS + 1];
-static FOR_DEVICES(64)   uint64_t scratch_table[MAX_SCRATCH];
-static FOR_DEVICES(64)   uint32_t event_table[4];
+static FOR_DEVICES(2048) uint8_t contexts[CONTROLLERS][MAX_SLOTS + 1][2048];
+static FOR_DEVICES(1024) struct trb rings[CONTROLLERS][MAX_SLOTS + 1][3]
+                                         [RING_SIZE];
+static FOR_DEVICES(1024) struct trb command_trbs[CONTROLLERS][RING_SIZE];
+static FOR_DEVICES(4096) struct trb events[CONTROLLERS][EVENTS];
+// Each table has to start at a multiple of 64 bytes, so their sizes are such, too
+static FOR_DEVICES(64)   uint64_t device_table[CONTROLLERS][MAX_SLOTS + 8];
+static FOR_DEVICES(64)   uint64_t scratch_table[CONTROLLERS][MAX_SCRATCH];
+static FOR_DEVICES(64)   uint32_t event_table[CONTROLLERS][16];
 
-static struct ring commands;
-static uint32_t    event_next, event_cycle;
-static uint32_t    context_size;            // 32 or 64 bytes
-static int         ports;
+static struct controller {
+    uintptr_t   base, operational, runtime, doorbells;
+    uint64_t    offset;                     // from our addresses to its own
+    struct ring commands;
+    uint32_t    event_next, event_cycle;
+    uint32_t    context_size;               // 32 or 64 bytes
+    int         ports;
+    struct usb_device *devices[MAX_SLOTS + 1];
+    struct {
+        int      done;
+        uint32_t code, slot;
+    } answer;                               // for the last command
+} controllers[CONTROLLERS];
+static int      controller_count = 0;
+static uint32_t scratch_used = 0;
 
-static struct usb_device *devices[MAX_SLOTS + 1];
+static struct controller *controller_of(const struct usb_device *d)
+{
+    return &controllers[d->controller];
+}
 
-static struct {
-    int      done;
-    uint32_t code, slot;
-} answer;                                   // for the last command
+static uint64_t to_bus(const struct controller *c, const volatile void *p)
+{
+    return (uintptr_t)p + c->offset;
+}
+
+// Which controller has this port? Its own number for the port replaces *port
+static struct controller *find_port(int *port)
+{
+    struct controller *c = controllers;
+    while (c < &controllers[controller_count - 1] && *port > c->ports)
+        *port -= c++->ports;
+    return c;
+}
 
 static void barrier(void)
 {
@@ -137,18 +168,22 @@ static int wait_for(uintptr_t address, uint32_t mask, uint32_t value,
 
 // ---- Rings ----
 
-static void ring_init(struct ring *r, struct trb *trbs)
+static void ring_init(const struct controller *c, struct ring *r,
+                      struct trb *trbs)
 {
     clear(trbs, RING_SIZE * sizeof *trbs);
     r->trbs  = trbs;
+    r->bus   = to_bus(c, trbs);
     r->next  = 0;
     r->cycle = 1;
 }
 
-// Append a request, returns its address
+// Append a request, returns its address as the controller sees it. address is
+// one of the bus, too
 static uint64_t ring_add(struct ring *r, uint64_t address, uint32_t status,
                          uint32_t control)
 {
+    uint64_t bus = r->bus + r->next * sizeof(struct trb);
     struct trb *t = &r->trbs[r->next++];
     t->low    = address;
     t->high   = address >> 32;
@@ -158,8 +193,8 @@ static uint64_t ring_add(struct ring *r, uint64_t address, uint32_t status,
 
     if (r->next == RING_SIZE - 1) {         // the last slot is the link
         struct trb *l = &r->trbs[r->next];
-        l->low    = (uintptr_t)r->trbs;
-        l->high   = (uintptr_t)r->trbs >> 32;
+        l->low    = r->bus;
+        l->high   = r->bus >> 32;
         l->status = 0;
         barrier();
         // If another request belongs to it, it goes on without a pause
@@ -168,22 +203,23 @@ static uint64_t ring_add(struct ring *r, uint64_t address, uint32_t status,
         r->next   = 0;
         r->cycle ^= 1;
     }
-    return (uintptr_t)t;
+    return bus;
 }
 
-static void ring_bell(uint32_t slot, uint32_t target)
+static void ring_bell(const struct controller *c, uint32_t slot,
+                      uint32_t target)
 {
     barrier();
-    REG(doorbells + slot * 4) = target;
+    REG(c->doorbells + slot * 4) = target;
 }
 
 // ---- Events ----
 
-static void handle_transfer(uint64_t address, uint32_t status,
-                            uint32_t control)
+static void handle_transfer(struct controller *c, uint64_t address,
+                            uint32_t status, uint32_t control)
 {
     uint32_t slot = control >> 24, index = control >> 16 & 31;
-    struct usb_device *d = slot <= MAX_SLOTS ? devices[slot] : 0;
+    struct usb_device *d = slot <= MAX_SLOTS ? c->devices[slot] : 0;
     if (!d) return;
 
     struct endpoint *e = index == d->control.index ? &d->control
@@ -197,13 +233,14 @@ static void handle_transfer(uint64_t address, uint32_t status,
             return;
         }
         // Deliver a packet, then queue the buffer again
-        const struct trb *t = (const struct trb *)(uintptr_t)address;
+        const struct trb *t = (const struct trb *)(uintptr_t)(address
+                                                                - c->offset);
         uint64_t data = t->low | (uint64_t)t->high << 32;
         uint32_t size = t->status;
-        e->report(e, (const uint8_t *)(uintptr_t)data,
+        e->report(e, (const uint8_t *)(uintptr_t)(data - c->offset),
                   size - (status & 0xFFFFFF));
         ring_add(&e->ring, data, size, NORMAL | REPORT | SHORT_EVENT);
-        ring_bell(slot, index);
+        ring_bell(c, slot, index);
         return;
     }
     // For control transfers, data and completion report separately
@@ -218,60 +255,79 @@ static void handle_transfer(uint64_t address, uint32_t status,
 }
 
 // fetch all waiting events
-void xhci_poll(void)
+static void poll(struct controller *c)
 {
+    struct trb *ring = events[c - controllers];
     int any = 0;
     for (;;) {
-        volatile struct trb *t = &events[event_next];
+        volatile struct trb *t = &ring[c->event_next];
         uint32_t control = t->control;
-        if ((control & CYCLE) != event_cycle) break;
+        if ((control & CYCLE) != c->event_cycle) break;
         barrier();                          // first bit 0, then the rest
         uint64_t address = t->low | (uint64_t)t->high << 32;
 
         if (TRB_TYPE(control) == TRANSFER_EVENT) {
-            handle_transfer(address, t->status, control);
+            handle_transfer(c, address, t->status, control);
         } else if (TRB_TYPE(control) == COMMAND_EVENT) {
-            answer.code = t->status >> 24;
-            answer.slot = control >> 24;
-            answer.done = 1;
+            c->answer.code = t->status >> 24;
+            c->answer.slot = control >> 24;
+            c->answer.done = 1;
         }
         any = 1;
-        if (++event_next == EVENTS) {
-            event_next = 0;
-            event_cycle ^= 1;
+        if (++c->event_next == EVENTS) {
+            c->event_next = 0;
+            c->event_cycle ^= 1;
         }
     }
     if (any)                                // bit 3 acknowledges it
-        write64(runtime + EVENT_NEXT, (uintptr_t)&events[event_next] | 1 << 3);
+        write64(c->runtime + EVENT_NEXT,
+                to_bus(c, &ring[c->event_next]) | 1 << 3);
+}
+
+void xhci_poll(void)
+{
+    for (int i = 0; i < controller_count; i++) poll(&controllers[i]);
 }
 
 // Command to the controller, 0 = OK
-static int command(uint64_t address, uint32_t control)
+static int command(struct controller *c, uint64_t address, uint32_t control)
 {
-    answer.done = 0;
-    ring_add(&commands, address, 0, control);
-    ring_bell(0, 0);
+    c->answer.done = 0;
+    ring_add(&c->commands, address, 0, control);
+    ring_bell(c, 0, 0);
     uint64_t start = micros();
-    while (!answer.done) {
-        xhci_poll();
+    while (!c->answer.done) {
+        poll(c);
         if (micros() - start > 2000000) return -1;
     }
-    return answer.code == SUCCESS ? 0 : -1;
+    return c->answer.code == SUCCESS ? 0 : -1;
 }
 
 // ---- Starting the controller ----
 
-int xhci_init(uintptr_t registers)
+int xhci_stop(uintptr_t base)
 {
-    base        = registers;
-    operational = base + (REG(base) & 0xFF);
-    runtime     = base + (REG(base + RUNTIME) & ~31u);
-    doorbells   = base + (REG(base + DOORBELLS) & ~3u);
-    ports       = REG(base + STRUCTURE1) >> 24;
-    context_size = REG(base + CAPABILITY) & 1u << 2 ? 64 : 32;
-
+    uintptr_t operational = base + (REG(base) & 0xFF);
     REG(operational + COMMAND) &= ~RUN;
-    if (wait_for(operational + STATUS, HALTED, HALTED, 100000) != 0) return -1;
+    return wait_for(operational + STATUS, HALTED, HALTED, 100000);
+}
+
+int xhci_init(uintptr_t base, uint64_t offset)
+{
+    if (controller_count == CONTROLLERS) return -1;
+    int n = controller_count;
+    struct controller *c = &controllers[n];
+    uintptr_t operational = base + (REG(base) & 0xFF);
+    uintptr_t runtime     = base + (REG(base + RUNTIME) & ~31u);
+    c->base         = base;
+    c->operational  = operational;
+    c->runtime      = runtime;
+    c->doorbells    = base + (REG(base + DOORBELLS) & ~3u);
+    c->offset       = offset;
+    c->ports        = REG(base + STRUCTURE1) >> 24;
+    c->context_size = REG(base + CAPABILITY) & 1u << 2 ? 64 : 32;
+
+    if (xhci_stop(base) != 0) return -1;
     REG(operational + COMMAND) |= RESET;
     if (wait_for(operational + COMMAND, RESET, 0, 1000000) != 0) return -1;
     if (wait_for(operational + STATUS, NOT_READY, 0, 1000000) != 0) return -1;
@@ -283,53 +339,83 @@ int xhci_init(uintptr_t registers)
     // Working memory for it, slot 0 of the device table refers to it
     uint32_t s2 = REG(base + STRUCTURE2);
     uint32_t count = (s2 >> 21 & 31) << 5 | s2 >> 27;
-    if (count > MAX_SCRATCH) return -1;
-    clear(device_table, sizeof device_table);
+    if (count > MAX_SCRATCH - scratch_used) return -1;
+    clear(device_table[n], sizeof device_table[n]);
     for (uint32_t i = 0; i < count; i++) {
-        clear(scratch[i], PAGE);
-        scratch_table[i] = (uintptr_t)scratch[i];
+        uint8_t *page = scratch[scratch_used + i];
+        clear(page, PAGE);
+        scratch_table[n][i] = to_bus(c, page);
     }
-    if (count > 0) device_table[0] = (uintptr_t)scratch_table;
-    write64(operational + DEVICES, (uintptr_t)device_table);
+    if (count > 0) device_table[n][0] = to_bus(c, scratch_table[n]);
+    write64(operational + DEVICES, to_bus(c, device_table[n]));
 
-    ring_init(&commands, command_trbs);
-    write64(operational + COMMANDS, (uintptr_t)command_trbs | CYCLE);
+    ring_init(c, &c->commands, command_trbs[n]);
+    write64(operational + COMMANDS, c->commands.bus | CYCLE);
 
-    clear(events, sizeof events);
-    event_next  = 0;
-    event_cycle = 1;
-    event_table[0] = (uintptr_t)events;
-    event_table[1] = (uint64_t)(uintptr_t)events >> 32;
-    event_table[2] = EVENTS;
-    event_table[3] = 0;
+    clear(events[n], sizeof events[n]);
+    c->event_next  = 0;
+    c->event_cycle = 1;
+    event_table[n][0] = to_bus(c, events[n]);
+    event_table[n][1] = to_bus(c, events[n]) >> 32;
+    event_table[n][2] = EVENTS;
+    event_table[n][3] = 0;
     barrier();
     REG(runtime + EVENT_SIZE) = 1;
-    write64(runtime + EVENT_NEXT, (uintptr_t)events);
-    write64(runtime + EVENT_TABLE, (uintptr_t)event_table);
+    write64(runtime + EVENT_NEXT, to_bus(c, events[n]));
+    write64(runtime + EVENT_TABLE, to_bus(c, event_table[n]));
 
     REG(operational + COMMAND) |= RUN;
     if (wait_for(operational + STATUS, HALTED, 0, 100000) != 0) return -1;
 
-    for (int i = 1; i <= ports; i++) {      // power for the ports
+    for (int i = 1; i <= c->ports; i++) {   // power for the ports
         uintptr_t p = operational + PORT(i);
         REG(p) = (REG(p) & PORT_KEEP) | PORT_POWER;
     }
+    scratch_used += count;
+    controller_count++;
     return 0;
+}
+
+int xhci_test(void)
+{
+    struct controller *c = &controllers[controller_count - 1];
+    if (command(c, 0, NO_OPERATION) == 0) return 0;
+    xhci_stop(c->base);
+    controller_count--;
+    return -1;
+}
+
+uint32_t xhci_status(uintptr_t base)
+{
+    return REG(base + (REG(base) & 0xFF) + STATUS);
 }
 
 int xhci_ports(void)
 {
-    return ports;
+    int n = 0;
+    for (int i = 0; i < controller_count; i++) n += controllers[i].ports;
+    return n;
+}
+
+static uintptr_t port_register(int port)
+{
+    struct controller *c = find_port(&port);
+    return c->operational + PORT(port);
+}
+
+uint32_t xhci_port_state(int port)
+{
+    return REG(port_register(port));
 }
 
 int xhci_connected(int port)
 {
-    return REG(operational + PORT(port)) & PORT_CONNECTED;
+    return xhci_port_state(port) & PORT_CONNECTED;
 }
 
 int xhci_port_changed(int port)
 {
-    uintptr_t p = operational + PORT(port);
+    uintptr_t p = port_register(port);
     uint32_t v = REG(p);
     if (!(v & PORT_PLUGGED)) return 0;
     REG(p) = (v & PORT_KEEP) | PORT_CHANGES;
@@ -338,7 +424,7 @@ int xhci_port_changed(int port)
 
 uint32_t xhci_reset_port(int port)
 {
-    uintptr_t p = operational + PORT(port);
+    uintptr_t p = port_register(port);
     uint32_t v = REG(p);
     if (!(v & PORT_CONNECTED)) return 0;
 
@@ -360,14 +446,15 @@ uint32_t xhci_reset_port(int port)
 // A context describes a device to the controller: part 0 is the device itself,
 // parts 1 to 31 its endpoints. The input context has one more part in front
 // that says what should change
-static uint32_t *input_part(uint32_t index)
+static uint32_t *input_part(const struct controller *c, uint32_t index)
 {
-    return (uint32_t *)(input + (index + 1) * context_size);
+    return (uint32_t *)(input + (index + 1) * c->context_size);
 }
 
 static uint32_t *current_part(const struct usb_device *d, uint32_t index)
 {
-    return (uint32_t *)(contexts[d->slot] + index * context_size);
+    return (uint32_t *)(contexts[d->controller][d->slot]
+                        + index * controller_of(d)->context_size);
 }
 
 // Prepare the input context with the current data of the device
@@ -375,7 +462,7 @@ static void begin_input(const struct usb_device *d, uint32_t change)
 {
     clear(input, sizeof input);
     ((uint32_t *)input)[1] = change;
-    uint32_t *to = input_part(0), *from = current_part(d, 0);
+    uint32_t *to = input_part(controller_of(d), 0), *from = current_part(d, 0);
     for (int i = 0; i < 4; i++) to[i] = from[i];
     to[3] = 0;                              // it enters the state itself
 }
@@ -383,16 +470,23 @@ static void begin_input(const struct usb_device *d, uint32_t change)
 static int send_input(const struct usb_device *d, uint32_t type)
 {
     barrier();
-    return command((uintptr_t)input, type | d->slot << 24);
+    struct controller *c = controller_of(d);
+    return command(c, to_bus(c, input), type | d->slot << 24);
+}
+
+// Where the next request goes, in the form the controller wants
+static uint64_t ring_position(const struct ring *r)
+{
+    return (r->bus + r->next * sizeof(struct trb)) | r->cycle;
 }
 
 // Describe an endpoint in the input context. type: 2 = bulk out, 4 = control, 6
 // = bulk in, 7 = interrupt in
-static void describe(const struct endpoint *e, uint32_t type,
-                     uint32_t max_packet, uint32_t burst)
+static void describe(const struct controller *c, const struct endpoint *e,
+                     uint32_t type, uint32_t max_packet, uint32_t burst)
 {
-    uint32_t *p = input_part(e->index);
-    uint64_t start = (uintptr_t)&e->ring.trbs[e->ring.next] | e->ring.cycle;
+    uint32_t *p = input_part(c, e->index);
+    uint64_t start = ring_position(&e->ring);
     p[1] = max_packet << 16 | burst << 8 | type << 3 | 3 << 1;  // 3 attempts
     p[2] = start;
     p[3] = start >> 32;
@@ -401,25 +495,29 @@ static void describe(const struct endpoint *e, uint32_t type,
 
 int xhci_add_device(struct usb_device *d)
 {
-    if (command(0, ENABLE_SLOT) != 0) return -1;
-    if (answer.slot == 0 || answer.slot > MAX_SLOTS) return -1;
-    d->slot = answer.slot;
-    devices[d->slot] = d;
+    int port = d->root_port;
+    struct controller *c = find_port(&port);
+    uint32_t n = c - controllers;
+    if (command(c, 0, ENABLE_SLOT) != 0) return -1;
+    if (c->answer.slot == 0 || c->answer.slot > MAX_SLOTS) return -1;
+    d->controller = n;
+    d->slot = c->answer.slot;
+    c->devices[d->slot] = d;
 
-    clear(contexts[d->slot], sizeof contexts[0]);
-    device_table[d->slot] = (uintptr_t)contexts[d->slot];
+    clear(contexts[n][d->slot], sizeof contexts[0][0]);
+    device_table[n][d->slot] = to_bus(c, contexts[n][d->slot]);
     d->control.index = 1;
     d->in.index = d->out.index = 0;
-    ring_init(&d->control.ring, rings[d->slot][0]);
+    ring_init(c, &d->control.ring, rings[n][d->slot][0]);
 
     clear(input, sizeof input);
     ((uint32_t *)input)[1] = 1u << 0 | 1u << 1;
-    uint32_t *p = input_part(0);
+    uint32_t *p = input_part(c, 0);
     p[0] = 1u << 27 | d->speed << 20 | d->route;
-    p[1] = d->root_port << 16;
+    p[1] = (uint32_t)port << 16;
     p[2] = d->tt_port << 8 | d->tt_slot;
-    describe(&d->control, 4, d->speed == USB_HIGH  ? 64
-                           : d->speed >= USB_SUPER ? 512 : 8, 0);
+    describe(c, &d->control, 4, d->speed == USB_HIGH  ? 64
+                              : d->speed >= USB_SUPER ? 512 : 8, 0);
     if (send_input(d, ADDRESS_DEVICE) == 0) {
         wait(10000);                        // time for the new address
         return 0;
@@ -431,23 +529,24 @@ int xhci_add_device(struct usb_device *d)
 void xhci_remove_device(struct usb_device *d)
 {
     if (d->slot == 0) return;
-    command(0, DISABLE_SLOT | d->slot << 24);
-    device_table[d->slot] = 0;
-    devices[d->slot] = 0;
+    struct controller *c = controller_of(d);
+    command(c, 0, DISABLE_SLOT | d->slot << 24);
+    device_table[d->controller][d->slot] = 0;
+    c->devices[d->slot] = 0;
     d->slot = 0;
 }
 
 int xhci_set_control_size(struct usb_device *d, uint32_t max_packet)
 {
     begin_input(d, 1u << 1);
-    describe(&d->control, 4, max_packet, 0);
+    describe(controller_of(d), &d->control, 4, max_packet, 0);
     return send_input(d, EVALUATE);
 }
 
 int xhci_set_hub(struct usb_device *d, uint32_t count, uint32_t think_time)
 {
     begin_input(d, 1u << 0);
-    uint32_t *p = input_part(0);
+    uint32_t *p = input_part(controller_of(d), 0);
     p[0] |= 1u << 26;
     p[1] |= count << 24;
     if (d->speed == USB_HIGH) p[2] |= think_time << 16;
@@ -457,16 +556,17 @@ int xhci_set_hub(struct usb_device *d, uint32_t count, uint32_t think_time)
 int xhci_add_bulk(struct usb_device *d, struct endpoint *e,
                   uint32_t address, uint32_t max_packet, uint32_t burst)
 {
+    struct controller *c = controller_of(d);
     int in = address >> 7;
     e->address = address;
     e->index   = (address & 15) * 2 + in;
-    ring_init(&e->ring, rings[d->slot][1 + in]);
+    ring_init(c, &e->ring, rings[d->controller][d->slot][1 + in]);
 
     begin_input(d, 1u << 0 | 1u << e->index);
-    uint32_t *p = input_part(0);
+    uint32_t *p = input_part(c, 0);
     if (p[0] >> 27 < e->index)              // number of the last endpoint
         p[0] = (p[0] & 0x07FFFFFF) | e->index << 27;
-    describe(e, in ? 6 : 2, max_packet, burst);
+    describe(c, e, in ? 6 : 2, max_packet, burst);
     if (send_input(d, CONFIGURE) == 0) return 0;
     e->index = 0;
     return -1;
@@ -483,17 +583,18 @@ int xhci_add_interrupt(struct usb_device *d, uint32_t address,
             ;
     if (n > 15) n = 15;
 
+    struct controller *c = controller_of(d);
     struct endpoint *e = &d->in;
     e->address = address;
     e->index   = (address & 15) * 2 + 1;
-    ring_init(&e->ring, rings[d->slot][2]);
+    ring_init(c, &e->ring, rings[d->controller][d->slot][2]);
 
     begin_input(d, 1u << 0 | 1u << e->index);
-    uint32_t *p = input_part(0);
+    uint32_t *p = input_part(c, 0);
     if (p[0] >> 27 < e->index)
         p[0] = (p[0] & 0x07FFFFFF) | e->index << 27;
-    describe(e, 7, max_packet, 0);
-    p = input_part(e->index);
+    describe(c, e, 7, max_packet, 0);
+    p = input_part(c, e->index);
     p[0] = n << 16;
     p[4] = max_packet << 16 | max_packet;
     if (send_input(d, CONFIGURE) == 0) return 0;
@@ -508,16 +609,16 @@ int xhci_add_interrupt(struct usb_device *d, uint32_t address,
 static void restart(struct usb_device *d, struct endpoint *e, uint32_t type)
 {
     uint32_t who = d->slot << 24 | e->index << 16;
-    command(0, type | who);
-    command((uintptr_t)&e->ring.trbs[e->ring.next] | e->ring.cycle,
-            SET_POSITION | who);
+    struct controller *c = controller_of(d);
+    command(c, 0, type | who);
+    command(c, ring_position(&e->ring), SET_POSITION | who);
 }
 
 // wait for the request e->last
 static int finish(struct usb_device *d, struct endpoint *e, uint32_t n,
                   uint32_t timeout_ms)
 {
-    ring_bell(d->slot, e->index);
+    ring_bell(controller_of(d), d->slot, e->index);
     uint64_t start = micros();
     while (!e->done) {
         xhci_poll();
@@ -547,7 +648,7 @@ int xhci_control(struct usb_device *d, uint32_t type, uint32_t request,
     ring_add(&e->ring, setup, 8, SETUP_STAGE | IMMEDIATE
                                  | (n == 0 ? 0 : in ? 3u << 16 : 2u << 16));
     if (n > 0)
-        ring_add(&e->ring, (uintptr_t)data, n,
+        ring_add(&e->ring, to_bus(controller_of(d), data), n,
                  DATA_STAGE | SHORT_EVENT | (in ? TO_US : 0));
     e->last = ring_add(&e->ring, 0, 0,
                        STATUS_STAGE | REPORT | (in && n > 0 ? 0 : TO_US));
@@ -559,7 +660,7 @@ int xhci_bulk(struct usb_device *d, struct endpoint *e, void *data,
 {
     e->done = 0;
     e->left = 0;
-    e->last = ring_add(&e->ring, (uintptr_t)data, n,
+    e->last = ring_add(&e->ring, to_bus(controller_of(d), data), n,
                        NORMAL | REPORT | SHORT_EVENT);
     return finish(d, e, n, timeout_ms);
 }
@@ -570,7 +671,7 @@ void xhci_listen(struct usb_device *d, struct endpoint *e, void *buffers,
     if (e->failed) restart(d, e, RESET_ENDPOINT);
     e->failed = 0;
     for (uint32_t i = 0; i < count; i++)
-        ring_add(&e->ring, (uintptr_t)buffers + i * size, max_packet,
-                 NORMAL | REPORT | SHORT_EVENT);
-    ring_bell(d->slot, e->index);
+        ring_add(&e->ring, to_bus(controller_of(d), buffers) + i * size,
+                 max_packet, NORMAL | REPORT | SHORT_EVENT);
+    ring_bell(controller_of(d), d->slot, e->index);
 }

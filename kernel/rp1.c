@@ -1,8 +1,9 @@
 // Retro-DOS
 // rp1.c: find the RP1 in the Raspberry Pi 5 and 500
 //
-// So far we only use what the firmware has set up. The registers are almost the
-// same as in the Pi 4, see pcie.c
+// We use the connection the firmware has set up. The registers are almost the
+// same as in the Pi 4, see pcie.c. For the memory window we follow Linux and
+// Circle (pcie-brcmstb.c, bcm2712.dtsi, bcmpciehostbridge.cpp)
 
 #include "bios.h"
 #include "rp1.h"
@@ -26,6 +27,20 @@
 // controller. 32 of them share a block of 0x18 bytes, the state is at 8
 #define RESET_STATE 0x1001504338UL  // 0x1001504318 + 0x18 + 8
 #define RESET_PCIE  (1u << (44 - 32))
+
+// Windows through which devices on the bus see our memory. "Remap" is the
+// address on our side, bit 0 switches the window on
+#define BAR2_ENDIAN     0x0188
+#define MISC_CONTROL    0x4008
+#define MEMORY_WINDOWS  10                          // n = 1 to 10
+#define MEMORY_LOW(n)   (((n) <= 3 ? 0x4024 : 0x40B4) + (n) * 8)
+#define MEMORY_HIGH(n)  (MEMORY_LOW(n) + 4)
+#define REMAP_LOW(n)    (((n) <= 3 ? 0x40A4 : 0x40EC) + (n) * 8)
+#define REMAP_HIGH(n)   (REMAP_LOW(n) + 4)
+#define SIZE_64GB       21                          // 2^(21 + 15) bytes
+
+#define PCI_BUSES       0x18        // of the bridge: numbers of the buses
+#define COMMAND_ON      0x0146      // memory, bus master, report errors
 
 #define RP1_ID      0x00011DE4      // device and vendor
 #define PCI_COMMAND 0x04
@@ -99,4 +114,104 @@ uintptr_t rp1_find(const char **reason)
     }
     *reason = "no PCIe window leads to it";
     return 0;
+}
+
+static void set(uint32_t offset, uint32_t value)
+{
+    *(volatile uint32_t *)(PCIE_BASE + offset) = value;
+    (void)reg(offset);                  // only go on once it has arrived
+}
+
+static void print_register(const char *name, uint32_t offset)
+{
+    print(name);
+    print_hex(reg(offset));
+}
+
+// Configuration of the RP1. The bridge only passes the question on if it knows
+// that bus 1 is behind it
+static void enable_device(void)
+{
+    uint32_t buses = reg(PCI_BUSES);
+    print("PCIe: bridge ");         print_hex(reg(0));
+    print_register(", command ",    PCI_COMMAND);
+    print(", buses ");              print_hex(buses);
+    set(PCI_BUSES, (buses & 0xFF000000) | 1u << 16 | 1u << 8 | 0);
+    set(PCI_COMMAND, (reg(PCI_COMMAND) & 0xFFFF) | COMMAND_ON);
+
+    set(DEVICE_SELECT, 1u << 20);
+    uint32_t id = reg(DEVICE_CONFIG);
+    print("\r\nPCIe: device ");     print_hex(id);
+    print_register(", command ",    DEVICE_CONFIG + PCI_COMMAND);
+    print_register(", BAR 1 ",      DEVICE_CONFIG + PCI_BAR1);
+    if (id == RP1_ID) {
+        set(DEVICE_CONFIG + PCI_COMMAND,
+            (reg(DEVICE_CONFIG + PCI_COMMAND) & 0xFFFF) | COMMAND_ON);
+        print_register(", now ",    DEVICE_CONFIG + PCI_COMMAND);
+    } else {
+        // Then the firmware must have switched on the bus master, which it needs
+        // for USB itself. Restore the numbers it has chosen
+        set(PCI_BUSES, buses);
+        print(", numbers restored");
+    }
+    print("\r\n");
+}
+
+// Pins 42 and 43 switch the power of the USB ports and report an overload.
+// Function 2 = the USB controller decides. Bits 12-17: 0 = no exceptions
+static void enable_power(uintptr_t rp1)
+{
+    for (int pin = 42; pin <= 43; pin++) {
+        volatile uint32_t *function =
+            (volatile uint32_t *)(rp1 + RP1_GPIO + 0x8000 + 8 * (pin - 34) + 4);
+        print("USB power: pin ");  print_decimal(pin);
+        print(", function ");      print_hex(*function);
+        if ((*function & (0x1F | 0x3F << 12)) != 2) {
+            *function = (*function & ~(0x1Fu | 0x3Fu << 12)) | 2;
+            print(", now ");       print_hex(*function);
+        }
+        print("\r\n");
+    }
+}
+
+// Does this window share addresses on the bus with ours for the memory?
+static int overlaps(int n)
+{
+    uint32_t low = reg(MEMORY_LOW(n)), code = low & 0x1F;
+    if (code == 0) return 0;            // off
+    uint64_t start = (uint64_t)reg(MEMORY_HIGH(n)) << 32 | (low & ~0x1Fu);
+    uint64_t size  = 1UL << (code >= 0x1C ? code - 0x1C + 12 : code + 15);
+    return start < RP1_MEMORY + (1UL << (SIZE_64GB + 15))
+           && start + size > RP1_MEMORY;
+}
+
+void rp1_open_memory(uintptr_t rp1)
+{
+    print("PCIe: memory control ");  print_hex(reg(MISC_CONTROL));
+    print("\r\n");
+    for (int n = 1; n <= MEMORY_WINDOWS; n++) {
+        if (n != 2 && !(reg(MEMORY_LOW(n)) & 0x1F)) continue;   // off
+        print("PCIe: memory ");      print_decimal(n);
+        print_register(", bus ",     MEMORY_HIGH(n));
+        print_register(" ",          MEMORY_LOW(n));
+        print_register(", remap ",   REMAP_HIGH(n));
+        print_register(" ",          REMAP_LOW(n));
+        print("\r\n");
+    }
+    enable_device();
+
+    // Window 2 is for the memory: 64 GB on the bus from RP1_MEMORY are ours from
+    // 0. The others must not overlap with it
+    for (int n = 1; n <= MEMORY_WINDOWS; n++)
+        if (n != 2 && overlaps(n))
+            set(MEMORY_LOW(n), reg(MEMORY_LOW(n)) & ~0x1Fu);
+    set(MEMORY_LOW(2),  (uint32_t)RP1_MEMORY | SIZE_64GB);
+    set(MEMORY_HIGH(2), RP1_MEMORY >> 32);
+    set(REMAP_HIGH(2),  0);
+    set(REMAP_LOW(2),   1);
+    // Devices may access memory, reading from nowhere returns all ones
+    set(MISC_CONTROL, (reg(MISC_CONTROL) & ~(31u << 27))
+                      | (uint32_t)SIZE_64GB << 27 | 1u << 12 | 1u << 13);
+    set(BAR2_ENDIAN, reg(BAR2_ENDIAN) & ~0xCu);     // lowest byte first
+    enable_power(rp1);
 }
