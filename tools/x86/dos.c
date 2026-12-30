@@ -47,7 +47,7 @@ static int scan_waiting = -1;       // second half of a special key
 
 static uint8_t *pointer(int segment, int offset)
 {
-    return address(cpu.s[segment], cpu.r[offset]);
+    return address(cpu.s[segment], cpu.r[offset].x);
 }
 
 // Path from the program, it ends with 0
@@ -62,7 +62,7 @@ static const char *path_at(char *dst, int segment, int offset)
 static int fail(int error)
 {
     last_error = error;
-    cpu.r[AX] = error;
+    cpu.r[AX].x = error;
     set_carry(1);
     return 0;
 }
@@ -72,7 +72,7 @@ static int result(int64_t r)
 {
     if (r == ERR_BREAK) return control_c();
     if (r < 0) return fail(dos_error(r));
-    cpu.r[AX] = r;
+    cpu.r[AX].x = r;
     set_carry(0);
     return 0;
 }
@@ -80,9 +80,9 @@ static int result(int64_t r)
 // The same if AX has no meaning
 static int done(int64_t r)
 {
-    unsigned ax = cpu.r[AX];
+    unsigned ax = cpu.r[AX].x;
     int end = result(r);
-    if (r >= 0) cpu.r[AX] = ax;
+    if (r >= 0) cpu.r[AX].x = ax;
     return end;
 }
 
@@ -102,7 +102,7 @@ int end_program(int code)
     for (int i = 0; i < 6; i++)             // int 22h to 24h
         write16(0, 0x22 * 4 + 2 * i, read16(psp, PSP_END + 2 * i));
     cpu.ip    = read16(psp, PSP_END);
-    cpu.s[CS] = read16(psp, PSP_END + 2);
+    cpu_segment(CS, read16(psp, PSP_END + 2));
     cpu.interrupt = 1;
     return 1;
 }
@@ -297,7 +297,7 @@ static void get_date(void)
 {
     struct date_time t;
     bdos_call(0x2A, (uint64_t)&t);
-    cpu.r[CX] = t.year;
+    cpu.r[CX].x = t.year;
     DH = t.month;
     DL = t.day;
     AL = t.weekday;
@@ -305,7 +305,7 @@ static void get_date(void)
 
 static void set_date(void)
 {
-    struct date_time t = { .year = cpu.r[CX], .month = DH, .day = DL };
+    struct date_time t = { .year = cpu.r[CX].x, .month = DH, .day = DL };
     AL = (int64_t)bdos_call(0x2B, (uint64_t)&t) == 0 ? 0 : 0xFF;
 }
 
@@ -350,9 +350,9 @@ static int country_info(uint8_t *p)
 
 static int country(void)                            // function 38h
 {
-    if (cpu.r[DX] == 0xFFFF) return done(0);        // setting it: LANG does that
-    cpu.r[BX] = country_info(pointer(DS, DX));
-    return result(cpu.r[BX]);
+    if (cpu.r[DX].x == 0xFFFF) return done(0);        // setting it: LANG does that
+    cpu.r[BX].x = country_info(pointer(DS, DX));
+    return result(cpu.r[BX].x);
 }
 
 // Function 65h: tables of the country, upper case, answers to questions
@@ -368,9 +368,9 @@ static int extended_country(void)
             info[3] = country_info(&info[7]);
             info[5] = CODE_PAGE & 0xFF;
             info[6] = CODE_PAGE >> 8;
-            n = cpu.r[CX] < sizeof info ? cpu.r[CX] : sizeof info;
+            n = cpu.r[CX].x < sizeof info ? cpu.r[CX].x : sizeof info;
             memcpy(dst, info, n);
-            return result(cpu.r[CX] = n);
+            return result(cpu.r[CX].x = n);
         case 0x02:
         case 0x04: table = UPPER_TABLE;     break;
         case 0x05: table = FILE_TABLE;      break;
@@ -379,7 +379,7 @@ static int extended_country(void)
         case 0x20:
             DL = upper(DL);
             return done(0);
-        case 0x21: n = cpu.r[CX];           break;
+        case 0x21: n = cpu.r[CX].x;           break;
         case 0x22: n = strlen((char *)p);   break;
         case 0x23: {                                // 1 = yes, 0 = no
             char c = nls_answer(DL);
@@ -388,13 +388,13 @@ static int extended_country(void)
         default:   return fail(DOS_FUNCTION);
     }
     if (table) {
-        if (cpu.r[CX] < 5) return fail(DOS_FUNCTION);
+        if (cpu.r[CX].x < 5) return fail(DOS_FUNCTION);
         dst[0] = AL;
         dst[1] = table & 0xFF;
         dst[2] = table >> 8;
         dst[3] = DOS_SEGMENT & 0xFF;
         dst[4] = DOS_SEGMENT >> 8;
-        return result(cpu.r[CX] = 5);
+        return result(cpu.r[CX].x = 5);
     }
     for (; n > 0; n--, p++) *p = upper(*p);
     return done(0);
@@ -408,16 +408,16 @@ static void free_space(void)
 {
     struct drive_info d;
     if ((int64_t)bdos_call2(0x36, DL, (uint64_t)&d) != 0) {
-        cpu.r[AX] = 0xFFFF;
+        cpu.r[AX].x = 0xFFFF;
         return;
     }
     unsigned sectors = 1;
     while (sectors < 64 && d.total / 512 / sectors > 65000) sectors *= 2;
     uint64_t total = d.total / 512 / sectors, free = d.free / 512 / sectors;
-    cpu.r[AX] = sectors;
-    cpu.r[BX] = free  > 65000 ? 65000 : free;
-    cpu.r[CX] = 512;
-    cpu.r[DX] = total > 65000 ? 65000 : total;
+    cpu.r[AX].x = sectors;
+    cpu.r[BX].x = free  > 65000 ? 65000 : free;
+    cpu.r[CX].x = 512;
+    cpu.r[DX].x = total > 65000 ? 65000 : total;
 }
 
 static int current_directory(void)                  // function 47h
@@ -449,7 +449,7 @@ static int temporary_file(void)
         for (int k = 0; k < 8; k++)
             path[n + k] = 'A' + (number >> 4 * (7 - k) & 15);
         path[n + 8] = 0;
-        int64_t r = handle_create(path, cpu.r[CX], 1);
+        int64_t r = handle_create(path, cpu.r[CX].x, 1);
         if (r != ERR_EXISTS) return result(r);
     }
     return fail(DOS_ACCESS);
@@ -467,10 +467,10 @@ static int extended_open(void)                      // function 6Ch
     if (exists && action == 1) {
         r = handle_open(path, BL & 3);
     } else {
-        r = handle_create(path, cpu.r[CX], 0);
+        r = handle_create(path, cpu.r[CX].x, 0);
         action = exists ? 3 : 2;
     }
-    if (r >= 0) cpu.r[CX] = action;
+    if (r >= 0) cpu.r[CX].x = action;
     return result(r);
 }
 
@@ -490,29 +490,29 @@ static int attributes(void)                         // function 43h
     path_at(path, DS, DX);
     if (AL == 0) {
         int64_t attr = bdos_call(0x43, (uint64_t)path);
-        if (attr >= 0) cpu.r[CX] = attr;
+        if (attr >= 0) cpu.r[CX].x = attr;
         return result(attr);
     }
     if (AL != 1) return fail(DOS_FUNCTION);
-    return done(bdos_call2(0x7143, (uint64_t)path, cpu.r[CX]));
+    return done(bdos_call2(0x7143, (uint64_t)path, cpu.r[CX].x));
 }
 
 // ---- Handles ----
 
 static int seek(void)                               // function 42h
 {
-    uint32_t offset = (uint32_t)cpu.r[CX] << 16 | cpu.r[DX];
+    uint32_t offset = (uint32_t)cpu.r[CX].x << 16 | cpu.r[DX].x;
     if (AL > 2) return fail(DOS_FUNCTION);
-    int64_t r = handle_seek(cpu.r[BX], AL == 0 ? (int64_t)offset
+    int64_t r = handle_seek(cpu.r[BX].x, AL == 0 ? (int64_t)offset
                                                : (int32_t)offset, AL);
-    if (r >= 0) cpu.r[DX] = r >> 16;
+    if (r >= 0) cpu.r[DX].x = r >> 16;
     return result(r < 0 ? r : r & 0xFFFF);
 }
 
 static int device_control(void)                     // function 44h
 {
     unsigned function = AL;
-    int info = handle_info(cpu.r[BX]);
+    int info = handle_info(cpu.r[BX].x);
     struct drive_info d;
     switch (function) {
         case 0x00:
@@ -521,11 +521,11 @@ static int device_control(void)                     // function 44h
         case 0x07:
             if (info < 0) return fail(DOS_HANDLE);
             if (function == 0) {
-                cpu.r[DX] = info;
+                cpu.r[DX].x = info;
                 return result(info);
             }
             if (function == 6)                      // can we read?
-                AL = !handle_is_console(cpu.r[BX]) || input_ready() ? 0xFF : 0;
+                AL = !handle_is_console(cpu.r[BX].x) || input_ready() ? 0xFF : 0;
             if (function == 7) AL = 0xFF;
             return done(0);
         case 0x08:                                  // removable? 1 = no
@@ -533,11 +533,11 @@ static int device_control(void)                     // function 44h
         case 0x0E:                                  // several letters?
             if (bdos_call2(0x36, BL, (uint64_t)&d) != 0) return fail(DOS_DRIVE);
             if (function == 8) return result(1);
-            if (function == 9) cpu.r[DX] = 0;
+            if (function == 9) cpu.r[DX].x = 0;
             else               AL = 0;
             return done(0);
         case 0x0A:
-            cpu.r[DX] = 0;
+            cpu.r[DX].x = 0;
             return done(0);
     }
     return fail(DOS_FUNCTION);
@@ -547,12 +547,12 @@ static int file_time(void)                          // function 57h
 {
     uint16_t date, time;
     if (AL == 1)
-        return done(handle_set_time(cpu.r[BX], cpu.r[DX], cpu.r[CX]));
+        return done(handle_set_time(cpu.r[BX].x, cpu.r[DX].x, cpu.r[CX].x));
     if (AL != 0) return fail(DOS_FUNCTION);
-    int64_t r = handle_time(cpu.r[BX], &date, &time);
+    int64_t r = handle_time(cpu.r[BX].x, &date, &time);
     if (r == 0) {
-        cpu.r[DX] = date;
-        cpu.r[CX] = time;
+        cpu.r[DX].x = date;
+        cpu.r[CX].x = time;
     }
     return done(r);
 }
@@ -563,7 +563,7 @@ static int execute(void)                            // function 4Bh
 {
     char path[PATH_SIZE], tail[128];
     path_at(path, DS, DX);
-    const unsigned segment = cpu.s[ES], block = cpu.r[BX];
+    const unsigned segment = cpu.s[ES], block = cpu.r[BX].x;
 
     if (AL == 3)
         return dos_result(load_overlay(path, read16(segment, block),
@@ -599,17 +599,17 @@ static int execute(void)                            // function 4Bh
 
 static int get_memory(void)                         // function 48h
 {
-    unsigned largest, segment = memory_get(cpu.r[BX], psp, &largest);
+    unsigned largest, segment = memory_get(cpu.r[BX].x, psp, &largest);
     if (segment) return result(segment);
-    cpu.r[BX] = largest;
+    cpu.r[BX].x = largest;
     return fail(DOS_MEMORY);
 }
 
 static int change_memory(void)                      // function 4Ah
 {
     unsigned largest;
-    int error = memory_resize(cpu.s[ES], cpu.r[BX], &largest);
-    if (error == DOS_MEMORY) cpu.r[BX] = largest;
+    int error = memory_resize(cpu.s[ES], cpu.r[BX].x, &largest);
+    if (error == DOS_MEMORY) cpu.r[BX].x = largest;
     return dos_result(error);
 }
 
@@ -641,7 +641,7 @@ static void parse_name(void)
     if (name[0] != ' ' || !(options & 4)) memcpy(&fcb[1], name, 8);
     if (name[8] != ' ' || !(options & 8)) memcpy(&fcb[9], &name[8], 3);
     if (AL == 0 && memchr(name, '?', sizeof name)) AL = 1;
-    cpu.r[SI] += s - start;
+    cpu.r[SI].x += s - start;
 }
 
 // ---- Which function? ----
@@ -662,7 +662,7 @@ static int unsupported(unsigned nr)
         return 0;
     }
     if (nr == 0x71) {                       // long names, as DOS 6 answers it
-        cpu.r[AX] = 0x7100;
+        cpu.r[AX].x = 0x7100;
         set_carry(1);
         return 0;
     }
@@ -684,7 +684,7 @@ int dos_call(void)
     }
     if (is_hooked(0x23) && bdos_call(0x33, BREAK_HANDLE)
         && (nr == 0x02 || nr == 0x09
-            || (nr == 0x40 && handle_is_console(cpu.r[BX])))) {
+            || (nr == 0x40 && handle_is_console(cpu.r[BX].x)))) {
         bdos_call(0x33, BREAK_CLEAR);       // Ctrl-C during output
         write_console("^C\r\n", 4);
         return control_c();
@@ -723,15 +723,15 @@ int dos_call(void)
         case 0x19: AL = bdos_call(0x19, 0);                 return 0;
         case 0x1A:
             dta_segment = cpu.s[DS];
-            dta_offset  = cpu.r[DX];
+            dta_offset  = cpu.r[DX].x;
             dta_set     = 1;
             return 0;
         case 0x25:
-            write16(0, AL * 4, cpu.r[DX]);
+            write16(0, AL * 4, cpu.r[DX].x);
             write16(0, AL * 4 + 2, cpu.s[DS]);
             return 0;
         case 0x26:                                          // copy the PSP
-            memmove(address(cpu.r[DX], 0), address(psp, 0), 256);
+            memmove(address(cpu.r[DX].x, 0), address(psp, 0), 256);
             return 0;
         case 0x29: parse_name();                            return 0;
         case 0x2A: get_date();                              return 0;
@@ -740,12 +740,12 @@ int dos_call(void)
         case 0x2D: set_time();                              return 0;
         case 0x2E: verify = AL;                             return 0;
         case 0x2F:
-            cpu.s[ES] = dta_set ? dta_segment : psp;
-            cpu.r[BX] = dta_set ? dta_offset : PSP_TAIL;
+            cpu_segment(ES, dta_set ? dta_segment : psp);
+            cpu.r[BX].x = dta_set ? dta_offset : PSP_TAIL;
             return 0;
         case 0x30:
-            cpu.r[BX] = AL == 1 ? 0 : 0xFF00;               // Microsoft
-            cpu.r[CX] = 0;
+            cpu.r[BX].x = AL == 1 ? 0 : 0xFF00;               // Microsoft
+            cpu.r[CX].x = 0;
             AL = version_major;
             AH = version_minor;
             return 0;
@@ -759,16 +759,16 @@ int dos_call(void)
             if (AL == 6) {
                 BL = version_major;
                 BH = version_minor;
-                cpu.r[DX] = 0;
+                cpu.r[DX].x = 0;
             }
             return 0;
         case 0x34:
-            cpu.s[ES] = DOS_SEGMENT;
-            cpu.r[BX] = IN_DOS;
+            cpu_segment(ES, DOS_SEGMENT);
+            cpu.r[BX].x = IN_DOS;
             return 0;
         case 0x35:
-            cpu.r[BX] = read16(0, AL * 4);
-            cpu.s[ES] = vector_segment(AL);
+            cpu.r[BX].x = read16(0, AL * 4);
+            cpu_segment(ES, vector_segment(AL));
             return 0;
         case 0x36: free_space();                            return 0;
         case 0x37:
@@ -787,21 +787,21 @@ int dos_call(void)
             r = bdos_call(0x3B, (uint64_t)path_at(path, DS, DX));
             return r < 0 ? fail(DOS_PATH) : done(r);
         case 0x3C:
-            return result(handle_create(path_at(path, DS, DX), cpu.r[CX], 0));
+            return result(handle_create(path_at(path, DS, DX), cpu.r[CX].x, 0));
         case 0x3D:
             return result(handle_open(path_at(path, DS, DX), AL & 3));
-        case 0x3E: return done(handle_close(cpu.r[BX]));
+        case 0x3E: return done(handle_close(cpu.r[BX].x));
         case 0x3F:
-            return result(handle_read(cpu.r[BX], pointer(DS, DX), cpu.r[CX]));
+            return result(handle_read(cpu.r[BX].x, pointer(DS, DX), cpu.r[CX].x));
         case 0x40:
-            return result(handle_write(cpu.r[BX], pointer(DS, DX), cpu.r[CX]));
+            return result(handle_write(cpu.r[BX].x, pointer(DS, DX), cpu.r[CX].x));
         case 0x41:
             return done(bdos_call(0x41, (uint64_t)path_at(path, DS, DX)));
         case 0x42: return seek();
         case 0x43: return attributes();
         case 0x44: return device_control();
-        case 0x45: return result(handle_duplicate(cpu.r[BX]));
-        case 0x46: return done(handle_replace(cpu.r[BX], cpu.r[CX]));
+        case 0x45: return result(handle_duplicate(cpu.r[BX].x));
+        case 0x46: return done(handle_replace(cpu.r[BX].x, cpu.r[CX].x));
         case 0x47: return current_directory();
         case 0x48: return get_memory();
         case 0x49: return dos_result(memory_release(cpu.s[ES]));
@@ -809,29 +809,29 @@ int dos_call(void)
         case 0x4B: return execute();
         case 0x4C: return end_program(AL);
         case 0x4D:
-            cpu.r[AX] = exit_code;
+            cpu.r[AX].x = exit_code;
             exit_code = 0;
             set_carry(0);
             return 0;
         case 0x4E:
-            return dos_result(find_first(path_at(path, DS, DX), cpu.r[CX],
+            return dos_result(find_first(path_at(path, DS, DX), cpu.r[CX].x,
                                          dta()));
         case 0x4F: return dos_result(find_next(dta()));
-        case 0x50: psp = cpu.r[BX];                         return 0;
+        case 0x50: psp = cpu.r[BX].x;                         return 0;
         case 0x51:
-        case 0x62: cpu.r[BX] = psp;                         return 0;
+        case 0x62: cpu.r[BX].x = psp;                         return 0;
         case 0x52:                                          // internal tables
-            cpu.s[ES] = DOS_SEGMENT;
-            cpu.r[BX] = DOS_TABLES;
+            cpu_segment(ES, DOS_SEGMENT);
+            cpu.r[BX].x = DOS_TABLES;
             return 0;
         case 0x54: AL = verify;                             return 0;
         case 0x55:                                          // PSP of a child
-            memmove(address(cpu.r[DX], 0), address(psp, 0), 256);
-            write16(cpu.r[DX], PSP_PARENT, psp);
-            write16(cpu.r[DX], PSP_TOP, cpu.r[SI]);
-            write16(cpu.r[DX], PSP_TABLE, PSP_HANDLES);
-            write16(cpu.r[DX], PSP_TABLE + 2, cpu.r[DX]);
-            psp = cpu.r[DX];
+            memmove(address(cpu.r[DX].x, 0), address(psp, 0), 256);
+            write16(cpu.r[DX].x, PSP_PARENT, psp);
+            write16(cpu.r[DX].x, PSP_TOP, cpu.r[SI].x);
+            write16(cpu.r[DX].x, PSP_TABLE, PSP_HANDLES);
+            write16(cpu.r[DX].x, PSP_TABLE + 2, cpu.r[DX].x);
+            psp = cpu.r[DX].x;
             return 0;
         case 0x56: return rename();
         case 0x57: return file_time();
@@ -843,14 +843,14 @@ int dos_call(void)
             }
             return AL == 1 ? done(0) : fail(DOS_FUNCTION);
         case 0x59:
-            cpu.r[AX] = last_error;
+            cpu.r[AX].x = last_error;
             BH = 13;                                        // other kind
             BL = 4;                                         // give up
             CH = 1;                                         // unknown place
             return 0;
         case 0x5A: return temporary_file();
         case 0x5B:
-            return result(handle_create(path_at(path, DS, DX), cpu.r[CX], 1));
+            return result(handle_create(path_at(path, DS, DX), cpu.r[CX].x, 1));
         case 0x5C: return done(0);                          // nobody else here
         case 0x60:
             if (short_path(name, path_at(path, DS, SI)) != 0)
@@ -859,8 +859,8 @@ int dos_call(void)
             return done(0);
         case 0x63:                                          // DBCS
             if (AL == 0) {
-                cpu.s[DS] = DOS_SEGMENT;
-                cpu.r[SI] = NO_DBCS;
+                cpu_segment(DS, DOS_SEGMENT);
+                cpu.r[SI].x = NO_DBCS;
             }
             if (AL == 2) DL = 0;
             AL = 0;
@@ -868,11 +868,11 @@ int dos_call(void)
             return 0;
         case 0x65: return extended_country();
         case 0x66:
-            if (AL == 1) cpu.r[BX] = cpu.r[DX] = CODE_PAGE;
+            if (AL == 1) cpu.r[BX].x = cpu.r[DX].x = CODE_PAGE;
             return done(0);
         case 0x67:                                          // more handles
-            return cpu.r[BX] <= 20 ? done(0) : fail(DOS_TOO_MANY);
-        case 0x68: return handle_info(cpu.r[BX]) < 0 ? fail(DOS_HANDLE)
+            return cpu.r[BX].x <= 20 ? done(0) : fail(DOS_TOO_MANY);
+        case 0x68: return handle_info(cpu.r[BX].x) < 0 ? fail(DOS_HANDLE)
                                                      : done(0);
         case 0x6C: return extended_open();
     }

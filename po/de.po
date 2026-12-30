@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:29+0100\n"
+"POT-Creation-Date: 2026-12-30 13:29+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -783,7 +783,7 @@ msgstr "Keine Fehler gefunden.\n"
 msgid "This program is a part of DOSBox and only works there"
 msgstr "Dieses Programm ist ein Teil von DOSBox und läuft nur dort"
 
-#: tools/x86/bios.c
+#: tools/x86/bios.c tools/x86/dpmi.c
 msgid "Unknown instruction at"
 msgstr "Unbekannter Befehl bei"
 
@@ -791,7 +791,7 @@ msgstr "Unbekannter Befehl bei"
 msgid "The program needs protected mode, instruction at"
 msgstr "Das Programm braucht den Protected Mode, Befehl bei"
 
-#: tools/x86/bios.c
+#: tools/x86/bios.c tools/x86/dpmi.c
 msgid "Division by zero at"
 msgstr "Division durch 0 bei"
 
@@ -802,6 +802,14 @@ msgstr "Programme können nicht im Speicher bleiben"
 #: tools/x86/dos.c
 msgid "The program uses file functions of DOS 1, they are missing"
 msgstr "Das Programm benutzt Dateifunktionen von DOS 1, die fehlen noch"
+
+#: tools/x86/dpmi.c
+msgid "Too many nested calls between real and protected mode"
+msgstr "Zu viele verschachtelte Aufrufe zwischen Real und Protected Mode"
+
+#: tools/x86/dpmi.c
+msgid "Access to memory that does not exist, at"
+msgstr "Zugriff auf Speicher, den es nicht gibt, bei"
 
 #: tools/x86/main.c
 msgid "Usage: x86 program [parameters]"

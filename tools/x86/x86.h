@@ -7,6 +7,7 @@
 //   dos.c    int 21h, passes most of it on to the BDOS
 //   files.c  handles, paths and searching for files
 //   bios.c   the other interrupts, clock and keyboard
+//   dpmi.c   protected mode, int 31h
 
 #pragma once
 #include <stdint.h>
@@ -148,4 +149,23 @@ void key_lines(void);               // the BDOS is going to read a line
 // Routines of our own that are not interrupts of the PC
 #define CALL_BREAK_END 0xF0         // return from int 23h
 #define CALL_CPM       0xF1         // CALL 5
+#define CALL_DPMI      0xF2         // start of protected mode
+#define CALL_REAL_END  0xF3         // back from real mode
+#define CALL_TO_PROTECTED 0xF4      // the program changes the mode itself
+#define CALL_CALLBACK  0xD0         // from real to protected mode
+#define CALLBACKS      16
 #define STUB(nr)       ((nr) * 4)   // offset in the BIOS segment
+#define FAR_RETURN     0x500        // RETF, behind the routines
+
+// Error in the program that it does not handle itself: text and address
+[[noreturn]] void fatal(const char *text, unsigned segment, uint32_t offset);
+
+// ---- dpmi.c ----
+
+void dpmi_info(void);               // int 2Fh, function 1687h
+void dpmi_start(void);
+void dpmi_real_end(void);
+void dpmi_callback(int nr);
+void dpmi_switch(int protected);
+int  dpmi_call(int nr);             // like cpu_call()
+int  dpmi_hardware(int nr);         // 0 = no routine in protected mode

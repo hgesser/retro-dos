@@ -11,8 +11,6 @@
 
 void __clock_init(void);            // of the library, see time.c
 
-// In the BIOS segment, behind the routines
-#define FAR_RETURN 0x500            // RETF
 #define TEXT_BREAK "^C\r\n"
 
 #define BDA_TICKS 0x6C
@@ -33,8 +31,8 @@ int is_hooked(int nr)
 // The caller gets its flags back from the stack, so change them there
 static void change_flag(unsigned flag, int on)
 {
-    unsigned f = read16(cpu.s[SS], cpu.r[SP] + 4);
-    write16(cpu.s[SS], cpu.r[SP] + 4, on ? f | flag : f & ~flag);
+    unsigned f = read16(cpu.s[SS], cpu.r[SP].x + 4);
+    write16(cpu.s[SS], cpu.r[SP].x + 4, on ? f | flag : f & ~flag);
 }
 
 void set_carry(int on) { change_flag(FLAG_CARRY, on); }
@@ -157,19 +155,19 @@ int control_c(void)
         out_err(TEXT_BREAK);
         finish(EXIT_BREAK);
     }
-    break_stack = cpu.r[SP];
+    break_stack = cpu.r[SP].x;
     cpu_push(cpu_flags());
     cpu_push(BIOS_SEGMENT);
     cpu_push(STUB(CALL_BREAK_END));
     cpu.ip    = read16(0, 0x23 * 4);
-    cpu.s[CS] = vector_segment(0x23);
+    cpu_segment(CS, vector_segment(0x23));
     return 1;
 }
 
 static int break_end(void)
 {
-    if (cpu.r[SP] != break_stack && cpu.carry) return end_program(EXIT_BREAK);
-    cpu.r[SP] = break_stack;
+    if (cpu.r[SP].x != break_stack && cpu.carry) return end_program(EXIT_BREAK);
+    cpu.r[SP].x = break_stack;
     cpu.ip = STUB(0x21);
     return 1;
 }
@@ -196,7 +194,9 @@ void bios_poll(void)
     if (waiting_ticks > 0) {
         waiting_ticks--;
         cpu.halted = 0;
+        if (dpmi_hardware(0x08)) return;
         if (is_hooked(0x08) || is_hooked(0x1C)) cpu_interrupt(0x08);
+        else dpmi_hardware(0x1C);
     }
 }
 
@@ -210,12 +210,12 @@ static int keyboard(void)                   // int 16h
         case 0x10:
             if (!key_waiting(&key)) return retry();
             key_take();
-            cpu.r[AX] = key;
+            cpu.r[AX].x = key;
             break;
         case 0x01:                          // is there one?
         case 0x11:
             set_zero(!key_waiting(&key));
-            if (key) cpu.r[AX] = key;
+            if (key) cpu.r[AX].x = key;
             break;
         case 0x02:                          // Shift, Ctrl, Alt
         case 0x12:
@@ -223,7 +223,7 @@ static int keyboard(void)                   // int 16h
             if (AH == 0x12) AH = 0;
             break;
         case 0x05:                          // as if it had been typed
-            AL = !put_key(cpu.r[CX]);
+            AL = !put_key(cpu.r[CX].x);
     }
     return 0;
 }
@@ -240,8 +240,8 @@ static void clock_interrupt(void)           // int 1Ah
     set_carry(0);
     switch (AH) {
         case 0x00:
-            cpu.r[DX] = read16(BDA, BDA_TICKS);
-            cpu.r[CX] = read16(BDA, BDA_TICKS + 2);
+            cpu.r[DX].x = read16(BDA, BDA_TICKS);
+            cpu.r[CX].x = read16(BDA, BDA_TICKS + 2);
             AL = 0;
             break;
         case 0x02:
@@ -263,7 +263,7 @@ static void clock_interrupt(void)           // int 1Ah
 
 static void out_hex(unsigned value, int digits)
 {
-    char s[5];
+    char s[9];
     s[digits] = 0;
     while (digits-- > 0) {
         s[digits] = "0123456789ABCDEF"[value & 15];
@@ -272,9 +272,7 @@ static void out_hex(unsigned value, int digits)
     out_err(s);
 }
 
-// Error in the program that it does not handle itself
-[[noreturn]] static void fatal(const char *text, unsigned segment,
-                               unsigned offset)
+[[noreturn]] void fatal(const char *text, unsigned segment, uint32_t offset)
 {
     video_leave();
     out_err("\r\nx86: ");
@@ -282,7 +280,7 @@ static void out_hex(unsigned value, int digits)
     out_err(" ");
     out_hex(segment, 4);
     out_err(":");
-    out_hex(offset, 4);
+    out_hex(offset, offset > 0xFFFF ? 8 : 4);
     out_err("\r\n");
     finish(255);
 }
@@ -319,21 +317,26 @@ static void cpm_call(void)
     cpu_push(offset);
     AH = CL;
     cpu.ip    = read16(0, 0x21 * 4);
-    cpu.s[CS] = vector_segment(0x21);
+    cpu_segment(CS, vector_segment(0x21));
 }
 
 int cpu_call(int nr)
 {
+    if (cpu.protected) return dpmi_call(nr);
+    if (nr >= CALL_CALLBACK && nr < CALL_CALLBACK + CALLBACKS) {
+        dpmi_callback(nr - CALL_CALLBACK);
+        return 0;
+    }
     switch (nr) {
         case 0x00:
-            fatal(_("Division by zero at"), read16(cpu.s[SS], cpu.r[SP] + 2),
-                  read16(cpu.s[SS], cpu.r[SP]));
+            fatal(_("Division by zero at"), read16(cpu.s[SS], cpu.r[SP].x + 2),
+                  read16(cpu.s[SS], cpu.r[SP].x));
         case 0x08:                          // clock
             cpu_interrupt(0x1C);
             break;
         case 0x10: video_interrupt();       break;
-        case 0x11: cpu.r[AX] = 0x0020;      break;  // equipment: color screen
-        case 0x12: cpu.r[AX] = 640;         break;  // memory in KB
+        case 0x11: cpu.r[AX].x = 0x0020;      break;  // equipment: color screen
+        case 0x12: cpu.r[AX].x = 640;         break;  // memory in KB
         case 0x13:                          // disks: only via DOS
             AH = 1;
             set_carry(1);
@@ -352,7 +355,7 @@ int cpu_call(int nr)
         case 0x21: return dos_call();
         case 0x25:                          // blocks of a disk
         case 0x26:
-            cpu.r[AX] = 0x0C02;
+            cpu.r[AX].x = 0x0C02;
             cpu.carry = 1;
             // Returns without taking the flags from the stack
             cpu.ip = FAR_RETURN;
@@ -366,12 +369,16 @@ int cpu_call(int nr)
             break;
         }
         case 0x2F:                                  // extensions of DOS
-            if (cpu.r[AX] == 0x1213)                // character in upper case
-                AL = upper(read8(cpu.s[SS], cpu.r[SP] + 6));
+            if (cpu.r[AX].x == 0x1213)              // character in upper case
+                AL = upper(read8(cpu.s[SS], cpu.r[SP].x + 6));
+            if (cpu.r[AX].x == 0x1687) dpmi_info();
             break;
-        case 0x33: cpu.r[AX] = 0;           break;  // no mouse
+        case 0x33: cpu.r[AX].x = 0;           break;  // no mouse
         case CALL_BREAK_END: return break_end();
         case CALL_CPM: cpm_call();          break;
+        case CALL_DPMI: dpmi_start();       break;
+        case CALL_REAL_END: dpmi_real_end();        break;
+        case CALL_TO_PROTECTED: dpmi_switch(1);     break;
     }
     return 0;
 }

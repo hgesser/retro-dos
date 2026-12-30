@@ -1,17 +1,179 @@
 // Retro-DOS
 // cpu.c: executes x86 instructions one after the other
 //
-// Behaves like an 80386 in real mode. The usual instructions with 16 bits are in
-// cpu_run(). If the prefix 66h demands 32 bits, wide_instruction() is asked
+// Behaves like an 80386. The usual instructions with 16 bits are in cpu_run().
+// If the segment or the prefix 66h demands 32 bits, wide_instruction() is asked
 // first. Without a coprocessor, its instructions do nothing
+//
+// In protected mode there are no limits of segments, no privileges and no paging.
+// Only an address without memory is an error. That is enough for programs that
+// work correctly
 
 #include "cpu.h"
 
 struct cpu cpu;
-uint8_t mem[MEMORY_SIZE];
+uint8_t mem[MEMORY_SIZE + 8];
+uint8_t *cpu_extended;
+uint32_t cpu_extended_size;
 
-#define R(n) cpu.r[n]
+#define R(n) cpu.r[n].x
+#define E(n) cpu.r[n].e
 #define S(n) cpu.s[n]
+#define B(n) cpu.base[n]
+
+#define EXCEPTION_INVALID     6
+#define EXCEPTION_NOT_PRESENT 11
+#define EXCEPTION_PROTECTION  13
+
+// ---- Memory ----
+
+static __attribute__((noinline)) uint8_t *no_memory(void)
+{
+    static uint8_t nowhere[8];
+    cpu.fault = EXCEPTION_PROTECTION;
+    cpu.error = 0;
+    return nowhere;
+}
+
+static inline uint8_t *at(uint32_t base, uint32_t offset)
+{
+    uint32_t a = (base + (offset & cpu.offset_mask)) & cpu.address_mask;
+    if (__builtin_expect(a < MEMORY_SIZE, 1)) return &mem[a];
+    if (a - EXTENDED < cpu_extended_size) return &cpu_extended[a - EXTENDED];
+    return no_memory();
+}
+
+static inline unsigned get8(uint32_t base, uint32_t offset)
+{
+    return *at(base, offset);
+}
+
+static inline void put8(uint32_t base, uint32_t offset, unsigned value)
+{
+    *at(base, offset) = value;
+}
+
+// In real mode the second byte may be at the start of the segment again
+static inline unsigned get16(uint32_t base, uint32_t offset)
+{
+    if (__builtin_expect((offset & 0xFFFF) == 0xFFFF, 0))
+        return get8(base, offset) | get8(base, offset + 1) << 8;
+    return *(uint16_t *)at(base, offset);
+}
+
+static inline void put16(uint32_t base, uint32_t offset, unsigned value)
+{
+    if (__builtin_expect((offset & 0xFFFF) == 0xFFFF, 0)) {
+        put8(base, offset, value);
+        put8(base, offset + 1, value >> 8);
+    } else {
+        *(uint16_t *)at(base, offset) = value;
+    }
+}
+
+static inline uint32_t get32(uint32_t base, uint32_t offset)
+{
+    if (__builtin_expect((offset & 0xFFFF) > 0xFFFC, 0))
+        return get16(base, offset) | (uint32_t)get16(base, offset + 2) << 16;
+    return *(uint32_t *)at(base, offset);
+}
+
+static inline void put32(uint32_t base, uint32_t offset, uint32_t value)
+{
+    if (__builtin_expect((offset & 0xFFFF) > 0xFFFC, 0)) {
+        put16(base, offset, value);
+        put16(base, offset + 2, value >> 16);
+    } else {
+        *(uint32_t *)at(base, offset) = value;
+    }
+}
+
+uint8_t *cpu_address(int segment, uint32_t offset)
+{
+    return at(B(segment), offset);
+}
+
+// ---- Segments ----
+
+#define NO_BASE 0xC0000000              // nothing there: segment with selector 0
+
+void cpu_mode(int protected)
+{
+    cpu.protected    = protected;
+    cpu.offset_mask  = protected ? 0xFFFFFFFF : 0xFFFF;
+    cpu.address_mask = protected ? 0xFFFFFFFF : 0xFFFFF;
+    if (!protected) {
+        cpu.code32 = cpu.stack32 = 0;
+        cpu.ip_mask = 0xFFFF;
+    }
+}
+
+static void find_code(void)
+{
+    uint32_t a = B(CS), end = MEMORY_SIZE;
+    cpu.code_size = 0;
+    if (!cpu.protected) {
+        end = 0x100000;                     // then back to 0
+        if (a + 0x10000 < end) end = a + 0x10000;
+    }
+    if (a < end) {
+        cpu.code = &mem[a];
+    } else {
+        a  -= EXTENDED;
+        end = cpu.protected ? cpu_extended_size : 0;
+        cpu.code = cpu_extended + a;
+    }
+    if (a < end && end - a > 4) cpu.code_size = end - a - 4;
+}
+
+static void segment_error(int nr, unsigned selector)
+{
+    cpu.fault = nr;
+    cpu.error = selector & 0xFFFC;
+}
+
+static __attribute__((noinline)) void load_selector(int nr, unsigned selector)
+{
+    if ((selector & 0xFFFC) == 0 && nr != CS && nr != SS) {
+        S(nr) = selector;
+        B(nr) = NO_BASE;
+        return;
+    }
+    const uint8_t *d = cpu_descriptor(selector);
+    // Byte 5: 80h = present, 10h = not a system segment, 08h = code,
+    // 02h = data that can be written, or code that can be read
+    int type = d ? d[5] : 0;
+    if (!(type & 0x10) || (nr == CS ? !(type & 8) : nr == SS ? (type & 10) != 2
+                                                  : (type & 10) == 8)) {
+        segment_error(EXCEPTION_PROTECTION, selector);
+        return;
+    }
+    if (!(type & 0x80)) {
+        segment_error(EXCEPTION_NOT_PRESENT, selector);
+        return;
+    }
+    S(nr) = selector;
+    B(nr) = d[2] | d[3] << 8 | d[4] << 16 | (uint32_t)d[7] << 24;
+    int wide = d[6] >> 6 & 1;
+    if (nr == CS) {
+        cpu.code32  = wide;
+        cpu.ip_mask = wide ? 0xFFFFFFFF : 0xFFFF;
+        find_code();
+    }
+    if (nr == SS) cpu.stack32 = wide;
+}
+
+void cpu_segment(int nr, unsigned value)
+{
+    value &= 0xFFFF;                    // POP with 32 bits brings more
+    if (cpu.protected) {
+        load_selector(nr, value);
+    } else {
+        S(nr) = value;
+        B(nr) = value << 4;
+        if (nr == CS) find_code();
+    }
+}
 
 // ---- Flags ----
 
@@ -46,72 +208,103 @@ void cpu_set_flags(unsigned f)
 static inline void set_result(unsigned r, int bits)
 {
     if (bits == 8) r = (uint8_t)r;
-    cpu.zero   = bits == 32 ? r | r >> 16 : r;
+    cpu.zero   = bits == 16 ? (uint16_t)r : r;
     cpu.parity = r;
     cpu.sign   = r >> (bits - 1) & 1;
 }
 
 // ---- Stack and interrupts ----
 
+static inline uint32_t stack(void)
+{
+    return cpu.stack32 ? E(SP) : R(SP);
+}
+
+static inline void move_stack(int by)
+{
+    if (cpu.stack32) E(SP) += by;
+    else             R(SP) += by;
+}
+
 void cpu_push(unsigned value)
 {
-    R(SP) -= 2;
-    write16(S(SS), R(SP), value);
+    move_stack(-2);
+    put16(B(SS), stack(), value);
 }
 
 unsigned cpu_pop(void)
 {
-    unsigned value = read16(S(SS), R(SP));
-    R(SP) += 2;
+    unsigned value = get16(B(SS), stack());
+    move_stack(2);
     return value;
 }
 
-static void push32(uint32_t value)
+void cpu_push32(uint32_t value)
 {
-    R(SP) -= 4;
-    write32(S(SS), R(SP), value);
+    move_stack(-4);
+    put32(B(SS), stack(), value);
 }
 
-static uint32_t pop32(void)
+uint32_t cpu_pop32(void)
 {
-    uint32_t value = read32(S(SS), R(SP));
-    R(SP) += 4;
+    uint32_t value = get32(B(SS), stack());
+    move_stack(4);
     return value;
 }
 
 static void push(int bits, uint32_t value)
 {
-    if (bits == 32) push32(value);
+    if (bits == 32) cpu_push32(value);
     else            cpu_push(value);
 }
 
 static uint32_t pop(int bits)
 {
-    return bits == 32 ? pop32() : cpu_pop();
+    return bits == 32 ? cpu_pop32() : cpu_pop();
 }
 
 void cpu_interrupt(int nr)
 {
+    cpu.halted = 0;
+    if (cpu.protected) {
+        cpu_protected_interrupt(nr);
+        return;
+    }
     cpu_push(cpu_flags());
     cpu_push(S(CS));
     cpu_push(cpu.ip);
-    cpu.interrupt = cpu.trap = cpu.halted = 0;
+    cpu.interrupt = cpu.trap = 0;
     cpu.ip = read16(0, nr * 4);
-    S(CS)  = read16(0, nr * 4 + 2);
+    cpu_segment(CS, read16(0, nr * 4 + 2));
 }
 
 // ---- Fetching instructions ----
 
+static inline const uint8_t *next_code(int size)
+{
+    uint32_t ip = cpu.ip;
+    cpu.ip = (ip + size) & cpu.ip_mask;
+    return __builtin_expect(ip < cpu.code_size, 1) ? cpu.code + ip : 0;
+}
+
+static __attribute__((noinline)) uint32_t fetch_slowly(int size)
+{
+    uint32_t start = cpu.ip - size, value = 0;
+    for (int i = 0; i < size; i++)
+        value |= get8(B(CS), (start + i) & cpu.ip_mask) << 8 * i;
+    return value;
+}
+
 static inline unsigned fetch8(void)
 {
-    return *address(S(CS), cpu.ip++);
+    const uint8_t *p = next_code(1);
+    return p ? *p : fetch_slowly(1);
 }
 
 static inline unsigned fetch16(void)
 {
-    unsigned value = read16(S(CS), cpu.ip);
-    cpu.ip += 2;
-    return value;
+    const uint8_t *p = next_code(2);
+    return p ? *(const uint16_t *)p : fetch_slowly(2);
 }
 
 static inline unsigned fetch_signed(void)       // 8 bits, extended to 16
@@ -119,34 +312,40 @@ static inline unsigned fetch_signed(void)       // 8 bits, extended to 16
     return (uint16_t)(int8_t)fetch8();
 }
 
-static uint32_t fetch32(void)
+static inline uint32_t fetch32(void)
 {
-    uint32_t value = fetch16();
-    return value | (uint32_t)fetch16() << 16;
+    const uint8_t *p = next_code(4);
+    return p ? *(const uint32_t *)p : fetch_slowly(4);
 }
 
-static uint32_t fetch(int bits)
+static inline uint32_t fetch(int bits)
 {
     return bits == 8 ? fetch8() : bits == 16 ? fetch16() : fetch32();
+}
+
+// With 16 bits, a jump also clears the upper half of EIP
+static inline void jump(uint32_t to, int bits)
+{
+    cpu.ip = to & (bits == 16 ? 0xFFFF : cpu.ip_mask);
 }
 
 // The byte after many instructions names a register and an operand which is in
 // a register or in memory
 static unsigned modrm;
-static unsigned op_segment, op_offset;          // if it is in memory
+static uint32_t op_base, op_offset;          // if it is in memory
 static int override;                            // segment prefix, -1 = none
-static int address32;                           // prefix 67h: 32-bit addresses
+static int address32;                           // addresses with 32 bits
 
 #define MODRM_REG (modrm >> 3 & 7)
 #define IN_REGISTER (modrm >= 0xC0)
 
-static inline unsigned data_segment(void)
+static inline unsigned data_base(void)
 {
-    return S(override >= 0 ? override : DS);
+    return B(override >= 0 ? override : DS);
 }
 
 // With 32 bits every register can hold an address, plus another one times 1, 2,
-// 4 or 8. As there is no protected mode, a segment still ends after 64 KB
+// 4 or 8
 static __attribute__((noinline)) void fetch_address32(void)
 {
     unsigned base = modrm & 7, segment = DS, scaled = 4, factor = 0;
@@ -160,22 +359,28 @@ static __attribute__((noinline)) void fetch_address32(void)
     if (base == 5 && modrm < 0x40) {
         a = fetch32();
     } else {
-        a = get32(base);
+        a = E(base);
         if (base == SP || base == BP) segment = SS;
     }
-    if (scaled != 4) a += get32(scaled) << factor;
+    if (scaled != 4) a += E(scaled) << factor;
     if (modrm >= 0x80)      a += fetch32();
     else if (modrm >= 0x40) a += (int8_t)fetch8();
     op_offset  = a;
-    op_segment = S(override >= 0 ? override : (int)segment);
+    op_base = B(override >= 0 ? override : (int)segment);
 }
 
 static inline void fetch_modrm(void)
 {
     modrm = fetch8();
     if (IN_REGISTER) return;
-    if (__builtin_expect(address32, 0)) {
-        fetch_address32();
+    if (address32) {
+        if ((modrm & 7) < 4 && modrm >= 0x40) {     // the most frequent case
+            op_offset = E(modrm & 7) + (modrm >= 0x80 ? (int32_t)fetch32()
+                                                      : (int8_t)fetch8());
+            op_base = B(override >= 0 ? override : DS);
+        } else {
+            fetch_address32();
+        }
         return;
     }
 
@@ -201,42 +406,42 @@ static inline void fetch_modrm(void)
     if (modrm >= 0x80)      a += fetch16();
     else if (modrm >= 0x40) a += fetch_signed();
     op_offset  = a & 0xFFFF;
-    op_segment = S(override >= 0 ? override : segment);
+    op_base = B(override >= 0 ? override : segment);
 }
 
 static inline unsigned get_op(int bits)
 {
     if (bits == 8)
-        return IN_REGISTER ? *reg8(modrm & 7) : read8(op_segment, op_offset);
+        return IN_REGISTER ? *reg8(modrm & 7) : get8(op_base, op_offset);
     if (bits == 32)
-        return IN_REGISTER ? get32(modrm & 7) : read32(op_segment, op_offset);
-    return IN_REGISTER ? R(modrm & 7) : read16(op_segment, op_offset);
+        return IN_REGISTER ? E(modrm & 7) : get32(op_base, op_offset);
+    return IN_REGISTER ? R(modrm & 7) : get16(op_base, op_offset);
 }
 
 static inline void set_op(int bits, unsigned value)
 {
     if (bits == 8) {
         if (IN_REGISTER) *reg8(modrm & 7) = value;
-        else             write8(op_segment, op_offset, value);
+        else             put8(op_base, op_offset, value);
     } else if (bits == 32) {
-        if (IN_REGISTER) set32(modrm & 7, value);
-        else             write32(op_segment, op_offset, value);
+        if (IN_REGISTER) E(modrm & 7) = value;
+        else             put32(op_base, op_offset, value);
     } else {
         if (IN_REGISTER) R(modrm & 7) = value;
-        else             write16(op_segment, op_offset, value);
+        else             put16(op_base, op_offset, value);
     }
 }
 
 static inline unsigned get_reg(int bits)
 {
     return bits == 8 ? *reg8(MODRM_REG)
-         : bits == 32 ? get32(MODRM_REG) : R(MODRM_REG);
+         : bits == 32 ? E(MODRM_REG) : R(MODRM_REG);
 }
 
 static inline void set_reg(int bits, unsigned value)
 {
     if (bits == 8)       *reg8(MODRM_REG) = value;
-    else if (bits == 32) set32(MODRM_REG, value);
+    else if (bits == 32) E(MODRM_REG) = value;
     else                 R(MODRM_REG) = value;
 }
 
@@ -367,24 +572,25 @@ static unsigned multiply_signed(unsigned a, unsigned b, int bits)
     return r;
 }
 
-static uint16_t instruction;            // for errors: where does it begin?
+static uint32_t instruction;            // for errors: where does it begin?
 
-static void divide_error(void)
+static void error(int nr)               // 0 = division, 5 = BOUND
 {
     cpu.ip = instruction;
-    cpu_interrupt(0);
+    if (cpu.protected) cpu_exception(nr, 0);
+    else               cpu_interrupt(nr);
 }
 
 // Second half of the instructions F6h (8 bits) and F7h (16 or 32 bits)
 static void multiply_divide(int nr, unsigned op, int bits)
 {
     // Result of MUL and what DIV divides: AX, DX:AX or EDX:EAX
-    uint64_t wide = bits == 32 ? get32(AX) | (uint64_t)get32(DX) << 32
+    uint64_t wide = bits == 32 ? E(AX) | (uint64_t)E(DX) << 32
                   : bits == 16 ? R(AX) | (uint64_t)R(DX) << 16 : R(AX);
     uint64_t low, up;
 
     if (nr < 6) {                           // MUL, IMUL
-        uint64_t a = bits == 8 ? AL : bits == 16 ? R(AX) : get32(AX);
+        uint64_t a = bits == 8 ? AL : bits == 16 ? R(AX) : E(AX);
         wide = nr == 4 ? a * op
                        : (uint64_t)(extend(a, bits) * extend(op, bits));
         low = wide;
@@ -395,26 +601,26 @@ static void multiply_divide(int nr, unsigned op, int bits)
         set_result(bits == 8 ? wide & 0xFF
                    : bits == 16 ? wide & 0xFFFF : wide, bits);
     } else if (op == 0) {
-        divide_error();
+        error(0);
         return;
     } else if (nr == 6) {                   // DIV
         low = wide / op;
         up  = wide % op;
         if (low >> bits) {
-            divide_error();
+            error(0);
             return;
         }
     } else {                                // IDIV
         int64_t a = bits == 32 ? (int64_t)wide : extend(wide, bits * 2);
         int64_t b = extend(op, bits);
         if (b == -1 && a == INT64_MIN) {
-            divide_error();
+            error(0);
             return;
         }
         low = a / b;
         up  = a % b;
         if ((int64_t)low != extend(low, bits)) {
-            divide_error();
+            error(0);
             return;
         }
     }
@@ -425,8 +631,8 @@ static void multiply_divide(int nr, unsigned op, int bits)
         R(AX) = low;
         R(DX) = up;
     } else {
-        set32(AX, low);
-        set32(DX, up);
+        E(AX) = low;
+        E(DX) = up;
     }
 }
 
@@ -469,26 +675,26 @@ enum { NO_REPEAT, WHILE_DIFFERENT, WHILE_EQUAL };   // prefixes F2h and F3h
 // SI, DI and CX, or ESI, EDI and ECX with the prefix 67h
 static inline uint32_t index_register(int nr)
 {
-    return address32 ? get32(nr) : R(nr);
+    return address32 ? E(nr) : R(nr);
 }
 
 static inline void advance(int nr, int by)
 {
-    if (address32) set32(nr, get32(nr) + by);
+    if (address32) E(nr) = E(nr) + by;
     else           R(nr) += by;
 }
 
-static inline uint32_t load(int bits, unsigned segment, unsigned offset)
+static inline uint32_t load(int bits, uint32_t base, uint32_t offset)
 {
-    return bits == 8 ? read8(segment, offset)
-         : bits == 16 ? read16(segment, offset) : read32(segment, offset);
+    return bits == 8 ? get8(base, offset)
+         : bits == 16 ? get16(base, offset) : get32(base, offset);
 }
 
-static void store(int bits, unsigned segment, unsigned offset, uint32_t value)
+static void store(int bits, uint32_t base, uint32_t offset, uint32_t value)
 {
-    if (bits == 8)       write8(segment, offset, value);
-    else if (bits == 16) write16(segment, offset, value);
-    else                 write32(segment, offset, value);
+    if (bits == 8)       put8(base, offset, value);
+    else if (bits == 16) put16(base, offset, value);
+    else                 put32(base, offset, value);
 }
 
 static uint32_t port_in(int bits, unsigned port)
@@ -507,14 +713,14 @@ static void port_out(int bits, unsigned port, uint32_t value)
 
 static uint32_t accumulator(int bits)
 {
-    return bits == 8 ? AL : bits == 16 ? R(AX) : get32(AX);
+    return bits == 8 ? AL : bits == 16 ? R(AX) : E(AX);
 }
 
 static void set_accumulator(int bits, uint32_t value)
 {
     if (bits == 8)       AL = value;
     else if (bits == 16) R(AX) = value;
-    else                 set32(AX, value);
+    else                 E(AX) = value;
 }
 
 static void string_step(unsigned op, int bits)
@@ -531,7 +737,7 @@ static void string_step(unsigned op, int bits)
             value = accumulator(bits);
             break;
         default:
-            value = load(bits, data_segment(), index_register(SI));
+            value = load(bits, data_base(), index_register(SI));
             advance(SI, step);
     }
     switch (op & 0xFE) {
@@ -543,10 +749,10 @@ static void string_step(unsigned op, int bits)
             return;
         case 0xA6:                              // CMPS
         case 0xAE:                              // SCAS
-            subtract(value, load(bits, S(ES), index_register(DI)), 0, bits);
+            subtract(value, load(bits, B(ES), index_register(DI)), 0, bits);
             break;
         default:                                // MOVS, STOS, INS
-            store(bits, S(ES), index_register(DI), value);
+            store(bits, B(ES), index_register(DI), value);
     }
     advance(DI, step);
 }
@@ -561,6 +767,7 @@ static void string(unsigned op, int repeat, int bits)
     }
     while (index_register(CX) != 0) {
         string_step(op, bits);
+        if (cpu.fault) break;
         advance(CX, -1);
         if (compares && (cpu.zero == 0) != (repeat == WHILE_EQUAL)) break;
     }
@@ -587,36 +794,50 @@ static int condition(int nr)
 static void enter(int bits)
 {
     unsigned size = fetch16(), depth = fetch8() & 31;
-    unsigned pointer = R(BP);
-    push(bits, get32(BP));
-    uint32_t frame = cpu.high[SP] << 16 | R(SP);
+    uint32_t pointer = cpu.stack32 ? E(BP) : R(BP);
+    push(bits, E(BP));
+    uint32_t frame = E(SP);
     if (depth > 0) {
         while (--depth > 0) {
             pointer -= bits / 8;
-            push(bits, load(bits, S(SS), pointer));
+            push(bits, load(bits, B(SS), pointer));
         }
         push(bits, frame);
     }
-    if (bits == 32) set32(BP, frame);
+    if (bits == 32) E(BP) = frame;
     else            R(BP) = frame;
-    R(SP) -= size;
+    move_stack(-(int)size);
 }
 
-static void far_jump(unsigned segment, unsigned offset, int call, int bits)
+static void leave(int bits)
+{
+    if (cpu.stack32) E(SP) = E(BP);
+    else             R(SP) = R(BP);
+    if (bits == 32) E(BP) = cpu_pop32();
+    else            R(BP) = cpu_pop();
+}
+
+static void far_jump(unsigned segment, uint32_t offset, int call, int bits)
 {
     if (call) {
         push(bits, S(CS));
         push(bits, cpu.ip);
     }
-    S(CS)  = segment;
-    cpu.ip = offset;
+    cpu_segment(CS, segment);
+    if (!cpu.fault) jump(offset, 32);
 }
 
 static void far_return(int bits, unsigned extra)
 {
-    cpu.ip = pop(bits);
-    S(CS)  = pop(bits);
-    R(SP) += extra;
+    uint32_t offset = pop(bits);
+    far_jump(pop(bits), offset, 0, bits);
+    move_stack(extra);
+}
+
+static void near_return(int bits, unsigned extra)
+{
+    jump(pop(bits), bits);
+    move_stack(extra);
 }
 
 // Instructions FEh and FFh, 0 = there is no such instruction
@@ -630,10 +851,10 @@ static int group_ff(int bits)
         case 0: set_op(bits, increment(op, 1, bits));       break;
         case 1: set_op(bits, increment(op, -1, bits));      break;
         case 2: push(bits, cpu.ip);
-                cpu.ip = op;                                break;
-        case 4: cpu.ip = op;                                break;
+                jump(op, bits);                             break;
+        case 4: jump(op, bits);                             break;
         case 3:
-        case 5: far_jump(read16(op_segment, op_offset + bits / 8), op,
+        case 5: far_jump(get16(op_base, op_offset + bits / 8), op,
                          nr == 3, bits);                    break;
         case 6: push(bits, op);                             break;
     }
@@ -657,9 +878,8 @@ static int bound(int bits)
     if (IN_REGISTER) return 0;
     int64_t value = extend(get_reg(bits), bits);
     if (value < extend(get_op(bits), bits)
-        || value > extend(load(bits, op_segment, op_offset + bits / 8), bits)) {
-        cpu.ip = instruction;
-        cpu_interrupt(5);
+        || value > extend(load(bits, op_base, op_offset + bits / 8), bits)) {
+        error(5);
     }
     return 1;
 }
@@ -668,9 +888,10 @@ static int bound(int bits)
 static int load_pointer(int segment, int bits)
 {
     if (IN_REGISTER) return 0;
-    unsigned value = read16(op_segment, op_offset + bits / 8);
-    set_reg(bits, get_op(bits));
-    S(segment) = value;
+    unsigned value = get16(op_base, op_offset + bits / 8);
+    uint32_t offset = get_op(bits);
+    cpu_segment(segment, value);
+    if (!cpu.fault) set_reg(bits, offset);
     cpu.hold = segment == SS;
     return 1;
 }
@@ -708,8 +929,37 @@ static void shift_double(int right, unsigned count, int bits)
     set_op(bits, r);
 }
 
-// Tables for protected mode. Programs may read and set them, no more
-static uint8_t tables[2][6];
+uint8_t cpu_tables[2][6];
+
+// 0F 00, 0F 02 and 0F 03 look at a selector and only exist in protected mode
+static int selector_instruction(unsigned op, int bits)
+{
+    unsigned nr = MODRM_REG;
+    if (!cpu.protected) return 0;
+    if (op == 0 && nr < 2) {                    // SLDT, STR
+        set_op(16, 0);
+        return 1;
+    }
+    if (op == 0 && (nr < 4 || nr > 5)) return nr < 4;
+    unsigned selector = get_op(16);
+    const uint8_t *d = selector & 0xFFFC ? cpu_descriptor(selector) : 0;
+    int type = d ? d[5] : 0;
+    if (op == 0) {                              // VERR, VERW
+        cpu.zero = !(type & 0x10 && (nr == 4 ? (type & 10) != 8
+                                             : (type & 10) == 2));
+        return 1;
+    }
+    cpu.zero = !(type & 0x10);
+    if (cpu.zero) return 1;
+    if (op == 2) {                              // LAR
+        set_reg(bits, d[5] << 8 | (bits == 32 ? (d[6] & 0xF0) << 16 : 0));
+    } else {                                    // LSL
+        uint32_t limit = d[0] | d[1] << 8 | (d[6] & 15) << 16;
+        if (d[6] & 0x80) limit = limit << 12 | 0xFFF;
+        set_reg(bits, limit);
+    }
+    return 1;
+}
 
 static int system_instruction(void)             // 0F 01
 {
@@ -717,13 +967,14 @@ static int system_instruction(void)             // 0F 01
     if (nr < 4) {                               // SGDT, SIDT, LGDT, LIDT
         if (IN_REGISTER) return 0;
         for (int i = 0; i < 6; i++) {
-            if (nr < 2) write8(op_segment, op_offset + i, tables[nr & 1][i]);
-            else        tables[nr & 1][i] = read8(op_segment, op_offset + i);
+            uint8_t *byte = &cpu_tables[nr & 1][i];
+            if (nr < 2) put8(op_base, op_offset + i, *byte);
+            else        *byte = get8(op_base, op_offset + i);
         }
         return 1;
     }
-    if (nr == 4) set_op(16, 0);                 // SMSW: real mode
-    if (nr == 6 && get_op(16) & 1) cpu_protected();     // LMSW
+    if (nr == 4) set_op(16, cpu.protected);                 // SMSW
+    if (nr == 6 && !cpu.protected && get_op(16) & 1) cpu_protected();   // LMSW
     return nr == 4 || nr == 6;
 }
 
@@ -734,7 +985,7 @@ static int extended_instruction(int bits)       // 0 = there is no such one
 
     if (op >= 0x80 && op <= 0x8F) {             // conditional jump
         value = fetch(bits);
-        if (condition(op & 15)) cpu.ip += value;
+        if (condition(op & 15)) jump(cpu.ip + value, bits);
         return 1;
     }
     switch (op) {
@@ -742,8 +993,11 @@ static int extended_instruction(int bits)       // 0 = there is no such one
         case 0xA0: case 0xA8:                               // PUSH FS, GS
             push(bits, S(op == 0xA0 ? FS : GS));
             return 1;
+        case 0xC8 ... 0xCF:                                 // BSWAP (80486)
+            E(op & 7) = __builtin_bswap32(E(op & 7));
+            return 1;
         case 0xA1: case 0xA9:
-            S(op == 0xA1 ? FS : GS) = pop(bits);
+            cpu_segment(op == 0xA1 ? FS : GS, pop(bits));
             return 1;
     }
 
@@ -753,12 +1007,14 @@ static int extended_instruction(int bits)       // 0 = there is no such one
         return 1;
     }
     switch (op) {
+        case 0x00: case 0x02: case 0x03: return selector_instruction(op, bits);
         case 0x01: return system_instruction();
         case 0x20: case 0x21:                   // control and debug registers
-            set32(modrm & 7, 0);
+            E(modrm & 7) = op == 0x20 && MODRM_REG == 0 ? cpu.protected : 0;
             return 1;
         case 0x22: case 0x23:
-            if (op == 0x22 && MODRM_REG == 0 && get32(modrm & 7) & 1)
+            if (op == 0x22 && MODRM_REG == 0 && !cpu.protected
+                && E(modrm & 7) & 1)
                 cpu_protected();
             return 1;
         case 0xA3: case 0xAB: case 0xB3: case 0xBB:
@@ -766,6 +1022,7 @@ static int extended_instruction(int bits)       // 0 = there is no such one
             value = get_reg(bits);
             op_offset += (extend(value, bits) >> (bits == 32 ? 5 : 4))
                          * (bits / 8);
+            if (!address32) op_offset &= 0xFFFF;
             bit_test(op >> 3 & 3, value, bits);
             return 1;
         case 0xBA:
@@ -782,6 +1039,21 @@ static int extended_instruction(int bits)       // 0 = there is no such one
         case 0xAF:
             set_reg(bits, multiply_signed(get_reg(bits), get_op(bits), bits));
             return 1;
+        case 0xB0: case 0xB1: {                             // CMPXCHG (80486)
+            if (size == 16) size = bits;
+            uint32_t old = get_op(size);
+            subtract(accumulator(size), old, 0, size);
+            if (cpu.zero == 0) set_op(size, get_reg(size));
+            else               set_accumulator(size, old);
+            return 1;
+        }
+        case 0xC0: case 0xC1: {                             // XADD (80486)
+            if (size == 16) size = bits;
+            uint32_t old = get_op(size), sum = add(old, get_reg(size), 0, size);
+            set_reg(size, old);
+            set_op(size, sum);
+            return 1;
+        }
         case 0xB2: return load_pointer(SS, bits);
         case 0xB4: return load_pointer(FS, bits);
         case 0xB5: return load_pointer(GS, bits);
@@ -808,61 +1080,63 @@ static int extended_instruction(int bits)       // 0 = there is no such one
 static __attribute__((noinline)) int wide_instruction(unsigned op, int repeat)
 {
     uint32_t value;
-    if (op < 0x40 && (op & 7) < 6 && (op & 1)) {            // ADD to CMP
-        int nr = op >> 3;
-        if ((op & 7) == 5) {
-            value = calculate(nr, get32(AX), fetch32(), 32);
-            if (nr != 7) set32(AX, value);
-            return 1;
-        }
-        fetch_modrm();
-        if (op & 2) {
-            value = calculate(nr, get_reg(32), get_op(32), 32);
-            if (nr != 7) set_reg(32, value);
-        } else {
-            value = calculate(nr, get_op(32), get_reg(32), 32);
-            if (nr != 7) set_op(32, value);
-        }
-        return 1;
-    }
     switch (op) {
+        // ADD to CMP, see cpu_run()
+#define WIDE_FORMS(nr) \
+        case nr * 8 + 1: \
+            fetch_modrm(); \
+            value = calculate(nr, get_op(32), get_reg(32), 32); \
+            if (nr != 7) set_op(32, value); \
+            return 1; \
+        case nr * 8 + 3: \
+            fetch_modrm(); \
+            value = calculate(nr, get_reg(32), get_op(32), 32); \
+            if (nr != 7) set_reg(32, value); \
+            return 1; \
+        case nr * 8 + 5: \
+            value = calculate(nr, E(AX), fetch32(), 32); \
+            if (nr != 7) E(AX) = value; \
+            return 1;
+        WIDE_FORMS(0) WIDE_FORMS(1) WIDE_FORMS(2) WIDE_FORMS(3)
+        WIDE_FORMS(4) WIDE_FORMS(5) WIDE_FORMS(6) WIDE_FORMS(7)
+
         case 0x06: case 0x0E: case 0x16: case 0x1E:
-            push32(S(op >> 3));
+            cpu_push32(S(op >> 3));
             return 1;
         case 0x07: case 0x17: case 0x1F:
-            S(op >> 3) = pop32();
+            cpu_segment(op >> 3, cpu_pop32());
             cpu.hold = op == 0x17;
             return 1;
         case 0x0F:
             return extended_instruction(32) ? 1 : -1;
         case 0x40 ... 0x47:
-            set32(op & 7, increment(get32(op & 7), 1, 32));
+            E(op & 7) = increment(E(op & 7), 1, 32);
             return 1;
         case 0x48 ... 0x4F:
-            set32(op & 7, increment(get32(op & 7), -1, 32));
+            E(op & 7) = increment(E(op & 7), -1, 32);
             return 1;
         case 0x50 ... 0x57:
-            push32(get32(op & 7));
+            cpu_push32(E(op & 7));
             return 1;
         case 0x58 ... 0x5F:
-            value = pop32();
-            set32(op & 7, value);
+            value = cpu_pop32();
+            E(op & 7) = value;
             return 1;
         case 0x60:                                          // PUSHAD
-            value = get32(SP);
-            for (int i = 0; i < 8; i++) push32(i == SP ? value : get32(i));
+            value = E(SP);
+            for (int i = 0; i < 8; i++) cpu_push32(i == SP ? value : E(i));
             return 1;
         case 0x61:
             for (int i = 7; i >= 0; i--) {
-                value = pop32();
-                if (i != SP) set32(i, value);
+                value = cpu_pop32();
+                if (i != SP) E(i) = value;
             }
             return 1;
         case 0x62:
             fetch_modrm();
             return bound(32) ? 1 : -1;
-        case 0x68: push32(fetch32());           return 1;
-        case 0x6A: push32((int8_t)fetch8());    return 1;
+        case 0x68: cpu_push32(fetch32());           return 1;
+        case 0x6A: cpu_push32((int8_t)fetch8());    return 1;
         case 0x69: case 0x6B:
             fetch_modrm();
             value = get_op(32);
@@ -903,32 +1177,32 @@ static __attribute__((noinline)) int wide_instruction(unsigned op, int repeat)
             set_reg(32, op_offset);
             return 1;
         case 0x8F:
-            value = pop32();
+            value = cpu_pop32();
             fetch_modrm();
             set_op(32, value);
             return 1;
         case 0x90 ... 0x97:
-            value = get32(AX);
-            set32(AX, get32(op & 7));
-            set32(op & 7, value);
+            value = E(AX);
+            E(AX) = E(op & 7);
+            E(op & 7) = value;
             return 1;
-        case 0x98: set32(AX, (int16_t)R(AX));                       return 1;
-        case 0x99: set32(DX, get32(AX) >> 31 ? 0xFFFFFFFF : 0);     return 1;
+        case 0x98: E(AX) = (int16_t)R(AX);                       return 1;
+        case 0x99: E(DX) = E(AX) >> 31 ? 0xFFFFFFFF : 0;     return 1;
         case 0x9A: case 0xEA:
             value = fetch32();
             far_jump(fetch16(), value, op == 0x9A, 32);
             return 1;
-        case 0x9C: push32(cpu_flags());         return 1;
-        case 0x9D: cpu_set_flags(pop32());      return 1;
+        case 0x9C: cpu_push32(cpu_flags());         return 1;
+        case 0x9D: cpu_set_flags(cpu_pop32());      return 1;
         case 0xA1:
-            set32(AX, read32(data_segment(), fetch(address32 ? 32 : 16)));
+            E(AX) = get32(data_base(), fetch(address32 ? 32 : 16));
             return 1;
         case 0xA3:
-            write32(data_segment(), fetch(address32 ? 32 : 16), get32(AX));
+            put32(data_base(), fetch(address32 ? 32 : 16), E(AX));
             return 1;
-        case 0xA9: logic(get32(AX) & fetch32(), 32);    return 1;
+        case 0xA9: logic(E(AX) & fetch32(), 32);    return 1;
         case 0xB8 ... 0xBF:
-            set32(op & 7, fetch32());
+            E(op & 7) = fetch32();
             return 1;
         case 0xC1:
             fetch_modrm();
@@ -941,39 +1215,35 @@ static __attribute__((noinline)) int wide_instruction(unsigned op, int repeat)
             return 1;
         case 0xC2:
             value = fetch16();
-            cpu.ip = pop32();
-            R(SP) += value;
+            near_return(32, value);
             return 1;
-        case 0xC3: cpu.ip = pop32();            return 1;
+        case 0xC3: near_return(32, 0);          return 1;
         case 0xC4: case 0xC5:
             fetch_modrm();
             return load_pointer(op == 0xC4 ? ES : DS, 32) ? 1 : -1;
         case 0xC7: fetch_modrm(); set_op(32, fetch32());    return 1;
         case 0xC8: enter(32);                   return 1;
-        case 0xC9:
-            R(SP) = R(BP);
-            set32(BP, pop32());
-            return 1;
+        case 0xC9: leave(32);                   return 1;
         case 0xCA: far_return(32, fetch16());   return 1;
         case 0xCB: far_return(32, 0);           return 1;
         case 0xCF:
             far_return(32, 0);
-            cpu_set_flags(pop32());
+            cpu_set_flags(cpu_pop32());
             return 1;
         case 0xE5: case 0xED:
-            set32(AX, port_in(32, op == 0xE5 ? fetch8() : R(DX)));
+            E(AX) = port_in(32, op == 0xE5 ? fetch8() : R(DX));
             return 1;
         case 0xE7: case 0xEF:
-            port_out(32, op == 0xE7 ? fetch8() : R(DX), get32(AX));
+            port_out(32, op == 0xE7 ? fetch8() : R(DX), E(AX));
             return 1;
         case 0xE8:
             value = fetch32();
-            push32(cpu.ip);
-            cpu.ip += value;
+            cpu_push32(cpu.ip);
+            jump(cpu.ip + value, 32);
             return 1;
         case 0xE9:
             value = fetch32();
-            cpu.ip += value;
+            jump(cpu.ip + value, 32);
             return 1;
         case 0xF7: fetch_modrm(); group_f6(32); return 1;
         case 0xFF:
@@ -988,20 +1258,27 @@ static __attribute__((noinline)) int wide_instruction(unsigned op, int repeat)
 #define BITS (op & 1 ? 16 : 8)
 #define PLAIN_OFFSET fetch(address32 ? 32 : 16)
 
+// Jump by a distance of 8 bits
+#define SHORT_JUMP(when) \
+    do { \
+        int distance = (int8_t)fetch8(); \
+        if (when) jump(cpu.ip + distance, wide ? 32 : 16); \
+    } while (0)
+
 void cpu_run(int count)
 {
     while (count-- > 0 && !cpu.halted) {
-        uint16_t start = cpu.ip;
-        int repeat = NO_REPEAT, wide = 0;
+        uint32_t start = cpu.ip;
+        int repeat = NO_REPEAT, wide = cpu.code32;
         unsigned op, value;
         int trap = cpu.trap;
         override = -1;
-        address32 = 0;
+        address32 = cpu.code32;
         cpu.hold = 0;
 
     again:
         op = fetch8();
-        if (__builtin_expect(wide, 0)) {
+        if (wide) {
             instruction = start;
             int done = wide_instruction(op, repeat);
             if (done < 0) goto invalid;
@@ -1046,7 +1323,7 @@ void cpu_run(int count)
                 cpu_push(S(op >> 3));
                 break;
             case 0x07: case 0x17: case 0x1F:                // POP segment
-                S(op >> 3) = cpu_pop();
+                cpu_segment(op >> 3, cpu_pop());
                 cpu.hold = op == 0x17;
                 break;
 
@@ -1056,8 +1333,8 @@ void cpu_run(int count)
             case 0x64: case 0x65:
                 override = op == 0x64 ? FS : GS;
                 goto again;
-            case 0x66: wide = 1;            goto again;
-            case 0x67: address32 = 1;       goto again;
+            case 0x66: wide = !cpu.code32;  goto again;
+            case 0x67: address32 = !cpu.code32;     goto again;
             case 0x27: decimal_adjust(0);   break;
             case 0x2F: decimal_adjust(1);   break;
             case 0x37: ascii_adjust(1);     break;
@@ -1123,16 +1400,14 @@ void cpu_run(int count)
                 break;
             case 0xC8: enter(16);                   break;
             case 0xC9:                                      // LEAVE
-                R(SP) = R(BP);
-                R(BP) = cpu_pop();
+                leave(16);
                 break;
 
             case 0x70: case 0x71: case 0x72: case 0x73:
             case 0x74: case 0x75: case 0x76: case 0x77:
             case 0x78: case 0x79: case 0x7A: case 0x7B:
             case 0x7C: case 0x7D: case 0x7E: case 0x7F:
-                value = fetch_signed();
-                if (condition(op & 15)) cpu.ip += value;
+                SHORT_JUMP(condition(op & 15));
                 break;
 
             case 0x80: case 0x81: case 0x82: case 0x83:
@@ -1175,7 +1450,7 @@ void cpu_run(int count)
             case 0x8E:                                      // MOV to segment
                 fetch_modrm();
                 if (MODRM_REG == CS || MODRM_REG > GS) goto invalid;
-                S(MODRM_REG) = get_op(16);
+                cpu_segment(MODRM_REG, get_op(16));
                 cpu.hold = MODRM_REG == SS;
                 break;
             case 0x8F:                                      // POP
@@ -1205,10 +1480,10 @@ void cpu_run(int count)
             case 0x9E: set_low_flags(AH);                   break;
             case 0x9F: AH = cpu_flags();                    break;
 
-            case 0xA0: AL = read8(data_segment(), PLAIN_OFFSET);          break;
-            case 0xA1: R(AX) = read16(data_segment(), PLAIN_OFFSET);      break;
-            case 0xA2: write8(data_segment(), PLAIN_OFFSET, AL);          break;
-            case 0xA3: write16(data_segment(), PLAIN_OFFSET, R(AX));      break;
+            case 0xA0: AL = get8(data_base(), PLAIN_OFFSET);          break;
+            case 0xA1: R(AX) = get16(data_base(), PLAIN_OFFSET);      break;
+            case 0xA2: put8(data_base(), PLAIN_OFFSET, AL);          break;
+            case 0xA3: put16(data_base(), PLAIN_OFFSET, R(AX));      break;
             case 0xA8: logic(AL & fetch8(), 8);             break;
             case 0xA9: logic(R(AX) & fetch16(), 16);        break;
 
@@ -1223,10 +1498,9 @@ void cpu_run(int count)
 
             case 0xC2:                                      // RET
                 value = fetch16();
-                cpu.ip = cpu_pop();
-                R(SP) += value;
+                near_return(16, value);
                 break;
-            case 0xC3: cpu.ip = cpu_pop();                  break;
+            case 0xC3: near_return(16, 0);                  break;
             case 0xC4: case 0xC5:                           // LES, LDS
                 fetch_modrm();
                 if (!load_pointer(op == 0xC4 ? ES : DS, 16)) goto invalid;
@@ -1234,17 +1508,13 @@ void cpu_run(int count)
             case 0xC6: fetch_modrm(); set_op(8, fetch8());      break;
             case 0xC7: fetch_modrm(); set_op(16, fetch16());    break;
             case 0xCA: case 0xCB:                           // RET far
-                value = op == 0xCA ? fetch16() : 0;
-                cpu.ip = cpu_pop();
-                S(CS)  = cpu_pop();
-                R(SP) += value;
+                far_return(16, op == 0xCA ? fetch16() : 0);
                 break;
             case 0xCC: cpu_interrupt(3);                    break;
             case 0xCD: value = fetch8(); cpu_interrupt(value);  break;
             case 0xCE: if (cpu.overflow) cpu_interrupt(4);  break;
             case 0xCF:                                      // IRET
-                cpu.ip = cpu_pop();
-                S(CS)  = cpu_pop();
+                far_return(16, 0);
                 cpu_set_flags(cpu_pop());
                 break;
 
@@ -1257,7 +1527,7 @@ void cpu_run(int count)
                 value = fetch8();
                 if (value == 0) {
                     instruction = start;
-                    divide_error();
+                    error(0);
                     break;
                 }
                 AH = AL / value;
@@ -1270,7 +1540,7 @@ void cpu_run(int count)
                 break;
             case 0xD6: AL = cpu.carry ? 0xFF : 0;           break;  // SALC
             case 0xD7:                                      // XLAT
-                AL = read8(data_segment(), index_register(BX) + AL);
+                AL = get8(data_base(), index_register(BX) + AL);
                 break;
             case 0xD8: case 0xD9: case 0xDA: case 0xDB:     // coprocessor
             case 0xDC: case 0xDD: case 0xDE: case 0xDF:
@@ -1278,14 +1548,12 @@ void cpu_run(int count)
                 break;
 
             case 0xE0: case 0xE1: case 0xE2:                // LOOPNE/E, LOOP
-                value = fetch_signed();
                 advance(CX, -1);
-                if (index_register(CX) != 0 && (op == 0xE2 || (cpu.zero == 0) == (op & 1)))
-                    cpu.ip += value;
+                SHORT_JUMP(index_register(CX) != 0
+                           && (op == 0xE2 || (cpu.zero == 0) == (op & 1)));
                 break;
             case 0xE3:                                      // JCXZ
-                value = fetch_signed();
-                if (index_register(CX) == 0) cpu.ip += value;
+                SHORT_JUMP(index_register(CX) == 0);
                 break;
             case 0xE4: case 0xE5: case 0xEC: case 0xED:     // IN
                 value = op < 0xE8 ? fetch8() : R(DX);
@@ -1300,10 +1568,10 @@ void cpu_run(int count)
             case 0xE8:                                      // CALL
                 value = fetch16();
                 cpu_push(cpu.ip);
-                cpu.ip += value;
+                jump(cpu.ip + value, 16);
                 break;
-            case 0xE9: value = fetch16();      cpu.ip += value;     break;
-            case 0xEB: value = fetch_signed(); cpu.ip += value;     break;
+            case 0xE9: value = fetch16(); jump(cpu.ip + value, 16);     break;
+            case 0xEB: SHORT_JUMP(1);                       break;
             case 0xEA:                                      // JMP far
                 value = fetch16();
                 far_jump(fetch16(), value, 0, 16);
@@ -1311,7 +1579,7 @@ void cpu_run(int count)
 
             case 0xF0: goto again;                          // LOCK
             case 0xF1:                                      // see cpu.h
-                if (S(CS) != BIOS_SEGMENT) goto invalid;
+                if (B(CS) != BIOS_SEGMENT << 4) goto invalid;
                 if (cpu_call(fetch8())) return;
                 break;
             case 0xF2: repeat = WHILE_DIFFERENT;    goto again;
@@ -1342,9 +1610,19 @@ void cpu_run(int count)
             default:
             invalid:
                 cpu.ip = start;
-                cpu_invalid();
+                if (cpu.protected) cpu_exception(EXCEPTION_INVALID, 0);
+                else               cpu_invalid();
         }
     next:
-        if (__builtin_expect(trap, 0)) cpu_interrupt(1);
+        if (__builtin_expect(trap | cpu.fault, 0)) {
+            if (cpu.fault) {
+                int nr = cpu.fault;
+                cpu.fault = 0;
+                cpu.ip = start;
+                cpu_exception(nr, cpu.error);
+            } else {
+                cpu_interrupt(1);
+            }
+        }
     }
 }

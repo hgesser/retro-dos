@@ -276,22 +276,24 @@ static int start(const char *path, const char *tail, const char *env)
 
     AL = first_drive(tail, 0) ? 0 : 0xFF;
     AH = first_drive(tail, 1) ? 0 : 0xFF;
-    cpu.r[CX] = 0x00FF;
-    cpu.r[DX] = psp;
-    cpu.s[DS] = cpu.s[ES] = psp;
+    cpu.r[CX].x = 0x00FF;
+    cpu.r[DX].x = psp;
+    cpu_segment(DS, psp);
+    cpu_segment(ES, psp);
     if (m.is_exe) {
-        cpu.s[CS] = psp + 16 + m.header.cs;
+        cpu_segment(CS, psp + 16 + m.header.cs);
         cpu.ip    = m.header.ip;
-        cpu.s[SS] = psp + 16 + m.header.ss;
-        cpu.r[SP] = m.header.sp;
+        cpu_segment(SS, psp + 16 + m.header.ss);
+        cpu.r[SP].x = m.header.sp;
     } else {
-        cpu.s[CS] = cpu.s[SS] = psp;
+        cpu_segment(CS, psp);
+        cpu_segment(SS, psp);
         cpu.ip    = 0x100;
-        cpu.r[SP] = 0xFFFE;             // there is a 0, so that RET gets to
+        cpu.r[SP].x = 0xFFFE;             // there is a 0, so that RET gets to
         write16(psp, 0xFFFE, 0);        // int 20h
     }
-    cpu.r[SI] = cpu.ip;
-    cpu.r[DI] = cpu.r[SP];
+    cpu.r[SI].x = cpu.ip;
+    cpu.r[DI].x = cpu.r[SP].x;
     cpu.interrupt = 1;
     cpu.zero = 1;
     return 0;
@@ -330,6 +332,7 @@ uint64_t dos_main(const char *args, const char *env)
         return 1;
     }
 
+    cpu_mode(0);
     bios_init();
     memory_init();
     dos_init();

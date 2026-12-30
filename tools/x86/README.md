@@ -6,13 +6,14 @@ Retro-DOS. The header of the file decides about `.com` or `.exe`, not the name.
 
 | File | Task |
 |---|---|
-| `cpu.c` | the processor: an 80386 in real mode |
+| `cpu.c` | the processor: an 80386 without paging |
 | `main.c` | loads the program, relocates `.exe` files, creates the PSP |
 | `memory.c` | the 640 KB with control blocks as in MS-DOS |
 | `dos.c` | `int 21h`, translates calls for the BDOS |
 | `files.c` | handles, short names, searching for files |
 | `video.c` | the text screen: `int 10h` and the memory at `B800h` |
 | `bios.c` | the other interrupts, clock, keyboard |
+| `dpmi.c` | protected mode: `int 31h`, memory above 1 MB |
 
 ## How it works
 
@@ -42,17 +43,28 @@ code inside DOSBox, so they cannot run here.
 The COMMAND.COM of MS-DOS 6.22 works. If it starts itself or another program, that
 runs in an emulator of its own. `COMSPEC` then points to this COMMAND.COM.
 
+## Protected mode
+
+Programs with a DOS extender, for example those made with DJGPP, ask for a DPMI host
+(`int 2Fh`, function 1687h). Usually this is `CWSDPMI.EXE`, here `x86` does it itself,
+so nothing has to be started before. It offers version 0.9 with 16 and 32 bits and up
+to 64 MB of memory.
+
+In protected mode only the instructions of the program run. Interrupts it does not
+handle itself go back to real mode and there to `dos.c` and `bios.c` as usual. Limits
+of segments and privileges are not checked. An access to memory that does not exist
+is an exception the program can handle.
+
 ## What is missing
 
 - Graphics, `x86` points this out. Text modes with other sizes than 80 x 25
 - Mouse, sound, printer and serial port. The latter two swallow everything
 - Opening, reading and writing files with file control blocks as in DOS 1.
   Searching, deleting and renaming with them works
-- Protected mode and extended memory. Programs with a DOS extender need both and
-  end with a message of their own or of `x86`
+- Protected mode without DPMI: programs that switch to it themselves, XMS and EMS
 - Resident programs
 - Coprocessor. Programs that check for one work without it
-- Instructions of the 486 and later. Programs see an 80386
+- Most instructions of the 486 and later. Programs see an 80386
 
 Ctrl-C also ends a program that only computes, unless it reads single keys or
 handles Ctrl-C itself.

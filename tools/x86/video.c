@@ -493,7 +493,7 @@ static void show_page(unsigned nr)
 
 static void write_string(void)              // function 13h
 {
-    unsigned nr = BH & 7, count = cpu.r[CX], from = cpu.r[BP];
+    unsigned nr = BH & 7, count = cpu.r[CX].x, from = cpu.r[BP].x;
     unsigned row = cursor_row(nr), column = cursor_column(nr);
     set_cursor(nr, DH < ROWS ? DH : ROWS - 1, DL < COLUMNS ? DL : COLUMNS - 1);
     while (count-- > 0) {
@@ -514,7 +514,7 @@ void video_interrupt(void)
     switch (AH) {
         case 0x00: set_mode(AL);            break;
         case 0x01:                          // shape of the cursor
-            write16(BDA, BDA_SHAPE, cpu.r[CX]);
+            write16(BDA, BDA_SHAPE, cpu.r[CX].x);
             crtc[0x0A] = CH;
             crtc[0x0B] = CL;
             break;
@@ -524,7 +524,7 @@ void video_interrupt(void)
         case 0x03:
             DL = read8(BDA, BDA_CURSOR + 2 * nr);
             DH = read8(BDA, BDA_CURSOR + 2 * nr + 1);
-            cpu.r[CX] = read16(BDA, BDA_SHAPE);
+            cpu.r[CX].x = read16(BDA, BDA_SHAPE);
             break;
         case 0x05: show_page(AL);           break;
         case 0x06:
@@ -532,12 +532,12 @@ void video_interrupt(void)
             scroll(page(), CH, CL, DH, DL, AL, BH, AH == 6);
             break;
         case 0x08:                          // read character
-            cpu.r[AX] = memory(nr)[cursor_row(nr) * COLUMNS + cursor_column(nr)];
+            cpu.r[AX].x = memory(nr)[cursor_row(nr) * COLUMNS + cursor_column(nr)];
             break;
         case 0x09:                          // characters, cursor stays there
         case 0x0A:
             cell  = cursor_row(nr) * COLUMNS + cursor_column(nr);
-            count = cpu.r[CX];
+            count = cpu.r[CX].x;
             for (; count > 0 && cell < ROWS * COLUMNS; count--, cell++) {
                 uint8_t *p = (uint8_t *)&memory(nr)[cell];
                 p[0] = AL;
@@ -560,17 +560,17 @@ void video_interrupt(void)
             break;
         case 0x11:                          // character set
             if (AL != 0x30) break;
-            cpu.r[CX] = 16;
+            cpu.r[CX].x = 16;
             DL = ROWS - 1;
             break;
         case 0x12:                          // more about the card: a VGA
             if (BL != 0x10) break;
-            cpu.r[BX] = 0x0003;
-            cpu.r[CX] = 0x0009;
+            cpu.r[BX].x = 0x0003;
+            cpu.r[CX].x = 0x0009;
             break;
         case 0x13: write_string();          break;
         case 0x1A:
-            if (AL == 0) cpu.r[BX] = 0x0008;
+            if (AL == 0) cpu.r[BX].x = 0x0008;
             AL = 0x1A;
             break;
     }
