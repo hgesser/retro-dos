@@ -5,7 +5,9 @@
 #include "bios_common.h"
 #include "console.h"
 #include "mailbox.h"
+#include "sd.h"
 #include "serial.h"
+#include "timer.h"
 #include "usbkbd.h"
 
 // ---- Console ----
@@ -111,4 +113,54 @@ void common_print_speed(void)
     if (!speed) return;
     print("Processor: ");  print_decimal((speed + 500000) / 1000000);
     print(" MHz\r\n");
+}
+
+// ---- SD card ----
+
+static uint32_t sd_medium = 0;          // number of the card, 0 = none
+static uint32_t sd_cards = 0;           // there have been this many
+
+int common_sd_find(const struct sd_slot *slot)
+{
+    int r = slot->find();
+    if (r == SD_OK) sd_medium = ++sd_cards;
+    return r;
+}
+
+void common_sd_error(void)
+{
+    print("SD card: error in command ");  print_hex(sd_failed_command);
+    print(", status ");                     print_hex(sd_failed_status);
+    print("\r\n");
+}
+
+// While the card is being inserted, two failures are fine. After that try only
+// rarely, because a broken card holds us up for a long time each time
+void common_sd_poll(const struct sd_slot *slot)
+{
+    static int errors = 0, pause = 0;
+    if (sd_medium) {
+        if (!sd_present()) sd_medium = 0;
+        return;
+    }
+    if (pause > 0) {
+        pause--;
+        return;
+    }
+    int r = common_sd_find(slot);
+    if (r != SD_ERROR) {
+        errors = 0;
+        return;
+    }
+    // Power off and on, this takes a confused card back to its initial state
+    slot->power(0);
+    wait(20000);
+    slot->power(1);
+    if (++errors == 3) common_sd_error();
+    if (errors >= 3) pause = 5;
+}
+
+uint32_t common_sd_medium(void)
+{
+    return sd_medium;
 }

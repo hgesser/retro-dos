@@ -123,66 +123,36 @@ void pi4_fb_init(void)
 #define SD_VOLTAGE  (128 + 4)       // switch: 0 = 3.3 volts, 1 = 1.8 volts
 #define SD_POWER    (128 + 6)       // switch: power for the card
 
-static uint32_t sd_medium = 0;          // number of the card, 0 = none
-static uint32_t sd_cards = 0;           // there have been this many
-static int      in_qemu;
+static int in_qemu;
 
-static int find_sd(void)
+static int pi4_sd_find(void)
 {
     uint32_t id = in_qemu ? EMMC_CLOCK : EMMC2_CLOCK;
     // If no card was present at boot, the firmware may have turned off the
     // clock
     mbox_tag(0x00038001, id, 1);
     uint32_t clock = mbox_tag(TAG_CLOCK_RATE, id, 0);
-    int r = sd_init(in_qemu ? EMMC_BASE : EMMC2_BASE,
-                    clock ? clock : 100000000);
-    if (r == SD_OK) sd_medium = ++sd_cards;
-    return r;
+    return sd_init(in_qemu ? EMMC_BASE : EMMC2_BASE,
+                   clock ? clock : 100000000);
 }
 
-static void sd_error(void)
+static void pi4_sd_power(int on)
 {
-    print("SD card: error in command ");  print_hex(sd_failed_command);
-    print(", status ");                     print_hex(sd_failed_status);
-    print("\r\n");
+    mbox_tag(0x00038041, SD_POWER, on);
 }
+
+static const struct sd_slot pi4_sd = { pi4_sd_find, pi4_sd_power };
 
 static void pi4_sd_init(void)
 {
     in_qemu = !pcie_present();
     mbox_tag(0x00038041, SD_VOLTAGE, 0);
-    mbox_tag(0x00038041, SD_POWER, 1);
+    pi4_sd_power(1);
     wait(10000);                    // until the voltage is right
 
-    int r = find_sd();
+    int r = common_sd_find(&pi4_sd);
     if (r == SD_NO_CARD) print("No SD card found.\r\n");
-    if (r == SD_ERROR) sd_error();
-}
-
-// While the card is being inserted, two failures are fine. After that try only
-// rarely, because a broken card holds us up for a long time each time
-static void sd_poll(void)
-{
-    static int errors = 0, pause = 0;
-    if (sd_medium) {
-        if (!sd_present()) sd_medium = 0;
-        return;
-    }
-    if (pause > 0) {
-        pause--;
-        return;
-    }
-    int r = find_sd();
-    if (r != SD_ERROR) {
-        errors = 0;
-        return;
-    }
-    // Power off and on, this takes a confused card back to its initial state
-    mbox_tag(0x00038041, SD_POWER, 0);
-    wait(20000);
-    mbox_tag(0x00038041, SD_POWER, 1);
-    if (++errors == 3) sd_error();
-    if (errors >= 3) pause = 5;
+    if (r == SD_ERROR) common_sd_error();
 }
 
 // ---- USB ----
@@ -275,7 +245,7 @@ static void pi4_find_devices(void)
 
 static void pi4_poll_devices(void)
 {
-    sd_poll();
+    common_sd_poll(&pi4_sd);
     usb_poll();
 }
 
@@ -288,7 +258,7 @@ static int pi4_pci_device(uint32_t n, struct pci_info *info)
 static uint32_t pi4_medium(int dev)
 {
     if (dev == DEV_RAMDISK) return 1;
-    return dev == DEV_SD ? sd_medium : usbdisk_medium(dev - DEV_USB);
+    return dev == DEV_SD ? common_sd_medium() : usbdisk_medium(dev - DEV_USB);
 }
 
 static int pi4_read_block(int dev, uint32_t block, void *buf)

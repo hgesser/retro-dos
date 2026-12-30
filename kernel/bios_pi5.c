@@ -1,8 +1,8 @@
 // Retro-DOS
 // bios_pi5.c: Raspberry Pi 5 and 500 (Broadcom BCM2712)
 //
-// This works so far: start, serial ports, screen, RAM disk. SD card and USB
-// will follow. Many things can go wrong on a new model, so every step
+// This works so far: start, serial ports, screen, RAM disk, reading the SD
+// card. Writing to it and USB will follow. Many things can go wrong on a new model, so every step
 // reports on the serial ports
 
 #include "bios.h"
@@ -11,6 +11,7 @@
 #include "mailbox.h"
 #include "mmu.h"
 #include "rp1.h"
+#include "sd.h"
 #include "serial.h"
 #include "timer.h"
 
@@ -36,6 +37,8 @@
 // (Arm Trusted Firmware)
 #define MEMORY_START  0x80000UL
 
+#define TYPE_500      0x19          // in the revision of the board
+static uint32_t    board_type;
 static uintptr_t   rp1;             // address of the RP1, 0 = not found
 static const char *rp1_state;
 static int         header_uart;     // the port at the 40-pin header works
@@ -149,8 +152,9 @@ static void print_model(void)
         return;
     }
     uint32_t revision = mbox[5], type = revision >> 4 & 0xFF;
+    board_type = type;
     print("Model: Raspberry Pi ");
-    print(type == 0x17 ? "5" : type == 0x19 ? "500" :
+    print(type == 0x17 ? "5" : type == TYPE_500 ? "500" :
           type == 0x18 || type == 0x1A ? "Compute Module 5" : "(unknown)");
     print(", revision ");  print_hex(revision);  print("\r\n");
 }
@@ -236,6 +240,134 @@ static void screen_init(void)
     print("\r\n");
 }
 
+// ---- SD card ----
+
+// The same kind of controller as in the Pi 4. Next to it are registers for the
+// pins. Addresses, pins and order of the steps are those of Linux
+// (sdhci-brcmstb.c, bcm2712-rpi-5-b.dts)
+#define SDIO1_BASE    0x1000FFF000UL
+#define SDIO1_CLOCK   200000000
+#define SDIO1_REG(r)  (*(volatile uint32_t *)(SDIO1_BASE + (r)))
+#define SDIO1_PINS    0x1000FFF400UL
+#define PINS_CONTROL  (*(volatile uint32_t *)(SDIO1_PINS + 0x000))
+#define PINS_SELECT   (*(volatile uint32_t *)(SDIO1_PINS + 0x044))
+#define PINS_50MHZ    (*(volatile uint32_t *)(SDIO1_PINS + 0x1AC))
+
+// Pins of the GPIO controller that also has the LED
+#define SD_1V8        (1u << 3)     // 1 = signals with 1.8 volts, 0 = 3.3
+#define SD_POWER      (1u << 4)     // 1 = the card has power
+#define SD_MISSING    (1u << 5)     // 0 = a card is inserted
+
+// Functions of these pins, 4 bits each, 0 = GPIO. Pin 0 starts at bit 0
+#define PIN_FUNCTIONS (*(volatile uint32_t *)0x107D51070CUL)
+
+// Pull resistors of the lines to the card, 2 bits each, 2 = up. They are here in
+// the D0 version of the chip, which every Pi 500 has. The Pi 5 has existed with
+// an older one, too, so there rely on the firmware
+#define PULLS_D0      (*(volatile uint32_t *)0x107D504118UL)
+#define PULL(n, v)    ((uint32_t)(v) << 2 * (n))
+#define PULLS(v)      (PULL(3, v) | PULL(6, v) | PULL(7, v) | PULL(8, v) \
+                       | PULL(9, v))        // command, data 0 to 3
+
+static void pi5_sd_power(int on)
+{
+    // First the level, then make it an output, then take the pin away from
+    // whatever the firmware has used it for
+    GPIO_DATA = (GPIO_DATA & ~(SD_1V8 | SD_POWER)) | (on ? SD_POWER : 0);
+    GPIO_INPUT &= ~(SD_1V8 | SD_POWER);
+    PIN_FUNCTIONS &= ~0x000FF000u;
+}
+
+static int pi5_sd_find(void)
+{
+    return sd_init(SDIO1_BASE, SDIO1_CLOCK);
+}
+
+static const struct sd_slot pi5_sd = { pi5_sd_find, pi5_sd_power };
+
+static void sd_report(const char *when)
+{
+    print("SD ");           print(when);
+    print(": state ");      print_hex(SDIO1_REG(0x24));
+    print(", power ");      print_hex(SDIO1_REG(0x28));
+    print(", clock ");      print_hex(SDIO1_REG(0x2C));
+    print(", mode ");       print_hex(SDIO1_REG(0x3C));
+    print("\r\nSD ");       print(when);
+    print(": control ");    print_hex(PINS_CONTROL);
+    print(", select ");     print_hex(PINS_SELECT);
+    print(", 50 MHz ");     print_hex(PINS_50MHZ);
+    print("\r\nSD ");       print(when);
+    print(": GPIO ");       print_hex(GPIO_DATA);
+    print(", inputs ");     print_hex(GPIO_INPUT);
+    print(", functions ");  print_hex(PIN_FUNCTIONS);
+    print(", pulls ");      print_hex(PULLS_D0);
+    print("\r\n");
+}
+
+// Read the start of the card twice. Both times it has to be the same
+static void sd_test(void)
+{
+    static uint8_t block[512];
+    uint32_t sums[2];
+    uint64_t start = micros();
+    for (int i = 0; i < 2; i++) {
+        uint32_t sum = 0;
+        for (uint32_t n = 0; n < 256; n++) {
+            if (sd_read(n, block) != 0) {
+                print("SD card: cannot read block ");  print_decimal(n);
+                print("\r\n");
+                common_sd_error();
+                return;
+            }
+            for (int j = 0; j < 512; j++) sum = sum * 31 + block[j];
+        }
+        sums[i] = sum;
+    }
+    uint32_t us = micros() - start;
+    print("SD card: read 2 x 128 KB in ");  print_decimal(us / 1000);
+    print(sums[0] == sums[1] ? " ms, both the same.\r\n"
+                             : " ms, but they are DIFFERENT.\r\n");
+}
+
+static void pi5_sd_init(void)
+{
+    uint32_t version;
+    if (!probe_read(SDIO1_BASE + 0xFC, &version)) {
+        print("SD card: cannot access the controller.\r\n");
+        return;
+    }
+    print("SD controller: version ");  print_hex(version);
+    print(", capabilities ");          print_hex(SDIO1_REG(0x40));
+    print(" ");                        print_hex(SDIO1_REG(0x44));
+    print("\r\n");
+    sd_report("before");
+    print(GPIO_DATA & SD_MISSING ? "SD slot: empty\r\n"
+                                 : "SD slot: card inserted\r\n");
+
+    // The firmware may have used the card with 1.8 volts. Only turning it off
+    // brings it back to 3.3 volts. Stop the clock before that
+    SDIO1_REG(0x2C) = 0;
+    pi5_sd_power(0);
+    wait(100000);
+    pi5_sd_power(1);
+    wait(10000);
+    if (board_type == TYPE_500) PULLS_D0 = (PULLS_D0 & ~PULLS(3)) | PULLS(2);
+
+    // Always claim that there is a card. We ask it ourselves, as on the Pi 4
+    PINS_CONTROL = (PINS_CONTROL & ~(1u << 30)) | 1u << 31;
+    PINS_SELECT  = (PINS_SELECT & ~3u) | 2;             // SD, not eMMC
+    PINS_50MHZ   = (PINS_50MHZ & ~1u) | 1u << 31;       // as Linux does
+
+    int r = common_sd_find(&pi5_sd);
+    if (r == SD_OK) {
+        sd_test();
+        return;
+    }
+    print(r == SD_NO_CARD ? "No SD card found.\r\n" : "SD card: failed.\r\n");
+    common_sd_error();
+    sd_report("after");
+}
+
 // ---- Start ----
 
 static void memory_init(void)
@@ -291,16 +423,20 @@ static void pi5_init(void)
 static void pi5_find_devices(void)
 {
     common_print_speed();
-    print("SD card and USB are not supported on this model yet.\r\n");
+    pi5_sd_init();
+    print("On this model the SD card is read-only for now, and there is no USB "
+          "yet.\r\n");
 }
 
 static void pi5_poll_devices(void)
 {
+    common_sd_poll(&pi5_sd);
 }
 
 static uint32_t pi5_medium(int dev)
 {
-    return dev == DEV_RAMDISK;
+    if (dev == DEV_RAMDISK) return 1;
+    return dev == DEV_SD ? common_sd_medium() : 0;
 }
 
 static int pi5_pci_device(uint32_t n, struct pci_info *info)
@@ -319,11 +455,13 @@ static int pi5_usb_device(uint32_t n, struct usb_info *info)
 
 static int pi5_read_block(int dev, uint32_t block, void *buf)
 {
+    if (dev == DEV_SD) return sd_read(block, buf);
     return dev == DEV_RAMDISK ? ramdisk_read(block, buf) : -1;
 }
 
 static int pi5_write_block(int dev, uint32_t block, const void *buf)
 {
+    // Not to the SD card until reading has proven to be reliable
     return dev == DEV_RAMDISK ? ramdisk_write(block, buf) : -1;
 }
 

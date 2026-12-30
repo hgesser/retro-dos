@@ -27,4 +27,15 @@ void common_free_memory(uint64_t *start, uint64_t *end);
 int  ramdisk_read(uint32_t block, void *buf);
 int  ramdisk_write(uint32_t block, const void *buf);
 
+// SD card. find = identify it, returns the result of sd_init(). power = switch
+// its power on or off
+struct sd_slot {
+    int  (*find)(void);
+    void (*power)(int on);
+};
+int  common_sd_find(const struct sd_slot *slot);
+void common_sd_error(void);         // show which command has failed
+void common_sd_poll(const struct sd_slot *slot);
+uint32_t common_sd_medium(void);    // number of the card, 0 = none
+
 void common_print_speed(void);      // current clock of the processor
