@@ -1,8 +1,12 @@
 // Retro-DOS
 // SPDX-License-Identifier: GPL-2.0-or-later
-// timezone.c: from UTC to local time
+// timezone.c: from UTC to local time and back
 
 #include <ctype.h>
+#include <libintl.h>
+#include <netname.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "timezone.h"
 
@@ -111,6 +115,31 @@ long timezone_offset(time_t utc, const char **zone)
         now = begin < end ? utc >= begin && utc < end
                           : utc >= begin || utc < end;
     }
-    *zone = name[now];
+    if (zone) *zone = name[now];
     return offset[now];
+}
+
+void timezone_read(const char *program)
+{
+    char line[256], *words[NET_WORDS];
+    const char *text = getenv("TZ");
+    if (!text || !*text) {
+        FILE *f = fopen(NET_CONFIG "TZ", "r");
+        text = f && net_config_line(f, line, sizeof line, words) ? words[0] : 0;
+        if (f) fclose(f);
+    }
+    if (text && !timezone_set(text))
+        fprintf(stderr, _("%s: time zone \"%s\" is not valid, using UTC\n"), program,
+                text);
+}
+
+time_t timezone_to_local(time_t utc)
+{
+    return utc + timezone_offset(utc, 0);
+}
+
+// In the hour that exists twice in autumn, this may be the other one
+time_t timezone_to_utc(time_t local)
+{
+    return local - timezone_offset(local - timezone_offset(local, 0), 0);
 }

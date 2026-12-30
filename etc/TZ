@@ -1,4 +1,4 @@
-# Time zone for ntpdate, written as in the variable TZ of Unix. The offset has the
+# Time zone for ntpdate and httpserv, written as in the variable TZ of Unix. The offset has the
 # opposite sign of what is usual: -1 means UTC+1. Other examples:
 #   UTC0
 #   GMT0BST,M3.5.0/1,M10.5.0

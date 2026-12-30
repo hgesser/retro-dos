@@ -189,7 +189,14 @@ int16_t TcpSocket::recv(uint8_t *buf, uint16_t size)
     d.data   = buf;
     int error = (int)bdos_call(0x114, (uint64_t)&d);
     if (error == ERR_NO_ANSWER) return 0;
+    if (!error && d.size > 0) lastActivity = Timer_now();
     return error ? failed(error) : (int16_t)d.size;
+}
+
+void TcpSocket::flushRecv(void)
+{
+    static uint8_t nowhere[4096];
+    while (recvDataWaiting() && recv(nowhere, sizeof nowhere) > 0) {}
 }
 
 uint32_t TcpSocket::room(void)
@@ -215,6 +222,7 @@ int16_t TcpSocket::send(uint8_t *buf, uint16_t size)
     if (n > size) n = size;
     if (n > INT16_MAX) n = INT16_MAX;
     int error = n ? send_all(number, buf, n) : 0;
+    if (n && !error) lastActivity = Timer_now();
     return error ? failed(error) : (int16_t)n;
 }
 
@@ -245,15 +253,19 @@ int8_t TcpSocketMgr::freeSocket(TcpSocket *s)
     return 0;
 }
 
-TcpSocket *TcpSocketMgr::accept(void)
+TcpSocket *TcpSocketMgr::pending;
+
+TcpSocket *TcpSocketMgr::take(uint32_t ms)
 {
     for (auto &from : sockets) {
         if (!from.used || !from.listening) continue;
         TcpSocket *s = getSocket();
         if (!s) return 0;
         struct tcp_accept a = {};
-        a.socket = from.number;
+        a.socket  = from.number;
+        a.timeout = ms;
         s->number = (int)bdos_call(0x118, (uint64_t)&a);
+        s->lastActivity = Timer_now();
         struct tcp_info info;
         if (get_info(s->number, &info)) {
             memcpy(s->dstHost, info.ip, 4);
@@ -263,6 +275,24 @@ TcpSocket *TcpSocketMgr::accept(void)
         freeSocket(s);
     }
     return 0;
+}
+
+TcpSocket *TcpSocketMgr::accept(void)
+{
+    TcpSocket *s = pending;
+    pending = 0;
+    return s ? s : take(0);
+}
+
+uint16_t TcpSocketMgr::getSocketsPendingAccept(void)
+{
+    if (!pending) pending = take(0);
+    return pending != 0;
+}
+
+void TcpSocketMgr::waitForConnection(uint32_t ms)
+{
+    if (!pending) pending = take(ms);
 }
 
 // ---- The rest ----

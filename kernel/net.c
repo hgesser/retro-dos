@@ -425,6 +425,8 @@ int net_udp_close(int n)
 
 // ---- TCP ----
 
+#define CONNECTIONS 16              // for all programs, also those that listen
+
 static struct connection {
     int      used;
     unsigned owner;                 // level of the program
@@ -439,7 +441,7 @@ static struct connection {
     int      error;                 // why there is no pcb any more
     struct pbuf *data;              // received, but not fetched yet
     uint32_t taken;                 // so many bytes of the first buffer are fetched
-} connections[SOCKETS];
+} connections[CONNECTIONS];
 
 // lwIP does the rest alone. It does not tell when a pcb is gone after both sides have
 // finished, so do not keep it until then
@@ -491,7 +493,7 @@ static void tcp_failed(void *arg, err_t error)
 static void close_connection(struct connection *c)
 {
     if (c->listening) {
-        for (int i = 0; i < SOCKETS; i++)   // nobody will fetch these any more
+        for (int i = 0; i < CONNECTIONS; i++)   // nobody will fetch these any more
             if (connections[i].used && connections[i].from == c)
                 close_connection(&connections[i]);
         tcp_close(c->pcb);
@@ -512,7 +514,7 @@ static void close_connection(struct connection *c)
 
 static struct connection *find_any(int n)
 {
-    if (n < 0 || n >= SOCKETS || !connections[n].used || connections[n].from
+    if (n < 0 || n >= CONNECTIONS || !connections[n].used || connections[n].from
         || connections[n].owner != exec_level()) return 0;
     return &connections[n];
 }
@@ -525,7 +527,7 @@ static struct connection *find_connection(int n)
 
 static struct connection *free_connection(void)
 {
-    for (int i = 0; i < SOCKETS; i++)
+    for (int i = 0; i < CONNECTIONS; i++)
         if (!connections[i].used) return &connections[i];
     return 0;
 }
@@ -695,7 +697,7 @@ int net_tcp_listen(uint32_t port)
     struct tcp_pcb *waiting_pcb = 0;
     err_t error = tcp_bind(pcb, IP_ADDR_ANY, port);
     if (error == ERR_OK)                // frees the old pcb if it works
-        waiting_pcb = tcp_listen_with_backlog_and_err(pcb, SOCKETS, &error);
+        waiting_pcb = tcp_listen_with_backlog_and_err(pcb, CONNECTIONS, &error);
     if (!waiting_pcb) {
         tcp_abort(pcb);
         return error == ERR_USE ? ERR_ACCESS : ERR_MEMORY;
@@ -714,7 +716,7 @@ int net_tcp_accept(const struct tcp_accept *from)
     uint64_t start = micros();
     net_poll();
     for (;;) {
-        for (int i = 0; i < SOCKETS; i++) {
+        for (int i = 0; i < CONNECTIONS; i++) {
             if (!connections[i].used || connections[i].from != c) continue;
             connections[i].from = 0;
             return i;
@@ -734,9 +736,9 @@ int net_tcp_close(int n)
 
 void net_close_all(unsigned owner)
 {
-    for (int i = 0; i < SOCKETS; i++) {
+    for (int i = 0; i < SOCKETS; i++)
         if (sockets[i].pcb && sockets[i].owner == owner) close_socket(&sockets[i]);
+    for (int i = 0; i < CONNECTIONS; i++)
         if (connections[i].used && connections[i].owner == owner)
             close_connection(&connections[i]);
-    }
 }

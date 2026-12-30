@@ -81,6 +81,7 @@ seine Meldungen, bevor eine Sprache eingestellt ist.
 | `edit` | Texteditor, FreeDOS EDIT |
 | `nc` | Dateimanager im Stil des Norton Commander |
 | `netcat` | sendet und empfängt Daten übers Netzwerk, als Client (`-target`) oder Server (`-listen`), siehe [hier](tools/netcat/README.md) |
+| `httpserv` | Webserver, zeigt Browsern ein Verzeichnis: `httpserv -doc_root d:\www -dir_indexes`, siehe [hier](tools/httpserv/README.md) |
 | `gwbasic` | GW-BASIC mit Grafik (`SCREEN 1` und `2`), noch ohne Ton |
 | `gzip`, `bzip2`, `xz` | einzelne Dateien packen und entpacken |
 | `tar`, `zip`, `unzip` | Archive, `tar` kennt gzip, bzip2 und xz |
@@ -163,8 +164,9 @@ Die Konfiguration steht in Textdateien in `\dos\etc`. Namen und Inhalt sind wie 
 | `hosts` | Adressen und Namen von Geräten, hier wird zuerst nachgesehen |
 | `resolv.conf` | DNS-Server (`nameserver`) und Endungen für Namen ohne Punkt (`search`). Ohne Server gilt der von DHCP |
 | `ntp.conf` | Zeitserver (`server` oder `pool`), anfangs `pool.ntp.org` |
-| `TZ` | Zeitzone für `ntpdate`, anfangs die von Deutschland. Die Variable `TZ` hat Vorrang |
+| `TZ` | Zeitzone für `ntpdate` und `httpserv`, anfangs die von Deutschland. Die Variable `TZ` hat Vorrang |
 | `ssl\cert.pem` | Zertifikate der Stellen, denen `wget` bei `https` vertraut |
+| `httpserv.conf` | Einstellungen des Webservers `httpserv`, den es unter Linux nicht gibt |
 
 `make disk` kopiert diese Dateien aus `etc` in diesem Repository, also dort ändern:
 Laufwerk A: vergisst Änderungen beim Ausschalten. Beim Start ruft `autoexec.bat`
@@ -264,7 +266,7 @@ seriellen Anschlüsse. Die Ziffern 123 am Anfang sind seine ersten Lebenszeichen
 | FreeDOS EDIT 0.9c, beruht auf D-Flat | [boeckmann/edit](https://github.com/boeckmann/edit) | GPL 2 | [`tools/edit`](tools/edit/README.md) |
 | GW-BASIC 2026 von Eremey Valetov | [evvaletov/gw-basic-2026](https://github.com/evvaletov/gw-basic-2026) | MIT | [`tools/gwbasic`](tools/gwbasic/README.md) |
 | NCN 0.8 (Network Commander for DOS) von Kopf2k | [dos-smb-commander](https://sourceforge.net/projects/dos-smb-commander/) | MPL 2.0 | [`tools/nc`](tools/nc/README.md) |
-| Netcat aus mTCP von Michael B. Brutman | [mbbrutman/mTCP](https://github.com/mbbrutman/mTCP) | GPL ab 3 | [`tools/netcat`](tools/netcat/README.md) |
+| Netcat und HTTPServ aus mTCP von Michael B. Brutman | [mbbrutman/mTCP](https://github.com/mbbrutman/mTCP) | GPL ab 3 | [`tools/netcat`](tools/netcat/README.md), [`tools/httpserv`](tools/httpserv/README.md) |
 | Mathematische Funktionen aus musl 1.1.21, ursprünglich FreeBSD und Sun | [musl.libc.org](https://musl.libc.org) | MIT und Sun-Lizenz | [`libc/math`](libc/math/README.md) |
 | TCP/IP: lwIP 2.2.1 von Adam Dunkels und anderen | [lwip-tcpip/lwip](https://github.com/lwip-tcpip/lwip) | BSD, 3 Klauseln | [`kernel/lwip`](kernel/lwip/README.md) |
 | Verschlüsselung: Mbed TLS 4.1.2 mit TF-PSA-Crypto von den Mbed-TLS-Entwicklern | [Mbed-TLS/mbedtls](https://github.com/Mbed-TLS/mbedtls) | GPL ab 2 oder Apache 2.0 | [`libs/mbedtls`](libs/README.md) |
@@ -319,7 +321,7 @@ jeder späteren Version, siehe [`LICENSE`](LICENSE). Es gibt keinerlei Garantie.
 
 Das gilt für alles in diesem Repository außer den übernommenen Teilen. Diese
 behalten die Lizenzen aus der Tabelle oben. In ihren Ordnern (`tools/edit`,
-`tools/gwbasic`, `tools/nc`, `tools/netcat`, `libc/math`, `libc/regex`,
+`tools/gwbasic`, `tools/nc`, `tools/netcat`, `tools/httpserv`, `libc/math`, `libc/regex`,
 `libs/zlib`, `libs/bzip2`, `libs/xz` und `libs/magic`) stehen auch unsere Änderungen und
 Ergänzungen unter der Lizenz des Ordners. Die Schriften, die Listen in `ids`
 und die Zertifikate in `etc/ssl` behalten ebenfalls ihre eigenen Lizenzen.

@@ -25,3 +25,10 @@ void lwip_problem(const char *message);     // port.c
 
 uint32_t lwip_random(void);
 #define LWIP_RAND() lwip_random()
+uint32_t lwip_first_number(const void *our_ip, uint16_t our_port,
+                           const void *ip, uint16_t port);
+#define LWIP_HOOK_TCP_ISN lwip_first_number
+
+// All memory for packets is outside of the kernel, see linker.ld
+#define LWIP_DECLARE_MEMORY_ALIGNED(name, size) \
+    u8_t name[size] __attribute__((aligned(16), section(".bss.network")))

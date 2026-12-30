@@ -31,11 +31,11 @@
 
 // Memory
 #define MEM_ALIGNMENT       8
-#define MEM_SIZE            (64 * 1024)
-#define PBUF_POOL_SIZE      80
+#define MEM_SIZE            (1024 * 1024)
+#define PBUF_POOL_SIZE      1024    // more than 16 connections may use, see TCP_WND
 #define PBUF_POOL_BUFSIZE   1536    // a whole packet fits into one buffer
 #define IP_REASS_MAX_PBUFS  20      // waiting for the rest of a large packet
-#define MEMP_NUM_PBUF       64
+#define MEMP_NUM_PBUF       256
 #define MEMP_NUM_UDP_PCB    12      // 8 for programs, see net.c
 #define ARP_TABLE_SIZE      32
 // While we ask for the address of a device, keep all parts of a large packet.
@@ -51,8 +51,8 @@
 #define TCP_WND             (44 * TCP_MSS)
 #define TCP_SND_BUF         (16 * TCP_MSS)
 #define TCP_SND_QUEUELEN    64
-#define MEMP_NUM_TCP_SEG    128
-#define MEMP_NUM_TCP_PCB    16      // 8 for programs, others are still closing
+#define MEMP_NUM_TCP_SEG    1024
+#define MEMP_NUM_TCP_PCB    32      // 16 for programs, others are still closing
 // A server can start again at once, although old connections to its port are not
 // quite over yet
 #define SO_REUSE            1

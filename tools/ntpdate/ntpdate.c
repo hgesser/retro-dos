@@ -110,20 +110,6 @@ static uint64_t ask(int socket, const uint8_t *ip)
 
 // ---- Clock ----
 
-static void read_timezone(void)
-{
-    char line[256], *words[NET_WORDS];
-    const char *text = getenv("TZ");
-    if (!text || !*text) {
-        FILE *f = fopen(NET_CONFIG "TZ", "r");
-        text = f && net_config_line(f, line, sizeof line, words) ? words[0] : 0;
-        if (f) fclose(f);
-    }
-    if (text && !timezone_set(text))
-        fprintf(stderr, _("ntpdate: time zone \"%s\" is not valid, using UTC\n"),
-                text);
-}
-
 static int set_clock(uint64_t utc, const char *server)
 {
     const char *zone;
@@ -204,7 +190,7 @@ int main(int argc, char **argv)
     }
 
     if (wait_for_network(seconds) != 0) return 1;
-    read_timezone();
+    timezone_read("ntpdate");
     int socket = (int)bdos_call(0x10E, 0);
     if (socket < 0) {
         fprintf(stderr, "ntpdate: %s\n", net_message(socket));
