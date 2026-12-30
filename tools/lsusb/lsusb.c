@@ -78,7 +78,7 @@ static void print_tree(uint32_t bus, uint32_t hub, const char *lines)
         char deeper[64];
         next = next_on(bus, hub, d->port);
         printf(_("%s%s Port %u: Device %u, %s"), lines, next ? "├──" : "└──",
-               d->port, d->number, class_name(d->class));
+               d->port, d->number, class_name(d->class_id));
         if (d->ports) printf(_(" with %u ports"), d->ports);
         if (d->speed >= 1000000)    printf(_(", %u Gbit/s"), d->speed / 1000000);
         else if (d->speed == 1500)  printf(_(", 1.5 Mbit/s"));

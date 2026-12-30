@@ -1,6 +1,9 @@
 // Retro-DOS, C library
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include <stddef.h>
 
 #define EXIT_SUCCESS 0
@@ -57,3 +60,7 @@ size_t coreleft(void);              // free memory in bytes
 char *itoa(int n, char *buf, int base);
 char *ltoa(long n, char *buf, int base);
 char *ultoa(unsigned long n, char *buf, int base);
+
+#ifdef __cplusplus
+}
+#endif

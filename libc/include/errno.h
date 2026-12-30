@@ -1,6 +1,9 @@
 // Retro-DOS, C library
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 extern int errno;
 
@@ -24,3 +27,7 @@ extern int errno;
 #define ENOSYS  38      // does not exist here
 #define EFAULT  14
 #define ENOTEMPTY 39    // directory is not empty
+
+#ifdef __cplusplus
+}
+#endif

@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // time.h: there is only local time
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include <stddef.h>
 
 typedef long time_t;                // seconds since 1970-01-01
@@ -32,3 +35,7 @@ char      *ctime(const time_t *t);
 size_t     strftime(char *buf, size_t size, const char *format,
                     const struct tm *t);
 static inline void tzset(void) {}
+
+#ifdef __cplusplus
+}
+#endif

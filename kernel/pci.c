@@ -23,10 +23,10 @@ static void describe(pci_reader *read, uint32_t bus, uint32_t device,
     p->function  = function;
     p->vendor_id = id & 0xFFFF;
     p->device_id = id >> 16;
-    p->class     = c >> 16;
+    p->class_id  = c >> 16;
     p->revision  = c & 0xFF;
     ids_device(IDS_PCI, p->vendor_id, p->device_id, p->vendor, p->name);
-    ids_class(IDS_PCI, p->class >> 8, p->class & 0xFF, p->class_name);
+    ids_class(IDS_PCI, p->class_id >> 8, p->class_id & 0xFF, p->class_name);
 }
 
 int pci_device(pci_reader *read, uint32_t n, struct pci_info *info)
@@ -55,7 +55,7 @@ void pci_list(pci_reader *read)
         print_digits(p.device, 2);    print(".");
         print_digits(p.function, 1);
         print(" ");    print(p.class_name[0] ? p.class_name : "Class");
-        print(" [");   print_digits(p.class, 4);
+        print(" [");   print_digits(p.class_id, 4);
         print("]: ");
         print(p.vendor[0] ? p.vendor : "Unknown vendor");
         print(" ");    print(p.name[0] ? p.name : "Unknown device");

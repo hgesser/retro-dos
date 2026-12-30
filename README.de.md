@@ -80,6 +80,7 @@ seine Meldungen, bevor eine Sprache eingestellt ist.
 |---|---|
 | `edit` | Texteditor, FreeDOS EDIT |
 | `nc` | Dateimanager im Stil des Norton Commander |
+| `netcat` | sendet und empfängt Daten übers Netzwerk, als Client (`-target`) oder Server (`-listen`), siehe [hier](tools/netcat/README.md) |
 | `gwbasic` | GW-BASIC mit Grafik (`SCREEN 1` und `2`), noch ohne Ton |
 | `gzip`, `bzip2`, `xz` | einzelne Dateien packen und entpacken |
 | `tar`, `zip`, `unzip` | Archive, `tar` kennt gzip, bzip2 und xz |
@@ -151,7 +152,7 @@ auf dem Pi 5 und 500 und 256 auf dem Pi 4 und 400.
 | 4 | Ethernet auf dem Pi 4 und 400 | läuft auf dem Pi 400 |
 | 5 | UDP und DNS (`host`), Uhrzeit aus dem Netz (`ntpdate`) | läuft auf dem Pi 400 |
 | 6 | TCP für Programme, Download über HTTP (`wget`) | läuft auf dem Pi 400 |
-| 7 | Verschlüsselung, Download über HTTPS (`wget`) | läuft auf echter Hardware |
+| 7 | Verschlüsselung, Download über HTTPS (`wget`) | läuft auf dem Pi 400 |
 | 8 | WLAN | geplant |
 
 Die Konfiguration steht in Textdateien in `\dos\etc`. Namen und Inhalt sind wie in
@@ -263,6 +264,7 @@ seriellen Anschlüsse. Die Ziffern 123 am Anfang sind seine ersten Lebenszeichen
 | FreeDOS EDIT 0.9c, beruht auf D-Flat | [boeckmann/edit](https://github.com/boeckmann/edit) | GPL 2 | [`tools/edit`](tools/edit/README.md) |
 | GW-BASIC 2026 von Eremey Valetov | [evvaletov/gw-basic-2026](https://github.com/evvaletov/gw-basic-2026) | MIT | [`tools/gwbasic`](tools/gwbasic/README.md) |
 | NCN 0.8 (Network Commander for DOS) von Kopf2k | [dos-smb-commander](https://sourceforge.net/projects/dos-smb-commander/) | MPL 2.0 | [`tools/nc`](tools/nc/README.md) |
+| Netcat aus mTCP von Michael B. Brutman | [mbbrutman/mTCP](https://github.com/mbbrutman/mTCP) | GPL ab 3 | [`tools/netcat`](tools/netcat/README.md) |
 | Mathematische Funktionen aus musl 1.1.21, ursprünglich FreeBSD und Sun | [musl.libc.org](https://musl.libc.org) | MIT und Sun-Lizenz | [`libc/math`](libc/math/README.md) |
 | TCP/IP: lwIP 2.2.1 von Adam Dunkels und anderen | [lwip-tcpip/lwip](https://github.com/lwip-tcpip/lwip) | BSD, 3 Klauseln | [`kernel/lwip`](kernel/lwip/README.md) |
 | Verschlüsselung: Mbed TLS 4.1.2 mit TF-PSA-Crypto von den Mbed-TLS-Entwicklern | [Mbed-TLS/mbedtls](https://github.com/Mbed-TLS/mbedtls) | GPL ab 2 oder Apache 2.0 | [`libs/mbedtls`](libs/README.md) |
@@ -317,10 +319,12 @@ jeder späteren Version, siehe [`LICENSE`](LICENSE). Es gibt keinerlei Garantie.
 
 Das gilt für alles in diesem Repository außer den übernommenen Teilen. Diese
 behalten die Lizenzen aus der Tabelle oben. In ihren Ordnern (`tools/edit`,
-`tools/gwbasic`, `tools/nc`, `libc/math`, `libc/regex`, `libs/zlib`,
-`libs/bzip2`, `libs/xz` und `libs/magic`) stehen auch unsere Änderungen und
+`tools/gwbasic`, `tools/nc`, `tools/netcat`, `libc/math`, `libc/regex`,
+`libs/zlib`, `libs/bzip2`, `libs/xz` und `libs/magic`) stehen auch unsere Änderungen und
 Ergänzungen unter der Lizenz des Ordners. Die Schriften, die Listen in `ids`
 und die Zertifikate in `etc/ssl` behalten ebenfalls ihre eigenen Lizenzen.
+`libs/mtcp` ist von uns, steht aber wie die Programme aus mTCP, die es benutzen,
+unter GPL ab 3.
 
 Weil `edit` unter Version 2 der GPL steht und Teile unserer C-Bibliothek enthält,
 muss Code für `libc`, `tools/crt0.S` und die Hilfsfunktionen zu Version 2 passen.

@@ -3,6 +3,9 @@
 // dir.h: directories and paths, names as in Turbo C
 
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include <stdint.h>
 #include "bdos.h"
 
@@ -48,3 +51,7 @@ int   chdir(const char *path);
 int   mkdir(const char *path);
 int   rmdir(const char *path);
 int   setattr(const char *path, int attr);  // FA_..., also for directories
+
+#ifdef __cplusplus
+}
+#endif

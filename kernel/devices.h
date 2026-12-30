@@ -11,7 +11,7 @@
 struct pci_info {
     uint32_t bus, device, function;
     uint32_t vendor_id, device_id;
-    uint32_t class;             // class and subclass, 8 bits each
+    uint32_t class_id;          // class and subclass, 8 bits each
     uint32_t revision;
     char     class_name[DEVICE_NAME];
     char     vendor[DEVICE_NAME];
@@ -23,7 +23,7 @@ struct usb_info {
     uint32_t bus;               // 1 = USB 2 and older, 2 = USB 3
     uint32_t number;            // number of the device, from 1
     uint32_t vendor_id, product_id;
-    uint32_t class;             // 3 = input, 8 = mass storage, 9 = hub
+    uint32_t class_id;          // 3 = input, 8 = mass storage, 9 = hub
     uint32_t speed;             // in kbit/s
     uint32_t hub;               // number of the hub in front, 0 = none
     uint32_t port;              // connected to this port of it, from 1
@@ -99,7 +99,9 @@ struct udp_packet {
 struct tcp_connect {
     uint8_t  ip[4];
     uint32_t port;
-    uint32_t timeout;           // in milliseconds
+    uint32_t timeout;           // in milliseconds, 0 = do not wait, function 119h
+                                // tells when there is a connection
+    uint32_t our_port;          // 0 = any that is free
 };
 // Function 113h: x0 = pointer. Send size bytes. Function 114h: x0 = pointer. Wait
 // for data. size is the room and then the number of bytes, at least 1. 0 = the other
@@ -110,6 +112,27 @@ struct tcp_data {
     uint32_t timeout;           // in milliseconds
     void    *data;
 };
+// Let others connect to us. Function 117h: x0 = our port, returns the number of a
+// socket that waits for them or an error, ERR_ACCESS = the port is taken. Function
+// 118h: x0 = pointer. Fetch the next connection, returns the number of its own
+// socket. ERR_NO_ANSWER = none in this time
+struct tcp_accept {
+    int32_t  socket;            // from function 117h
+    uint32_t timeout;           // in milliseconds, 0 = do not wait
+};
+// Function 119h: x0 = pointer. What is the matter with a connection? Does not wait
+struct tcp_info {
+    int32_t  socket;
+    // Result
+    uint8_t  ip[4];             // the other side
+    uint32_t port;
+    uint32_t connected;         // 0 = not yet
+    uint32_t received;          // so many bytes are waiting for function 114h
+    uint32_t room;              // so many bytes can be sent without waiting
+    uint32_t finished;          // the other side sends nothing more
+    int32_t  error;             // 0 = OK, otherwise the connection is gone
+};
+// Function 11Ah: x0 = number. We send nothing more, but still receive
 
 // Function 106h: where is a drive?
 #define PLACE_RAMDISK 0

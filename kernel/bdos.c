@@ -486,6 +486,18 @@ void bdos(struct frame *f)
                             // x1 = size. 0 = OK, otherwise there are none
             f->x[0] = (uint64_t)rng_read((void *)f->x[0], f->x[1]);
             break;
+        case 0x117:         // wait for TCP connections: x0 = our port
+            f->x[0] = (uint64_t)net_tcp_listen((uint32_t)f->x[0]);
+            break;
+        case 0x118:         // fetch a TCP connection: x0 = pointer
+            f->x[0] = (uint64_t)net_tcp_accept((const struct tcp_accept *)f->x[0]);
+            break;
+        case 0x119:         // state of a TCP connection: x0 = pointer
+            f->x[0] = (uint64_t)net_tcp_info((struct tcp_info *)f->x[0]);
+            break;
+        case 0x11A:         // send nothing more by TCP: x0 = number
+            f->x[0] = (uint64_t)net_tcp_finish((int)f->x[0]);
+            break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;
     }

@@ -3,6 +3,9 @@
 // Without "b" in the mode a file is text: \r\n becomes \n when reading, the
 // other way round when writing, and Ctrl-Z ends it
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include <stdarg.h>
 #include <stddef.h>
 
@@ -73,3 +76,7 @@ int    asprintf(char **result, const char *format, ...) __PRINTF(2, 3);
 int    vasprintf(char **result, const char *format, va_list args);
 int    sscanf(const char *s, const char *format, ...)
               __attribute__((format(scanf, 2, 3)));
+
+#ifdef __cplusplus
+}
+#endif

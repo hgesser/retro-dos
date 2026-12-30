@@ -7,6 +7,9 @@
 //   resolv.conf   nameserver, search and domain. Without a nameserver we take the
 //                 one that DHCP has told us
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include <stdint.h>
 #include <stdio.h>
 
@@ -30,3 +33,7 @@ const char *net_message(int error);                 // in the language of the us
 int net_config_line(FILE *f, char *line, int size, char **words);
 uint64_t net_micros(void);          // microseconds since some moment
 uint64_t net_random(void);          // hard to guess, but not for encryption
+
+#ifdef __cplusplus
+}
+#endif

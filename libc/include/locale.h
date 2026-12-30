@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // locale.h: there is only one setting, "C"
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #define LC_ALL     0
 #define LC_COLLATE 1
@@ -13,3 +16,7 @@ static inline char *setlocale(int, const char *)
 {
     return (char *)"C";
 }
+
+#ifdef __cplusplus
+}
+#endif

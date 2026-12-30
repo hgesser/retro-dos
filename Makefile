@@ -8,6 +8,7 @@
 # make clean   delete everything built (disk.img and sdcard.img stay)
 
 CC      = aarch64-elf-gcc
+CXX     = aarch64-elf-g++
 LD      = aarch64-elf-ld
 AR      = aarch64-elf-ar
 OBJCOPY = aarch64-elf-objcopy
@@ -33,11 +34,11 @@ LWIP_OBJS = $(patsubst %.c,%.o,$(wildcard kernel/lwip/src/core/*.c \
 
 # C library for the programs
 LIBC_OBJS = $(patsubst %.c,%.o,$(wildcard libc/*.c libc/math/*.c libc/regex/*.c)) \
-            libc/setjmp.o
+            libc/setjmp.o libc/new.o
 
-# Every directory in tools/ with C files is a program of the same name:
+# Every directory in tools/ with C or C++ files is a program of the same name:
 # tools/sort/*.c becomes tools/sort/sort.com
-TOOL_SOURCES = $(wildcard tools/*/*.c)
+TOOL_SOURCES = $(wildcard tools/*/*.c tools/*/*.cpp)
 TOOLS        = $(sort $(notdir $(patsubst %/,%,$(dir $(TOOL_SOURCES)))))
 TOOL_FILES   = $(foreach t,$(TOOLS),tools/$(t)/$(t).com)
 
@@ -66,6 +67,12 @@ kernel/net.o kernel/lwip/%.o: CFLAGS += -Ikernel/lwip/port \
 %.o: %.c Makefile
 	$(CC) $(CFLAGS) -c $< -o $@
 
+# C++ without exceptions and the C++ library, only for programs. "new" returns 0 if
+# there is no memory
+%.o: %.cpp Makefile
+	$(CXX) $(CFLAGS) -std=gnu++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics \
+	    -fno-use-cxa-atexit -fcheck-new -c $< -o $@
+
 %.o: %.S Makefile
 	$(CC) -c $< -o $@
 
@@ -90,10 +97,11 @@ libc/libc.a: $(LIBC_OBJS)
 
 # ---- Libraries ----
 
-# zlib, bzip2, xz, magic and mbedtls come from others, see libs/README.md. pack belongs
-# to Retro-DOS and provides a common interface to the compressors
+# zlib, bzip2, xz, magic and mbedtls come from others, see libs/README.md. pack and mtcp
+# belong to Retro-DOS: a common interface to the compressors, and one for programs that
+# were written for mTCP
 LIBS = libs/magic/magic.a libs/pack/pack.a libs/zlib/zlib.a libs/bzip2/bzip2.a libs/xz/xz.a \
-       libs/mbedtls/mbedtls.a
+       libs/mbedtls/mbedtls.a libs/mtcp/mtcp.a
 
 libs/%.o: CFLAGS += -Ilibc/include -D__RETRODOS__
 libs/%.o: FLOAT = -ffp-contract=off
@@ -124,10 +132,11 @@ libs/mbedtls/%.o tools/wget/%.o: CFLAGS += $(MBEDTLS_FLAGS)
 libs/mbedtls/mbedtls.a: $(MBEDTLS_OBJS)
 
 libs/pack/%.o tools/%.o: CFLAGS += -Ilibs/pack -Ilibs/zlib -Ilibs/bzip2 \
-                                   -Ilibs/xz/api
+                                   -Ilibs/xz/api -Ilibs/mtcp
 
 define LIB_RULE
-$(1): $(patsubst %.c,%.o,$(wildcard $(dir $(1))*.c $(dir $(1))*/*.c))
+$(1): $(patsubst %.c,%.o,$(wildcard $(dir $(1))*.c $(dir $(1))*/*.c)) \
+      $(patsubst %.cpp,%.o,$(wildcard $(dir $(1))*.cpp))
 	rm -f $$@
 	$(AR) rcs $$@ $$^
 
@@ -145,6 +154,7 @@ tools/tools.a: tools/util.o kernel/lib.o kernel/cp437.o
 # Rule for a program, $(1) is its name
 define TOOL_RULE
 tools/$(1)/$(1).elf: $(patsubst %.c,%.o,$(wildcard tools/$(1)/*.c)) \
+                     $(patsubst %.cpp,%.o,$(wildcard tools/$(1)/*.cpp)) \
                      tools/crt0.o $(LIBS) libc/libc.a tools/tools.a tools/program.ld
 	$(LD) -pie --no-dynamic-linker -T tools/program.ld \
 	    --start-group $$(filter %.o %.a,$$^) --end-group -o $$@
@@ -181,7 +191,7 @@ po/%.mo: po/%.po
 # Take over new and changed texts from the source code into the .po files. After
 # that the new ones still have to be translated there
 PO_SOURCES = $(wildcard libc/*.c libs/pack/*.c tools/*.c) \
-             $(filter-out tools/edit/% tools/gwbasic/% tools/nc/%,$(TOOL_SOURCES))
+             $(filter-out tools/edit/% tools/gwbasic/% tools/nc/% tools/netcat/%,$(TOOL_SOURCES))
 po:
 	xgettext --from-code=UTF-8 --language=C --keyword --keyword=_ --keyword=N_ \
 	    --add-comments=TRANSLATORS --add-location=file --sort-by-file \

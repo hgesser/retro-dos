@@ -3,6 +3,9 @@
 // wctype.h: kind of a character. Unlike in ctype.h, iswprint and iswgraph cover
 // the whole character set, so also umlauts
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include <wchar.h>
 
 typedef int wctype_t;
@@ -24,3 +27,7 @@ wint_t   towlower(wint_t c);
 wint_t   towupper(wint_t c);
 wctype_t wctype(const char *name);          // "alpha", "digit" and so on
 int      iswctype(wint_t c, wctype_t type);
+
+#ifdef __cplusplus
+}
+#endif

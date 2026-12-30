@@ -17,6 +17,7 @@
 int main(int argc, char **argv);
 
 extern char __bss_end[];            // the program ends here
+extern void (*__init_start[])(void), (*__init_end[])(void);     // C++, program.ld
 
 static void (*exit_functions[MAX_EXIT])(void);
 static int exit_count = 0;
@@ -66,6 +67,7 @@ uint64_t dos_main(const char *args, const char *env)
     argv[0] = program_path(env);
     __argv = argv;
     __argc = split(line, argv);
+    for (void (**f)(void) = __init_start; f < __init_end; f++) (*f)();
     exit(main(__argc, __argv));
 }
 

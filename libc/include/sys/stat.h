@@ -1,6 +1,9 @@
 // Retro-DOS, C library
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include <time.h>
 
 struct stat {
@@ -20,3 +23,7 @@ struct stat {
 
 int stat(const char *path, struct stat *s);
 int fstat(int handle, struct stat *s);      // without the time
+
+#ifdef __cplusplus
+}
+#endif

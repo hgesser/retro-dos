@@ -1,6 +1,9 @@
 // Retro-DOS, C library
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include <stddef.h>
 
 void  *memcpy(void *dst, const void *src, size_t n);
@@ -35,3 +38,7 @@ char  *strlwr(char *s);
 #define strcmpi     stricmp
 #define strcasecmp  stricmp
 #define strncasecmp strnicmp
+
+#ifdef __cplusplus
+}
+#endif

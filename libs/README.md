@@ -4,6 +4,12 @@
 (`pack.h`), plus file names (`names.h`), the structure of ZIP files (`zip.h`) and
 the main program of `gzip`, `bzip2` and `xz`.
 
+`mtcp` belongs to Retro-DOS, too: the interface of mTCP (TCP/IP for DOS by Michael B.
+Brutman, https://github.com/mbbrutman/mTCP) on top of the BDOS, so that programs
+written for mTCP work here. It has the names from the headers of mTCP and is under
+GPL 3 or later like those, see `mtcp/LICENSE`. So are the programs that use it. Only
+what they need so far is there.
+
 The rest comes from others, fetched on December 29 and 30, 2026:
 
 | Directory | Source | License |

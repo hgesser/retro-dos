@@ -4,6 +4,9 @@
 // video memory (B800:0000) in DOS
 
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include <stdint.h>
 
 #define SCREEN_WIDTH  80
@@ -25,3 +28,7 @@ void screen_leave(void);            // like screen_close(), but the screen
                                     // stays as it is
 void screen_close(void);            // clear the screen, back to normal text.
                                     // screen_update() starts anew
+
+#ifdef __cplusplus
+}
+#endif

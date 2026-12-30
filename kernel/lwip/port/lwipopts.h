@@ -53,6 +53,9 @@
 #define TCP_SND_QUEUELEN    64
 #define MEMP_NUM_TCP_SEG    128
 #define MEMP_NUM_TCP_PCB    16      // 8 for programs, others are still closing
+// A server can start again at once, although old connections to its port are not
+// quite over yet
+#define SO_REUSE            1
 #define LWIP_TCP_SACK_OUT   1       // tell which parts are missing
 #define LWIP_RANDOMIZE_INITIAL_LOCAL_PORTS 1
 

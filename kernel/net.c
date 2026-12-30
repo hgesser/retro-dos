@@ -428,6 +428,11 @@ int net_udp_close(int n)
 static struct connection {
     int      used;
     unsigned owner;                 // level of the program
+    int      listening;             // only waits for others, the rest is for its pcb
+    struct connection *from;        // has come in there, not fetched yet. Otherwise 0
+    ip4_addr_t ip;                  // the other side
+    uint16_t port;
+    int      closing;               // we send nothing more
     struct tcp_pcb *pcb;            // 0 = lwIP has given up the connection
     int      connected;
     int      finished;              // the other side sends nothing more
@@ -435,6 +440,17 @@ static struct connection {
     struct pbuf *data;              // received, but not fetched yet
     uint32_t taken;                 // so many bytes of the first buffer are fetched
 } connections[SOCKETS];
+
+// lwIP does the rest alone. It does not tell when a pcb is gone after both sides have
+// finished, so do not keep it until then
+static void let_go(struct connection *c)
+{
+    tcp_arg(c->pcb, 0);
+    tcp_recv(c->pcb, 0);
+    tcp_err(c->pcb, 0);
+    c->pcb = 0;
+    c->error = ERR_BROKEN;
+}
 
 static err_t tcp_connected(void *arg, struct tcp_pcb *pcb, err_t error)
 {
@@ -452,9 +468,14 @@ static err_t tcp_received(void *arg, struct tcp_pcb *pcb, struct pbuf *p,
     (void)pcb;
     (void)error;
     struct connection *c = arg;
-    if (!p)           c->finished = 1;
-    else if (c->data) pbuf_cat(c->data, p);
-    else              c->data = p;
+    if (!p) {
+        c->finished = 1;
+        if (c->closing) let_go(c);
+    } else if (c->data) {
+        pbuf_cat(c->data, p);
+    } else {
+        c->data = p;
+    }
     return ERR_OK;
 }
 
@@ -469,6 +490,13 @@ static void tcp_failed(void *arg, err_t error)
 
 static void close_connection(struct connection *c)
 {
+    if (c->listening) {
+        for (int i = 0; i < SOCKETS; i++)   // nobody will fetch these any more
+            if (connections[i].used && connections[i].from == c)
+                close_connection(&connections[i]);
+        tcp_close(c->pcb);
+        c->pcb = 0;
+    }
     if (c->pcb) {
         tcp_arg(c->pcb, 0);
         tcp_recv(c->pcb, 0);
@@ -482,16 +510,39 @@ static void close_connection(struct connection *c)
     c->used = 0;
 }
 
-static struct connection *find_connection(int n)
+static struct connection *find_any(int n)
 {
-    if (n < 0 || n >= SOCKETS || !connections[n].used
+    if (n < 0 || n >= SOCKETS || !connections[n].used || connections[n].from
         || connections[n].owner != exec_level()) return 0;
     return &connections[n];
 }
 
+static struct connection *find_connection(int n)
+{
+    struct connection *c = find_any(n);
+    return c && !c->listening ? c : 0;
+}
+
+static struct connection *free_connection(void)
+{
+    for (int i = 0; i < SOCKETS; i++)
+        if (!connections[i].used) return &connections[i];
+    return 0;
+}
+
+static void take_pcb(struct connection *c, struct tcp_pcb *pcb)
+{
+    c->pcb  = pcb;
+    c->used = 1;
+    tcp_arg(pcb, c);
+    tcp_recv(pcb, tcp_received);
+    tcp_err(pcb, tcp_failed);
+}
+
 int net_tcp_connect(const struct tcp_connect *to)
 {
-    if (to->port < 1 || to->port > 0xFFFF) return ERR_INVALID;
+    if (to->port < 1 || to->port > 0xFFFF || to->our_port > 0xFFFF)
+        return ERR_INVALID;
     net_poll();
     ip_addr_t ip;
     ip_addr_set_zero_ip4(&ip);
@@ -499,27 +550,28 @@ int net_tcp_connect(const struct tcp_connect *to)
     if (!running || (!ip4_addr_isloopback(ip_2_ip4(&ip)) && !have_address()))
         return ERR_NETWORK;
 
-    int n = 0;
-    while (n < SOCKETS && connections[n].used) n++;
-    if (n == SOCKETS) return ERR_TOO_MANY;
-    struct connection *c = &connections[n];
-    *c = (struct connection){ .owner = exec_level(), .pcb = tcp_new() };
-    if (!c->pcb) return ERR_MEMORY;
-    c->used = 1;
-    tcp_arg(c->pcb, c);
-    tcp_recv(c->pcb, tcp_received);
-    tcp_err(c->pcb, tcp_failed);
+    struct connection *c = free_connection();
+    if (!c) return ERR_TOO_MANY;
+    struct tcp_pcb *pcb = tcp_new();
+    if (!pcb) return ERR_MEMORY;
+    if (to->our_port && tcp_bind(pcb, IP_ADDR_ANY, to->our_port) != ERR_OK) {
+        tcp_abort(pcb);
+        return ERR_ACCESS;
+    }
+    *c = (struct connection){ .owner = exec_level(), .ip = *ip_2_ip4(&ip),
+                              .port = to->port };
+    take_pcb(c, pcb);
     int result = 0;
     uint64_t start = micros();
     if (tcp_connect(c->pcb, &ip, to->port, tcp_connected) != ERR_OK)
         result = ERR_NETWORK;
-    while (!result && !c->connected) {
+    while (!result && !c->connected && (to->timeout || !c->pcb)) {
         if (!c->pcb) result = c->error;
         else if (micros() - start > (uint64_t)to->timeout * 1000)
             result = ERR_NO_ANSWER;
         else keep_waiting();            // also calls net_poll()
     }
-    if (!result) return n;
+    if (!result) return c - connections;
     close_connection(c);
     return result;
 }
@@ -533,6 +585,7 @@ int net_tcp_send(const struct tcp_data *data)
     uint64_t start = micros();
     while (left > 0) {
         if (!c->pcb) return c->error;
+        if (c->closing) return ERR_ACCESS;
         uint32_t part = tcp_sndbuf(c->pcb);
         if (part > left) part = left;
         if (part && tcp_write(c->pcb, from, part, TCP_WRITE_FLAG_COPY
@@ -586,9 +639,94 @@ int net_tcp_receive(struct tcp_data *data)
     return 0;
 }
 
-int net_tcp_close(int n)
+int net_tcp_finish(int n)
 {
     struct connection *c = find_connection(n);
+    if (!c) return ERR_HANDLE;
+    if (c->closing) return 0;
+    if (!c->pcb) return c->error;
+    if (!c->connected || tcp_shutdown(c->pcb, 0, 1) != ERR_OK) return ERR_NETWORK;
+    c->closing = 1;
+    if (c->finished) let_go(c);
+    return 0;
+}
+
+int net_tcp_info(struct tcp_info *info)
+{
+    struct connection *c = find_connection(info->socket);
+    if (!c) return ERR_HANDLE;
+    net_poll();
+    copy_ip(info->ip, &c->ip);
+    info->port      = c->port;
+    info->connected = c->connected;
+    info->received  = c->data ? c->data->tot_len - c->taken : 0;
+    // Every packet needs up to two buffers, and there is only a limited number
+    info->room      = c->pcb && c->connected && !c->closing
+                      && tcp_sndqueuelen(c->pcb) < TCP_SND_QUEUELEN / 2
+                      ? tcp_sndbuf(c->pcb) : 0;
+    info->finished  = c->finished;
+    info->error     = c->pcb || (c->finished && c->closing) ? 0 : c->error;
+    return 0;
+}
+
+// lwIP calls this when somebody has connected to us. Data may arrive before the
+// program fetches the connection
+static err_t tcp_came_in(void *arg, struct tcp_pcb *pcb, err_t error)
+{
+    struct connection *from = arg, *c = free_connection();
+    if (error != ERR_OK || !pcb || !from) return ERR_VAL;
+    if (!c) return ERR_MEM;             // then lwIP refuses it
+    *c = (struct connection){ .owner = from->owner, .from = from, .connected = 1,
+                              .ip = *ip_2_ip4(&pcb->remote_ip),
+                              .port = pcb->remote_port };
+    take_pcb(c, pcb);
+    return ERR_OK;
+}
+
+int net_tcp_listen(uint32_t port)
+{
+    if (port < 1 || port > 0xFFFF) return ERR_INVALID;
+    if (!running) return ERR_NETWORK;
+    struct connection *c = free_connection();
+    if (!c) return ERR_TOO_MANY;
+    struct tcp_pcb *pcb = tcp_new();
+    if (!pcb) return ERR_MEMORY;
+    ip_set_option(pcb, SOF_REUSEADDR);
+    struct tcp_pcb *waiting_pcb = 0;
+    err_t error = tcp_bind(pcb, IP_ADDR_ANY, port);
+    if (error == ERR_OK)                // frees the old pcb if it works
+        waiting_pcb = tcp_listen_with_backlog_and_err(pcb, SOCKETS, &error);
+    if (!waiting_pcb) {
+        tcp_abort(pcb);
+        return error == ERR_USE ? ERR_ACCESS : ERR_MEMORY;
+    }
+    *c = (struct connection){ .used = 1, .owner = exec_level(), .listening = 1,
+                              .pcb = waiting_pcb };
+    tcp_arg(waiting_pcb, c);
+    tcp_accept(waiting_pcb, tcp_came_in);
+    return c - connections;
+}
+
+int net_tcp_accept(const struct tcp_accept *from)
+{
+    struct connection *c = find_any(from->socket);
+    if (!c || !c->listening) return ERR_HANDLE;
+    uint64_t start = micros();
+    net_poll();
+    for (;;) {
+        for (int i = 0; i < SOCKETS; i++) {
+            if (!connections[i].used || connections[i].from != c) continue;
+            connections[i].from = 0;
+            return i;
+        }
+        if (micros() - start >= (uint64_t)from->timeout * 1000) return ERR_NO_ANSWER;
+        keep_waiting();                 // also calls net_poll()
+    }
+}
+
+int net_tcp_close(int n)
+{
+    struct connection *c = find_any(n);
     if (!c) return ERR_HANDLE;
     close_connection(c);
     return 0;

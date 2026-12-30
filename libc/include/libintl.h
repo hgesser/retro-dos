@@ -4,6 +4,9 @@
 // source code contains the English text, a:\dos\de.mo the German one. It is
 // used after "set LANG=de". If anything is missing, the text stays English
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 char *gettext(const char *text);
 
@@ -11,3 +14,7 @@ char *gettext(const char *text);
 // entries go through gettext later
 #define _(text)  gettext(text)
 #define N_(text) text
+
+#ifdef __cplusplus
+}
+#endif

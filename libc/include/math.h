@@ -1,6 +1,9 @@
 // Retro-DOS, C library
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 typedef float  float_t;
 typedef double double_t;
@@ -79,3 +82,7 @@ float  fmodf(float x, float y);
 #define isgreaterequal(x, y) __builtin_isgreaterequal(x, y)
 #define isless(x, y)         __builtin_isless(x, y)
 #define islessequal(x, y)    __builtin_islessequal(x, y)
+
+#ifdef __cplusplus
+}
+#endif

@@ -191,7 +191,7 @@ int usb_device_info(uint32_t n, struct usb_info *info)
             .number     = usb_number(d),
             .vendor_id  = d->id >> 16,
             .product_id = d->id & 0xFFFF,
-            .class      = d->class,
+            .class_id   = d->class,
             .speed      = d->speed <= 5 ? speeds[d->speed] : 0,
             .hub        = d->hub ? usb_number(d->hub) : 0,
             .port       = d->port,

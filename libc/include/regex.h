@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // regex.h: regular expressions. The layout must match libc/regex
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include <stddef.h>
 
 typedef long regoff_t;
@@ -44,3 +47,7 @@ int    regexec(const regex_t *r, const char *s, size_t count,
                regmatch_t *matches, int flags);
 void   regfree(regex_t *r);
 size_t regerror(int error, const regex_t *r, char *buf, size_t size);
+
+#ifdef __cplusplus
+}
+#endif

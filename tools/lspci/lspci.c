@@ -31,10 +31,10 @@ int main(int argc, char **argv)
     for (; (int64_t)bdos_call2(0x104, n, (uint64_t)&p) == 0; n++) {
         printf("%02x:%02x.%x ", p.bus, p.device, p.function);
         if (!names) {
-            printf("%04x: %04x:%04x", p.class, p.vendor_id, p.device_id);
+            printf("%04x: %04x:%04x", p.class_id, p.vendor_id, p.device_id);
         } else {
             printf("%s", p.class_name[0] ? p.class_name : _("Class"));
-            if (numbers || !p.class_name[0]) printf(" [%04x]", p.class);
+            if (numbers || !p.class_name[0]) printf(" [%04x]", p.class_id);
             printf(": %s %s",
                    p.vendor[0] ? p.vendor : _("Unknown vendor"),
                    p.name[0]   ? p.name   : _("Unknown device"));

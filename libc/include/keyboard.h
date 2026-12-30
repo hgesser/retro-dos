@@ -4,6 +4,9 @@
 // 0 for special keys, the scan code in bits 8 to 15
 
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #define KEY_SHIFT 0x03
 #define KEY_CTRL  0x04
@@ -16,3 +19,7 @@ int      key_break(void);           // was Ctrl-C pressed? Other keys
 int      key_shift(void);           // modifier keys of the waiting key,
                                     // 0 = no key. Ctrl-C arrives as a key
                                     // instead of ending the program
+
+#ifdef __cplusplus
+}
+#endif

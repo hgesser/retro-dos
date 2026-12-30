@@ -3,6 +3,9 @@
 // nls.h: what else differs between languages. All of it comes from the same
 // translations as the texts, see libintl.h
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include <libintl.h>
 
 // Date in the order of the language, buf needs room for 11 characters
@@ -20,3 +23,7 @@ char  nls_answer(int key);
 // Environment of the program, see bdos.h. crt0.S sets it, getenv and gettext
 // read it. COMMAND.COM lets it point to its own copy
 extern const char *__environment;
+
+#ifdef __cplusplus
+}
+#endif
