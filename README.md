@@ -243,5 +243,19 @@ were looked up here:
 
 ## License
 
-No license has been chosen yet for the code of Retro-DOS itself. The parts taken
-from others are covered by the licenses in the table above.
+Copyright (C) 2026 Hans-Georg Eßer
+
+Retro-DOS is free software. You can redistribute it and modify it under the terms
+of the GNU General Public License, version 2 or (at your option) any later
+version, see [`LICENSE`](LICENSE). It comes without any warranty.
+
+This covers everything in this repository except the parts taken from others.
+They keep the licenses from the table above. In their directories (`tools/edit`,
+`tools/gwbasic`, `tools/nc`, `libc/math`, `libc/regex`, `libs/zlib`,
+`libs/bzip2`, `libs/xz` and `libs/magic`) our changes and additions are under the
+license of the directory as well. The fonts and the lists in `ids` also keep
+their own licenses.
+
+Since `edit` is under version 2 of the GPL and contains parts of our C library,
+code for `libc`, `tools/crt0.S` and the helper functions must be compatible with
+version 2.

@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // screen.c: the screen as an array, printed with ANSI sequences
 
 #include <stdio.h>

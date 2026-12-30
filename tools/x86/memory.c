@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // memory.c: divides up the memory of the x86 program
 //
 // As in MS-DOS, every block is preceded by a control block of 16 bytes, some

@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // timer.c: the timer chip 8253 of the PC with its three channels, ports 40h to 43h
 // and 61h. Channel 0 is the clock (18.2 times a second), channel 2 the speaker
 //

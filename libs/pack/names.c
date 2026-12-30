@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // names.c: file names and times for archive programs
 
 #include <ctype.h>

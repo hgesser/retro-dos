@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // image.h: image from a program for the graphics screen, which has 640 x 480
 // pixels
 

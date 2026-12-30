@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // file.h: open files
 
 #pragma once

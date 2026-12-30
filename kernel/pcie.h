@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // pcie.h: PCI Express in the Raspberry Pi 4. There is only one device on the
 // bus, the USB controller VL805
 

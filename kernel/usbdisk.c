@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // usbdisk.c: USB sticks and card readers. They understand SCSI commands, each
 // in three steps: a wrapper with the command (31 bytes), data, status (13
 // bytes)

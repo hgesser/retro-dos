@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // locale.h: there is only one setting, "C"
 #pragma once
 

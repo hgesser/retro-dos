@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // memory.h: memory that programs request in addition to their own slot
 
 #pragma once

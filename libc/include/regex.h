@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // regex.h: regular expressions. The layout must match libc/regex
 #pragma once
 #include <stddef.h>

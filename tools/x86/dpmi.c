@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // dpmi.c: protected mode for programs with a DOS extender
 //
 // Such programs ask for a DPMI host with int 2Fh, function 1687h. Usually this is

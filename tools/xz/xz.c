@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // xz.c: pack and unpack xz files (.xz). Everything else is in libs/pack
 
 #include "pack.h"

@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // complete.c: complete names of files and directories
 
 #include "complete.h"

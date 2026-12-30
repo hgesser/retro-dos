@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // lib.c: functions that GCC expects even without a C library, for example when
 // copying whole structures
 

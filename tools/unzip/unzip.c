@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // unzip.c: unpack ZIP archives
 //
 // unzip [-ltponjq] archive [file ...] [-d directory]

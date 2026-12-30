@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // ctype.h: only knows ASCII, no umlauts
 #pragma once
 

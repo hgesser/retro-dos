@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // float.c: convert floating-point numbers to text and back, always rounded
 // exactly
 

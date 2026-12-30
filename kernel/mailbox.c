@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // mailbox.c: questions and requests to the firmware
 
 #include "bios.h"

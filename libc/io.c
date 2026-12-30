@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // io.c: files without a buffer, directly through the BDOS
 
 #include <fcntl.h>

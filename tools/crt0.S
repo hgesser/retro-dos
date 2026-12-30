@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // crt0.S: start of every program
 
 .section .setup, "ax"

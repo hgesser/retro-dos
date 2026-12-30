@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // lspci.c: list devices on the PCI bus
 //
 // lspci [-n | -nn]     -n = numbers instead of names, -nn = both

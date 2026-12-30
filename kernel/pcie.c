@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // pcie.c: PCI Express in the Raspberry Pi 4 (Broadcom BCM2711)
 //
 // The bus consists of two parts: bus 0 is only the bridge in the processor, and

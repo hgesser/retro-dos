@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Without "b" in the mode a file is text: \r\n becomes \n when reading, the
 // other way round when writing, and Ctrl-Z ends it
 #pragma once

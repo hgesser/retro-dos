@@ -1,4 +1,5 @@
 # Retro-DOS
+# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # make         build everything that has changed
 # make run     start in QEMU

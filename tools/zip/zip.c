@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // zip.c: create and change ZIP archives
 //
 // zip [-rjqd] [-0 to -9] archive file ...

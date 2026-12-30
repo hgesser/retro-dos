@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // gzip.c: the "deflate" method with zlib, for gzip files and for ZIP
 
 #include <stdlib.h>

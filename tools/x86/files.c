@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // files.c: handles, paths and searching for files
 //
 // The handles of the program are numbers in its PSP. They point to our table

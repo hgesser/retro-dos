@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // exec.c: load and start programs
 
 #include "bdos.h"

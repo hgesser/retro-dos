@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // gettext.c: messages in other languages
 //
 // msgfmt turns po/de.po into de.mo. After a header this file has two tables

@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // errno.c: error numbers and messages
 
 #include <errno.h>

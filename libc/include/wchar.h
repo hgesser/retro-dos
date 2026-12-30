@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // wchar.h: in CP437 every character is one byte. A wchar_t contains exactly
 // this byte, not Unicode
 #pragma once

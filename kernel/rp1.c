@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // rp1.c: find the RP1 in the Raspberry Pi 5 and 500
 //
 // We use the connection the firmware has set up. The registers are almost the

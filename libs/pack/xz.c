@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // xz.c: the LZMA2 method with liblzma from XZ Utils
 
 #include <lzma.h>

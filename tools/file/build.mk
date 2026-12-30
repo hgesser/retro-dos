@@ -1,4 +1,5 @@
 # Retro-DOS
+# SPDX-License-Identifier: GPL-2.0-or-later
 # build.mk: what file needs beyond the usual rules
 
 # libs/magic/file.c is the actual program, main.c here calls it. The HAVE_

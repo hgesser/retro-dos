@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // bzip2.c: the bzip2 method with libbzip2
 
 #include <bzlib.h>

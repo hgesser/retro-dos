@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // more.c: show text page by page
 //
 // more file   or   dir | more

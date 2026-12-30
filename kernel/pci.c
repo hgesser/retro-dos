@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // pci.c: list devices on the PCI bus, in the form of "lspci -nn"
 
 #include "bios.h"

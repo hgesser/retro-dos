@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // pack.c: write files packed and read them unpacked
 
 #include <libintl.h>

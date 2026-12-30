@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // zip.h: structure of ZIP files, for zip and unzip
 //
 // Every file is preceded by a short header. At the end of the ZIP file there is

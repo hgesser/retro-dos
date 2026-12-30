@@ -1,4 +1,5 @@
 # German messages of Retro-DOS
+# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # "make po" adds new texts, "make" turns this file into de.mo
 msgid ""

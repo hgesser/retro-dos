@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // dirent.c: read directories, based on findfirst and findnext
 
 #include <dir.h>

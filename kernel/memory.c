@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // memory.c: memory for programs that need more than their 2 MB
 //
 // Depending on the model, several hundred MB lie idle behind the RAM disk. We

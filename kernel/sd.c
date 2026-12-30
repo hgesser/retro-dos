@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // sd.c: SD card on a controller following the SDHCI standard, without
 // interrupts and without DMA. The controller in the Pi 4 (EMMC2) only tolerates
 // 32-bit accesses, so two to four registers of the standard are combined here

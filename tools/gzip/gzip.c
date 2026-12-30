@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // gzip.c: pack and unpack gzip files (.gz). Everything else is in libs/pack
 
 #include "pack.h"

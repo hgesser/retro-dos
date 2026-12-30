@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // cp437.c: convert characters between CP437 and Unicode
 
 #include "cp437.h"

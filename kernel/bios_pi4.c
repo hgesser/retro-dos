@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // bios_pi4.c: Raspberry Pi 4B and 400, also QEMU (raspi4b)
 
 #include <stdint.h>

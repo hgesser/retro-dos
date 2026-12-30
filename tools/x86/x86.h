@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // x86.h: what the parts of the x86 emulator share
 //
 //   cpu.c    the processor

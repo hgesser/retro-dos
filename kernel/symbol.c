@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // symbol.c: characters with an image of their own on the serial port
 //
 // A program may give characters new images, for example for windows with thin

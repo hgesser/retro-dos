@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // xhci.c: USB controller following the xHCI standard, without interrupts
 //
 // We write requests to rings in memory and "ring the doorbell". The controller

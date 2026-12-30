@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // util.h: helper functions for programs that process text
 
 #pragma once

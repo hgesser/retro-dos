@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // wctype.h: kind of a character. Unlike in ctype.h, iswprint and iswgraph cover
 // the whole character set, so also umlauts
 #pragma once

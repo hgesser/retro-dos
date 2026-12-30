@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // touch.c: set files to the current time or create empty ones
 //
 // touch [-c] file ...     -c = do not create missing files

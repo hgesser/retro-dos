@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // console.c: text screen with ANSI colors
 
 #include "console.h"

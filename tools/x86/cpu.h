@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // cpu.h: the processor of the x86 emulator, an 80386 without paging. It knows
 // neither DOS nor the BIOS
 

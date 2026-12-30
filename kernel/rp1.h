@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // rp1.h: the RP1 in the Raspberry Pi 5 and 500. This chip contains the devices
 // at the 40-pin header, USB and the network. It is connected by PCI Express
 

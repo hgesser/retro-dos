@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // sys/types.h: types that Unix programs look for here
 #pragma once
 #include <stddef.h>

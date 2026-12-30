@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // clock.c: date and time
 //
 // The Pi 4 has no clock that keeps running without power, and we do not use the

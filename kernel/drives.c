@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // drives.c: examine media and turn their partitions into drives
 //
 // A: is the RAM disk, C: the SD card. From D: on, the first FAT32 partition of

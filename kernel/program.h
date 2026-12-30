@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // program.h: header of a program file. tools/crt0.S creates it, the kernel
 // checks it before starting the program
 

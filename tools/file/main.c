@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // main.c: in Unix the shell expands wildcards such as *.txt, here we do it
 // before the actual program (file.c) starts. We also tell it where the rules
 // are: next to file.com

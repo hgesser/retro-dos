@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // wchar.c: characters as wchar_t, see wchar.h
 
 #include <ctype.h>

@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // clock.c: reads the clock. Separate from time.c, because programs without
 // stdio.h need it, too
 

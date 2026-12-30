@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // bios.c: interrupts of the PC except for int 21h, clock and keyboard. The screen
 // is in video.c
 

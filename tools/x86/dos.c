@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // dos.c: int 21h, the functions of MS-DOS
 //
 // Many have the same number in our BDOS. The rest of the work is translating:

@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // keyboard.h: keys as from the PC BIOS (int 16h). The ASCII code at the bottom,
 // 0 for special keys, the scan code in bits 8 to 15
 

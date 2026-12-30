@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // video.c: the text screen of the PC, that is int 10h and the memory at B800h
 //
 // Our console has 80 x 30 cells, a PC has 80 x 25. There are two states:

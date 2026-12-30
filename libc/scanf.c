@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // scanf.c: sscanf with %d %i %u %x %o %f %e %g %c %s %[...] %n
 
 #include <ctype.h>

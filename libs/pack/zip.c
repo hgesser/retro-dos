@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // zip.c: read and write the structure of ZIP files
 
 #include <libintl.h>

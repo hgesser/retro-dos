@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // partition.c: find the partitions of a medium
 //
 // The classic MBR in block 0 has four entries. One of them may be an extended

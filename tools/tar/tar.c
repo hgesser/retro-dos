@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // tar.c: pack files into an archive and get them out again
 //
 // tar c|x|t [fvkzjJ1-9] archive [-C directory] [file ...]

@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // screen.h: the whole screen as an array, for programs that wrote directly to
 // video memory (B800:0000) in DOS
 

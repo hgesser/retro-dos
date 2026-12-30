@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // lsusb.c: list USB devices
 //
 // lsusb [-t]       -t = as a tree, with ports and speed

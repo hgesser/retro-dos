@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // inttypes.h: printf formats for the types from stdint.h
 #pragma once
 #include <stdint.h>

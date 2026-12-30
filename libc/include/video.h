@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // video.h: graphics screen with 640 x 480 pixels
 
 #pragma once

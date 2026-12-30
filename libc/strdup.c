@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // strdup.c: copy strings to new memory. Not in string.c, because malloc brings
 // along start.c, which programs with a dos_main() cannot use
 

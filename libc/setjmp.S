@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // setjmp.S: remember a place and jump back to it from anywhere
 
 .global setjmp

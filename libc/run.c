@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // run.c: start a program, also one for MS-DOS
 
 #include <process.h>

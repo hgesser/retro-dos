@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // dir.c: directories, paths and starting programs
 
 #include <dir.h>

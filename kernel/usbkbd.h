@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // usbkbd.h: USB keyboard. It provides the same characters as a terminal on the
 // serial port, so special keys are ESC sequences
 

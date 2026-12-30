@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // ids.h: names for the numbers of PCI and USB devices, from the files
 // a:\dos\pci.ids and a:\dos\usb.ids
 

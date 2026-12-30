@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // string.c: strings. memcpy and memset are in lib.c
 
 #include <ctype.h>

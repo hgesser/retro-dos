@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // xhci.h: USB controller following the xHCI standard
 
 #pragma once

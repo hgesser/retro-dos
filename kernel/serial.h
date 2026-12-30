@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // serial.h: serial ports of type PL011. All Pi models have this type, only the
 // addresses and clocks differ. UTF-8 outside, CP437 inside
 

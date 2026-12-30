@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // find.c: find lines containing a text
 //
 // find [/v] [/c] [/n] [/i] "text" [file ...]

@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // bios_common.h: the parts of the BIOS that are the same on all Pi models
 
 #pragma once

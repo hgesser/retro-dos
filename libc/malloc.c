@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // malloc.c: hand out memory
 //
 // The blocks follow each other without gaps, each preceded by its size. malloc

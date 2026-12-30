@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // main.c: common main program of gzip, bzip2 and xz
 //
 // As in Unix the result replaces the original file. Without files it packs what

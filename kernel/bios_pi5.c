@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // bios_pi5.c: Raspberry Pi 5 and 500 (Broadcom BCM2712)
 //
 // Many things can go wrong on a new model that no emulator knows, so every step

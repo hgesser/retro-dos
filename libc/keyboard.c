@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // keyboard.c: turns the ESC sequences of a terminal back into keys
 
 #include <string.h>

@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 #undef assert
 #ifdef NDEBUG
 #define assert(x) ((void)0)

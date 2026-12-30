@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // mailbox.h: questions and requests to the firmware. All Pi models use the same
 // messages ("tags"), only the address of the mailbox differs
 

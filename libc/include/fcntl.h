@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // fcntl.h: open files without a buffer, the rest is in io.h. Line ends are
 // never converted here, so O_BINARY has no effect
 #pragma once

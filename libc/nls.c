@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // nls.c: dates, numbers and answers in the way of the language
 
 #include <nls.h>

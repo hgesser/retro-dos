@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // usbkbd.c: USB keyboard
 //
 // On every change the keyboard sends a report of 8 bytes: the modifier keys, an

@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // pack.h: common interface for gzip, bzip2 and xz
 //
 // Every method is a table of type struct pack_format. A program only contains

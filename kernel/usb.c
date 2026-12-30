@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // usb.c: find and set up USB devices
 
 #include "bios.h"

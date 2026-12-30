@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // console.h: text screen with 80 x 30 characters in a framebuffer. Part of the
 // BIOS, but independent of the Pi model
 

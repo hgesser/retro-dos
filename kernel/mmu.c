@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // mmu.c: memory management and data cache
 //
 // Retro-DOS does not need the MMU to translate addresses. But without it the

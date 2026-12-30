@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // devices.h: information about devices and drives, for lspci, lsusb and df
 
 #pragma once

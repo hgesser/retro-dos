@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // time.h: there is only local time
 #pragma once
 #include <stddef.h>

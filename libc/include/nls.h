@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // nls.h: what else differs between languages. All of it comes from the same
 // translations as the texts, see libintl.h
 #pragma once

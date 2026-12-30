@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // line.c: enter a line and edit it
 //
 //   Left, Right           one character back, forward

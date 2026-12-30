@@ -1,4 +1,5 @@
 // Retro-DOS, C library
+// SPDX-License-Identifier: GPL-2.0-or-later
 // start.c: start and end of a program with main(argc, argv). Programs with a
 // dos_main() of their own do not get this file
 

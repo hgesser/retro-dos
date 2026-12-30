@@ -1,4 +1,5 @@
 // Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
 // cpu.c: executes x86 instructions one after the other
 //
 // Behaves like an 80386. The usual instructions with 16 bits are in cpu_run().
