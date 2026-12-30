@@ -9,14 +9,16 @@
 #include <string.h>
 #include "bdos.h"
 #include "stream.h"
+#include "tls.h"
 
 #define ADDRESSES       8               // try so many of one server
 #define CONNECT_TIMEOUT 10000           // milliseconds
-#define DATA_TIMEOUT    30000
 
 static int tcp = -1;                    // socket
+static int encrypted;                   // with TLS
+static int check = 1;                   // the certificate
 
-static int failed(int error)
+int stream_error(int error)
 {
     const char *text;
     switch (error) {
@@ -29,7 +31,12 @@ static int failed(int error)
     return -1;
 }
 
-int stream_open(const char *host, unsigned port)
+void stream_no_check(void)
+{
+    check = 0;
+}
+
+int stream_open(const char *host, unsigned port, int secure)
 {
     uint8_t ip[ADDRESSES][4];
     int n = net_lookup(host, ip, ADDRESSES, 0);
@@ -41,29 +48,36 @@ int stream_open(const char *host, unsigned port)
         struct tcp_connect to = { .port = port, .timeout = CONNECT_TIMEOUT };
         memcpy(to.ip, ip[i], 4);
         tcp = (int)bdos_call(0x112, (uint64_t)&to);
-        if (tcp >= 0) return 0;
+        if (tcp >= 0) {
+            encrypted = secure;
+            return secure ? tls_open(tcp, host, check) : 0;
+        }
     }
-    return failed(tcp);
+    return stream_error(tcp);
 }
 
 int stream_write(const void *data, unsigned size)
 {
+    if (encrypted) return tls_write(data, size);
     struct tcp_data d = { .socket = tcp, .size = size, .timeout = DATA_TIMEOUT,
                           .data = (void *)data };
     int r = (int)bdos_call(0x113, (uint64_t)&d);
-    return r == 0 ? 0 : failed(r);
+    return r == 0 ? 0 : stream_error(r);
 }
 
 int stream_read(void *data, unsigned room)
 {
+    if (encrypted) return tls_read(data, room);
     struct tcp_data d = { .socket = tcp, .size = room, .timeout = DATA_TIMEOUT,
                           .data = data };
     int r = (int)bdos_call(0x114, (uint64_t)&d);
-    return r == 0 ? (int)d.size : failed(r);
+    return r == 0 ? (int)d.size : stream_error(r);
 }
 
 void stream_close(void)
 {
-    if (tcp >= 0) bdos_call(0x115, tcp);
+    if (tcp < 0) return;
+    if (encrypted) tls_close();
+    bdos_call(0x115, tcp);
     tcp = -1;
 }

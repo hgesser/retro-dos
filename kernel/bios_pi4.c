@@ -11,6 +11,7 @@
 #include "mailbox.h"
 #include "mmu.h"
 #include "pcie.h"
+#include "rng.h"
 #include "sd.h"
 #include "serial.h"
 #include "timer.h"
@@ -199,6 +200,7 @@ static void pi4_usb_init(void)
 // ---- Network ----
 
 #define GENET_BASE  0xFD580000UL
+#define RNG_BASE    0xFE104000UL    // random numbers
 #define PHY_ADDRESS 1
 
 static uint64_t net_memory;             // for packets
@@ -294,6 +296,7 @@ static void pi4_find_devices(void)
 {
     // Hold it still first, the firmware may have started from the network
     net_found = genet_open(GENET_BASE);
+    rng_open(RNG_BASE);
     common_print_speed();
     pi4_sd_init();
     pi4_usb_init();

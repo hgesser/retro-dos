@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 21:09+0100\n"
+"POT-Creation-Date: 2026-12-30 21:27+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1012,12 +1012,8 @@ msgid "No errors found.\n"
 msgstr "Keine Fehler gefunden.\n"
 
 #: tools/wget/http.c
-msgid "https is not possible yet, only http"
-msgstr "https geht noch nicht, nur http"
-
-#: tools/wget/http.c
-msgid "only addresses with http:// are possible"
-msgstr "nur Adressen mit http:// sind möglich"
+msgid "only addresses with http:// or https:// are possible"
+msgstr "nur Adressen mit http:// oder https:// sind möglich"
 
 #: tools/wget/http.c
 msgid "the address is not valid"
@@ -1066,6 +1062,48 @@ msgstr "der Server antwortet nicht"
 msgid "the server refuses the connection"
 msgstr "der Server lehnt die Verbindung ab"
 
+#: tools/wget/tls.c
+msgid "the certificate belongs to another server"
+msgstr "das Zertifikat gehört zu einem anderen Server"
+
+#: tools/wget/tls.c
+msgid "the certificate is not valid today, is the clock right? See ntpdate"
+msgstr "das Zertifikat gilt heute nicht, stimmt die Uhr? Siehe ntpdate"
+
+#: tools/wget/tls.c
+msgid "the certificate does not come from an authority we trust"
+msgstr "das Zertifikat kommt von keiner Stelle, der wir vertrauen"
+
+#: tools/wget/tls.c
+msgid "the certificate is not valid"
+msgstr "das Zertifikat ist ungültig"
+
+#: tools/wget/tls.c
+msgid "the data was changed on the way"
+msgstr "die Daten wurden unterwegs verändert"
+
+#: tools/wget/tls.c
+msgid "the answer is not encrypted, is the port right?"
+msgstr "die Antwort ist nicht verschlüsselt, stimmt der Port?"
+
+#: tools/wget/tls.c
+msgid "the server refuses a secure connection"
+msgstr "der Server lehnt eine sichere Verbindung ab"
+
+#: tools/wget/tls.c
+#, c-format
+msgid "wget: no secure connection possible, error %d\n"
+msgstr "wget: keine sichere Verbindung möglich, Fehler %d\n"
+
+#: tools/wget/tls.c
+#, c-format
+msgid "wget: no certificates in %s\n"
+msgstr "wget: keine Zertifikate in %s\n"
+
+#: tools/wget/tls.c
+msgid "no encryption without random numbers from the hardware"
+msgstr "keine Verschlüsselung ohne Zufallszahlen von der Hardware"
+
 #: tools/wget/wget.c
 #, c-format
 msgid "%s bytes, %s KB/s"
@@ -1089,13 +1127,15 @@ msgstr "wget: %s ist nicht vollständig\n"
 #: tools/wget/wget.c
 #, c-format
 msgid ""
-"Usage: wget [-q] [-O file] address\n"
+"Usage: wget [-q] [-O file] [--no-check-certificate] address\n"
 "  -q  show nothing except errors\n"
 "  -O  name of the file, \"-\" = output\n"
+"  --no-check-certificate  accept any server\n"
 msgstr ""
-"Aufruf: wget [-q] [-O Datei] Adresse\n"
+"Aufruf: wget [-q] [-O Datei] [--no-check-certificate] Adresse\n"
 "  -q  nur Fehler anzeigen\n"
 "  -O  Name der Datei, \"-\" = Ausgabe\n"
+"  --no-check-certificate  jeden Server akzeptieren\n"
 
 #: tools/wget/wget.c
 #, c-format

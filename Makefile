@@ -90,9 +90,10 @@ libc/libc.a: $(LIBC_OBJS)
 
 # ---- Libraries ----
 
-# zlib, bzip2, xz and magic come from others, see libs/README.md. pack belongs
+# zlib, bzip2, xz, magic and mbedtls come from others, see libs/README.md. pack belongs
 # to Retro-DOS and provides a common interface to the compressors
-LIBS = libs/magic/magic.a libs/pack/pack.a libs/zlib/zlib.a libs/bzip2/bzip2.a libs/xz/xz.a
+LIBS = libs/magic/magic.a libs/pack/pack.a libs/zlib/zlib.a libs/bzip2/bzip2.a libs/xz/xz.a \
+       libs/mbedtls/mbedtls.a
 
 libs/%.o: CFLAGS += -Ilibc/include -D__RETRODOS__
 libs/%.o: FLOAT = -ffp-contract=off
@@ -109,6 +110,19 @@ libs/magic/%.o: CFLAGS += -DHAVE_CONFIG_H -Ilibs/magic/retrodos -Ilibs/magic \
                           -Wno-unused-but-set-parameter \
                           -Ilibs/zlib -Ilibs/bzip2 -Ilibs/xz/api -std=gnu23 \
                           -Wno-unused-parameter -Wno-sign-compare
+# Mbed TLS, tls_config.h and crypto_config.h select the parts of it. Its files are in
+# deeper directories, so the rule for the other libraries does not find them
+TLS = libs/mbedtls
+MBEDTLS_FLAGS = -DMBEDTLS_CONFIG_FILE='"tls_config.h"' \
+                -DTF_PSA_CRYPTO_CONFIG_FILE='"crypto_config.h"' -I$(TLS) \
+                $(addprefix -I$(TLS)/,include library $(addprefix tf-psa-crypto/, \
+                  include core dispatch drivers/builtin/include drivers/builtin/src \
+                  extras platform utilities))
+MBEDTLS_OBJS = $(patsubst %.c,%.o,$(wildcard $(TLS)/library/*.c \
+                 $(TLS)/tf-psa-crypto/*/*.c $(TLS)/tf-psa-crypto/drivers/builtin/src/*.c))
+libs/mbedtls/%.o tools/wget/%.o: CFLAGS += $(MBEDTLS_FLAGS)
+libs/mbedtls/mbedtls.a: $(MBEDTLS_OBJS)
+
 libs/pack/%.o tools/%.o: CFLAGS += -Ilibs/pack -Ilibs/zlib -Ilibs/bzip2 \
                                    -Ilibs/xz/api
 
@@ -146,7 +160,8 @@ $(eval $(foreach t,$(TOOLS),$(call TOOL_RULE,$(t))))
 -include $(wildcard tools/*/build.mk)
 
 # Configuration of the network, goes to \dos\etc
-ETC_FILES = $(wildcard etc/*)
+ETC_FILES = $(filter-out etc/ssl,$(wildcard etc/*))
+SSL_FILES = $(wildcard etc/ssl/*)
 
 # Names of the PCI and USB devices, read by the kernel at boot. It does not
 # need comments and lines with two tabs (variants of a device)
@@ -202,7 +217,7 @@ sdcard.img:
 disk: all
 	mkdir -p mnt
 	hdiutil attach disk.img -nobrowse -mountpoint mnt
-	mkdir -p mnt/dos/etc && cp -X $(TOOL_FILES) $(DISK_FILES) mnt/dos/ && cp -X $(ETC_FILES) mnt/dos/etc/ && cp -X autoexec.bat mnt/ ; hdiutil detach mnt
+	mkdir -p mnt/dos/etc/ssl && cp -X $(TOOL_FILES) $(DISK_FILES) mnt/dos/ && cp -X $(ETC_FILES) mnt/dos/etc/ && cp -X $(SSL_FILES) mnt/dos/etc/ssl/ && cp -X autoexec.bat mnt/ ; hdiutil detach mnt
 	rmdir mnt
 
 clean:
@@ -211,9 +226,10 @@ clean:
 	rm -f libc/*.o libc/*.d libc/*.a libc/math/*.o libc/math/*.d \
 	      libc/regex/*.o libc/regex/*.d
 	rm -f libs/*/*.o libs/*/*.d libs/*/*.a libs/*/*/*.o libs/*/*/*.d
+	rm -f $(MBEDTLS_OBJS) $(MBEDTLS_OBJS:.o=.d)
 	rm -f $(CLEAN_FILES) ids/disk/*.ids po/*.mo
 	rm -f tools/*/*.o tools/*/*.d tools/*/*.elf tools/*/*.com
 
 .PHONY: all run disk po clean
 
--include $(wildcard kernel/*.d kernel/lwip/*/*.d kernel/lwip/*/*/*.d kernel/lwip/*/*/*/*.d libc/*.d libc/math/*.d libc/regex/*.d tools/*.d tools/*/*.d libs/*/*.d libs/*/*/*.d)
+-include $(wildcard $(MBEDTLS_OBJS:.o=.d) kernel/*.d kernel/lwip/*/*.d kernel/lwip/*/*/*.d kernel/lwip/*/*/*/*.d libc/*.d libc/math/*.d libc/regex/*.d tools/*.d tools/*/*.d libs/*/*.d libs/*/*/*.d)

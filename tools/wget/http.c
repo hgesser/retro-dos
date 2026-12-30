@@ -34,13 +34,11 @@ int url_parse(struct url *url, const char *text)
 {
     const char *start = strstr(text, "://");
     size_t before = strcspn(text, "/?#");
+    url->secure = 0;
     if (start && start < text + before) {   // the first "/" belongs to "://"
-        if (strnicmp(text, "https://", 8) == 0) {
-            error(_("https is not possible yet, only http"));
-            return 0;
-        }
-        if (strnicmp(text, "http://", 7) != 0) {
-            error(_("only addresses with http:// are possible"));
+        url->secure = strnicmp(text, "https://", 8) == 0;
+        if (!url->secure && strnicmp(text, "http://", 7) != 0) {
+            error(_("only addresses with http:// or https:// are possible"));
             return 0;
         }
         text = start + 3;
@@ -51,7 +49,7 @@ int url_parse(struct url *url, const char *text)
     int ok = host > 0 && host < sizeof url->host;
     for (size_t i = 0; ok && i < host; i++)
         ok = isalnum((unsigned char)text[i]) || strchr("-._", text[i]);
-    url->port = 80;
+    url->port = url->secure ? 443 : 80;
     if (ok && host < length) {
         char *rest;
         ok = isdigit((unsigned char)text[host + 1]);
@@ -79,17 +77,18 @@ int url_parse(struct url *url, const char *text)
 static int follow(struct url *url, const char *to)
 {
     char text[2 * URL_SIZE + 300];
+    const char *scheme = url->secure ? "https" : "http";
     if (strstr(to, "://") && strcspn(to, ":") < strcspn(to, "/?#"))
         return url_parse(url, to);
     if (to[0] == '/' && to[1] == '/') {
-        snprintf(text, sizeof text, "http:%s", to);
+        snprintf(text, sizeof text, "%s:%s", scheme, to);
         return url_parse(url, text);
     }
     size_t keep = strcspn(url->path, "?");
     if (*to == '/') keep = 0;
     else if (*to != '?')
         while (keep > 0 && url->path[keep - 1] != '/') keep--;
-    snprintf(text, sizeof text, "%s:%u%.*s%s", url->host, url->port, (int)keep,
+    snprintf(text, sizeof text, "%s://%s:%u%.*s%s", scheme, url->host, url->port, (int)keep,
              url->path, to);
     return url_parse(url, text);
 }
@@ -142,14 +141,14 @@ static int ask(const struct url *url, char *location)
 {
     static char text[URL_SIZE + 600], line[LINE_SIZE];
     char port[8] = "";
-    if (url->port != 80) snprintf(port, sizeof port, ":%u", url->port);
+    if (url->port != (url->secure ? 443 : 80)) snprintf(port, sizeof port, ":%u", url->port);
     int length = snprintf(text, sizeof text,
                           "GET %s HTTP/1.1\r\nHost: %s%s\r\n"
                           "User-Agent: wget (Retro-DOS)\r\nAccept: */*\r\n"
                           "Accept-Encoding: identity\r\nConnection: close\r\n\r\n",
                           url->path, url->host, port);
     at = end = 0;
-    if (stream_open(url->host, url->port) < 0) return -1;
+    if (stream_open(url->host, url->port, url->secure) < 0) return -1;
     if (stream_write(text, length) < 0) return -1;
 
     int status;

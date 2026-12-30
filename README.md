@@ -88,7 +88,7 @@ any language is set.
 | `arp` | shows which network adapters belong to IP addresses, `arp 192.168.1.1` asks for one |
 | `host` | shows the addresses of a name, for example `host example.org` |
 | `ntpdate` | sets the clock from a time server on the network |
-| `wget` | downloads a file from a web server, for example `wget http://example.org/file.zip`, only `http` so far |
+| `wget` | downloads a file from a web server, for example `wget https://example.org/file.zip` |
 | `ping` | tests whether a device answers, for example `ping 192.168.1.1` or `ping example.org`, options `-n` count and `-l` size |
 | `find`, `more`, `sort` | search text, show it page by page, sort it |
 | `touch` | set the time of a file |
@@ -146,7 +146,7 @@ wait, up to 512 of them on the Pi 5 and 500 and 256 on the Pi 4 and 400.
 | 4 | Ethernet on the Pi 4 and 400 | works on the Pi 400 |
 | 5 | UDP and DNS (`host`), time from the network (`ntpdate`) | works on the Pi 400 |
 | 6 | TCP for programs, download by HTTP (`wget`) | works on the Pi 400 |
-| 7 | Encryption, download by HTTPS | planned |
+| 7 | Encryption, download by HTTPS (`wget`) | works on real hardware |
 | 8 | WLAN | planned |
 
 The configuration is in text files in `\dos\etc`. Names and contents are the same as
@@ -158,12 +158,18 @@ in `/etc` on Linux:
 | `resolv.conf` | DNS servers (`nameserver`) and endings for names without a dot (`search`). Without a server, the one from DHCP is used |
 | `ntp.conf` | time servers (`server` or `pool`), at first `pool.ntp.org` |
 | `TZ` | time zone for `ntpdate`, at first the one of Germany. The variable `TZ` has priority |
+| `ssl\cert.pem` | certificates of the authorities that `wget` trusts with `https` |
 
 `make disk` copies these files from `etc` in this repository, so change them there:
 drive A: forgets changes when the power goes off. At startup `autoexec.bat` calls
 `ntpdate`, which asks a time server on the internet. Only if that does not work,
 Retro-DOS asks for date and time. Summer time begins and ends with the next call of
 `ntpdate`.
+
+With `https`, `wget` makes sure that it talks to the right server. This needs the
+right date, because certificates are only valid for some time. For a device with a
+certificate of its own, add this to `cert.pem`, or use `--no-check-certificate`.
+Then the data is encrypted, but nobody knows who is at the other end.
 
 ## Building and running
 
@@ -253,6 +259,8 @@ four USB buses, because the RP1 has two controllers.
 | NCN 0.8 (Network Commander for DOS) by Kopf2k | [dos-smb-commander](https://sourceforge.net/projects/dos-smb-commander/) | MPL 2.0 | [`tools/nc`](tools/nc/README.md) |
 | Mathematical functions from musl 1.1.21, originally FreeBSD and Sun | [musl.libc.org](https://musl.libc.org) | MIT and Sun license | [`libc/math`](libc/math/README.md) |
 | TCP/IP: lwIP 2.2.1 by Adam Dunkels and others | [lwip-tcpip/lwip](https://github.com/lwip-tcpip/lwip) | 3-clause BSD | [`kernel/lwip`](kernel/lwip/README.md) |
+| Encryption: Mbed TLS 4.1.2 with TF-PSA-Crypto by its contributors | [Mbed-TLS/mbedtls](https://github.com/Mbed-TLS/mbedtls) | GPL 2 or later, or Apache 2.0 | [`libs/mbedtls`](libs/README.md) |
+| Certificates of the authorities that Mozilla trusts | [curl.se](https://curl.se/docs/caextract.html) | MPL 2.0 | [`etc/ssl`](etc/ssl/cert.pem) |
 | Regular expressions: TRE by Ville Laurikari, from musl 1.1.21 | [musl.libc.org](https://musl.libc.org) | 2-clause BSD and MIT | [`libc/regex`](libc/regex/README.md) |
 | Compression: zlib 1.4 by Jean-loup Gailly and Mark Adler | [zlib.net](https://zlib.net) | zlib license | [`libs/zlib`](libs/README.md) |
 | Compression: bzip2 1.0.8 by Julian Seward | [sourceware.org/bzip2](https://sourceware.org/bzip2/) | BSD-style | [`libs/bzip2`](libs/README.md) |
@@ -284,6 +292,7 @@ were looked up here:
   and [PCI Express](https://github.com/raspberrypi/linux/blob/rpi-5.10.y/drivers/pci/controller/pcie-brcmstb.c)
 - Network controller of the Pi 4: [U-Boot](https://github.com/u-boot/u-boot/blob/v2024.10/drivers/net/bcmgenet.c)
   and [Linux](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/net/ethernet/broadcom/genet/bcmgenet.c)
+- Random numbers: [Linux](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/char/hw_random/iproc-rng200.c)
 - Pi 5: [device tree](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/bcm2712.dtsi)
   and [USB controllers of the RP1](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/rp1.dtsi),
   [PCI Express](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/pci/controller/pcie-brcmstb.c),
@@ -304,8 +313,8 @@ This covers everything in this repository except the parts taken from others.
 They keep the licenses from the table above. In their directories (`tools/edit`,
 `tools/gwbasic`, `tools/nc`, `libc/math`, `libc/regex`, `libs/zlib`,
 `libs/bzip2`, `libs/xz` and `libs/magic`) our changes and additions are under the
-license of the directory as well. The fonts and the lists in `ids` also keep
-their own licenses.
+license of the directory as well. The fonts, the lists in `ids` and the
+certificates in `etc/ssl` also keep their own licenses.
 
 Since `edit` is under version 2 of the GPL and contains parts of our C library,
 code for `libc`, `tools/crt0.S` and the helper functions must be compatible with

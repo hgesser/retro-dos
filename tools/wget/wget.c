@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // wget.c: fetch a file from a web server
 //
-// wget [-q] [-O file] address
+// wget [-q] [-O file] [--no-check-certificate] address
 //   -q  show nothing except errors
 //   -O  name of the file, an existing one is overwritten. "-" = output
+//   --no-check-certificate  with https, do not make sure that it is the right server
 
 #include <ctype.h>
 #include <fcntl.h>
@@ -16,6 +17,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "http.h"
+#include "stream.h"
 
 #define FILE_MAX 0xFFFFFFFFll           // more is not possible with FAT32
 
@@ -115,6 +117,8 @@ int main(int argc, char **argv)
     for (; ok && i < argc && argv[i][0] == '-'; i++) {
         if (strcmp(argv[i], "-q") == 0) {
             quiet = 1;
+        } else if (strcmp(argv[i], "--no-check-certificate") == 0) {
+            stream_no_check();
         } else if (strcmp(argv[i], "-O") == 0 && i + 1 < argc
                    && strlen(argv[i + 1]) < sizeof name) {
             strcpy(name, argv[++i]);
@@ -124,9 +128,10 @@ int main(int argc, char **argv)
         }
     }
     if (!ok || i != argc - 1) {
-        fprintf(stderr, _("Usage: wget [-q] [-O file] address\n"
+        fprintf(stderr, _("Usage: wget [-q] [-O file] [--no-check-certificate] address\n"
                           "  -q  show nothing except errors\n"
-                          "  -O  name of the file, \"-\" = output\n"));
+                          "  -O  name of the file, \"-\" = output\n"
+                          "  --no-check-certificate  accept any server\n"));
         return 2;
     }
     if (!url_parse(&url, argv[i])) return 1;

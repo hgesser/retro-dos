@@ -13,6 +13,7 @@
 #include "mailbox.h"
 #include "mmu.h"
 #include "pcie.h"
+#include "rng.h"
 #include "rp1.h"
 #include "sd.h"
 #include "serial.h"
@@ -31,6 +32,8 @@
 // Serial port at the small connector between the HDMI sockets of the Pi 5
 #define DEBUG_UART    0x107D001000UL
 #define DEBUG_CLOCK   44000000      // if the firmware does not tell it
+
+#define RNG_BASE      0x107D208000UL     // random numbers, see rng.h
 
 // The green LED is connected to pin 9 of this GPIO controller, 0 = on
 #define GPIO_AON      0x107D517C00UL
@@ -627,6 +630,7 @@ static void pi5_find_devices(void)
     common_print_speed();
     pi5_sd_init();
     pi5_net_stop();
+    rng_open(RNG_BASE);
     pi5_usb_init();
     pi5_net_init();
 }

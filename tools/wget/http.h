@@ -10,6 +10,7 @@
 struct url {
     char     host[256];
     unsigned port;
+    int      secure;                    // https
     char     path[URL_SIZE];            // with the part behind "?"
 };
 

@@ -10,6 +10,7 @@
 #include "drives.h"
 #include "memory.h"
 #include "net.h"
+#include "rng.h"
 #include "timer.h"
 
 static void copy_str(char *dst, const char *src)
@@ -480,6 +481,10 @@ void bdos(struct frame *f)
             break;
         case 0x115:         // close TCP socket: x0 = number
             f->x[0] = (uint64_t)net_tcp_close((int)f->x[0]);
+            break;
+        case 0x116:         // random bytes for encryption: x0 = pointer,
+                            // x1 = size. 0 = OK, otherwise there are none
+            f->x[0] = (uint64_t)rng_read((void *)f->x[0], f->x[1]);
             break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;
