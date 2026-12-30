@@ -1265,8 +1265,19 @@ static __attribute__((noinline)) int wide_instruction(unsigned op, int repeat)
         if (when) jump(cpu.ip + distance, wide ? 32 : 16); \
     } while (0)
 
+// For the timer. Within cpu_run() it is only right during IN and OUT
+static uint64_t executed = 0;       // up to the end of the current cpu_run()
+static int remaining = 0;
+
+uint64_t cpu_executed(void)
+{
+    return executed - remaining;
+}
+
 void cpu_run(int count)
 {
+    executed += count - remaining;
+    remaining = count;
     while (count-- > 0 && !cpu.halted) {
         uint32_t start = cpu.ip;
         int repeat = NO_REPEAT, wide = cpu.code32;
@@ -1557,11 +1568,13 @@ void cpu_run(int count)
                 break;
             case 0xE4: case 0xE5: case 0xEC: case 0xED:     // IN
                 value = op < 0xE8 ? fetch8() : R(DX);
+                remaining = count;
                 AL = cpu_in(value);
                 if (op & 1) AH = cpu_in(value + 1);
                 break;
             case 0xE6: case 0xE7: case 0xEE: case 0xEF:     // OUT
                 value = op < 0xE8 ? fetch8() : R(DX);
+                remaining = count;
                 cpu_out(value, AL);
                 if (op & 1) cpu_out(value + 1, AH);
                 break;
@@ -1580,7 +1593,10 @@ void cpu_run(int count)
             case 0xF0: goto again;                          // LOCK
             case 0xF1:                                      // see cpu.h
                 if (B(CS) != BIOS_SEGMENT << 4) goto invalid;
-                if (cpu_call(fetch8())) return;
+                if (cpu_call(fetch8())) {
+                    remaining = count;
+                    return;
+                }
                 break;
             case 0xF2: repeat = WHILE_DIFFERENT;    goto again;
             case 0xF3: repeat = WHILE_EQUAL;        goto again;
@@ -1625,4 +1641,5 @@ void cpu_run(int count)
             }
         }
     }
+    remaining = count > 0 ? count : 0;
 }

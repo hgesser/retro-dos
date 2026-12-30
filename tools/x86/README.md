@@ -13,6 +13,7 @@ Retro-DOS. The header of the file decides about `.com` or `.exe`, not the name.
 | `files.c` | handles, short names, searching for files |
 | `video.c` | the text screen: `int 10h` and the memory at `B800h` |
 | `bios.c` | the other interrupts, clock, keyboard |
+| `timer.c` | the timer chip: ports `40h` to `43h` and `61h` |
 | `dpmi.c` | protected mode: `int 31h`, memory above 1 MB |
 
 ## How it works

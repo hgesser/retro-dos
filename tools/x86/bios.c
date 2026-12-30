@@ -49,7 +49,9 @@ int retry(void)
 
 // ---- Clock ----
 
-static clock_t  last_clock = 0;
+#define TICK 0x10000                // in steps of the timer, see timer.c
+
+static uint64_t clock_start;
 static uint32_t ticks_at_start, last_ticks = 0;     // 18.2 per second
 static unsigned waiting_ticks = 0;
 
@@ -58,12 +60,9 @@ static uint32_t ticks_of(uint64_t hundredths)
     return hundredths * 182065 / 1000000;
 }
 
-static void update_clock(void)
+void bios_update_clock(uint64_t now)
 {
-    clock_t now = clock();
-    if (now == last_clock) return;
-    last_clock = now;
-    uint32_t ticks = ticks_of(now);
+    uint32_t ticks = (now - clock_start) / TICK;
     if (ticks == last_ticks) return;
     waiting_ticks += ticks - last_ticks;
     if (waiting_ticks > 4) waiting_ticks = 4;
@@ -71,6 +70,13 @@ static void update_clock(void)
     ticks = (ticks_at_start + ticks) % 0x1800B0;    // one day
     write16(BDA, BDA_TICKS, ticks & 0xFFFF);
     write16(BDA, BDA_TICKS + 2, ticks >> 16);
+}
+
+// The next tick is a whole period away
+void bios_restart_tick(uint64_t now)
+{
+    bios_update_clock(now);
+    clock_start += (now - clock_start) % TICK;
 }
 
 // ---- Keyboard ----
@@ -187,7 +193,7 @@ static void check_break(void)
 void bios_poll(void)
 {
     video_poll();
-    update_clock();
+    bios_update_clock(timer_now());
     check_break();
     poll_keys();
     if (cpu.hold || !cpu.interrupt) return;
@@ -390,8 +396,9 @@ unsigned cpu_in(unsigned port)
     static unsigned changing = 0;
     changing++;
     switch (port) {
-        case 0x40: return changing * 7 & 0xFF;      // counts down all the time
-        case 0x61: return changing << 4 & 0x10;     // memory refresh
+        case 0x20: return 0;                        // no interrupt is waiting
+        case 0x40: case 0x41: case 0x42: case 0x43:
+        case 0x61: return timer_in(port);
         // Programs wait for the electron beam of the graphics card
         case 0x3BA:
         case 0x3DA: return changing & 1 ? 0x09 : 0x00;
@@ -401,7 +408,8 @@ unsigned cpu_in(unsigned port)
 
 void cpu_out(unsigned port, unsigned value)
 {
-    video_out(port, value);
+    if ((port >= 0x40 && port <= 0x43) || port == 0x61) timer_out(port, value);
+    else                                                video_out(port, value);
 }
 
 // ---- Start ----
@@ -436,6 +444,8 @@ void bios_init(void)
     write16(BDA, 0x82, KEYS_END);
     video_init();
 
+    clock_start = timer_now();
+    timer_init(clock_start);
     bdos_call(0x2A, (uint64_t)&t);
     ticks_at_start = ticks_of(((t.hour * 60 + t.minute) * 60 + t.second) * 100
                               + t.hundredth);

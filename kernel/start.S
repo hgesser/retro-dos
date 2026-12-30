@@ -37,6 +37,10 @@ el1_start:
     // integers and leaves registers v0 to v31 alone
     mov x0, #(3 << 20)
     msr cpacr_el1, x0
+
+    // Let the programs read the counter CNTVCT_EL0, for measuring short times
+    mov x0, #2
+    msr cntkctl_el1, x0
     isb
 
     // Set the vector table

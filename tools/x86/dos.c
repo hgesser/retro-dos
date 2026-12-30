@@ -28,6 +28,7 @@
 #define ORDER_TABLE 0x600           // order when sorting
 #define OPEN_FILES  0x800           // table, for programs that count entries
 #define OPEN_FCBS   0x820
+#define DEVICE_RETURN 0x840         // RETF, the routines of the driver NUL
 #define CASE_MAP    0x500           // in the BIOS segment: does nothing
 
 // We claim to be MS-DOS 6.22. Some programs only run with their own version,
@@ -269,6 +270,15 @@ void dos_init(void)
     write16(DOS_SEGMENT, DOS_TABLES + 0x1C, DOS_SEGMENT);
     write8(DOS_SEGMENT, DOS_TABLES + 0x20, DRIVES);
     write8(DOS_SEGMENT, DOS_TABLES + 0x21, DRIVES);     // LASTDRIVE
+    // The chain of the device drivers: only NUL, FFFFh = the last one. Its
+    // routines do nothing
+    write16(DOS_SEGMENT, DOS_TABLES + 0x22, 0xFFFF);
+    write16(DOS_SEGMENT, DOS_TABLES + 0x24, 0xFFFF);
+    write16(DOS_SEGMENT, DOS_TABLES + 0x26, 0x8004);    // device for characters
+    write16(DOS_SEGMENT, DOS_TABLES + 0x28, DEVICE_RETURN);
+    write16(DOS_SEGMENT, DOS_TABLES + 0x2A, DEVICE_RETURN);
+    memcpy(address(DOS_SEGMENT, DOS_TABLES + 0x2C), "NUL     ", 8);
+    write8(DOS_SEGMENT, DEVICE_RETURN, 0xCB);           // RETF
     write16(DOS_SEGMENT, DOS_TABLES + 0x3F, 20);        // BUFFERS
     // Only the header of the tables: no further one, number of entries
     write16(DOS_SEGMENT, OPEN_FILES, 0xFFFF);

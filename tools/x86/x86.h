@@ -7,6 +7,7 @@
 //   dos.c    int 21h, passes most of it on to the BDOS
 //   files.c  handles, paths and searching for files
 //   bios.c   the other interrupts, clock and keyboard
+//   timer.c  the timer chip
 //   dpmi.c   protected mode, int 31h
 
 #pragma once
@@ -135,6 +136,16 @@ void write_console(const char *s, unsigned n);
 
 void bios_init(void);
 void bios_poll(void);               // between the instructions
+// Time in steps of the timer
+void bios_update_clock(uint64_t now);
+void bios_restart_tick(uint64_t now);
+
+// ---- timer.c ----
+
+void     timer_init(uint64_t now);
+uint64_t timer_now(void);           // 1193182 per second
+unsigned timer_in(unsigned port);
+void     timer_out(unsigned port, unsigned value);
 void set_carry(int on);             // for the caller of the interrupt
 void set_zero(int on);
 int  retry(void);                   // execute the interrupt again later

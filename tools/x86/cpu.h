@@ -62,6 +62,7 @@ extern uint32_t cpu_extended_size;
 // Execute about this many instructions. Returns earlier if cpu_call() wants it
 // or after HLT
 void cpu_run(int count);
+uint64_t cpu_executed(void);    // number of instructions so far
 void cpu_interrupt(int nr);     // as by the instruction INT
 unsigned cpu_flags(void);
 void cpu_set_flags(unsigned flags);
