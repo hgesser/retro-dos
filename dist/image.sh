@@ -11,6 +11,9 @@
 # TOOL_FILES, DISK_FILES, ETC_FILES and SSL_FILES come from the Makefile
 set -e
 set -o pipefail
+# With another language mtools creates the directory "de", but does not find it again.
+# The image should not depend on the language anyway
+export LC_ALL=C
 cd "$(dirname "$0")/.."
 root=$PWD
 
