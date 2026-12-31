@@ -41,10 +41,6 @@
 #define GPIO_INPUT    (*(volatile uint32_t *)(GPIO_AON + 0x08))
 #define LED           (1u << 9)
 
-// Memory below this address belongs to a part of the firmware that keeps running
-// (Arm Trusted Firmware)
-#define MEMORY_START  0x80000UL
-
 #define TYPE_500      0x19          // in the revision of the board
 static uint32_t    board_type;
 static uintptr_t   rp1;             // address of the RP1, 0 = not found

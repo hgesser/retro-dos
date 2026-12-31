@@ -14,6 +14,11 @@ char common_conin(void);
 
 // ---- Memory ----
 
+// The kernel begins here. On the Pi 5 the memory below belongs to a part of the
+// firmware that keeps running (Arm Trusted Firmware). The Pi 4 does not use it either,
+// so that accesses through empty pointers raise an exception on all models
+#define MEMORY_START 0x80000UL
+
 // RAM disk: the firmware loads disk.img here
 #define RAMDISK_BASE 0x08000000UL   // must match config.txt and the Makefile
 #define BLOCK_SIZE   512

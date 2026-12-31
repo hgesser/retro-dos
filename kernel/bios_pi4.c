@@ -304,7 +304,7 @@ static void memory_init(void)
     // The part behind the new end is mapped without cache below
     uint64_t memory_end = net_memory = common_reserve(GENET_MEMORY);
 
-    mmu_map(0, memory_end, MMU_MEMORY);
+    mmu_map(MEMORY_START, memory_end, MMU_MEMORY);
     mmu_map(memory_end, 0x40000000, MMU_SCREEN);
     mmu_map(0xFC000000, 0x100000000, MMU_DEVICE);
     mmu_map(PCIE_WINDOW, PCIE_WINDOW + 0x40000000, MMU_DEVICE);
