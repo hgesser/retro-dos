@@ -3,13 +3,14 @@
 // bios_pi5.c: Raspberry Pi 5 and 500 (Broadcom BCM2712)
 //
 // Many things can go wrong on a new model that no emulator knows, so every step
-// reports on the serial ports
+// is a message, and they appear on the serial ports at once
 
 #include "bdos.h"
 #include "bios.h"
 #include "bios_common.h"
 #include "console.h"
 #include "gem.h"
+#include "log.h"
 #include "mailbox.h"
 #include "mmu.h"
 #include "pcie.h"
@@ -146,22 +147,24 @@ static void print_uart(uintptr_t base)
 {
     print("divisor ");    print_decimal(UART_IBRD(base));
     print(" + ");         print_decimal(UART_FBRD(base));
-    print("/64\r\n");
+    print("/64");
 }
 
 static void print_model(void)
 {
     mbox_tag(TAG_BOARD_REVISION, 0, 0);
     if (mbox[1] != 0x80000000) {
-        print("Firmware: no answer from the mailbox.\r\n");
+        log_text(LOG_CRIT, "system", "no answer from the mailbox of the firmware");
         return;
     }
     uint32_t revision = mbox[5], type = revision >> 4 & 0xFF;
     board_type = type;
-    print("Model: Raspberry Pi ");
+    log_start(LOG_NOTICE, "system");
+    print("Raspberry Pi ");
     print(type == 0x17 ? "5" : type == TYPE_500 ? "500" :
           type == 0x18 || type == 0x1A ? "Compute Module 5" : "(unknown)");
-    print(", revision ");  print_hex(revision);  print("\r\n");
+    print(", revision ");  print_hex(revision);
+    log_end();
 }
 
 // ---- Screen ----
@@ -188,7 +191,8 @@ static int screen_request(uint32_t width, uint32_t height, uint32_t bits)
     mbox[0] = sizeof message;
     int ok = mbox_call();
 
-    print("Screen: asked for ");  print_decimal(width);
+    log_start(LOG_NOTICE, "screen");
+    print("asked for ");          print_decimal(width);
     print(" x ");                 print_decimal(height);
     print(" x ");                 print_decimal(bits);
     print(", got ");              print_decimal(mbox[5]);
@@ -196,11 +200,14 @@ static int screen_request(uint32_t width, uint32_t height, uint32_t bits)
     print(" (");                  print_decimal(mbox[10]);
     print(" x ");                 print_decimal(mbox[11]);
     print(") x ");                print_decimal(mbox[15]);
-    print("\r\nScreen: order "); print_decimal(mbox[19]);
+    log_end();
+    log_start(LOG_NOTICE, "screen");
+    print("order ");              print_decimal(mbox[19]);
     print(", address ");          print_hex(mbox[28]);
     print(", size ");             print_hex(mbox[29]);
     print(", pitch ");            print_decimal(mbox[33]);
-    print(ok ? "\r\n" : ", failed\r\n");
+    if (!ok) print(", failed");
+    log_end();
     if (!ok) return 0;
 
     struct framebuffer f = {
@@ -226,23 +233,25 @@ static int screen_request(uint32_t width, uint32_t height, uint32_t bits)
 static void screen_init(void)
 {
     mbox_tag(TAG_DISPLAYS, 0, 0);
-    print("Screen: monitors ");   print_decimal(mbox[5]);
+    log_start(LOG_NOTICE, "screen");
+    print("monitors ");           print_decimal(mbox[5]);
     mbox_tag(TAG_SCREEN_SIZE, 0, 0);
     uint32_t width = mbox[5], height = mbox[6];
     print(", size ");             print_decimal(width);
     print(" x ");                 print_decimal(height);
-    print("\r\n");
+    log_end();
     if (width < 640 || height < 480 || width > 7680 || height > 4320) {
         width  = 640;
         height = 480;
     }
     if (!screen_request(width, height, 32) && !screen_request(width, height, 16)) {
-        print("Screen: not usable\r\n");
+        log_text(LOG_CRIT, "screen", "not usable");
         return;
     }
     mbox_tag(TAG_SET_ALPHA, 2, 0);
-    print("Screen: alpha mode "); print_decimal(mbox[5]);
-    print("\r\n");
+    log_start(LOG_NOTICE, "screen");
+    print("alpha mode ");         print_decimal(mbox[5]);
+    log_end();
 }
 
 // ---- SD card ----
@@ -292,23 +301,29 @@ static const struct sd_slot pi5_sd = { pi5_sd_find, pi5_sd_power };
 
 static void sd_report(void)
 {
-    print("SD: state ");             print_hex(SDIO1_REG(0x24));
+    log_start(LOG_NOTICE, "sd");
+    print("state ");                 print_hex(SDIO1_REG(0x24));
     print(", power ");               print_hex(SDIO1_REG(0x28));
     print(", clock ");               print_hex(SDIO1_REG(0x2C));
     print(", mode ");                print_hex(SDIO1_REG(0x3C));
-    print("\r\nSD: control ");       print_hex(PINS_CONTROL);
+    log_end();
+    log_start(LOG_NOTICE, "sd");
+    print("control ");               print_hex(PINS_CONTROL);
     print(", select ");              print_hex(PINS_SELECT);
     print(", 50 MHz ");              print_hex(PINS_50MHZ);
-    print("\r\nSD: GPIO ");          print_hex(GPIO_DATA);
+    log_end();
+    log_start(LOG_NOTICE, "sd");
+    print("GPIO ");                  print_hex(GPIO_DATA);
     print(", inputs ");              print_hex(GPIO_INPUT);
     print(", functions ");           print_hex(PIN_FUNCTIONS);
     print(", pulls ");               print_hex(PULLS_D0);
-    print("\r\n");
+    log_end();
 }
 
 static int pi5_read_block(int dev, uint32_t block, void *buf);
 
-// Read the start of a medium twice. Both times it has to be the same
+// Read the start of a medium twice. Both times it has to be the same. Continues a
+// message
 static int medium_test(int dev)
 {
     static uint8_t block[512];
@@ -318,8 +333,8 @@ static int medium_test(int dev)
         uint32_t sum = 0;
         for (uint32_t n = 0; n < 256; n++) {
             if (pi5_read_block(dev, n, block) != 0) {
+                log_raise(LOG_WARN);
                 print("cannot read block ");  print_decimal(n);
-                print("\r\n");
                 return -1;
             }
             for (int j = 0; j < 512; j++) sum = sum * 31 + block[j];
@@ -328,8 +343,9 @@ static int medium_test(int dev)
     }
     uint32_t us = micros() - start;
     print("read 2 x 128 KB in ");  print_decimal(us / 1000);
-    print(sums[0] == sums[1] ? " ms, both the same.\r\n"
-                             : " ms, but they are DIFFERENT.\r\n");
+    if (sums[0] != sums[1]) log_raise(LOG_CRIT);
+    print(sums[0] == sums[1] ? " ms, both the same"
+                             : " ms, but they are DIFFERENT");
     return 0;
 }
 
@@ -337,15 +353,16 @@ static void pi5_sd_init(void)
 {
     uint32_t version;
     if (!probe_read(SDIO1_BASE + 0xFC, &version)) {
-        print("SD card: cannot access the controller.\r\n");
+        log_text(LOG_WARN, "sd", "cannot access the controller");
         return;
     }
-    print("SD controller: version ");  print_hex(version);
+    log_start(LOG_NOTICE, "sd");
+    print("controller version ");      print_hex(version);
     print(", capabilities ");          print_hex(SDIO1_REG(0x40));
     print(" ");                        print_hex(SDIO1_REG(0x44));
-    print("\r\n");
-    print(GPIO_DATA & SD_MISSING ? "SD slot: empty\r\n"
-                                 : "SD slot: card inserted\r\n");
+    log_end();
+    log_text(LOG_NOTICE, "sd", GPIO_DATA & SD_MISSING ? "slot is empty"
+                                                      : "card inserted");
 
     // The firmware may have used the card with 1.8 volts. Only turning it off
     // brings it back to 3.3 volts. Stop the clock before that
@@ -363,12 +380,15 @@ static void pi5_sd_init(void)
 
     int r = common_sd_find(&pi5_sd);
     if (r == SD_OK) {
-        print("SD card: ");
-        if (medium_test(DEV_SD) != 0) common_sd_error();
+        log_start(LOG_NOTICE, "sd");
+        int failed = medium_test(DEV_SD);
+        log_end();
+        if (failed) common_sd_error(LOG_WARN);
         return;
     }
-    print(r == SD_NO_CARD ? "No SD card found.\r\n" : "SD card: failed.\r\n");
-    common_sd_error();
+    int level = r == SD_NO_CARD ? LOG_NOTICE : LOG_WARN;
+    log_text(level, "sd", r == SD_NO_CARD ? "no card found" : "the card has failed");
+    common_sd_error(level);
     sd_report();
 }
 
@@ -382,24 +402,29 @@ static int usb_start(uint32_t n, uintptr_t base)
 {
     volatile uint32_t *role = (volatile uint32_t *)(base + USB_ROLE);
     uint32_t structure = *(volatile uint32_t *)(base + 4);
-    print("USB controller ");   print_decimal(n);
+    log_start(LOG_NOTICE, "usb");
+    print("controller ");       print_decimal(n);
     print(": version ");        print_hex(*(volatile uint32_t *)base);
     print(", structure ");      print_hex(structure);
     print(" ");                 print_hex(*(volatile uint32_t *)(base + 8));
     print(", role ");           print_hex(*role);
     if ((*role >> 12 & 3) != 1) *role = (*role & ~(3u << 12)) | 1u << 12;
 
-    print("\r\nUSB controller ");  print_decimal(n);
+    log_end();
+    log_start(LOG_NOTICE, "usb");
+    print("controller ");       print_decimal(n);
     if (xhci_init(base, RP1_MEMORY) != 0) {
         print(": does not start, status ");
     } else if (xhci_test() != 0) {
         print(": cannot use the memory, status ");
     } else {
-        print(": running.\r\n");
+        print(": running");
+        log_end();
         return 1;
     }
+    log_raise(LOG_WARN);
     print_hex(xhci_status(base));
-    print("\r\n");
+    log_end();
     return 0;
 }
 
@@ -412,15 +437,19 @@ static void pi5_usb_init(void)
         uint32_t v;
         if (!probe_read(places[i], &v) || (v & 0xFF) < 0x20
             || v == 0xFFFFFFFF) {
-            print("USB controller ");  print_decimal(i);
-            print(": not there.\r\n");
+            log_start(LOG_WARN, "usb");
+            print("controller ");  print_decimal(i);
+            print(": not there");
+            log_end();
             return;
         }
         // The firmware may have used it. It must no longer access the memory
         // while we change the way there
         if (xhci_stop(places[i]) != 0) {
-            print("USB controller ");  print_decimal(i);
-            print(": does not stop.\r\n");
+            log_start(LOG_WARN, "usb");
+            print("controller ");  print_decimal(i);
+            print(": does not stop");
+            log_end();
             return;
         }
     }
@@ -431,23 +460,26 @@ static void pi5_usb_init(void)
     if (!running) return;
 
     usb_scan();
-    print("USB ports:");
+    log_start(LOG_NOTICE, "usb");
+    print("ports:");
     for (int port = 1; port <= xhci_ports(); port++) {
         print(" ");
         print_hex(xhci_port_state(port));
     }
-    print("\r\n");
+    log_end();
 
     for (int i = 0; i < USB_DISKS; i++) {
         uint32_t device;
         if (!usbdisk_medium(i)) continue;
         int slot = usbdisk_where(i, &device);
-        print("USB medium, device ");  print_decimal(device);
+        log_start(LOG_NOTICE, "usb");
+        print("medium in device ");    print_decimal(device);
         if (slot) {
             print(", slot ");          print_decimal(slot);
         }
         print(": ");
         medium_test(DEV_USB + i);
+        log_end();
     }
 }
 
@@ -490,9 +522,10 @@ static void find_mac(void)
 {
     uint8_t left[6];
     int usable = gem_get_mac(left);
-    print("Network: address left in the controller ");
+    log_start(LOG_NOTICE, "network");
+    print("address left in the controller ");
     common_print_mac(left);
-    print("\r\n");
+    log_end();
     net_mac_known = common_find_mac(net_mac);
     if (!net_mac_known && usable) {
         for (int i = 0; i < 6; i++) net_mac[i] = left[i];
@@ -503,9 +536,10 @@ static void find_mac(void)
 
 static void phy_reset(void)
 {
-    print("Network: reset pin, function ");  print_hex(*rp1_reg(PHY_RESET_CTRL));
+    log_start(LOG_NOTICE, "network");
+    print("reset pin, function ");           print_hex(*rp1_reg(PHY_RESET_CTRL));
     print(", pad ");                         print_hex(*rp1_reg(PHY_RESET_PAD));
-    print("\r\n");
+    log_end();
     // First the level, then make it an output, then take over the pin.
     // Function 5 = we decide. Bits 12-17: 0 = no exceptions
     *rp1_reg(PHY_RESET_OUT + OUT_CLEAR) = PHY_RESET_BIT;
@@ -523,27 +557,29 @@ static void phy_reset(void)
 static void pi5_net_init(void)
 {
     if (!net_found) {
-        print("Network: no controller found.\r\n");
+        log_text(LOG_WARN, "network", "no controller found");
         return;
     }
-    print("Network: ");
     gem_report();
-    print("\r\nNetwork: clocks ");
+    log_start(LOG_NOTICE, "network");
+    print("clocks ");
     print_hex(*rp1_reg(RP1_CLOCKS + CLOCK_ETH));           print(" ");
     print_hex(*rp1_reg(RP1_CLOCKS + CLOCK_ETH + 4));       print(", ");
     print_hex(*rp1_reg(RP1_CLOCKS + CLOCK_ETH_TIME));      print(" ");
-    print_hex(*rp1_reg(RP1_CLOCKS + CLOCK_ETH_TIME + 4));  print("\r\n");
+    print_hex(*rp1_reg(RP1_CLOCKS + CLOCK_ETH_TIME + 4));
+    log_end();
     find_mac();
     phy_reset();
     if (gem_start(PHY_ADDRESS) != 0) {
-        print("Network: the PHY does not answer.\r\n");
+        log_text(LOG_WARN, "network", "the PHY does not answer");
         return;
     }
     struct net_info info;
     gem_info(&info);
-    print("Network: PHY ");   print_hex(info.phy_id);
+    log_start(LOG_NOTICE, "network");
+    print("PHY ");            print_hex(info.phy_id);
     print(" at address ");    print_decimal(info.phy_address);
-    print("\r\n");
+    log_end();
     if (memory_open) gem_use_memory(net_memory, RP1_MEMORY);
 }
 
@@ -576,7 +612,10 @@ static void memory_init(void)
                                                            : 0x40000000);
     // The part behind the new end is mapped without cache below
     memory_end = net_memory = common_reserve(GEM_MEMORY);
-    print("Memory: ");  print_decimal(memory_end >> 20);  print(" MB\r\n");
+    log_start(LOG_NOTICE, "memory");
+    print_decimal(memory_end >> 20);
+    print(" MB");
+    log_end();
 
     mmu_map(MEMORY_START, memory_end, MMU_MEMORY);
     if (memory_end < 0x40000000)
@@ -586,9 +625,11 @@ static void memory_init(void)
         uint64_t start = rp1 & ~0x3FFFFFFFUL;
         mmu_map(start, start + 0x40000000, MMU_DEVICE);
     }
-    print("Turning on the MMU and the cache ... ");
+    log_start(LOG_NOTICE, "memory");
+    print("turning on the MMU and the cache ... ");
     mmu_start(1);
-    print("done.\r\n");
+    print("done");
+    log_end();
 }
 
 static void pi5_init(void)
@@ -601,23 +642,34 @@ static void pi5_init(void)
     header_uart_init();
     print("\r\nRetro-DOS is starting.\r\n");
     led_blink();
-    print("Debug port ... ");
+    log_start(LOG_NOTICE, "serial");
+    print("debug port ... ");
     debug_uart_init();
     print_uart(DEBUG_UART);
+    log_end();
 
+    // Without the RP1 there is neither USB nor a network
+    log_start(rp1 ? LOG_NOTICE : LOG_CRIT, "pci");
     print("RP1: ");
     if (rp1) print_address(rp1);
     else     print(rp1_state);
-    print("\r\nPort at GPIO 14/15: ");
+    log_end();
+    log_start(LOG_NOTICE, "serial");
+    print("port at GPIO 14/15: ");
     if (header_uart) print_uart(rp1 + RP1_UART0);
-    else             print("not available, needs enable_rp1_uart=1\r\n");
+    else             print("not available, needs enable_rp1_uart=1");
+    log_end();
     if (rp1) rp1_report();
     print_model();
     screen_init();
     memory_init();
     if (screen.address) {
-        print("Screen: drawing ... ");
-        print(console_attach(&screen) ? "done.\r\n" : "failed.\r\n");
+        log_start(LOG_NOTICE, "screen");
+        print("drawing ... ");
+        int done = console_attach(&screen);
+        if (!done) log_raise(LOG_CRIT);
+        print(done ? "done" : "failed");
+        log_end();
     }
 }
 

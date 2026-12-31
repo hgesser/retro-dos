@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 17:20+0100\n"
+"POT-Creation-Date: 2026-12-31 17:48+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -700,6 +700,20 @@ msgstr "Lw."
 msgid "File or path not found"
 msgstr "Datei oder Pfad nicht gefunden"
 
+#: tools/dmesg/dmesg.c
+#, c-format
+msgid "dmesg: unknown level %s\n"
+msgstr "dmesg: Unbekannter Level %s\n"
+
+#: tools/dmesg/dmesg.c
+#, c-format
+msgid ""
+"Usage: dmesg [-x] [-l level,...] [-f subsystem,...]\n"
+"Levels: notice, verbose, warn, crit\n"
+msgstr ""
+"Aufruf: dmesg [-x] [-l level,...] [-f subsystem,...]\n"
+"Levels: notice, verbose, warn, crit\n"
+
 #: tools/file/main.c
 #, c-format
 msgid "file: not enough memory\n"
@@ -1161,7 +1175,9 @@ msgstr "sort: Text ist zu groß"
 #: tools/ssh/main.c
 #, c-format
 msgid "ssh: with which user name? Write ssh USER@HOST, or set USER\n"
-msgstr "ssh: Mit welchem Benutzernamen? Schreib ssh BENUTZER@RECHNER oder setze USER\n"
+msgstr ""
+"ssh: Mit welchem Benutzernamen? Schreib ssh BENUTZER@RECHNER oder setze "
+"USER\n"
 
 #: tools/tar/tar.c
 #, c-format

@@ -4,6 +4,7 @@
 
 #include "bios.h"
 #include "ids.h"
+#include "log.h"
 #include "pcie.h"
 
 // Configuration, the same for all devices
@@ -51,6 +52,7 @@ void pci_list(pci_reader *read)
 {
     static struct pci_info p;
     for (uint32_t n = 0; pci_device(read, n, &p) == 0; n++) {
+        log_start(LOG_NOTICE, "pci");
         print_digits(p.bus, 2);       print(":");
         print_digits(p.device, 2);    print(".");
         print_digits(p.function, 1);
@@ -65,6 +67,6 @@ void pci_list(pci_reader *read)
         if (p.revision) {
             print(" (rev ");  print_digits(p.revision, 2);  print(")");
         }
-        print("\r\n");
+        log_end();
     }
 }

@@ -57,12 +57,17 @@ void bios_select(void);
 // Read a register that may not exist: 1 = read, 0 = not there
 int probe_read(uintptr_t address, uint32_t *value);
 
-// Messages of the kernel. While a program is running, they would disturb its
-// screen. So with print_later(1) we collect them and show them as soon as
-// COMMAND.COM waits for a command
+// Output of the kernel, also into the messages for dmesg, see log.h. While a
+// program is running, it would disturb the screen. So with print_later(1) we collect
+// everything and show it as soon as COMMAND.COM waits for a command
+#define WAITING_SERIAL 1        // nothing for the screen
+#define WAITING_SCREEN 2
 void print_later(int on);
-int  print_waiting(void);       // is anything waiting?
-void print_collected(void);     // and show it now
+int  print_waiting(void);           // is anything waiting? 0 or WAITING_...
+void print_collected(void);         // and show it now
+void print_collected_serial(void);  // the same for WAITING_SERIAL, then repeat the
+                                    // line with the cursor there
+void print_now(void);               // after a crash: do not wait any longer
 void print(const char *s);
 void print_hex(uint32_t v);                 // always 8 digits
 void print_digits(uint32_t v, int digits);  // hexadecimal, lower case

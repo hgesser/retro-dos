@@ -1,0 +1,82 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt DMESG 1
+.Os Retro-DOS
+.Sh NAME
+.Nm dmesg
+.Nd die Meldungen des Kernels zeigen
+.Sh ÜBERSICHT
+.Nm
+.Op Fl x
+.Op Fl l Ar level Ns Op ,...
+.Op Fl f Ar subsystem Ns Op ,...
+.Sh BESCHREIBUNG
+Beim Start und wenn Geräte kommen und gehen, schreibt der Kernel Meldungen in
+einen Puffer.
+.Nm
+zeigt sie an.
+Jede Zeile beginnt mit der Zeit in Sekunden seit dem Einschalten und dem
+Subsystem, also dem Teil des Kernels, von dem die Meldung kommt.
+.Pp
+Es gibt vier Levels.
+Alle erscheinen auch auf den seriellen Schnittstellen, aber nur manche auf dem
+Bildschirm:
+.Bl -column "verbose" "Bildschirm" "etwas Wichtiges funktioniert nicht"
+.It Em Level Ta Em Bildschirm Ta Em Bedeutung
+.It notice Ta nein Ta Information
+.It verbose Ta ja Ta Information, die man gleich sehen soll
+.It warn Ta ja Ta etwas funktioniert nicht, gelb
+.It crit Ta ja Ta etwas Wichtiges funktioniert nicht, rot
+.El
+.Pp
+Während ein Programm läuft, warten neue Meldungen, bis COMMAND.COM wieder
+Befehle annimmt.
+.Nm
+kennt sie schon vorher.
+.Sh OPTIONEN
+.Bl -tag -width "-f subsystem"
+.It Fl l Ar level
+Nur Meldungen mit diesem Level.
+Mehrere Levels werden durch Kommas getrennt.
+.It Fl f Ar subsystem
+Nur Meldungen dieses Subsystems, auch mehrere mit Kommas:
+.Ql drives ,
+.Ql memory ,
+.Ql network ,
+.Ql pci ,
+.Ql screen ,
+.Ql sd ,
+.Ql serial ,
+.Ql system
+und
+.Ql usb .
+.It Fl x
+Auch den Level jeder Meldung zeigen.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Es gibt Meldungen.
+.It 1
+Keine Meldung passt.
+.It 2
+Eine Option ist falsch.
+.El
+.Sh BEISPIELE
+.Dl dmesg \&| less
+.Dl dmesg -l warn,crit
+.Dl dmesg -x -f usb,drives
+.Dl dmesg > d:\eboot.txt
+.Sh GRENZEN
+Der Puffer behält die letzten 256 Meldungen.
+Farben gibt es nur auf dem Bildschirm, nicht in Dateien und Pipes.
+Die Adresse aus dem Netzwerk und die Uhrzeit von
+.Xr ntpdate 1
+stehen nicht im Puffer.
+.Sh SIEHE AUCH
+.Xr df 1 ,
+.Xr ipconfig 1 ,
+.Xr less 1 ,
+.Xr lspci 1 ,
+.Xr lsusb 1

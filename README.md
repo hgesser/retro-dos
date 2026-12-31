@@ -110,6 +110,7 @@ page for every program and command, also [here on GitHub](docs/man/en/README.md)
 | `file` | tells from the content what a file contains |
 | `df` | size and free space of the drives |
 | `lspci`, `lsusb` | devices on the PCI bus and on USB |
+| `dmesg` | messages of the kernel, for example from booting: `dmesg \| less`, only problems with `dmesg -l warn,crit` |
 | `ipconfig` | network adapter with addresses and connection |
 | `arp` | shows which network adapters belong to IP addresses, `arp 192.168.1.1` asks for one |
 | `host` | shows the addresses of a name, for example `host example.org` |

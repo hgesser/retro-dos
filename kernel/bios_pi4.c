@@ -8,6 +8,7 @@
 #include "bios_common.h"
 #include "console.h"
 #include "genet.h"
+#include "log.h"
 #include "mailbox.h"
 #include "mmu.h"
 #include "pcie.h"
@@ -170,8 +171,8 @@ static void pi4_sd_init(void)
     wait(10000);                    // until the voltage is right
 
     int r = common_sd_find(&pi4_sd);
-    if (r == SD_NO_CARD) print("No SD card found.\r\n");
-    if (r == SD_ERROR) common_sd_error();
+    if (r == SD_NO_CARD) log_text(LOG_NOTICE, "sd", "no card found");
+    if (r == SD_ERROR) common_sd_error(LOG_WARN);
 }
 
 // ---- USB ----
@@ -185,8 +186,9 @@ static void pi4_usb_init(void)
     int r = pcie_init();
     if (r == PCIE_MISSING) return;      // QEMU
     if (r != PCIE_OK) {
-        print("PCIe: no link, status ");  print_hex(pcie_status());
-        print("\r\n");
+        log_start(LOG_WARN, "pci");
+        print("no PCIe link, status ");  print_hex(pcie_status());
+        log_end();
         return;
     }
 
@@ -202,11 +204,11 @@ static void pi4_usb_init(void)
 
     uint32_t version;
     if (!probe_read(PCIE_WINDOW, &version)) {
-        print("USB controller: cannot access the registers.\r\n");
+        log_text(LOG_WARN, "usb", "cannot access the controller");
         return;
     }
     if (xhci_init(PCIE_WINDOW, 0) != 0) {
-        print("USB controller: does not start.\r\n");
+        log_text(LOG_WARN, "usb", "the controller does not start");
         return;
     }
     usb_scan();
@@ -230,21 +232,20 @@ static void pi4_net_init(void)
         qemuusb_open(QEMU_USB);         // it can have an adapter there
         return;
     }
-    print("Network: ");
     genet_report();
-    print("\r\n");
     net_mac_known = common_find_mac(net_mac);
     int r = genet_start(PHY_ADDRESS);
     if (net_mac_known) genet_set_mac(net_mac);      // a reset is behind us
     if (r != 0) {
-        print("Network: the PHY does not answer.\r\n");
+        log_text(LOG_WARN, "network", "the PHY does not answer");
         return;
     }
     struct net_info info;
     genet_info(&info);
-    print("Network: PHY ");   print_hex(info.phy_id);
+    log_start(LOG_NOTICE, "network");
+    print("PHY ");            print_hex(info.phy_id);
     print(" at address ");    print_decimal(info.phy_address);
-    print("\r\n");
+    log_end();
     genet_use_memory(net_memory);
 }
 

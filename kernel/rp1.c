@@ -7,6 +7,7 @@
 // Circle (pcie-brcmstb.c, bcm2712.dtsi, bcmpciehostbridge.cpp)
 
 #include "bios.h"
+#include "log.h"
 #include "rp1.h"
 
 // The processor has three PCIe controllers, the RP1 is at the third one
@@ -58,25 +59,29 @@ void rp1_report(void)
 {
     uint32_t v = 0xFFFFFFFF;
     probe_read(RESET_STATE, &v);
-    print("PCIe: reset ");     print_hex(v);
+    log_start(LOG_NOTICE, "pci");
+    print("reset ");           print_hex(v);
     print(", status ");        print_hex(reg(STATUS));
     *(volatile uint32_t *)(PCIE_BASE + DEVICE_SELECT) = 1u << 20;   // bus 1
     print(", device ");        print_hex(reg(DEVICE_CONFIG));
     print(", command ");       print_hex(reg(DEVICE_CONFIG + PCI_COMMAND));
-    print("\r\nPCIe: BAR");
+    log_end();
+    log_start(LOG_NOTICE, "pci");
+    print("BAR");
     for (uint32_t i = 0; i < 3; i++) {
         print(" ");
         print_hex(reg(DEVICE_CONFIG + 0x10 + 4 * i));
     }
-    print("\r\n");
+    log_end();
     for (uint32_t i = 0; i < WINDOWS; i++) {
-        print("PCIe: window ");  print_decimal(i);
+        log_start(LOG_NOTICE, "pci");
+        print("window ");        print_decimal(i);
         print(", bus ");         print_hex(reg(WINDOW_BUS_HIGH + 8 * i));
         print(" ");              print_hex(reg(WINDOW_BUS_LOW + 8 * i));
         print(", processor ");   print_hex(reg(WINDOW_CPU_HIGH + 8 * i));
         print(" ");              print_hex(reg(WINDOW_END_HIGH + 8 * i));
         print(" ");              print_hex(reg(WINDOW_CPU + 4 * i));
-        print("\r\n");
+        log_end();
     }
 }
 
@@ -134,7 +139,8 @@ static void print_register(const char *name, uint32_t offset)
 static void enable_device(void)
 {
     uint32_t buses = reg(PCI_BUSES);
-    print("PCIe: bridge ");         print_hex(reg(0));
+    log_start(LOG_NOTICE, "pci");
+    print("bridge ");               print_hex(reg(0));
     print_register(", command ",    PCI_COMMAND);
     print(", buses ");              print_hex(buses);
     set(PCI_BUSES, (buses & 0xFF000000) | 1u << 16 | 1u << 8 | 0);
@@ -142,7 +148,9 @@ static void enable_device(void)
 
     set(DEVICE_SELECT, 1u << 20);
     uint32_t id = reg(DEVICE_CONFIG);
-    print("\r\nPCIe: device ");     print_hex(id);
+    log_end();
+    log_start(LOG_NOTICE, "pci");
+    print("device ");               print_hex(id);
     print_register(", command ",    DEVICE_CONFIG + PCI_COMMAND);
     print_register(", BAR 1 ",      DEVICE_CONFIG + PCI_BAR1);
     if (id == RP1_ID) {
@@ -155,7 +163,7 @@ static void enable_device(void)
         set(PCI_BUSES, buses);
         print(", numbers restored");
     }
-    print("\r\n");
+    log_end();
 }
 
 uint32_t rp1_read_config(uint32_t bus, uint32_t device, uint32_t function,
@@ -175,13 +183,14 @@ static void enable_power(uintptr_t rp1)
     for (int pin = 42; pin <= 43; pin++) {
         volatile uint32_t *function =
             (volatile uint32_t *)(rp1 + RP1_GPIO + 0x8000 + 8 * (pin - 34) + 4);
-        print("USB power: pin ");  print_decimal(pin);
+        log_start(LOG_NOTICE, "usb");
+        print("power: pin ");      print_decimal(pin);
         print(", function ");      print_hex(*function);
         if ((*function & (0x1F | 0x3F << 12)) != 2) {
             *function = (*function & ~(0x1Fu | 0x3Fu << 12)) | 2;
             print(", now ");       print_hex(*function);
         }
-        print("\r\n");
+        log_end();
     }
 }
 
@@ -198,16 +207,18 @@ static int overlaps(int n)
 
 void rp1_open_memory(uintptr_t rp1)
 {
-    print("PCIe: memory control ");  print_hex(reg(MISC_CONTROL));
-    print("\r\n");
+    log_start(LOG_NOTICE, "pci");
+    print("memory control ");  print_hex(reg(MISC_CONTROL));
+    log_end();
     for (int n = 1; n <= MEMORY_WINDOWS; n++) {
         if (n != 2 && !(reg(MEMORY_LOW(n)) & 0x1F)) continue;   // off
-        print("PCIe: memory ");      print_decimal(n);
+        log_start(LOG_NOTICE, "pci");
+        print("memory ");            print_decimal(n);
         print_register(", bus ",     MEMORY_HIGH(n));
         print_register(" ",          MEMORY_LOW(n));
         print_register(", remap ",   REMAP_HIGH(n));
         print_register(" ",          REMAP_LOW(n));
-        print("\r\n");
+        log_end();
     }
     enable_device();
 

@@ -116,6 +116,7 @@ Zu jedem Programm und Befehl gibt es eine Seite, auch
 | `file` | erkennt am Inhalt, was in einer Datei steckt |
 | `df` | Größe und freier Platz der Laufwerke |
 | `lspci`, `lsusb` | Geräte am PCI-Bus und am USB |
+| `dmesg` | Meldungen des Kernels, zum Beispiel vom Start: `dmesg \| less`, nur Probleme mit `dmesg -l warn,crit` |
 | `ipconfig` | Netzwerkadapter mit Adressen und Verbindung |
 | `arp` | zeigt, welche Netzwerkadapter zu IP-Adressen gehören, `arp 192.168.1.1` fragt nach einer |
 | `host` | zeigt die Adressen zu einem Namen, zum Beispiel `host example.org` |

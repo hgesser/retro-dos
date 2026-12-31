@@ -9,6 +9,7 @@
 #include "clock.h"
 #include "console.h"
 #include "drives.h"
+#include "log.h"
 #include "memory.h"
 #include "net.h"
 #include "rng.h"
@@ -527,6 +528,10 @@ void bdos(struct frame *f)
             break;
         case 0x11C:         // fetch a copy: x0 = pointer
             f->x[0] = (uint64_t)net_capture_next((struct net_capture *)f->x[0]);
+            break;
+        case 0x120:         // message of the kernel: x0 = number from 0, x1 = pointer,
+                            // see log.h
+            f->x[0] = (uint64_t)log_read(f->x[0], (struct log_entry *)f->x[1]);
             break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;

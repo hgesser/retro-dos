@@ -9,6 +9,7 @@
 #include "bios.h"
 #include "drives.h"
 #include "file.h"
+#include "log.h"
 #include "partition.h"
 #include "path.h"
 #include "usb.h"
@@ -19,6 +20,10 @@
 #define DEVICES    (DEV_USB + USB_DISKS)
 
 // ---- Messages ----
+
+// At boot the screen stays empty. After that people want to see which letter a stick
+// has got
+static int news = LOG_NOTICE;
 
 static void print_size(const struct volume *v)
 {
@@ -63,7 +68,7 @@ static void print_partition(int dev, const struct partition *p)
 static void print_letter(int drive)
 {
     const char letter[] = { 'A' + drive, 0 };
-    print("Drive ");  print(letter);  print(": ");
+    print(letter);  print(": ");
 }
 
 static void print_drive(int drive, int dev, const struct partition *p)
@@ -71,6 +76,7 @@ static void print_drive(int drive, int dev, const struct partition *p)
     const struct volume *v = get_drive(drive);
     char label[12];
     fat_label(v, label);
+    log_start(news, "drives");
     print_letter(drive);
     print_partition(dev, p);
     print(", ");
@@ -79,30 +85,34 @@ static void print_drive(int drive, int dev, const struct partition *p)
         print(", ");
         print(label);
     }
-    print("\r\n");
+    log_end();
 }
 
 // There was nothing for us on the medium: why?
 static void explain(int dev, const struct partition *list, int count)
 {
     if (count == PART_UNREADABLE) {
+        log_start(LOG_WARN, "drives");
         print_medium(dev);
-        print(": cannot be read\r\n");
+        print(": cannot be read");
+        log_end();
         return;
     }
     if (count == PART_NONE) {
         static const struct partition whole;
+        log_start(news, "drives");
         print_medium(dev);
         print(": no partitions, file system ");
         print(partition_system(dev, &whole));
-        print("\r\n");
+        log_end();
         return;
     }
     for (int i = 0; i < count; i++) {
+        log_start(news, "drives");
         print_partition(dev, &list[i]);
         print(": file system ");
         print(partition_system(dev, &list[i]));
-        print("\r\n");
+        log_end();
     }
 }
 
@@ -126,8 +136,10 @@ static int add(int first, int dev, const struct partition *p)
     if (drive < 0) {
         struct volume v;
         if (fat_mount(&v, dev, p->start) != 0) return -1;
+        log_start(LOG_WARN, "drives");
         print_partition(dev, p);
-        print(": no drive letter left\r\n");
+        print(": no drive letter left");
+        log_end();
         return 0;
     }
     if (drive_mount(drive, dev, p->start) != 0) return -1;
@@ -144,7 +156,7 @@ void ramdisk_init(void)
             partition_of[0] = list[i].number;
             return;
         }
-    print("Drive A: not found.\r\n");
+    log_text(LOG_CRIT, "drives", "A: not found");
 }
 
 int drive_place(int drive, struct drive_place *place)
@@ -172,8 +184,10 @@ static void remove(int dev)
         if (!v || v->dev != dev) continue;
         file_forget(v);
         drive_unmount(d);
+        log_start(news, "drives");
         print_letter(d);
-        print("removed\r\n");
+        print("removed");
+        log_end();
     }
 }
 
@@ -213,4 +227,5 @@ void drives_update(void)
         for (int i = 0; i < count; i++)
             if (list[i].start + 1 != done[dev]) add(DRIVE_USB, dev, &list[i]);
     }
+    news = LOG_VERBOSE;
 }

@@ -8,6 +8,7 @@
 // ---- Console: screen, USB keyboard and serial ports ----
 
 void common_conout(char c);
+void common_screen_put(char c);      // only the screen, not the serial ports
 void common_symbol(uint8_t c);
 int  common_conready(void);
 char common_conin(void);
@@ -43,7 +44,7 @@ struct sd_slot {
     void (*power)(int on);
 };
 int  common_sd_find(const struct sd_slot *slot);
-void common_sd_error(void);         // show which command has failed
+void common_sd_error(int level);    // report which command has failed, see log.h
 void common_sd_poll(const struct sd_slot *slot);
 uint32_t common_sd_medium(void);    // number of the card, 0 = none
 

@@ -224,6 +224,10 @@ int read_line(uint8_t *buf, int in_shell)
         // Only show messages while nothing has been typed yet. After that the
         // line counts as empty, and COMMAND.COM shows the prompt again
         if (in_shell && length == 0 && !key_or_message()) {
+            if (print_waiting() == WAITING_SERIAL) {
+                print_collected_serial();
+                continue;
+            }
             buf[1] = buf[2] = 0;
             print("\r\n");
             print_collected();

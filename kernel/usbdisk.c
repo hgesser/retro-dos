@@ -5,6 +5,7 @@
 // bytes)
 
 #include "bios.h"
+#include "log.h"
 #include "mmu.h"
 #include "timer.h"
 #include "usb.h"
@@ -181,13 +182,15 @@ static int wait_ready(struct disk *k)
     }
 }
 
-static void message(const struct disk *k, const char *s)
+static void message(int level, const struct disk *k, const char *s)
 {
-    print("USB device ");  print_decimal(usb_number(k->device));
+    log_start(level, "usb");
+    print("device ");      print_decimal(usb_number(k->device));
     if (k->units > 1) {
         print(", slot ");  print_decimal(k->unit + 1);
     }
     print(s);
+    log_end();
 }
 
 // Read the size of a new medium
@@ -195,7 +198,7 @@ static void start_medium(struct disk *k)
 {
     if (run(k, READ_CAPACITY, 0, 1, 8) != 0) return;    // again next time
     if (get32be(&data[4]) != BLOCK) {
-        message(k, ": no blocks of 512 bytes\r\n");
+        message(LOG_WARN, k, ": no blocks of 512 bytes");
         k->unusable = 1;
         return;
     }
@@ -216,7 +219,7 @@ void usbdisk_add(struct usb_device *d, uint32_t interface)
         struct disk *k = disks;
         while (k < disks + USB_DISKS && k->device) k++;
         if (k == disks + USB_DISKS) {
-            print("USB: too many media.\r\n");
+            log_text(LOG_WARN, "usb", "too many media");
             return;
         }
         *k = (struct disk){ .device = d, .interface = interface,
@@ -226,8 +229,8 @@ void usbdisk_add(struct usb_device *d, uint32_t interface)
             start_medium(k);
             continue;
         }
-        message(k, r == NO_MEDIUM ? ": no medium inserted\r\n"
-                                  : ": storage is not ready\r\n");
+        if (r == NO_MEDIUM) message(LOG_NOTICE, k, ": no medium inserted");
+        else                message(LOG_WARN, k, ": storage is not ready");
         if (k->gone) return;
     }
 }

@@ -13,6 +13,7 @@
 #include "bdos.h"
 #include "bios.h"
 #include "gem.h"
+#include "log.h"
 #include "phy.h"
 #include "timer.h"
 
@@ -146,11 +147,13 @@ int gem_open(uintptr_t base)
 
 void gem_report(void)
 {
-    print("version ");     print_hex(REG(VERSION));
+    log_start(LOG_NOTICE, "network");
+    print("GEM, version ");  print_hex(REG(VERSION));
     print(", config ");    print_hex(REG(CONFIG));
     print(", status ");    print_hex(REG(STATUS));
     print(", design ");    print_hex(REG(DESIGN1));
     print(" ");            print_hex(REG(DESIGN6));
+    log_end();
 }
 
 int gem_get_mac(uint8_t *mac)
@@ -177,8 +180,9 @@ int gem_start(uint32_t address)
         if (micros() - start > 200000) return -1;
     uint32_t before;
     phy_delays(&bus, phy, 1, 1, &before);
-    print("Network: delays of the PHY ");  print_hex(before);
-    print("\r\n");
+    log_start(LOG_NOTICE, "network");
+    print("delays of the PHY ");  print_hex(before);
+    log_end();
     phy_start(&bus, phy);
     return 0;
 }

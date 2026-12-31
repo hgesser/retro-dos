@@ -5,6 +5,7 @@
 #include "bios.h"
 #include "bios_common.h"
 #include "console.h"
+#include "log.h"
 #include "mailbox.h"
 #include "sd.h"
 #include "serial.h"
@@ -39,15 +40,16 @@ static void blink_cursor(void)
     show_cursor(t > 0 && t % 10 < 6);       // twentieths of a second
 }
 
-void common_conout(char c)
+void common_screen_put(char c)
 {
     show_cursor(0);
     last_output = counter();
-
-    // send to framebuffer
     console_put(c);
+}
 
-    // send to serial console
+void common_conout(char c)
+{
+    common_screen_put(c);
     serial_put(c);
 }
 
@@ -118,8 +120,10 @@ void common_print_speed(void)
 {
     uint32_t speed = mbox_tag(TAG_CLOCK_MEASURED, CLOCK_ARM, 0);
     if (!speed) return;
-    print("Processor: ");  print_decimal((speed + 500000) / 1000000);
-    print(" MHz\r\n");
+    log_start(LOG_NOTICE, "system");
+    print("processor at ");  print_decimal((speed + 500000) / 1000000);
+    print(" MHz");
+    log_end();
 }
 
 // ---- SD card ----
@@ -134,11 +138,12 @@ int common_sd_find(const struct sd_slot *slot)
     return r;
 }
 
-void common_sd_error(void)
+void common_sd_error(int level)
 {
-    print("SD card: error in command ");  print_hex(sd_failed_command);
-    print(", status ");                     print_hex(sd_failed_status);
-    print("\r\n");
+    log_start(level, "sd");
+    print("error in command ");  print_hex(sd_failed_command);
+    print(", status ");          print_hex(sd_failed_status);
+    log_end();
 }
 
 // While the card is being inserted, two failures are fine. After that try only
@@ -163,7 +168,7 @@ void common_sd_poll(const struct sd_slot *slot)
     slot->power(0);
     wait(20000);
     slot->power(1);
-    if (++errors == 3) common_sd_error();
+    if (++errors == 3) common_sd_error(LOG_WARN);
     if (errors >= 3) pause = 5;
 }
 
@@ -185,7 +190,8 @@ void common_print_mac(const uint8_t *mac)
 int common_find_mac(uint8_t *mac)
 {
     mbox_tag(TAG_MAC_ADDRESS, 0, 0);
-    print("Network: address from the firmware ");
+    log_start(LOG_NOTICE, "network");
+    print("address from the firmware ");
     print_hex(mbox[1]);             // 80000000 = message understood
     print(" ");
     print_hex(mbox[4]);             // 80000006 = tag answered, 6 bytes
@@ -196,7 +202,7 @@ int common_find_mac(uint8_t *mac)
         any |= mac[i];
     }
     common_print_mac(mac);
-    print("\r\n");
+    log_end();
     return mbox[1] == 0x80000000 && mbox[4] >> 31
            && any && !(mac[0] & 1);     // bit 0 = for groups of receivers
 }

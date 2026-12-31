@@ -5,6 +5,7 @@
 #include "bios.h"
 #include "cp437.h"
 #include "ids.h"
+#include "log.h"
 #include "usbkbd.h"
 #include "mmu.h"
 #include "timer.h"
@@ -166,6 +167,7 @@ static void list(struct usb_device *d, uint32_t vendor_text,
     if (!d->vendor[0])  read_string(d, vendor_text, d->vendor);
     if (!d->product[0]) read_string(d, product_text, d->product);
 
+    log_start(LOG_NOTICE, "usb");
     print("Bus 00");
     print_decimal(bus_number(d));
     print(" Device ");
@@ -177,7 +179,7 @@ static void list(struct usb_device *d, uint32_t vendor_text,
     print(":");      print_digits(d->id & 0xFFFF, 4);
     print(" ");      print(d->vendor[0] ? d->vendor : "Unknown vendor");
     print(" ");      print(d->product[0] ? d->product : "Unknown device");
-    print("\r\n");
+    log_end();
 }
 
 int usb_device_info(uint32_t n, struct usb_info *info)
@@ -352,7 +354,7 @@ static void attach(struct usb_device *hub, uint32_t port, uint32_t speed)
     struct usb_device *d = devices;
     while (d < devices + MAX_DEVICES && d->slot) d++;
     if (d == devices + MAX_DEVICES) {
-        print("USB: too many devices.\r\n");
+        log_text(LOG_WARN, "usb", "too many devices");
         return;
     }
 
@@ -370,8 +372,10 @@ static void attach(struct usb_device *hub, uint32_t port, uint32_t speed)
         }
     }
     if (xhci_add_device(d) != 0 || setup_device(d) != 0) {
-        print("USB: device on port ");  print_decimal(port);
-        print(" does not answer.\r\n");
+        log_start(LOG_WARN, "usb");
+        print("device on port ");  print_decimal(port);
+        print(" does not answer");
+        log_end();
         detach(d);
     }
 }

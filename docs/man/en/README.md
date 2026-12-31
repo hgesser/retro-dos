@@ -19,6 +19,7 @@
 | [`del`, `erase`](del.md) | delete files |
 | [`df`](df.md) | show the size and free space of drives |
 | [`dir`](dir.md) | list the files in a directory |
+| [`dmesg`](dmesg.md) | show the messages of the kernel |
 | [`echo`](echo.md) | show a text, or switch the display of commands |
 | [`edit`](edit.md) | edit text files |
 | [`exit`](exit.md) | leave COMMAND.COM |

@@ -1,0 +1,79 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt DMESG 1
+.Os Retro-DOS
+.Sh NAME
+.Nm dmesg
+.Nd show the messages of the kernel
+.Sh SYNOPSIS
+.Nm
+.Op Fl x
+.Op Fl l Ar level Ns Op ,...
+.Op Fl f Ar subsystem Ns Op ,...
+.Sh DESCRIPTION
+At boot, and when devices come and go, the kernel writes messages into a buffer.
+.Nm
+shows them.
+Each line starts with the time in seconds since power-on and the subsystem,
+the part of the kernel that has written the message.
+.Pp
+There are four levels.
+All of them appear on the serial ports, too, but only some on the screen:
+.Bl -column "verbose" "screen" "something important does not work"
+.It Em Level Ta Em Screen Ta Em Meaning
+.It notice Ta no Ta information
+.It verbose Ta yes Ta information that you should see at once
+.It warn Ta yes Ta something does not work, shown in yellow
+.It crit Ta yes Ta something important does not work, shown in red
+.El
+.Pp
+While a program is running, new messages wait until COMMAND.COM shows its prompt.
+.Nm
+already knows them before that.
+.Sh OPTIONS
+.Bl -tag -width "-f subsystem"
+.It Fl l Ar level
+Only messages of this level.
+Several levels are separated by commas.
+.It Fl f Ar subsystem
+Only messages of this subsystem, also several with commas:
+.Ql drives ,
+.Ql memory ,
+.Ql network ,
+.Ql pci ,
+.Ql screen ,
+.Ql sd ,
+.Ql serial ,
+.Ql system
+and
+.Ql usb .
+.It Fl x
+Also show the level of each message.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+There are messages.
+.It 1
+No message matches.
+.It 2
+An option is wrong.
+.El
+.Sh EXAMPLES
+.Dl dmesg \&| less
+.Dl dmesg -l warn,crit
+.Dl dmesg -x -f usb,drives
+.Dl dmesg > d:\eboot.txt
+.Sh LIMITATIONS
+The buffer keeps the last 256 messages.
+Colors only appear on the screen, not in files and pipes.
+The address from the network and the time from
+.Xr ntpdate 1
+are not in the buffer.
+.Sh SEE ALSO
+.Xr df 1 ,
+.Xr ipconfig 1 ,
+.Xr less 1 ,
+.Xr lspci 1 ,
+.Xr lsusb 1

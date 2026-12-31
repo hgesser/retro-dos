@@ -13,6 +13,7 @@
 #include "bdos.h"
 #include "bios.h"
 #include "genet.h"
+#include "log.h"
 #include "phy.h"
 #include "timer.h"
 
@@ -172,7 +173,7 @@ static void dma_stop(uint32_t list)
     uint64_t start = micros();
     while (!(get(list + COMMON + DMA_STATUS) & DMA_OFF))
         if (micros() - start > 5000) {
-            print("Network: the controller does not stop.\r\n");
+            log_text(LOG_WARN, "network", "the controller does not stop");
             return;
         }
 }
@@ -192,13 +193,15 @@ int genet_open(uintptr_t base)
 
 void genet_report(void)
 {
-    print("version ");        print_hex(get(VERSION));
+    log_start(LOG_NOTICE, "network");
+    print("GENET, version ");  print_hex(get(VERSION));
     print(", port ");         print_hex(get(PORT));
     print(", lines ");        print_hex(get(LINES));
     print(", received ");     print_hex(get(LIST_RECEIVE + SETTINGS + RECEIVE_IN));
     print(" ");               print_hex(get(LIST_RECEIVE + SETTINGS + RECEIVE_OUT));
     print(", sent ");         print_hex(get(LIST_SEND + SETTINGS + SEND_IN));
     print(" ");               print_hex(get(LIST_SEND + SETTINGS + SEND_OUT));
+    log_end();
 }
 
 void genet_set_mac(const uint8_t *mac)
@@ -242,8 +245,9 @@ int genet_start(uint32_t address)
         if (micros() - start > 200000) return -1;
     uint32_t before;
     phy_delays(&bus, phy, 1, 0, &before);
-    print("Network: delays of the PHY ");  print_hex(before);
-    print("\r\n");
+    log_start(LOG_NOTICE, "network");
+    print("delays of the PHY ");  print_hex(before);
+    log_end();
     phy_start(&bus, phy);
     return 0;
 }

@@ -19,6 +19,7 @@
 | [`del`, `erase`](del.md) | Dateien löschen |
 | [`df`](df.md) | Größe und freien Platz der Laufwerke zeigen |
 | [`dir`](dir.md) | Dateien eines Verzeichnisses auflisten |
+| [`dmesg`](dmesg.md) | die Meldungen des Kernels zeigen |
 | [`echo`](echo.md) | einen Text zeigen oder die Anzeige der Befehle schalten |
 | [`edit`](edit.md) | Textdateien bearbeiten |
 | [`exit`](exit.md) | COMMAND.COM verlassen |

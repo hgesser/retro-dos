@@ -11,6 +11,7 @@
 // block or refers to a table of the next level
 
 #include "bios.h"
+#include "log.h"
 #include "mmu.h"
 
 #define PAGE       4096UL
@@ -51,7 +52,7 @@ static uint64_t *table_below(uint64_t *entry, uint64_t size)
     if ((*entry & (VALID | TABLE)) == (VALID | TABLE))
         return (uint64_t *)(*entry & ADDRESS);
     if (tables_used == TABLES) {
-        print("MMU: not enough tables\r\n");
+        log_text(LOG_CRIT, "memory", "not enough tables for the MMU");
         for (;;) asm volatile("wfe");
     }
     uint64_t *t = tables[tables_used++];
