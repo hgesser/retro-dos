@@ -5,8 +5,9 @@ Retro DOS for the Raspberry Pi family
 *[Deutsche Fassung](README.de.md)*
 
 Retro-DOS is a small operating system in the style of MS-DOS that runs directly
-on the Raspberry Pi, without Linux. It does not run old DOS programs: kernel and
-programs are written in C and run as 64-bit code (AArch64).
+on the Raspberry Pi, without Linux. Kernel and
+programs are written in C and run as 64-bit code (AArch64), but it can also
+run MS-DOS programs (x86) through an emulation layer.
 
 It is tested on a **Raspberry Pi 400**, on a **Raspberry Pi 500** and in QEMU
 (`raspi4b`). The Raspberry Pi 5 uses the same code as the Pi 500, but has not been
