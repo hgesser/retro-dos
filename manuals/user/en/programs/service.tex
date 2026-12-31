@@ -1,0 +1,49 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{service}{servers in the background}
+\index{Service}
+If you start \prog{httpserv} by hand, the command line is busy until it ends. With \code{service} a server runs in the background
+instead, and you go on working as usual. For this you connect it with a \emph{port}, the number under which other devices reach it.
+Web servers usually have~80, SSH servers~22:
+\begin{screen}
+C:\>¦i‹service 80 httpserv -doc_root c:\www -dir_indexes›
+\end{screen}
+The server only starts when somebody connects, and ends when nobody has come for a while. It starts again at the next visit.
+
+\section{Showing and Removing Services}
+Without parameters \code{service} shows what is set up:
+\begin{screen}
+C:\>¦i‹service›
+ Port  State                    Program
+   22  runs                     A:\dos\sshd.com
+       connected with 192.168.1.5, port 62133
+   80  waits                    A:\dos\httpserv.com -doc_root c:\www -dir_indexes
+\end{screen}
+“waits” means that nobody is there at the moment. \code{off} removes a service. This also ends its connections:
+\begin{screen}
+C:\>¦i‹service 80 off›
+\end{screen}
+To change the options of a service, first remove it and then set it up again.
+
+\section{Messages}
+A service writes nothing to the screen. \prog{dmesg} shows who was there and when, and what the server reported:
+\begin{screen}
+C:\>¦i‹dmesg -f service›
+[   15.973316] service: port 80, 192.168.1.5: A:\dos\httpserv.com
+\end{screen}
+
+\section{Services at Every Start}
+\RD{} forgets all services when you switch off. So write the commands into \file{c:\start.bat}, see section~\ref{sec:startbat}:
+\begin{screen}
+set HOME=c:\
+service 22 sshd
+service 80 httpserv -doc_root c:\www -dir_indexes
+\end{screen}
+A service remembers the current directory and the variables from the moment when you set it up. This is why the line with
+\code{set} has to come before \code{service}.
+
+\begin{note}
+Only one service runs at a time. While somebody is working with \prog{sshd}, the web server cannot be reached: the browser waits
+for ten seconds and then reports an error.
+\end{note}
+\reference{service}

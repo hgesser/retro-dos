@@ -10,7 +10,8 @@ C:\>¦i‹httpserv -doc_root c:\www -dir_indexes›
 The line \code{Address} contains what to enter in the browser of the other device. With \cmd{-dir_indexes} you see a list of the files there. Without this
 option the server only shows directories that have a page of their own named \file{index.htm} or \file{index.html}.
 
-The server runs until you end it with \key{Ctrl}+\key{C}. Until then you cannot do anything else.
+The server runs until you end it with \key{Ctrl}+\key{C}. Until then you cannot do anything else. To have it run in the
+background, set it up with \prog{service}.
 \begin{warning}
 Everybody in the network can read everything in this directory, and nothing is encrypted. Never share a whole drive with private files, and do not make
 the server available from the internet.

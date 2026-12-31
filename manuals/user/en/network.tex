@@ -155,10 +155,11 @@ Not every program protects what it transfers:
 \begin{tabular}{@{}lp{0.62\linewidth}@{}}
 \toprule
 Program & Transfer\\\midrule
-\prog{ssh}, \prog{scp} & always encrypted\\
+\prog{ssh}, \prog{scp}, \prog{sshd} & always encrypted\\
 \prog{wget}, \prog{netsurf} & encrypted with \code{https://}, open with \code{http://}\\
 \prog{httpserv}, \prog{netcat}, \prog{ircjr} & open, others in the network can read it\\
 \bottomrule
 \end{tabular}
 
-\RD{} accepts connections from outside only while a program is waiting for them, for example \code{httpserv} or \code{netcat}.
+\RD{} accepts connections from outside only while a program is waiting for them, for example \code{httpserv} or \code{netcat}, or if you
+have set up a service with \prog{service}. \cmd{service} without parameters shows which ones there are.

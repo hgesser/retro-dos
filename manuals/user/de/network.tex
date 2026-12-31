@@ -159,10 +159,11 @@ Nicht jedes Programm schützt, was es überträgt:
 \begin{tabular}{@{}lp{0.62\linewidth}@{}}
 \toprule
 Programm & Übertragung\\\midrule
-\prog{ssh}, \prog{scp} & immer verschlüsselt\\
+\prog{ssh}, \prog{scp}, \prog{sshd} & immer verschlüsselt\\
 \prog{wget}, \prog{netsurf} & verschlüsselt bei \code{https://}, offen bei \code{http://}\\
 \prog{httpserv}, \prog{netcat}, \prog{ircjr} & offen, andere im Netzwerk können mitlesen\\
 \bottomrule
 \end{tabular}
 
-Verbindungen von außen nimmt \RD{} nur an, solange ein Programm darauf wartet, zum Beispiel \code{httpserv} oder \code{netcat}.
+Verbindungen von außen nimmt \RD{} nur an, solange ein Programm darauf wartet, zum Beispiel \code{httpserv} oder \code{netcat},
+oder wenn du mit \prog{service} einen Dienst eingerichtet hast. \cmd{service} ohne Parameter zeigt, welche es gibt.

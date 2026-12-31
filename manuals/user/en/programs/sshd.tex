@@ -1,0 +1,108 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{sshd}{working from another computer}
+\index{Remote access}
+\prog{ssh} takes you from \RD{} to other computers, \code{sshd} is the opposite direction: you sit at a computer with Linux, macOS or
+Windows and use your Pi from there. You can also copy files this way without taking out the SD card. The connection is encrypted, and
+the other computer only needs the programs \code{ssh} and \code{scp}, which are usually there already.
+
+\section{Setting It Up}
+You can only log in with a key, not with a password. The other computer keeps the private part, \RD{} gets the public one.
+\begin{enumerate}
+\item On the Pi, choose where the keys are stored, and start \code{sshd} once by hand. On drive A: they would be lost when you switch
+  off:
+\begin{screen}
+C:\>¦i‹set HOME=c:\›
+C:\>¦i‹sshd›
+New key of this computer: c:\.ssh\ssh_host_ed25519_key
+This computer has the key:
+SHA256:aVcodMOt0hgJh/rm1L/oDTd+C0hIhoskYPjB1MPQcIs ssh-ed25519
+
+Keys that may log in: 0, in c:\.ssh\authorized_keys
+...
+\end{screen}
+  The line with \code{SHA256} is the fingerprint of your Pi. You will need it in a moment.
+\item On the other computer, look into the directory \file{.ssh} of your user for a file \file{id_ed25519.pub}. If there is none,
+  create the key:
+\begin{screen}
+ssh-keygen -t ed25519
+\end{screen}
+\item Copy \file{id_ed25519.pub} to a USB stick with FAT32. Do not take the file without \code{.pub}, this is the private part. Plug
+  the stick into the Pi and append the key to the list. Here the stick is drive D:
+\begin{screen}
+C:\>¦i‹type d:\id_ed25519.pub >> c:\.ssh\authorized_keys›
+\end{screen}
+  Repeat this for more computers. Every key has a line of its own.
+\item Switch the server on, and look up the address of the Pi:
+\begin{screen}
+C:\>¦i‹service 22 sshd›
+C:\>¦i‹ipconfig›
+\end{screen}
+\end{enumerate}
+To have the server always running, put the lines with \code{set} and \code{service} into \file{c:\start.bat}, see
+chapter~\ref{man:service}.
+
+\begin{warning}
+Whoever logs in can do everything that you can do at the keyboard, including deleting files. Only add keys that you trust, and do not
+make the port available from the internet without need.
+\end{warning}
+
+\section{Working}
+On the other computer, enter the address of the Pi. The name before the \code{@} does not matter:
+\begin{screen}
+ssh pi@192.168.1.20
+\end{screen}
+The first time it shows a fingerprint and asks whether you trust this computer. Compare it with the one that \code{sshd} showed on the
+Pi.
+
+After that you see exactly what is on the screen of the Pi. It is not a second session: what you type appears there, too, and the
+other way round. Programs such as \prog{edit} and \prog{nc} work as well. Graphics, for example of \prog{netsurf}, are only visible at
+the Pi. The screen has 80 columns and 30 lines, so make the window at least this large.
+
+To leave, press \key{Enter} and then type \code{\textasciitilde.} (tilde and dot), or close the window. If a program is running on the
+Pi, it goes on. \cmd{exit} does not end the connection, because it goes to COMMAND.COM on the Pi.
+
+\section{Copying Files}\label{sec:sshdcopy}
+This is done from the other computer, too. After the colon comes the path on the Pi, with the drive and forward slashes:
+\begin{screen}
+scp letter.txt pi@192.168.1.20:c:/texts/
+scp -r pi@192.168.1.20:c:/texts .
+\end{screen}
+The first command copies a letter to the Pi, the second one fetches the whole directory \file{texts}. Existing files are overwritten
+without asking.
+
+With \code{sftp} you can look around first. \code{ls /} shows the drives:
+\begin{screen}
+sftp> ¦i‹ls /›
+/a:  /c:
+sftp> ¦i‹cd c:/texts›
+sftp> ¦i‹get letter.txt›
+sftp> ¦i‹bye›
+\end{screen}
+Do you prefer the mouse? Programs with windows such as FileZilla can do this, too. Choose the protocol SFTP there, port~22, and
+logging in with your key file.
+
+\section{Working and Copying at the Same Time}
+\RD{} accepts only one connection at a time, so \code{scp} does not get through while a session is open. On Linux and macOS both can
+share one connection. For this, enter the following in \file{.ssh/config} on the other computer:
+\begin{screen}
+Host retro
+  HostName 192.168.1.20
+  User pi
+  ControlMaster auto
+  ControlPath ~/.ssh/%C
+\end{screen}
+After that the short name is enough, too: \cmd{ssh retro} and, in a second window, \cmd{scp letter.txt retro:c:/}.
+
+\section{If It Does Not Work}
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[\code{Permission denied (publickey)}] The Pi does not know the key. \cmd{sshd} shows how many there are and in which file. If
+  this is on drive A:, \code{set HOME} is missing. Set it, then remove the service with \cmd{service 22 off} and set it up again.
+\item[\code{REMOTE HOST IDENTIFICATION HAS CHANGED}] The Pi has a new key, for example because the old one was on A:. If you know that
+  this is the reason, \cmd{ssh-keygen -R 192.168.1.20} on the other computer forgets the old one.
+\item[\code{exec request failed}] Single commands such as \cmd{ssh pi@192.168.1.20 dir} are not possible. Log in without a command.
+\item[No answer] Check with \cmd{service} whether the service is set up and whether somebody is connected already. If another computer
+  has suddenly disappeared, \RD{} notices this after 45 seconds.
+\end{description}
+\cmd{dmesg -f sshd} shows what the server itself has to say.
+\reference{sshd}

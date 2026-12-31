@@ -11,6 +11,8 @@ C:\>¦i‹scp -r pi@192.168.1.10:photos c:\photos›
 The first command copies the letter to the home directory on the other computer. The colon at the end is important. The second one fetches a file, the third
 one a whole directory, which must not exist on C: yet.
 
+If you sit at the other computer and want to copy from there, see section~\ref{sec:sshdcopy}.
+
 Login and fingerprint are as with \prog{ssh}. If you copy often, a key of your own saves you the passwords, see \prog{ssh-keygen}.
 \begin{warning}
 \code{scp} overwrites existing files without asking.

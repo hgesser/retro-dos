@@ -1,0 +1,51 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{service}{Server im Hintergrund}
+\index{Dienst}
+Startest du \prog{httpserv} von Hand, ist die Kommandozeile so lange belegt. Mit \code{service} läuft ein Server dagegen im
+Hintergrund, und du arbeitest normal weiter. Dazu verbindest du ihn mit einem \emph{Port}, also der Nummer, unter der andere
+Geräte ihn erreichen. Webserver benutzen meistens~80, SSH-Server~22:
+\begin{screen}
+C:\>¦i‹service 80 httpserv -doc_root c:\www -dir_indexes›
+\end{screen}
+Der Server startet erst, wenn sich jemand verbindet, und endet, wenn eine Weile niemand mehr kommt. Beim nächsten Besuch startet
+er wieder.
+
+\section{Dienste ansehen und entfernen}
+Ohne Parameter zeigt \code{service}, was eingerichtet ist:
+\begin{screen}
+C:\>¦i‹service›
+ Port  Zustand                  Programm
+   22  läuft                    A:\dos\sshd.com
+       verbunden mit 192.168.1.5, Port 62134
+   80  wartet                   A:\dos\httpserv.com -doc_root c:\www -dir_indexes
+\end{screen}
+„wartet“ heißt, dass gerade niemand da ist. Mit \code{off} entfernst du einen Dienst. Bestehende Verbindungen enden dabei:
+\begin{screen}
+C:\>¦i‹service 80 off›
+\end{screen}
+Möchtest du die Optionen eines Dienstes ändern, entferne ihn zuerst und richte ihn dann neu ein.
+
+\section{Meldungen}
+Ein Dienst schreibt nichts auf den Bildschirm. Wer wann da war und was der Server gemeldet hat, zeigt \prog{dmesg}:
+\begin{screen}
+C:\>¦i‹dmesg -f service›
+[   16.415896] service: port 80, 192.168.1.5: A:\dos\httpserv.com
+\end{screen}
+
+\section{Dienste bei jedem Start}
+Beim Ausschalten vergisst \RD{} alle Dienste. Schreibe die Befehle deshalb in \file{c:\start.bat}, siehe
+Abschnitt~\ref{sec:startbat}:
+\begin{screen}
+set HOME=c:\
+service 22 sshd
+service 80 httpserv -doc_root c:\www -dir_indexes
+\end{screen}
+Ein Dienst merkt sich das aktuelle Verzeichnis und die Variablen aus dem Moment, in dem du ihn einrichtest. Die Zeile mit
+\code{set} muss deshalb vor \code{service} stehen.
+
+\begin{note}
+Es läuft immer nur ein Dienst gleichzeitig. Solange jemand über \prog{sshd} arbeitet, ist der Webserver also nicht zu
+erreichen: Der Browser wartet zehn Sekunden und meldet dann einen Fehler.
+\end{note}
+\reference{service}

@@ -8,8 +8,7 @@
 
 # SYNOPSIS
 
-**service 22**  
-**sshd**  
+**service 22 sshd**  
 **sshd**
 
 # DESCRIPTION

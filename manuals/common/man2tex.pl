@@ -46,7 +46,7 @@ sub text {
 
 my %OPEN = (Nm => '{\ttfamily\bfseries ', Cm => '{\ttfamily\bfseries ', Fl => '{\ttfamily\bfseries ',
     Ic => '{\ttfamily\bfseries ', Li => '{\ttfamily ', Ev => '{\ttfamily ', Pa => '{\ttfamily ',
-    Ar => '{\itshape ', Em => '{\itshape ', Nd => '{', No => '{');
+    Ar => '{\itshape ', Em => '{\itshape ', Nd => '{', No => '{', An => '{');
 my ($out, $skip, $xref, @close) = ('', 0, 0);
 my $columns = 0;                    # cells of a table so far in this line
 
