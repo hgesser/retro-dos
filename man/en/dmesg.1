@@ -38,6 +38,7 @@ Only messages of this level.
 Several levels are separated by commas.
 .It Fl f Ar subsystem
 Only messages of this subsystem, also several with commas:
+.Ql core ,
 .Ql drives ,
 .Ql memory ,
 .Ql network ,
@@ -45,9 +46,12 @@ Only messages of this subsystem, also several with commas:
 .Ql screen ,
 .Ql sd ,
 .Ql serial ,
+.Ql service ,
 .Ql system
 and
 .Ql usb .
+Programs that run on the second core of the processor have their own name here, see
+.Xr service 1 .
 .It Fl x
 Also show the level of each message.
 .El

@@ -22,6 +22,20 @@ Nothing is encrypted, not even passwords.
 So do not open
 .Nm
 to the internet.
+.Sh AS A SERVICE
+With
+.Xr service 1
+the server only runs when somebody comes, and you can go on working meanwhile:
+.Pp
+.Dl service 80 httpserv -doc_root d:\ewww
+.Pp
+It always takes the port of the service, and it ends two seconds after the last visit.
+.Xr dmesg 1
+only shows its errors.
+For all requests, set
+.Ql HTTPSERV_LOG_FILE
+in the settings, or
+.Ql HTTPSERV_VERBOSITY medium .
 .Sh OPTIONS
 .Bl -tag -width "-doc_root directory"
 .It Fl doc_root Ar directory
@@ -68,4 +82,5 @@ The options have priority.
 .Dl httpserv -doc_root d:\ewww -dir_indexes
 .Sh SEE ALSO
 .Xr ipconfig 1 ,
+.Xr service 1 ,
 .Xr wget 1

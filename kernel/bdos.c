@@ -13,6 +13,7 @@
 #include "log.h"
 #include "memory.h"
 #include "net.h"
+#include "service.h"
 #include "rng.h"
 #include "timer.h"
 #include "usbkbd.h"
@@ -577,6 +578,20 @@ void bdos(struct frame *f)
             break;
         case 0x125:         // end the program there: x0 = number of the core
             f->x[0] = (uint64_t)core_stop((uint32_t)f->x[0]);
+            break;
+        case 0x126:         // start a program for every visitor of a port: x0 = pointer
+            {
+                const struct service *s = (const struct service *)f->x[0];
+                f->x[0] = (uint64_t)(s->program ? service_add(s)
+                                                : service_remove(s->port));
+            }
+            break;
+        case 0x127:         // tell about a service: x0 = number, x1 = pointer
+            f->x[0] = (uint64_t)service_get((uint32_t)f->x[0],
+                                            (struct service_info *)f->x[1]);
+            break;
+        case 0x128:         // which service am I? Returns its port, 0 = none
+            f->x[0] = (uint64_t)service_port();
             break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;

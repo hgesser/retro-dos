@@ -79,6 +79,7 @@ static void myCprintf( uint8_t x, uint8_t y, uint8_t attr, const char *fmt, ... 
 
 
 void initScreen( void ) {
+  if ( ServicePort ) return;
   Screen_errorColor = 0xC;
   ScreenCols = SCREEN_WIDTH;
   ScreenRows = SCREEN_HEIGHT;
@@ -90,6 +91,7 @@ void initScreen( void ) {
 // Back to normal output, below what is on the screen
 
 void endScreen( void ) {
+  if ( ServicePort ) return;
   screen_cursor( 0, ScreenRows-1, 1 );
   screen_leave( );
   fputs( "\n", stdout );
@@ -122,6 +124,7 @@ void drawStaticArea( void ) {
 }
 
 void redrawStatusLine( void ) {
+  if ( ServicePort ) return;
 
   myCprintf( 25, 0, 0x07, "%6u", SessionCounter );
   myCprintf( 40, 0, 0x07, "%2d", ActiveClients );
@@ -137,7 +140,7 @@ void redrawStatusLine( void ) {
 // The library only prints what has changed.
 
 void paintScreen( void ) {
-  screen_update( );
+  if ( !ServicePort ) screen_update( );
   ScreenNeedsPainting = false;
 }
 
@@ -268,6 +271,19 @@ void addToScreen( uint8_t flags, const char *fmt, ... ) {
 
 
   if ( (flags & 0x3) > Verbosity ) return;
+
+  // Every visit starts the service again, so at first it only tells about errors.
+  // Otherwise the messages of the kernel would soon be gone from the buffer of dmesg.
+  if ( ServicePort ) {
+    // With "medium" there is one line for each request, "high" shows everything.
+    uint8_t level = flags & 0x3;
+    if ( (level == MSG_ERROR) || (ServiceStarted && (level < Verbosity) ) ) {
+      fputs( logLineBuffer + userMsgStartPos, stdout );
+      if ( (bytesOut == 0) || (logLineBuffer[bytesOut-1] != '\n') ) fputs( "\n", stdout );
+      fflush( stdout );
+    }
+    return;
+  }
 
 
   // Figure out the screen attr to use.  Things that do not

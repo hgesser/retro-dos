@@ -41,6 +41,7 @@ Nur Meldungen mit diesem Level.
 Mehrere Levels werden durch Kommas getrennt.
 .It Fl f Ar subsystem
 Nur Meldungen dieses Subsystems, auch mehrere mit Kommas:
+.Ql core ,
 .Ql drives ,
 .Ql memory ,
 .Ql network ,
@@ -48,9 +49,13 @@ Nur Meldungen dieses Subsystems, auch mehrere mit Kommas:
 .Ql screen ,
 .Ql sd ,
 .Ql serial ,
+.Ql service ,
 .Ql system
 und
 .Ql usb .
+Programme, die auf dem zweiten Kern des Prozessors laufen, haben hier ihren eigenen
+Namen, siehe
+.Xr service 1 .
 .It Fl x
 Auch den Level jeder Meldung zeigen.
 .El

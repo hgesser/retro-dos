@@ -22,6 +22,20 @@ Nichts ist verschlüsselt, auch Passwörter nicht.
 Öffne
 .Nm
 deshalb nicht zum Internet.
+.Sh ALS DIENST
+Mit
+.Xr service 1
+läuft der Server nur, wenn jemand kommt, und du kannst währenddessen weiterarbeiten:
+.Pp
+.Dl service 80 httpserv -doc_root d:\ewww
+.Pp
+Er nimmt immer den Port des Dienstes und endet zwei Sekunden nach dem letzten Besuch.
+.Xr dmesg 1
+zeigt nur seine Fehler.
+Für alle Anfragen setze
+.Ql HTTPSERV_LOG_FILE
+in den Einstellungen, oder
+.Ql HTTPSERV_VERBOSITY medium .
 .Sh OPTIONEN
 .Bl -tag -width "Ds"
 .It Fl doc_root Ar verzeichnis
@@ -68,4 +82,5 @@ Die Optionen haben Vorrang.
 .Dl httpserv -doc_root d:\ewww -dir_indexes
 .Sh SIEHE AUCH
 .Xr ipconfig 1 ,
+.Xr service 1 ,
 .Xr wget 1

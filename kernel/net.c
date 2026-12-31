@@ -7,7 +7,9 @@
 
 #include "bdos.h"
 #include "bios.h"
+#include "core.h"
 #include "net.h"
+#include "service.h"
 #include "timer.h"
 
 #include "lwip/dhcp.h"
@@ -32,6 +34,8 @@ static int busy = 0;                // lwIP is working
 
 // One packet, behind the two bytes that lwIP wants in front (ETH_PAD_SIZE)
 static uint8_t frame[2 + 2048] __attribute__((aligned(8)));
+
+static void refuse_late_visitors(void);
 
 // ---- Copies of all packets ----
 
@@ -221,6 +225,7 @@ void net_poll(void)
         ;
     sys_check_timeouts();
     netif_poll_all();               // packets to ourselves
+    refuse_late_visitors();
     busy = 0;
     last = micros();
 }
@@ -532,6 +537,10 @@ static struct connection {
     unsigned owner;                 // level of the program
     int      listening;             // only waits for others, the rest is for its pcb
     struct connection *from;        // has come in there, not fetched yet. Otherwise 0
+    struct connection *service;     // the socket of a service where it has come in, or
+                                    // this one is the socket itself
+    int      served;                // of a service: its program has fetched somebody
+    uint64_t since;                 // when it has come in
     ip4_addr_t ip;                  // the other side
     uint16_t port;
     int      closing;               // we send nothing more
@@ -610,6 +619,13 @@ static void close_connection(struct connection *c)
     c->data = 0;
     c->pcb  = 0;
     c->used = 0;
+}
+
+// Break it off, then the other side knows that something is wrong
+static void refuse(struct connection *c)
+{
+    c->connected = 0;
+    close_connection(c);
 }
 
 static struct connection *find_any(int n)
@@ -771,21 +787,37 @@ int net_tcp_info(struct tcp_info *info)
     return 0;
 }
 
+// ---- Listening ----
+
+#define SERVICE_OWNER LEVELS        // no program has this level
+#define SERVICE_QUEUE 8             // the other connections stay free for programs
+
+// People waiting for any service
+static int waiting_visitors(void)
+{
+    int n = 0;
+    for (int i = 0; i < CONNECTIONS; i++)
+        n += connections[i].used && connections[i].from && connections[i].service;
+    return n;
+}
+
 // lwIP calls this when somebody has connected to us. Data may arrive before the
 // program fetches the connection
 static err_t tcp_came_in(void *arg, struct tcp_pcb *pcb, err_t error)
 {
     struct connection *from = arg, *c = free_connection();
     if (error != ERR_OK || !pcb || !from) return ERR_VAL;
-    if (!c) return ERR_MEM;             // then lwIP refuses it
+    if (!c || (from->service && waiting_visitors() >= SERVICE_QUEUE))
+        return ERR_MEM;                 // then lwIP refuses it
     *c = (struct connection){ .owner = from->owner, .from = from, .connected = 1,
+                              .service = from->service, .since = micros(),
                               .ip = *ip_2_ip4(&pcb->remote_ip),
                               .port = pcb->remote_port };
     take_pcb(c, pcb);
     return ERR_OK;
 }
 
-int net_tcp_listen(uint32_t port)
+static int listen_for(uint32_t port, unsigned owner)
 {
     if (port < 1 || port > 0xFFFF) return ERR_INVALID;
     if (!running) return ERR_NETWORK;
@@ -802,11 +834,25 @@ int net_tcp_listen(uint32_t port)
         tcp_abort(pcb);
         return error == ERR_USE ? ERR_ACCESS : ERR_MEMORY;
     }
-    *c = (struct connection){ .used = 1, .owner = exec_level(), .listening = 1,
+    *c = (struct connection){ .used = 1, .owner = owner, .listening = 1,
                               .pcb = waiting_pcb };
     tcp_arg(waiting_pcb, c);
     tcp_accept(waiting_pcb, tcp_came_in);
     return c - connections;
+}
+
+int net_tcp_listen(uint32_t port)
+{
+    // The program of a service gets the socket that is there already
+    if (port && port == (uint32_t)service_port())
+        for (int i = 0; i < CONNECTIONS; i++) {
+            struct connection *c = &connections[i];
+            if (!c->used || c->service != c || c->owner != SERVICE_OWNER
+                || c->pcb->local_port != port) continue;
+            c->owner = exec_level();
+            return i;
+        }
+    return listen_for(port, exec_level());
 }
 
 int net_tcp_accept(const struct tcp_accept *from)
@@ -818,7 +864,9 @@ int net_tcp_accept(const struct tcp_accept *from)
     for (;;) {
         for (int i = 0; i < CONNECTIONS; i++) {
             if (!connections[i].used || connections[i].from != c) continue;
-            connections[i].from = 0;
+            connections[i].from  = 0;
+            connections[i].owner = exec_level();
+            c->served = 1;
             return i;
         }
         if (micros() - start >= (uint64_t)from->timeout * 1000) return ERR_NO_ANSWER;
@@ -830,17 +878,97 @@ int net_tcp_close(int n)
 {
     struct connection *c = find_any(n);
     if (!c) return ERR_HANDLE;
-    close_connection(c);
+    if (c->service == c) c->owner = SERVICE_OWNER;  // now the kernel listens again
+    else                 close_connection(c);
     return 0;
+}
+
+// ---- Services ----
+
+int net_service_open(uint32_t port)
+{
+    int n = listen_for(port, SERVICE_OWNER);
+    if (n >= 0) connections[n].service = &connections[n];
+    return n;
+}
+
+void net_service_close(int n)
+{
+    struct connection *c = &connections[n];
+    for (int i = 0; i < CONNECTIONS; i++)
+        if (&connections[i] != c && connections[i].service == c)
+            connections[i].service = 0;
+    close_connection(c);
+}
+
+int net_service_next(struct tcp_info *visitor)
+{
+    const struct connection *first = 0;
+    for (int i = 0; i < CONNECTIONS; i++) {
+        struct connection *c = &connections[i];
+        if (!c->used || !c->from || !c->service) continue;
+        if (!c->data && (!c->pcb || c->finished))
+            close_connection(c);            // has gone again without a word
+        else if (!first || c->since < first->since)
+            first = c;
+    }
+    if (!first) return -1;
+    copy_ip(visitor->ip, &first->ip);
+    visitor->port = first->port;
+    first->service->served = 0;
+    return first->service - connections;
+}
+
+int net_service_served(int n)
+{
+    return connections[n].served;
+}
+
+void net_service_refuse(int n)
+{
+    for (int i = 0; i < CONNECTIONS; i++)
+        if (connections[i].used && connections[i].from == &connections[n])
+            refuse(&connections[i]);
+}
+
+// Nobody shall wait forever because the program of another service is running
+static void refuse_late_visitors(void)
+{
+    for (int i = 0; i < CONNECTIONS; i++) {
+        struct connection *c = &connections[i];
+        if (c->used && c->from && c->service
+            && micros() - c->since > SERVICE_PATIENCE * 1000000ull) refuse(c);
+    }
+}
+
+void net_service_visitors(int n, struct service_info *info)
+{
+    uint64_t since = 0;
+    for (int i = 0; i < CONNECTIONS; i++) {
+        const struct connection *c = &connections[i];
+        if (i == n || !c->used || c->service != &connections[n]) continue;
+        if (c->from) {
+            info->waiting++;
+            continue;
+        }
+        info->connected++;
+        if (since && c->since > since) continue;
+        since = c->since;                   // tell about the first one
+        copy_ip(info->ip, &c->ip);
+        info->other_port = c->port;
+    }
 }
 
 void net_close_all(unsigned owner)
 {
     for (int i = 0; i < SOCKETS; i++)
         if (sockets[i].pcb && sockets[i].owner == owner) close_socket(&sockets[i]);
-    for (int i = 0; i < CONNECTIONS; i++)
-        if (connections[i].used && connections[i].owner == owner)
-            close_connection(&connections[i]);
+    for (int i = 0; i < CONNECTIONS; i++) {
+        struct connection *c = &connections[i];
+        if (!c->used || c->owner != owner) continue;
+        if (c->service == c) c->owner = SERVICE_OWNER;
+        else                 close_connection(c);
+    }
     if (answer.owner == owner) answer.waiting = 0;
     if (capture.owner == owner) capture.keep = capture.owner = capture.used = 0;
 }

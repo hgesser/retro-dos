@@ -55,6 +55,7 @@
 | [`rem`](rem.md) | remark in a batch file |
 | [`ren`, `rename`](ren.md) | rename files and directories |
 | [`scp`](scp.md) | copy files from and to another computer, encrypted |
+| [`service`](service.md) | start servers when somebody connects |
 | [`set`](set.md) | show or change variables |
 | [`shift`](shift.md) | move on the parameters of a batch file |
 | [`sniffer`](sniffer.md) | show the packets on the network |

@@ -47,6 +47,7 @@ kennt sie schon vorher.
 **-f** *subsystem*
 
 > Nur Meldungen dieses Subsystems, auch mehrere mit Kommas:
+> `core`,
 > `drives`,
 > `memory`,
 > `network`,
@@ -54,9 +55,13 @@ kennt sie schon vorher.
 > `screen`,
 > `sd`,
 > `serial`,
+> `service`,
 > `system`
 > und
 > `usb`.
+> Programme, die auf dem zweiten Kern des Prozessors laufen, haben hier ihren eigenen
+> Namen, siehe
+> [service](service.md).
 
 **-x**
 

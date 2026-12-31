@@ -9,7 +9,9 @@
 #include "bios.h"
 #include "core.h"
 #include "log.h"
+#include "net.h"
 #include "path.h"
+#include "service.h"
 #include "timer.h"
 
 // ---- The lock ----
@@ -76,6 +78,30 @@ void kernel_yield(void)
     kernel_lock();
 }
 
+// Sleep until core_wake(), or by chance shorter. With services somebody may come at any
+// time, so let the timer wake us every 8192 ticks, that is every 152 microseconds.
+// The other bit lets programs read the timer, see start.S
+static void sleep(int services)
+{
+    asm volatile("msr cntkctl_el1, %0; isb; wfe"
+                 : : "r"(services ? 12UL << 4 | 1 << 2 | 1 << 1 : 1UL << 1));
+}
+
+// Does somebody wait for a service? Core 0 also fetches packets, but only when its
+// program calls the kernel
+static void look_for_visitors(void)
+{
+    struct service_start start;
+    net_poll();
+    if (!service_next(&start)) return;
+    copy_text(core.name, start.name, sizeof core.name);
+    copy_text(core.args, start.args, sizeof core.args);
+    copy_environment(core.env, start.env);
+    core.stop   = 0;
+    core.code   = 0;
+    core.wanted = 1;
+}
+
 // Core 1 begins here, called by start.S
 void core_main(void)
 {
@@ -83,13 +109,18 @@ void core_main(void)
     core.running = 1;
     for (;;) {
         while (!core.wanted) {
+            int services = services_wanted();
+            if (services) look_for_visitors();
+            if (core.wanted) break;
             kernel_unlock();
-            asm volatile("wfe");        // until core_run(), or by chance
+            sleep(services);
             kernel_lock();
         }
         int error = exec(core.name, core.args, core.env);
         core.code = error ? error : (int64_t)exec_code();
         if (core.length) core_print("\n", 1);
+        path_reset();                   // so nobody keeps a directory in use
+        service_ended(error, core.code);
         core.wanted = 0;
     }
 }
@@ -109,7 +140,7 @@ void cores_start(void)
     log_end();
 }
 
-static int copy(char *to, const char *from, unsigned size)
+int copy_text(char *to, const char *from, unsigned size)
 {
     unsigned n = 0;
     while (from[n] && n < size - 1) {
@@ -120,6 +151,21 @@ static int copy(char *to, const char *from, unsigned size)
     return from[n] ? ERR_INVALID : 0;
 }
 
+void copy_environment(char *to, const char *from)
+{
+    unsigned n = 0;
+    while (from && (from[n] || (n > 0 && from[n - 1])) && n < ENV_SIZE - 2) {
+        to[n] = from[n];
+        n++;
+    }
+    to[n] = to[n + 1] = 0;
+}
+
+void core_wake(void)
+{
+    asm volatile("dsb sy; sev");
+}
+
 int core_run(const char *name, const char *args, const char *env)
 {
     if (!core.running) return ERR_NOT_FOUND;
@@ -128,22 +174,15 @@ int core_run(const char *name, const char *args, const char *env)
     struct fat_entry f;
     int error = path_find(name, &l, &f);
     if (!error) error = path_full(name, core.name);
-    if (!error) error = copy(core.args, args ? args : "", sizeof core.args);
+    if (!error) error = copy_text(core.args, args ? args : "", sizeof core.args);
     if (error) return error;
 
-    if (!env) env = exec_environment();
-    unsigned n = 0;
-    while (env && (env[n] || (n > 0 && env[n - 1])) && n < sizeof core.env - 2) {
-        core.env[n] = env[n];
-        n++;
-    }
-    core.env[n] = core.env[n + 1] = 0;
-
+    copy_environment(core.env, env ? env : exec_environment());
     path_inherit(1);
     core.stop   = 0;
     core.code   = 0;
     core.wanted = 1;
-    asm volatile("dsb sy; sev");
+    core_wake();
     return 0;
 }
 
@@ -152,7 +191,7 @@ int core_info(uint32_t n, struct core_info *info)
     if (n != 1 || !core.running) return ERR_NOT_FOUND;
     info->running = core.wanted;
     info->code    = core.code;
-    copy(info->program, core.name, sizeof info->program);
+    copy_text(info->program, core.name, sizeof info->program);
     return 0;
 }
 

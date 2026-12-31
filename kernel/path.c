@@ -187,6 +187,16 @@ void path_inherit(unsigned n)
     current_drives[n] = current_drive;
 }
 
+void path_reset(void)
+{
+    for (int i = 0; i < MAX_DRIVES; i++) {
+        struct location *l = &current_dir[i];
+        if (!l->volume) continue;
+        l->dir     = l->volume->root_cluster;
+        l->path[0] = 0;
+    }
+}
+
 int path_change(const char *path)
 {
     struct location l;

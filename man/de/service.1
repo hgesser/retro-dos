@@ -1,0 +1,89 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt SERVICE 1
+.Os Retro-DOS
+.Sh NAME
+.Nm service
+.Nd Server starten, wenn sich jemand verbindet
+.Sh ÜBERSICHT
+.Nm
+.br
+.Nm
+.Ar port programm
+.Op Ar optionen
+.br
+.Nm
+.Ar port
+.Cm off
+.Sh BESCHREIBUNG
+.Nm
+verbindet einen
+.Ar port
+mit einem Server, zum Beispiel mit
+.Xr httpserv 1 .
+Wenn sich jemand mit diesem Port verbindet, startet der Kernel das
+.Ar programm
+mit seinen
+.Ar optionen .
+Es läuft auf dem zweiten Kern des Prozessors, du kannst also währenddessen mit anderen
+Programmen weiterarbeiten.
+Kommt niemand mehr, endet das Programm, und der Kernel wartet auf den nächsten Besuch.
+.Pp
+Das Programm startet in dem Verzeichnis, in dem
+.Nm
+aufgerufen wurde, und mit den Variablen von diesem Zeitpunkt, zum Beispiel
+.Ev HOME
+und
+.Ev PATH .
+Es hat keinen Bildschirm und keine Tastatur.
+Seine Meldungen zeigt
+.Xr dmesg 1 .
+.Pp
+Ohne Parameter zeigt
+.Nm
+alle Dienste: ob ihr Programm gerade läuft und wer verbunden ist.
+.Pp
+Beim Ausschalten vergisst Retro-DOS die Dienste.
+Sollen sie immer da sein, schreib die Befehle in die
+.Pa autoexec.bat .
+.Sh OPTIONEN
+.Bl -tag -width "programm"
+.It Ar port
+Nummer des Ports, 1 bis 65535.
+Webserver haben üblicherweise 80.
+.It Ar programm
+Der Server, er wird genauso gesucht wie an der Eingabeaufforderung.
+.It Cm off
+Den Dienst dieses Ports entfernen.
+Läuft sein Programm gerade, wird es beendet.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Alles hat geklappt.
+.It 1
+Der Dienst ließ sich nicht eintragen oder entfernen.
+.It 2
+Eine Option ist falsch.
+.El
+.Sh BEISPIELE
+.Dl service 80 httpserv -doc_root d:\ewww
+.Dl service 80 off
+.Sh EINSCHRÄNKUNGEN
+Es kann immer nur das Programm eines Dienstes laufen.
+Wer sich mit einem anderen verbindet, wartet bis zu zehn Sekunden, dann wird die
+Verbindung abgewiesen.
+.Nm httpserv
+endet früher, wenn andere warten.
+.Pp
+Es sind bis zu acht Dienste möglich.
+Sinnvoll sind nur Programme, die auf einem Port warten und von selbst enden.
+Programme für MS-DOS gehen nicht.
+.Pp
+Ein Programm, das hängt und das System nicht mehr aufruft, lässt sich nicht beenden,
+sondern nur durch Ausschalten.
+.Sh SIEHE AUCH
+.Xr dmesg 1 ,
+.Xr httpserv 1 ,
+.Xr ipconfig 1

@@ -21,6 +21,13 @@ The first lines on the screen contain the address for the browser. Alt-H shows h
 Alt-V changes how much is reported, Ctrl-C or pressing Alt-X twice ends the server.
 `httpserv -help` shows all options.
 
+As a service it only runs when somebody comes, and other programs can be used meanwhile
+(see `man service`):
+
+```
+service 80 httpserv -doc_root d:\www -dir_indexes
+```
+
 **Everybody who can reach the computer can read all files below the directory.**
 Nothing is encrypted, not even passwords. Do not open the server to the internet.
 
@@ -79,6 +86,9 @@ GeneratedPage status.htm serverstatus
   `application/octet-stream`
 - Times are sent in GMT, for this the time zone in `a:\dos\etc\TZ` is used
 - Ctrl-C ends the server
+- As a service (`service 80 httpserv ...`) it takes the port of the service, has no
+  screen and ends when nobody comes for two seconds. Then the counters of the status page
+  start again
 - Not here: setting the clock (there is `ntpdate`), messages by UDP and sounds
 - The password of a request is not written to the log
 - Fixed: empty files kept the client waiting, too long parts of an address could

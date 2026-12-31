@@ -1,0 +1,86 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt SERVICE 1
+.Os Retro-DOS
+.Sh NAME
+.Nm service
+.Nd start servers when somebody connects
+.Sh SYNOPSIS
+.Nm
+.Nm
+.Ar port program
+.Op Ar options
+.Nm
+.Ar port
+.Cm off
+.Sh DESCRIPTION
+.Nm
+connects a
+.Ar port
+with a server, for example with
+.Xr httpserv 1 .
+When somebody connects to this port, the kernel starts the
+.Ar program
+with its
+.Ar options .
+It runs on the second core of the processor, so you can go on working with other
+programs meanwhile.
+When nobody comes any more the program ends, and the kernel waits for the next visitor.
+.Pp
+The program starts in the directory where
+.Nm
+was called, and with the variables from that time, for example
+.Ev HOME
+and
+.Ev PATH .
+It has no screen and no keyboard.
+Its messages are shown by
+.Xr dmesg 1 .
+.Pp
+Without parameters
+.Nm
+shows all services: whether their program is running, and who is connected.
+.Pp
+Retro-DOS forgets the services when it is switched off.
+To have them always, write the commands into
+.Pa autoexec.bat .
+.Sh OPTIONS
+.Bl -tag -width "program"
+.It Ar port
+Number of the port, 1 to 65535.
+Web servers usually have 80.
+.It Ar program
+The server, found in the same way as at the prompt.
+.It Cm off
+Remove the service of this port.
+If its program is running it ends.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+Everything worked.
+.It 1
+The service could not be added or removed.
+.It 2
+An option is wrong.
+.El
+.Sh EXAMPLES
+.Dl service 80 httpserv -doc_root d:\ewww
+.Dl service 80 off
+.Sh LIMITATIONS
+Only the program of one service can run at a time.
+Whoever connects to another one waits for up to ten seconds, then the connection is
+refused.
+.Nm httpserv
+ends early when others are waiting.
+.Pp
+There can be up to eight services.
+Only programs that listen on a port and end by themselves are useful as services.
+Programs for MS-DOS do not work.
+.Pp
+A program that hangs without calling the system cannot be ended, only by switching off.
+.Sh SEE ALSO
+.Xr dmesg 1 ,
+.Xr httpserv 1 ,
+.Xr ipconfig 1

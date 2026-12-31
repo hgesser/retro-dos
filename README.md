@@ -103,6 +103,7 @@ page for every program and command, also [here on GitHub](docs/man/en/README.md)
 | `nc` | file manager in the style of Norton Commander |
 | `netcat` | sends and receives data over the network, as a client (`-target`) or server (`-listen`), see [here](tools/netcat/README.md) |
 | `httpserv` | web server, shows a directory to browsers: `httpserv -doc_root d:\www -dir_indexes`, see [here](tools/httpserv/README.md) |
+| `service` | starts a server when somebody connects, on a second processor core: `service 80 httpserv -doc_root d:\www`. `service` shows all of them, `service 80 off` removes one |
 | `ircjr` | chat over IRC: `ircjr -nick Anna irc.libera.chat #retro`, not encrypted, see [here](tools/ircjr/README.md) |
 | `gwbasic` | GW-BASIC with graphics (`SCREEN 1` and `2`), no sound yet |
 | `gzip`, `bzip2`, `xz` | pack and unpack single files |
@@ -260,7 +261,7 @@ system that has an SSH server. More comes in stages:
 |---|---|---|
 | 1 | `ssh`: log in with a password, check the key of the server, terminal for programs such as `vim` and `htop` | works on the Pi |
 | 2 | log in with a key of your own (`ssh-keygen`), copy files (`scp`) | works on the Pi |
-| 3 | a second CPU core for servers: it runs programs next to the one on the screen (tested in QEMU). The command `service` follows, it starts a server when somebody connects | in progress |
+| 3 | a second CPU core for servers: the command `service` starts a program there when somebody connects, for example `httpserv` | tested in QEMU |
 | 4 | server: work on Retro-DOS from another computer, in the running session | planned |
 
 At the first connection `ssh` shows the fingerprint of the server's key, asks whether it

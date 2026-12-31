@@ -60,6 +60,11 @@
 
 // Flags used for writing
 
+// Retro-DOS: port of the service that this is, see "man service". 0 = an ordinary
+// program. A service has no screen, its messages go to dmesg
+extern int ServicePort;
+extern bool ServiceStarted;      // before and after that it only reports errors
+
 #define MSG_ERROR      (0x00)    // Will also be highlighted on the screen
 #define MSG_NORM       (0x01)
 #define MSG_VERBOSE    (0x02)

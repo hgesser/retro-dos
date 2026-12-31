@@ -31,4 +31,15 @@ int  net_tcp_info(struct tcp_info *info);
 int  net_tcp_finish(int socket);
 int  net_capture_start(uint32_t keep);
 int  net_capture_next(struct net_capture *packet);
+
+// For service.c. The kernel listens, until the program of the service does
+#define SERVICE_PATIENCE 10         // seconds, so long somebody waits for a program
+int  net_service_open(uint32_t port);       // socket or ERR_...
+void net_service_close(int socket);
+int  net_service_next(struct tcp_info *visitor);    // who has waited longest? His
+                                            // service, -1 = nobody
+int  net_service_served(int socket);        // has the last program taken anybody?
+void net_service_refuse(int socket);        // all that are waiting
+void net_service_visitors(int socket, struct service_info *info);
+
 void net_close_all(unsigned owner);         // owner = level of the program

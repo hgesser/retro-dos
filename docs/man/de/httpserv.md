@@ -26,6 +26,22 @@ Nichts ist verschlüsselt, auch Passwörter nicht.
 **httpserv**
 deshalb nicht zum Internet.
 
+# ALS DIENST
+
+Mit
+[service](service.md)
+läuft der Server nur, wenn jemand kommt, und du kannst währenddessen weiterarbeiten:
+
+	service 80 httpserv -doc_root d:\www
+
+Er nimmt immer den Port des Dienstes und endet zwei Sekunden nach dem letzten Besuch.
+[dmesg](dmesg.md)
+zeigt nur seine Fehler.
+Für alle Anfragen setze
+`HTTPSERV_LOG_FILE`
+in den Einstellungen, oder
+`HTTPSERV_VERBOSITY medium`.
+
 # OPTIONEN
 
 **-doc\_root** *verzeichnis*
@@ -94,6 +110,7 @@ Alt-X zweimal, Strg-C
 # SIEHE AUCH
 
 [ipconfig](ipconfig.md),
+[service](service.md),
 [wget](wget.md)
 
 Retro-DOS - 31. Dezember 2026

@@ -109,6 +109,7 @@ Zu jedem Programm und Befehl gibt es eine Seite, auch
 | `nc` | Dateimanager im Stil des Norton Commander |
 | `netcat` | sendet und empfängt Daten übers Netzwerk, als Client (`-target`) oder Server (`-listen`), siehe [hier](tools/netcat/README.md) |
 | `httpserv` | Webserver, zeigt Browsern ein Verzeichnis: `httpserv -doc_root d:\www -dir_indexes`, siehe [hier](tools/httpserv/README.md) |
+| `service` | startet einen Server, wenn sich jemand verbindet, auf einem zweiten Prozessorkern: `service 80 httpserv -doc_root d:\www`. `service` zeigt alle, `service 80 off` entfernt einen |
 | `ircjr` | Chat über IRC: `ircjr -nick Anna irc.libera.chat #retro`, unverschlüsselt, siehe [hier](tools/ircjr/README.md) |
 | `gwbasic` | GW-BASIC mit Grafik (`SCREEN 1` und `2`), noch ohne Ton |
 | `gzip`, `bzip2`, `xz` | einzelne Dateien packen und entpacken |
@@ -273,7 +274,7 @@ macOS oder einem anderen System, auf dem ein SSH-Server läuft. Mehr kommt in St
 |---|---|---|
 | 1 | `ssh`: Anmeldung mit Passwort, Prüfung des Serverschlüssels, Terminal für Programme wie `vim` und `htop` | läuft auf dem Pi |
 | 2 | Anmeldung mit eigenem Schlüssel (`ssh-keygen`), Dateien kopieren (`scp`) | läuft auf dem Pi |
-| 3 | ein zweiter Prozessorkern für Server: Er führt Programme neben dem auf dem Bildschirm aus (in QEMU getestet). Der Befehl `service` folgt, er startet einen Server, wenn sich jemand verbindet | in Arbeit |
+| 3 | ein zweiter Prozessorkern für Server: Der Befehl `service` startet dort ein Programm, wenn sich jemand verbindet, zum Beispiel `httpserv` | in QEMU getestet |
 | 4 | Server: von einem anderen Rechner aus in der laufenden Sitzung von Retro-DOS arbeiten | geplant |
 
 Bei der ersten Verbindung zeigt `ssh` den Fingerabdruck des Serverschlüssels, fragt, ob er

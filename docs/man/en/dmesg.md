@@ -44,6 +44,7 @@ already knows them before that.
 **-f** *subsystem*
 
 > Only messages of this subsystem, also several with commas:
+> `core`,
 > `drives`,
 > `memory`,
 > `network`,
@@ -51,9 +52,12 @@ already knows them before that.
 > `screen`,
 > `sd`,
 > `serial`,
+> `service`,
 > `system`
 > and
 > `usb`.
+> Programs that run on the second core of the processor have their own name here, see
+> [service](service.md).
 
 **-x**
 

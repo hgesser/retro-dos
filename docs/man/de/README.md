@@ -55,6 +55,7 @@
 | [`rem`](rem.md) | Bemerkung in einer Batch-Datei |
 | [`ren`, `rename`](ren.md) | Dateien und Verzeichnisse umbenennen |
 | [`scp`](scp.md) | Dateien von und zu anderen Rechnern kopieren |
+| [`service`](service.md) | Server starten, wenn sich jemand verbindet |
 | [`set`](set.md) | Variablen zeigen oder ändern |
 | [`shift`](shift.md) | die Parameter einer Batch-Datei weiterschieben |
 | [`sniffer`](sniffer.md) | die Pakete im Netzwerk zeigen |

@@ -26,6 +26,22 @@ So do not open
 **httpserv**
 to the internet.
 
+# AS A SERVICE
+
+With
+[service](service.md)
+the server only runs when somebody comes, and you can go on working meanwhile:
+
+	service 80 httpserv -doc_root d:\www
+
+It always takes the port of the service, and it ends two seconds after the last visit.
+[dmesg](dmesg.md)
+only shows its errors.
+For all requests, set
+`HTTPSERV_LOG_FILE`
+in the settings, or
+`HTTPSERV_VERBOSITY medium`.
+
 # OPTIONS
 
 **-doc\_root** *directory*
@@ -94,6 +110,7 @@ Alt-X twice, Ctrl-C
 # SEE ALSO
 
 [ipconfig](ipconfig.md),
+[service](service.md),
 [wget](wget.md)
 
 Retro-DOS - December 31, 2026

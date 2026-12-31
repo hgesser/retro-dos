@@ -40,6 +40,10 @@ void cores_start(void);                 // at the end of booting
 int  core_run(const char *name, const char *args, const char *env);
 int  core_info(uint32_t core, struct core_info *info);
 int  core_stop(uint32_t core);
+void core_wake(void);                   // look for something to do
 int  core_stopped(void);                // shall the program on this core end?
+// For texts that are used later. ERR_INVALID = too long
+int  copy_text(char *to, const char *from, unsigned size);
+void copy_environment(char *to, const char *from);      // to has ENV_SIZE bytes
 // Programs on other cores have no screen, what they print becomes messages
 void core_print(const char *s, uint64_t n);

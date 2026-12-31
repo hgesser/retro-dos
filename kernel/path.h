@@ -39,6 +39,7 @@ int path_in_use(const struct volume *v, uint32_t dir);
 
 // Core n gets the current directories of this core
 void path_inherit(unsigned n);
+void path_reset(void);                          // root directory of all drives
 int path_change(const char *path);              // set current directory
 int path_current(int drive, char *buf);         // and get it
 int path_full(const char *path, char *buf);     // "x" -> "A:\games\x"

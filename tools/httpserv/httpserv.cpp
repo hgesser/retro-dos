@@ -137,6 +137,13 @@ uint8_t Shutdown = 0;
 
 static TcpSocket *ListeningSocket;
 
+// Retro-DOS: as a service we end when nobody comes for some seconds, because the
+// programs of other services have to wait until then.
+int ServicePort = 0;
+bool ServiceStarted = false;
+#define SERVICE_QUIET_SECS (2)
+#define SERVICE_KEEP_SECS  (3)       // for a connection without a new request
+
 time_t StartTime;
 char StartTimeString[26];
 
@@ -239,7 +246,9 @@ static char CopyrightMsg2[] = "Version: " __DATE__ "\n\n";
 
 void init( int argc, char *argv[] ) {
 
-  printf( "%s %s", CopyrightMsg1, CopyrightMsg2 );
+  ServicePort = bdos_call( 0x128, 0 );
+
+  if ( !ServicePort ) printf( "%s %s", CopyrightMsg1, CopyrightMsg2 );
 
 
   // Errors in parseArgs will show the command line help and exit directly.
@@ -348,9 +357,20 @@ void init( int argc, char *argv[] ) {
 }
 
 
+// Retro-DOS: does somebody wait for the program of another service?
+
+static bool othersAreWaiting( void ) {
+  static struct service_info info;
+  for ( int i=0; bdos_call2( 0x127, i, (uint64_t)&info ) == 0; i++ ) {
+    if ( (info.waiting != 0) && ((int)info.port != ServicePort) ) return true;
+  }
+  return false;
+}
+
+
 // Declare the timers as globals to be safe.  They are going to be updated
 // under the timing interrupt so using stack variables introduces risk.
-static Countdown_t idleMaintTimer, timeoutSweepTimer, localServiceTimer;
+static Countdown_t idleMaintTimer, timeoutSweepTimer, localServiceTimer, quietTimer;
 
 int main( int argc, char *argv[] ) {
 
@@ -365,6 +385,9 @@ int main( int argc, char *argv[] ) {
 
   Timer_SetCountdownTimerMs( localServiceTimer, 110 );
 
+  Timer_SetCountdownTimerSecs( quietTimer, SERVICE_QUIET_SECS );
+
+  ServiceStarted = true;
 
   // When true we'll accept new TCP sockets but not process them.  Useful for
   // temporarily holding off new clients while we do maintenance.
@@ -499,9 +522,13 @@ int main( int argc, char *argv[] ) {
     // Sweep once a second unless we have a backlog.  If we have a backlog
     // sweep more agressively.
 
-    bool socketsWaiting = (TcpSocketMgr::getSocketsPendingAccept( )) && !Client::areClientsAvailable( );
+    bool socketsWaiting = !holdNewConnections && (TcpSocketMgr::getSocketsPendingAccept( )) && !Client::areClientsAvailable( );
 
     if ( Timer_isExpired( timeoutSweepTimer ) ) {
+
+      // Then nobody new gets in here, and we end after the last answer.  Whoever comes
+      // to us meanwhile stays in the queue of the kernel.
+      if ( ServicePort && !holdNewConnections ) holdNewConnections = othersAreWaiting( );
 
       if ( socketsWaiting ) {
         Timer_SetCountdownTimerMs( timeoutSweepTimer, 500 );
@@ -519,7 +546,7 @@ int main( int argc, char *argv[] ) {
 
           if ( tmpClient->getState( ) == Client::ReadRequest ) {
 
-            if ( (socketsWaiting && (elapsedTime > TIMER_SECS_TO_TICKS(1))) || (elapsedTime > TIMER_SECS_TO_TICKS(10)) ) {
+            if ( (socketsWaiting && (elapsedTime > TIMER_SECS_TO_TICKS(1))) || (elapsedTime > TIMER_SECS_TO_TICKS( holdNewConnections ? 1 : ServicePort ? SERVICE_KEEP_SECS : 10 )) ) {
 
               addToScreen( MSG_DEBUG, "%s: Closing idle client\n", tmpClient->getRemoteHostName( ) );
 
@@ -545,6 +572,12 @@ int main( int argc, char *argv[] ) {
 
     } // end if time to sweep
 
+
+    if ( ServicePort ) {
+      if ( Client::getActiveCount( ) ) Timer_SetCountdownTimerSecs( quietTimer, SERVICE_QUIET_SECS );
+      else if ( holdNewConnections ) break;
+      else if ( Timer_isExpired( quietTimer ) && !TcpSocketMgr::getSocketsPendingAccept( ) ) break;
+    }
 
     // Retro-DOS: With nothing to do let the processor rest until somebody comes.
     if ( (Client::getActiveCount( ) == 0) && (Shutdown < 2) ) TcpSocketMgr::waitForConnection( 50 );
@@ -644,6 +677,7 @@ int main( int argc, char *argv[] ) {
 
   } // end while
 
+  ServiceStarted = false;
 
   paintScreen( );
 
@@ -1505,6 +1539,9 @@ int8_t getCfgOpts( void ) {
 
   // If it was not set on the command line or in the config file then set it.
   if ( LclPort == 0 ) LclPort = 80;
+
+  // Retro-DOS: only this port is ours.
+  if ( ServicePort ) LclPort = ServicePort;
 
 
   // Clients

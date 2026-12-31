@@ -204,3 +204,40 @@ struct core_info {
     int64_t  code;              // exit code of the last one, or ERR_... if it did not start
     char     program[260];      // with its path, also of the last one
 };
+
+// Services: programs that start on the second core when somebody connects to their port.
+// Such a program calls function 117h with this port as always. When it ends the kernel
+// listens again. So it can serve one visitor or more, but it should end when nobody
+// comes any more, because the programs of other services have to wait meanwhile.
+// Function 126h adds one, x0 = pointer. Its program begins in the current directory and
+// with the environment of the caller. program = 0: remove the service of this port, and
+// end its program if it is running. Errors: ERR_EXISTS = the port has a service already,
+// ERR_ACCESS = another program has the port, or the one to end does not react,
+// ERR_NOT_FOUND = no such program or service, ERR_TOO_MANY = 8 are possible, ERR_DEVICE =
+// the second core is not running
+#define SERVICE_ARGS 512
+struct service {
+    uint32_t    port;
+    uint32_t    reserved;
+    const char *program;        // with its path
+    const char *args;           // may be 0
+};
+// Function 127h: x0 = number from 0 in the order of the ports, x1 = pointer.
+// ERR_NOT_FOUND = no more
+#define SERVICE_WAITS 0
+#define SERVICE_RUNS  1
+#define SERVICE_ENDS  2         // shall end and be removed, but has not yet
+struct service_info {
+    uint32_t port;
+    uint32_t state;             // SERVICE_...
+    uint32_t connected;         // connections that the program serves
+    uint32_t waiting;           // and those that wait for it
+    uint8_t  ip[4];             // address of the first connection
+    uint32_t other_port;
+    uint32_t starts;            // of the program
+    int32_t  error;             // ERR_... if it could not start the last time, or 0
+    int64_t  code;              // exit code of the last time
+    char     program[260];
+    char     args[SERVICE_ARGS];
+};
+// Function 128h: for which port has this program been started? 0 = it is no service

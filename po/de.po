@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 19:05+0100\n"
+"POT-Creation-Date: 2026-12-31 20:17+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1133,12 +1133,112 @@ msgstr "scp: Der Befehl ist zu lang\n"
 #: tools/scp/main.c
 #, c-format
 msgid "scp: with which user name? Write USER@HOST:FILE, or set USER\n"
-msgstr "scp: Mit welchem Benutzernamen? Schreib BENUTZER@RECHNER:DATEI oder setze USER\n"
+msgstr ""
+"scp: Mit welchem Benutzernamen? Schreib BENUTZER@RECHNER:DATEI oder setze "
+"USER\n"
 
 #: tools/scp/main.c
 #, c-format
 msgid "scp: one of the files has to be on another computer, HOST:FILE\n"
-msgstr "scp: Eine der Dateien muss auf einem anderen Rechner liegen, RECHNER:DATEI\n"
+msgstr ""
+"scp: Eine der Dateien muss auf einem anderen Rechner liegen, RECHNER:DATEI\n"
+
+#: tools/service/service.c
+msgid "runs"
+msgstr "läuft"
+
+#: tools/service/service.c
+msgid "is ending"
+msgstr "wird beendet"
+
+#: tools/service/service.c
+msgid "waits"
+msgstr "wartet"
+
+#: tools/service/service.c
+#, c-format
+msgid "       connected with %u.%u.%u.%u, port %u"
+msgstr "       verbunden mit %u.%u.%u.%u, Port %u"
+
+#: tools/service/service.c
+#, c-format
+msgid " and %u more connections"
+msgstr " und %u weitere Verbindungen"
+
+#: tools/service/service.c
+#, c-format
+msgid "       connections waiting for the program: %u\n"
+msgstr "       Verbindungen, die auf das Programm warten: %u\n"
+
+#: tools/service/service.c
+#, c-format
+msgid "       the program did not start the last time, see dmesg\n"
+msgstr "       das Programm ist beim letzten Mal nicht gestartet, siehe dmesg\n"
+
+#: tools/service/service.c
+#, c-format
+msgid " Port  State                    Program\n"
+msgstr " Port  Zustand                  Programm\n"
+
+#: tools/service/service.c
+#, c-format
+msgid "There are no services, see \"man service\"\n"
+msgstr "Es gibt keine Dienste, siehe \"man service\"\n"
+
+#: tools/service/service.c
+#, c-format
+msgid "service: port %u: %s\n"
+msgstr "service: Port %u: %s\n"
+
+#: tools/service/service.c
+#, c-format
+msgid "service: cannot find the program %s\n"
+msgstr "service: Das Programm %s ist nicht zu finden\n"
+
+#: tools/service/service.c
+msgid "the options are too long"
+msgstr "die Optionen sind zu lang"
+
+#: tools/service/service.c
+msgid "there is a service already, first remove it with \"off\""
+msgstr "es gibt schon einen Dienst, entferne ihn zuerst mit \"off\""
+
+#: tools/service/service.c
+msgid "another program is using it"
+msgstr "ein anderes Programm benutzt ihn"
+
+#: tools/service/service.c
+msgid "there are too many services or connections"
+msgstr "es gibt zu viele Dienste oder Verbindungen"
+
+#: tools/service/service.c
+msgid "there is no network adapter"
+msgstr "es gibt keinen Netzwerkadapter"
+
+#: tools/service/service.c
+msgid "the second processor core is not running, see dmesg"
+msgstr "der zweite Prozessorkern läuft nicht, siehe dmesg"
+
+#: tools/service/service.c
+msgid "the service cannot be added"
+msgstr "der Dienst lässt sich nicht eintragen"
+
+#: tools/service/service.c
+msgid "there is no service"
+msgstr "es gibt keinen Dienst"
+
+#: tools/service/service.c
+msgid "the program does not react. The service disappears when it ends"
+msgstr "das Programm reagiert nicht. Der Dienst verschwindet, wenn es endet"
+
+#: tools/service/service.c
+#, c-format
+msgid ""
+"Usage: service [port program [options]]\n"
+"       service port off\n"
+msgstr ""
+"Aufruf: service [port programm [optionen]]\n"
+"        service port off\n"
 
 #: tools/sniffer/sniffer.c
 #, c-format
@@ -1254,7 +1354,8 @@ msgid ""
 "\n"
 "Types: ed25519 (usual), ecdsa, rsa\n"
 msgstr ""
-"Erzeugt einen Schlüssel, um sich ohne Passwort auf anderen Rechnern anzumelden\n"
+"Erzeugt einen Schlüssel, um sich ohne Passwort auf anderen Rechnern "
+"anzumelden\n"
 "\n"
 "ssh-keygen [-t Art] [-b Bits] [-C Kommentar] [-f Datei]\n"
 "ssh-keygen -y [-f Datei]   den öffentlichen Schlüssel zeigen\n"
@@ -1648,4 +1749,3 @@ msgstr "Name kommt doppelt vor, übersprungen"
 #: tools/zip/zip.c
 msgid "cannot replace"
 msgstr "lässt sich nicht ersetzen"
-
