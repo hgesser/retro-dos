@@ -12,12 +12,15 @@
 
 #define MAX_ARGS   64
 #define MAX_EXIT   32
-#define STACK_SIZE 0x20000          // 128 KB, the rest belongs to malloc
 
 int main(int argc, char **argv);
 
 extern char __bss_end[];            // the program ends here
 extern void (*__init_start[])(void), (*__init_end[])(void);     // C++, program.ld
+
+// Size of the stack, the rest belongs to malloc. As with Borland a program can define
+// another value: unsigned _stklen = 0x100000;
+__attribute__((weak)) unsigned _stklen = 0x20000;
 
 static void (*exit_functions[MAX_EXIT])(void);
 static int exit_count = 0;
@@ -61,7 +64,7 @@ uint64_t dos_main(const char *args, const char *env)
     static char line[512];
 
     // The environment is above the stack, the free memory below it
-    __heap_init(__bss_end, (char *)env - STACK_SIZE);
+    __heap_init(__bss_end, (char *)env - _stklen);
     __clock_init();
     strncpy(line, args ? args : "", sizeof line - 1);
     argv[0] = program_path(env);

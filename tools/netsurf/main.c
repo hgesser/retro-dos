@@ -1,0 +1,224 @@
+// Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
+// main.c: starts the browser NetSurf. The browser itself is in libs/netsurf, its files
+// are unchanged. NetSurf is under GPL 2 only, so the finished program is, too
+
+#include <keyboard.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <video.h>
+
+#include <libnsfb.h>
+#include <libnsfb_event.h>
+#include <libnsfb_plot.h>
+
+#include "utils/errors.h"
+#include "utils/nsurl.h"
+#include "netsurf/browser_window.h"
+#include "netsurf/fetch.h"
+#include "desktop/browser_history.h"
+#include "framebuffer/fetch.h"
+#include "framebuffer/gui.h"
+#include "framebuffer/fbtk.h"
+
+#include "retrodos/keys.h"
+#include "retrodos/unix.h"
+
+// Laying out nested tables needs more than the usual 128 KB
+unsigned _stklen = 0x200000;
+
+int netsurf_main(int argc, char **argv);        // main() from NetSurf, see build.mk
+
+static void usage(void)
+{
+    printf("Web browser NetSurf\n\n"
+           "netsurf [-w WIDTH -h HEIGHT] [FILE or ADDRESS]\n\n"
+           "Without -w and -h it uses the largest screen possible. At the moment only local\n"
+           "files, without pictures.\n\n"
+           "Ctrl-Q: quit, Ctrl-L: address bar, F5: reload, Esc: stop,\n"
+           "Alt-Left and Alt-Right: back and forward\n");
+}
+
+// ---- Addresses ----
+
+nserror __real_nsurl_create(const char *s, nsurl **url);
+int     __real_fbtk_keycode_to_ucs4(int code, fbtk_modifier_type modifiers);
+
+// The address bar of NetSurf stores one byte for every character, so umlauts arrive as
+// Latin-1. Returns 0 if s is UTF-8 already
+static char *utf8_from_latin1(const char *s)
+{
+    const unsigned char *p = (const unsigned char *)s;
+    while (*p) {
+        int more = *p < 0x80 ? 0 : *p >= 0xF0 ? 3 : *p >= 0xE0 ? 2 : *p >= 0xC0 ? 1 : -1;
+        p++;
+        for (; more > 0 && (*p & 0xC0) == 0x80; more--) p++;
+        if (more) break;
+        if (!*p) return 0;
+    }
+    if (!*s) return 0;
+    char *utf8 = malloc(strlen(s) * 2 + 1), *to = utf8;
+    if (!utf8) return 0;
+    for (p = (const unsigned char *)s; *p; p++) {
+        if (*p < 0x80) {
+            *to++ = *p;
+        } else {
+            *to++ = 0xC0 | *p >> 6;
+            *to++ = 0x80 | (*p & 0x3F);
+        }
+    }
+    *to = 0;
+    return utf8;
+}
+
+// Also understand paths like a:\dir\page.htm, for example in the address bar
+nserror __wrap_nsurl_create(const char *s, nsurl **url)
+{
+    char *utf8 = utf8_from_latin1(s);
+    if (utf8) s = utf8;
+    char *address = unix_is_dos_path(s) ? unix_path_to_url(s, "UTF-8") : 0;
+    nserror error = __real_nsurl_create(address ? address : s, url);
+    free(address);
+    free(utf8);
+    return error;
+}
+
+// ---- Scrolling ----
+
+// gui.c calls this one instead of browser_window_get_extents, see build.mk. For pages
+// that are smaller than the window it would scroll to a place above the page otherwise
+nserror netsurf_get_extents(struct browser_window *bw, bool scaled, int *width, int *height)
+{
+    nserror error = browser_window_get_extents(bw, scaled, width, height);
+    for (struct gui_window *w = window_list; w && error == NSERROR_OK; w = w->next) {
+        if (w->bw != bw) continue;
+        if (*width < fbtk_get_width(w->browser)) *width = fbtk_get_width(w->browser);
+        if (*height < fbtk_get_height(w->browser)) *height = fbtk_get_height(w->browser);
+    }
+    return error;
+}
+
+// ---- Kinds of files ----
+
+static const char *(*usual_type)(const char *path);
+
+// NetSurf takes everything it does not know for HTML
+static const char *file_type(const char *path)
+{
+    static const char *const text[] = {
+        "txt", "bas", "bat", "c", "h", "md", "ini", "log", "conf", "asm", "s", "ids",
+    };
+    static const char *const other[] = {
+        "com", "exe", "img", "zip", "gz", "bz2", "xz", "tar", "mgc", "mo", "hlp", "pdf",
+    };
+    const char *name = strrchr(path, '/'), *end = strrchr(path, '.');
+    if (end && (!name || end > name)) {
+        for (size_t i = 0; i < sizeof text / sizeof *text; i++)
+            if (stricmp(end + 1, text[i]) == 0) return "text/plain";
+        for (size_t i = 0; i < sizeof other / sizeof *other; i++)
+            if (stricmp(end + 1, other[i]) == 0) return "application/octet-stream";
+    }
+    return usual_type(path);
+}
+
+// ---- Keys ----
+
+int __wrap_fbtk_keycode_to_ucs4(int code, fbtk_modifier_type modifiers)
+{
+    return code >= KEY_CHARACTER ? code - KEY_CHARACTER
+                                 : __real_fbtk_keycode_to_ucs4(code, modifiers);
+}
+
+int netsurf_shortcut(int c, int scan, int modifiers)
+{
+    struct gui_window *w = window_list;
+    if (!w) return 0;
+    if (c == CTRL_KEY('l')) {
+        fbtk_set_focus(w->url);
+    } else if (c == 0x1B) {
+        if (!browser_window_stop_available(w->bw)) return 0;
+        browser_window_stop(w->bw);
+    } else if (c) {
+        return 0;
+    } else if (scan == 0x3F) {                          // F5
+        if (browser_window_reload_available(w->bw)) browser_window_reload(w->bw, true);
+    } else if (scan == 0x4B && modifiers & KEY_ALT) {
+        if (browser_window_history_back_available(w->bw))
+            browser_window_history_back(w->bw, false);
+    } else if (scan == 0x4D && modifiers & KEY_ALT) {
+        if (browser_window_history_forward_available(w->bw))
+            browser_window_history_forward(w->bw, false);
+    } else {
+        return 0;
+    }
+    return 1;
+}
+
+// ---- Start ----
+
+int main(int argc, char **argv)
+{
+    static char *args[64 + 10];
+    char resources[512];
+    int count = 0, i = 1;
+
+    if (argc > 1 && strcmp(argv[1], "/?") == 0) {
+        usage();
+        return 0;
+    }
+    // The files of NetSurf are in a directory next to the program
+    struct stat s;
+    char *end = strrchr(argv[0], '\\');
+    int dir = end ? (int)(end + 1 - argv[0]) : 0;
+    snprintf(resources, sizeof resources, "%.*snetsurf\\default.css", dir, argv[0]);
+    if (stat(resources, &s) != 0) {
+        printf("%s is missing.\n", resources);
+        return 1;
+    }
+    resources[dir + sizeof "netsurf"] = 0;              // only the directory
+    unix_set_resources(resources);
+
+    usual_type = framebuffer_fetch_table->filetype;
+    framebuffer_fetch_table->filetype = file_type;
+
+    // -v for messages on the serial port has to be the first one
+    args[count++] = argv[0];
+    if (i < argc && strcmp(argv[i], "-v") == 0) args[count++] = argv[i++];
+    args[count++] = "-f";
+    args[count++] = "retrodos";                         // see surface.c
+    // As large as possible, unless the user wants something else
+    args[count++] = "-w";
+    args[count++] = "1920";
+    args[count++] = "-h";
+    args[count++] = "1200";
+    for (; i < argc; i++) {
+        char *arg = argv[i];
+        if (arg[0] == '-') {
+            if (strcmp(arg, "-w") != 0 && strcmp(arg, "-h") != 0 && strncmp(arg, "--", 2)) {
+                usage();
+                return 1;
+            }
+            args[count++] = arg;
+            if (arg[1] != '-' && i + 1 < argc) args[count++] = argv[++i];
+        } else if (unix_is_dos_path(arg) || !strchr(arg, ':')) {
+            if (stat(arg, &s) != 0) {
+                printf("%s not found.\n", arg);
+                return 1;
+            }
+            args[count++] = unix_path_to_url(arg, "CP437");
+            if (!args[count - 1]) {
+                printf("Not enough memory.\n");
+                return 1;
+            }
+        } else {
+            args[count++] = arg;
+        }
+    }
+    args[count] = 0;
+    int code = netsurf_main(count, args);
+    video_graphics(0);
+    return code;
+}

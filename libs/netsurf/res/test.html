@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!-- Retro-DOS, SPDX-License-Identifier: GPL-2.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Test page</title>
+<link rel="stylesheet" href="test.css">
+</head>
+<body>
+<h1 id="top">Test page</h1>
+<p>Text can be <b>bold</b>, <i>italic</i>, <u>underlined</u>, <s>struck through</s>,
+<code>monospaced</code>, <span class="red">red</span>, <small>small</small> or
+<big>big</big>. Other languages: äöüß ÄÖÜ, éèêç, ñ, å, 25 °C, 100 €.</p>
+
+<div class="right">This box floats to the right. Its colors, its border and its width
+come from <code>test.css</code>.</div>
+
+<h2>Lists</h2>
+<ul>
+<li>A list with bullets
+  <ul><li>with another one inside</li><li>and one more item</li></ul></li>
+<li>Second item</li>
+</ul>
+<ol type="A"><li>Letters</li><li>instead of numbers</li></ol>
+<dl><dt>DOS</dt><dd>Disk Operating System</dd></dl>
+
+<h2>Tables</h2>
+<table class="grid">
+<caption>Raspberry Pi and Retro-DOS</caption>
+<tr><th rowspan="2">Model</th><th colspan="2">Network</th><th rowspan="2">Memory</th></tr>
+<tr><th>Cable</th><th>WLAN</th></tr>
+<tr><td>Pi 400</td><td class="yes">yes</td><td class="no">not yet</td><td class="n">4 GB</td></tr>
+<tr><td>Pi 500</td><td class="yes">yes</td><td class="no">not yet</td><td class="n">8 GB</td></tr>
+</table>
+
+<p>A table inside a table, with the attributes of old pages:</p>
+<table border="2" cellpadding="6" cellspacing="3" bgcolor="#c0c0c0" width="60%">
+<tr><td align="center" valign="middle"><font color="#c00000" size="5">Left</font></td>
+<td><table border="1" bgcolor="#ffffff"><tr><td>1</td><td>2</td></tr>
+<tr><td>3</td><td>4</td></tr></table></td></tr>
+</table>
+
+<h2>Boxes</h2>
+<div class="row"><div class="box a">flex 1</div><div class="box b">flex 2</div>
+<div class="box c">flex 1</div></div>
+<pre>
+C:\&gt;dir          preformatted text
+   hello.com     keeps its spaces
+</pre>
+<blockquote>A quotation is indented.</blockquote>
+
+<h2>Forms</h2>
+<form action="test.html">
+<p><input type="text" name="t" value="Type here" size="30">
+<input type="checkbox" name="c" checked> check
+<input type="radio" name="r" value="1" checked> one
+<input type="radio" name="r" value="2"> two
+<select name="s"><option>first</option><option>second</option><option>third</option></select>
+<input type="submit" value="Send"></p>
+<p><textarea name="a" rows="4" cols="40">Several
+lines of text</textarea></p>
+</form>
+
+<h2>Links</h2>
+<p><a href="#top">To the top</a> &ndash; <a href="welcome.html">start page</a> &ndash;
+<a href="missing.html">a page that does not exist</a></p>
+</body>
+</html>

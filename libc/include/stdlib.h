@@ -56,6 +56,7 @@ void *bsearch(const void *key, const void *base, size_t count, size_t size,
 // not part of the standard, but every DOS compiler had them
 extern int    __argc;
 extern char **__argv;
+extern unsigned _stklen;            // size of the stack, see start.c
 size_t coreleft(void);              // free memory in bytes
 char *itoa(int n, char *buf, int base);
 char *ltoa(long n, char *buf, int base);

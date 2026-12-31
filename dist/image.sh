@@ -84,10 +84,12 @@ new_image() {
 # ---- Drive A: ----
 
 a=$work/a
-mkdir -p "$a/dos/etc/ssl"
+mkdir -p "$a/dos/etc/ssl" "$a/dos/netsurf" "$a/dos/man"
 cp -X $TOOL_FILES $DISK_FILES "$a/dos/"
 cp -X $ETC_FILES "$a/dos/etc/"
 cp -X $SSL_FILES "$a/dos/etc/ssl/"
+cp -RX $NETSURF_RES/ "$a/dos/netsurf/"
+cp -RX $MAN_DIR/ "$a/dos/man/"
 cp -X autoexec.bat "$a/"
 
 # ---- The medium ----
@@ -110,6 +112,12 @@ cp -X  kernel/lwip/COPYING      "$l/lwip.txt"
 cp -X  libc/math/COPYRIGHT      "$l/musl.txt"
 cp -X  libs/mbedtls/LICENSE     "$l/mbedtls.txt"
 cp -X  libs/zlib/LICENSE        "$l/zlib.txt"
+cp -X  libs/netsurf/netsurf/COPYING "$l/netsurf.txt"
+for f in libcss libdom libhubbub libnsfb libnsutils libparserutils libwapcaplet; do
+    printf '%s\n\n' "$f"
+    cat libs/netsurf/$f/COPYING
+    printf '\n\n'
+done > "$l/netsurf-libraries.txt"
 cp -X  libs/bzip2/LICENSE       "$l/bzip2.txt"
 cp -X  libs/xz/COPYING.0BSD     "$l/xz.txt"
 cp -X  libs/magic/COPYING       "$l/libmagic.txt"

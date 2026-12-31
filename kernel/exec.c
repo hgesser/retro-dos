@@ -17,6 +17,11 @@
 #define PROG_STACK 0x10000UL    // at least this much is left for the stack
 #define PROG_ROOM  (PROG_SIZE - PROG_STACK - ENV_SIZE)
 
+// Larger programs get an area behind the RAM disk instead, see memory.c. It has this
+// much room for the stack, the environment and the first malloc()
+#define LARGE_EXTRA 0x400000UL
+#define LARGE_MAX   0x10000000UL    // 256 MB, more than that is a broken header
+
 // built in, in case A:\dos\command.com is missing or does not fit the kernel
 static const uint8_t command_com[] = {
 #embed "tools/command/command.com"
@@ -25,6 +30,7 @@ static const uint8_t command_com[] = {
 static unsigned level = 0;      // number of loaded programs
 static uint64_t last_code = 0;
 static int handles_break[PROG_MAX + 1];
+static char *environments[PROG_MAX + 1];    // of the loaded programs
 
 // May a program with this header start? 0 = yes, otherwise ERR_...
 static int check_header(const struct program_header *h, uint64_t size)
@@ -35,12 +41,24 @@ static int check_header(const struct program_header *h, uint64_t size)
         if (h->magic[i] != PROGRAM_MAGIC[i]) return ERR_FOREIGN;
     if (h->version > PROGRAM_VERSION) return ERR_VERSION;
     if (size < h->file_size) return ERR_FORMAT;     // truncated
-    if (size > PROG_ROOM || h->memory_size > PROG_ROOM) return ERR_MEMORY;
+    if (size > LARGE_MAX || h->memory_size > LARGE_MAX) return ERR_MEMORY;
     return 0;
 }
 
-// Load a program to base, returns the size or ERR_...
-static int64_t load_file(const char *name, uint64_t base)
+// The place of a program in memory
+struct slot { uint64_t base, size; };
+
+// If the program does not fit into the usual slot, find another one for it
+static int find_slot(struct slot *slot, uint64_t need)
+{
+    if (need <= PROG_ROOM) return 0;
+    slot->size = need + LARGE_EXTRA;
+    slot->base = memory_allocate(slot->size);
+    return slot->base ? 0 : ERR_MEMORY;
+}
+
+// Load a program, returns the size or ERR_...
+static int64_t load_file(const char *name, struct slot *slot)
 {
     struct location l;
     struct fat_entry f;
@@ -57,16 +75,20 @@ static int64_t load_file(const char *name, uint64_t base)
     if (n < 0) return ERR_NOT_FOUND;
     error = check_header(&h, n < (int64_t)sizeof h ? (uint64_t)n : f.size);
     if (error) return error;
-    return fat_read(l.volume, &f, (void *)base) == 0 ? (int64_t)f.size
+    error = find_slot(slot, f.size > h.memory_size ? f.size : h.memory_size);
+    if (error) return error;
+    return fat_read(l.volume, &f, (void *)slot->base) == 0 ? (int64_t)f.size
                                                     : ERR_NOT_FOUND;
 }
 
-static int64_t load_program(const char *name, uint64_t base)
+static int64_t load_program(const char *name, struct slot *slot)
 {
-    int64_t size = load_file(name, base);
+    const struct slot usual = *slot;
+    int64_t size = load_file(name, slot);
     if (size < 0 && same_name(name, "a:\\dos\\command.com")) {
         // missing or unusable, so take the built-in one
-        uint8_t *dst = (uint8_t *)base;
+        *slot = usual;
+        uint8_t *dst = (uint8_t *)slot->base;
         for (uint64_t i = 0; i < sizeof command_com; i++)
             dst[i] = command_com[i];
         return sizeof command_com;
@@ -95,22 +117,27 @@ int exec(const char *name, const char *args, const char *env)
     if (level >= PROG_MAX)
         return ERR_MEMORY;
 
-    uint64_t base = PROG_BASE + level * PROG_SIZE;
-    int64_t size = load_program(name, base);
-    if (size < 0)
-        return (int)size;
-    mmu_code_loaded(base, size);
-
-    char *own_env = (char *)base + PROG_SIZE - ENV_SIZE;
-    if (!env && level > 0)
-        env = own_env - PROG_SIZE;          // that of the caller
-    copy_env(own_env, env, name);
-
+    // From here on memory belongs to the new program
+    struct slot slot = { PROG_BASE + level * PROG_SIZE, PROG_SIZE };
     level++;
+    int64_t size = load_program(name, &slot);
+    if (size < 0) {
+        memory_free_all(level);
+        level--;
+        return (int)size;
+    }
+    mmu_code_loaded(slot.base, size);
+
+    char *own_env = (char *)(slot.base + slot.size - ENV_SIZE);
+    if (!env)
+        env = environments[level - 1];      // that of the caller
+    copy_env(own_env, env, name);
+    environments[level] = own_env;
+
     handles_break[level] = 0;
     file_inherit(level);
     int graphics = bios.graphics(0);        // the new one starts with text
-    last_code = run_user(base, (uint64_t)own_env, args, own_env);
+    last_code = run_user(slot.base, (uint64_t)own_env, args, own_env);
     bios.graphics(0);
     bios.graphics(graphics);
     bios.set_glyphs(0, 256, 0);             // images of characters as usual

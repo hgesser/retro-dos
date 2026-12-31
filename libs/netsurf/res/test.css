@@ -1,0 +1,20 @@
+/* Retro-DOS, SPDX-License-Identifier: GPL-2.0-or-later */
+body   { font-family: sans-serif; margin: 16px 32px; background: #f8f8ff; color: #202020 }
+h1     { background: #0000a8; color: #ffffff; padding: 8px 16px; text-align: center }
+h2     { color: #0000a8; border-bottom: 1px solid #0000a8 }
+a:hover { background: #ffff80 }
+.red   { color: #d00000 }
+.right { float: right; width: 260px; margin: 0 0 16px 24px; padding: 12px;
+         background: #e8ffe8; border: 3px double #008000 }
+.grid  { border-collapse: collapse }
+.grid td, .grid th { border: 1px solid #808080; padding: 4px 16px }
+.grid th { background: #d8d8f0 }
+.yes   { color: #008000 }
+.no    { color: #c00000; font-style: italic }
+.n     { text-align: right }
+.row   { display: flex }
+.box   { margin: 4px; padding: 12px; color: #ffffff; text-align: center }
+.a     { flex: 1; background: #a80000 }
+.b     { flex: 2; background: #00a800 }
+.c     { flex: 1; background: #0000a8 }
+pre    { background: #000000; color: #c0c0c0; padding: 12px }

@@ -6,6 +6,7 @@
 # make disk    copy the programs and autoexec.bat to the image
 # make dist    build the image for an SD card or a USB stick, see dist/README.md
 # make firmware  fetch the Raspberry Pi firmware that make dist needs
+# make docs    turn the manual pages into Markdown for GitHub
 # make po      take over new texts into the translations
 # make clean   delete everything built (disk.img and sdcard.img stay)
 
@@ -158,7 +159,7 @@ define TOOL_RULE
 tools/$(1)/$(1).elf: $(patsubst %.c,%.o,$(wildcard tools/$(1)/*.c)) \
                      $(patsubst %.cpp,%.o,$(wildcard tools/$(1)/*.cpp)) \
                      tools/crt0.o $(LIBS) libc/libc.a tools/tools.a tools/program.ld
-	$(LD) -pie --no-dynamic-linker -T tools/program.ld \
+	$(LD) -pie --no-dynamic-linker -T tools/program.ld $$(LINK_FLAGS) \
 	    --start-group $$(filter %.o %.a,$$^) --end-group -o $$@
 
 tools/$(1)/$(1).com: tools/$(1)/$(1).elf
@@ -174,6 +175,9 @@ $(eval $(foreach t,$(TOOLS),$(call TOOL_RULE,$(t))))
 # Configuration of the network, goes to \dos\etc
 ETC_FILES = $(filter-out etc/ssl,$(wildcard etc/*))
 SSL_FILES = $(wildcard etc/ssl/*)
+
+# Messages, style sheets and start page of the browser, go to \dos\netsurf
+NETSURF_RES = libs/netsurf/res
 
 # Names of the PCI and USB devices, read by the kernel at boot. It does not
 # need comments and lines with two tabs (variants of a device)
@@ -194,7 +198,7 @@ po/%.mo: po/%.po
 # that the new ones still have to be translated there
 PO_SOURCES = $(wildcard libc/*.c libs/pack/*.c tools/*.c) \
              $(filter-out tools/edit/% tools/gwbasic/% tools/nc/% tools/netcat/% \
-                          tools/httpserv/% tools/ircjr/%,$(TOOL_SOURCES))
+                          tools/httpserv/% tools/ircjr/% tools/netsurf/%,$(TOOL_SOURCES))
 po:
 	xgettext --from-code=UTF-8 --language=C --keyword --keyword=_ --keyword=N_ \
 	    --add-comments=TRANSLATORS --add-location=file --sort-by-file \
@@ -238,12 +242,12 @@ sdcard.img:
 	    -volname SDCARD -o sdcard.dmg
 	mv sdcard.dmg $@
 
-# Copy the programs to \dos, etc to \dos\etc and autoexec.bat to the image (eject
+# Copy the programs to \dos, etc to \dos\etc, the files of NetSurf to \dos\netsurf and autoexec.bat to the image (eject
 # the image in the Finder first)
 disk: all
 	mkdir -p mnt
 	hdiutil attach disk.img -nobrowse -mountpoint mnt
-	mkdir -p mnt/dos/etc/ssl && cp -X $(TOOL_FILES) $(DISK_FILES) mnt/dos/ && cp -X $(ETC_FILES) mnt/dos/etc/ && cp -X $(SSL_FILES) mnt/dos/etc/ssl/ && cp -X autoexec.bat mnt/ ; hdiutil detach mnt
+	mkdir -p mnt/dos/etc/ssl && cp -X $(TOOL_FILES) $(DISK_FILES) mnt/dos/ && cp -X $(ETC_FILES) mnt/dos/etc/ && cp -X $(SSL_FILES) mnt/dos/etc/ssl/ && cp -X autoexec.bat mnt/ && mkdir -p mnt/dos/netsurf && cp -RX $(NETSURF_RES)/ mnt/dos/netsurf/ && mkdir -p mnt/dos/man && cp -RX $(MAN_DIR)/ mnt/dos/man/ ; hdiutil detach mnt
 	rmdir mnt
 
 # ---- Distribution ----
@@ -252,7 +256,7 @@ disk: all
 # from, so commit all changes before
 dist: all
 	@TOOL_FILES="$(TOOL_FILES)" DISK_FILES="$(DISK_FILES)" ETC_FILES="$(ETC_FILES)" \
-	    SSL_FILES="$(SSL_FILES)" dist/image.sh
+	    SSL_FILES="$(SSL_FILES)" NETSURF_RES="$(NETSURF_RES)" MAN_DIR="$(MAN_DIR)" dist/image.sh
 
 # Firmware for the Pi 4B and 400, always the same tested version. For a new one
 # change the commit here and in dist/licenses/readme.txt, the checksums and the

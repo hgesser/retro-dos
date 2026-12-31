@@ -10,7 +10,7 @@
 #include "bios.h"
 #include "memory.h"
 
-#define MAX_BLOCKS 128
+#define MAX_BLOCKS 512
 #define PAGE       4096UL
 
 static struct block {

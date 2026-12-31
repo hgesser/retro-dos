@@ -79,8 +79,12 @@ seine Meldungen, bevor eine Sprache eingestellt ist.
 
 ### Programme
 
+Hilfe zeigt `man`: `man` allein listet alle Seiten auf, `man wget` erklärt `wget`.
+Weitere Seiten folgen. Sie stehen auch [hier auf GitHub](docs/man/de/README.md).
+
 | Programm | Aufgabe |
 |---|---|
+| `man` | Hilfeseiten auf Englisch und Deutsch, mit Farben und Suche |
 | `edit` | Texteditor, FreeDOS EDIT |
 | `nc` | Dateimanager im Stil des Norton Commander |
 | `netcat` | sendet und empfängt Daten übers Netzwerk, als Client (`-target`) oder Server (`-listen`), siehe [hier](tools/netcat/README.md) |
@@ -98,6 +102,7 @@ seine Meldungen, bevor eine Sprache eingestellt ist.
 | `ntpdate` | stellt die Uhr nach einem Zeitserver im Netz |
 | `wget` | lädt eine Datei von einem Webserver, zum Beispiel `wget https://example.org/datei.zip` |
 | `ping` | prüft, ob ein Gerät antwortet, zum Beispiel `ping 192.168.1.1` oder `ping example.org`, Optionen `-n` Anzahl und `-l` Größe |
+| `netsurf` | grafischer Webbrowser, bisher nur für lokale Dateien: `netsurf seite.htm`, siehe [unten](#webbrowser) |
 | `paint` | mit der Maus malen, zum Testen von Grafik und Maus |
 | `sniffer` | zeigt die Pakete im Netzwerk und schreibt Dateien für Wireshark, zum Beispiel `sniffer -run ping example.org`, siehe [hier](tools/sniffer/README.md) |
 | `find`, `more`, `sort` | Text durchsuchen, seitenweise zeigen, sortieren |
@@ -133,7 +138,8 @@ finden einen DPMI-Host und bis zu 64 MB Speicher vor. Mehr dazu steht in
 - Meldungen in mehreren Sprachen mit `gettext` (`libintl.h`): im Programm
   `_("text")` schreiben und die Übersetzung in `po/de.po` eintragen. `make po`
   sammelt neue Texte ein
-- 2 MB Platz je Programm, mehr gibt es über `malloc`
+- 2 MB Platz je Programm, mehr gibt es über `malloc`. Größere Programme bekommen einen
+  eigenen Platz im freien Speicher
 - MMU und Daten-Cache an, der Prozessor läuft mit vollem Takt
 - Bis zu acht Programme können sich gegenseitig aufrufen. Es läuft immer nur
   das zuletzt gestartete
@@ -151,10 +157,19 @@ Stufen:
 | Stufe | Inhalt | Stand |
 |---|---|---|
 | 1 | Grafik mit allen Pixeln des Monitors, Maus (`paint`) | läuft in QEMU, auf dem Pi noch nicht getestet |
-| 2 | NetSurf zeigt eine lokale Seite mit CSS und Tabellen | |
+| 2 | NetSurf zeigt eine lokale Seite mit CSS und Tabellen | läuft in QEMU, auf dem Pi noch nicht getestet |
 | 3 | Bilder | |
 | 4 | Seiten aus dem Netz, Links und Formulare | |
 | 5 | Schriften, Lesezeichen, Downloads | |
+
+`netsurf` allein öffnet eine Startseite mit einem Link zu einer Testseite,
+`netsurf seite.htm` eine Datei, `netsurf a:\` ein Verzeichnis. Auch in der Adresszeile
+gehen Pfade wie `a:\seite.htm`. Tasten: Strg-Q beendet, Strg-L springt in die
+Adresszeile, F5 lädt die Seite neu, Esc bricht das Laden ab, Alt-Links und Alt-Rechts
+blättern zurück und vorwärts. Mit `set LANG=de` spricht er Deutsch. Er benutzt den ganzen
+Bildschirm, `-w 800 -h 600` macht ihn kleiner. JavaScript gibt es nicht. Seine übrigen
+Dateien liegen in `\dos\netsurf`, Einstellungen können in `\dos\etc\netsurf\Choices`
+stehen.
 
 ### Netzwerk
 
@@ -226,6 +241,7 @@ Danach:
 | `make run` | in QEMU mit Netzwerk starten, Strg-Q beendet |
 | `make dist` | Image für SD-Karten und USB-Sticks bauen, siehe [`dist`](dist/README.md) |
 | `make firmware` | die Firmware des Raspberry Pi dafür holen |
+| `make docs` | die [Hilfeseiten](man/README.md) in Markdown für GitHub umwandeln |
 | `make po` | neue Texte in die Übersetzungen in `po/` übernehmen |
 | `make clean` | alles Übersetzte löschen, die Images bleiben |
 
@@ -304,6 +320,7 @@ seriellen Anschlüsse. Die Ziffern 123 am Anfang sind seine ersten Lebenszeichen
 | Verschlüsselung: Mbed TLS 4.1.2 mit TF-PSA-Crypto von den Mbed-TLS-Entwicklern | [Mbed-TLS/mbedtls](https://github.com/Mbed-TLS/mbedtls) | GPL ab 2 oder Apache 2.0 | [`libs/mbedtls`](libs/README.md) |
 | Zertifikate der Stellen, denen Mozilla vertraut | [curl.se](https://curl.se/docs/caextract.html) | MPL 2.0 | [`etc/ssl`](etc/ssl/cert.pem) |
 | Reguläre Ausdrücke: TRE von Ville Laurikari, aus musl 1.1.21 | [musl.libc.org](https://musl.libc.org) | BSD, 2 Klauseln, und MIT | [`libc/regex`](libc/regex/README.md) |
+| Webbrowser: NetSurf 3.13 von den NetSurf-Entwicklern | [netsurf-browser.org](https://www.netsurf-browser.org/) | nur GPL 2, seine Bibliotheken MIT | [`libs/netsurf`](libs/README.md) |
 | Kompression: zlib 1.4 von Jean-loup Gailly und Mark Adler | [zlib.net](https://zlib.net) | zlib-Lizenz | [`libs/zlib`](libs/README.md) |
 | Kompression: bzip2 1.0.8 von Julian Seward | [sourceware.org/bzip2](https://sourceware.org/bzip2/) | nach Art von BSD | [`libs/bzip2`](libs/README.md) |
 | Kompression: liblzma aus den XZ Utils 5.8.5 | [tukaani.org/xz](https://tukaani.org/xz/) | 0BSD | [`libs/xz`](libs/README.md) |
@@ -358,7 +375,7 @@ jeder späteren Version, siehe [`LICENSE`](LICENSE). Es gibt keinerlei Garantie.
 Das gilt für alles in diesem Repository außer den übernommenen Teilen. Diese
 behalten die Lizenzen aus der Tabelle oben. In ihren Ordnern (`tools/edit`,
 `tools/gwbasic`, `tools/nc`, `tools/netcat`, `tools/httpserv`, `tools/ircjr`,
-`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz` und `libs/magic`) stehen auch unsere Änderungen und
+`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic` und den Bibliotheken in `libs/netsurf`) stehen auch unsere Änderungen und
 Ergänzungen unter der Lizenz des Ordners. Die Schriften, die Listen in `ids`
 und die Zertifikate in `etc/ssl` behalten ebenfalls ihre eigenen Lizenzen.
 `libs/mtcp` ist von uns, steht aber wie die Programme aus mTCP, die es benutzen,

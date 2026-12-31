@@ -34,6 +34,14 @@ NC (nc.com, ncn.mnu, ncn.ext, tools.mnu): NCN 0.8, Network Commander for DOS
   Mozilla Public License 2.0: mpl-2.0.txt
   Source code: directory tools/nc at the address above
 
+NetSurf 3.13 (netsurf.com, directory netsurf), web browser
+  Copyright 2003-2009 The NetSurf Browser Project and others, see about:credits
+  https://www.netsurf-browser.org/
+  GNU GPL, version 2, with an exception for OpenSSL: netsurf.txt
+  Pictures: MIT license, see netsurf.txt
+  Contains libcss, libdom, libhubbub, libnsfb, libnsutils, libparserutils and
+  libwapcaplet of the same project, MIT license: netsurf-libraries.txt
+
 netcat.com, httpserv.com, ircjr.com: from mTCP
   Copyright (C) Michael B. Brutman. https://github.com/mbbrutman/mTCP
   GNU GPL, version 3 or later: gpl-3.0.txt
