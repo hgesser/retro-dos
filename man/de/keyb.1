@@ -1,0 +1,101 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt KEYB 1
+.Os Retro-DOS
+.Sh NAME
+.Nm keyb
+.Nd die Tastaturbelegung zeigen oder ändern
+.Sh ÜBERSICHT
+.Nm
+.Op Ar belegung Op Ar nummer | hersteller : Ns Ar produkt
+.Sh BESCHREIBUNG
+.Nm
+sagt Retro-DOS, welche Zeichen auf den Tasten einer USB-Tastatur stehen.
+Die neue Belegung gilt sofort und bis zum Ausschalten.
+Es gibt diese Belegungen:
+.Pp
+.Bl -tag -width "us" -compact
+.It Cm us
+USA, gilt nach dem Start
+.It Cm uk
+Großbritannien, auch
+.Cm gb
+.It Cm gr
+Deutschland, auch
+.Cm de
+.It Cm fr
+Frankreich
+.El
+.Pp
+Ohne Parameter zeigt
+.Nm
+die angeschlossenen Tastaturen und ihre Belegungen.
+.Ss Mehrere Tastaturen
+Jede Tastatur hat ihre eigene Belegung.
+.Bl -tag -width "keyb fr 046d:c31c"
+.It Ic keyb gr
+Alle Tastaturen, auch solche, die später dazukommen.
+.It Ic keyb fr 2
+Nur Tastatur 2 aus der Liste, bis sie abgezogen wird.
+.It Ic keyb fr 046d:c31c
+Alle Tastaturen mit diesem Hersteller und Produkt, auch solche, die später
+dazukommen.
+Die Nummern stehen in der Liste und bei
+.Xr lsusb 1 .
+Das ist der richtige Weg für
+.Pa a:\eautoexec.bat .
+.El
+.Pp
+Eine Belegung für alle Tastaturen ersetzt die anderen, muss also zuerst kommen.
+Auch der Empfänger einer Funkmaus kann in der Liste stehen, weil er auch mit
+einer Tastatur funktionieren könnte.
+.Pp
+Solange eine deutsche Tastatur die Belegung
+.Cm us
+hat, liegt das y von
+.Nm
+auf der Taste Z.
+.Sh TASTEN
+.Bl -tag -width "Strg-Alt-F1"
+.It AltGr
+Das dritte Zeichen auf einer Taste.
+Strg und Alt zusammen wirken genauso.
+Hat die Taste keines, und bei den Belegungen
+.Cm us
+und
+.Cm uk ,
+wirkt AltGr wie Alt.
+.It Strg-Alt-F1
+Diese Tastatur auf die amerikanische Belegung umschalten.
+.It Strg-Alt-F2
+Zurück zu ihrer eigenen Belegung.
+.El
+.Pp
+Akzente wie ^ warten auf den nächsten Buchstaben: Aus ^ und e wird ê.
+Mit der Leertaste oder einem zweiten ^ erscheint der Akzent selbst.
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Die Belegung ist eingestellt, oder die Liste wurde gezeigt.
+.It 1
+Es gibt keine Tastatur mit dieser Nummer, oder es sind zu viele Regeln.
+.It 2
+Ein Parameter ist falsch.
+.El
+.Sh BEISPIELE
+Deutsche Tastaturen, aber eine französische von einem bestimmten Typ, in
+.Pa a:\eautoexec.bat :
+.Pp
+.Dl keyb gr
+.Dl keyb fr 046d:c31c
+.Sh GRENZEN
+Codepage 437 hat keine Zeichen für Euro, Paragraf und die hochgestellte 3, diese Tasten
+tun also nichts.
+Ein Terminal an der seriellen Schnittstelle hat seine eigene Belegung,
+.Nm
+ändert sie nicht.
+Höchstens 8 Regeln mit Hersteller und Produkt sind möglich.
+.Sh SIEHE AUCH
+.Xr command 1 ,
+.Xr lsusb 1

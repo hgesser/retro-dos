@@ -1,0 +1,100 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt KEYB 1
+.Os Retro-DOS
+.Sh NAME
+.Nm keyb
+.Nd show or change the keyboard layout
+.Sh SYNOPSIS
+.Nm
+.Op Ar layout Op Ar number | vendor : Ns Ar product
+.Sh DESCRIPTION
+.Nm
+tells Retro-DOS which characters are printed on the keys of a USB keyboard.
+The new layout is valid at once, until the power goes off.
+There are these layouts:
+.Pp
+.Bl -tag -width "us" -compact
+.It Cm us
+United States, valid after booting
+.It Cm uk
+United Kingdom, also
+.Cm gb
+.It Cm gr
+Germany, also
+.Cm de
+.It Cm fr
+France
+.El
+.Pp
+Without parameters,
+.Nm
+lists the connected keyboards and their layouts.
+.Ss Several keyboards
+Every keyboard has a layout of its own.
+.Bl -tag -width "keyb fr 046d:c31c"
+.It Ic keyb gr
+All keyboards, also those that are connected later.
+.It Ic keyb fr 2
+Only keyboard 2 in the list, until it is removed.
+.It Ic keyb fr 046d:c31c
+All keyboards with this vendor and product, also those that are connected later.
+The list shows these numbers, and so does
+.Xr lsusb 1 .
+This is the right way for
+.Pa a:\eautoexec.bat .
+.El
+.Pp
+A layout for all keyboards replaces the others, so it has to come first.
+The receiver of a wireless mouse can be in the list, too, because it could also
+work with a keyboard.
+.Pp
+As long as a German keyboard has the layout
+.Cm us ,
+the y in
+.Nm
+is on the key Z.
+.Sh KEYS
+.Bl -tag -width "Ctrl-Alt-F1"
+.It AltGr
+The third character on a key.
+Ctrl and Alt together do the same.
+If the key has none, and with the layouts
+.Cm us
+and
+.Cm uk ,
+AltGr works like Alt.
+.It Ctrl-Alt-F1
+Switch this keyboard to the American layout.
+.It Ctrl-Alt-F2
+Back to its own layout.
+.El
+.Pp
+Accents such as ^ wait for the next letter: ^ and then e becomes ê.
+With Space or a second ^ the accent itself appears.
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+The layout is set, or the list was shown.
+.It 1
+There is no keyboard with this number, or there are too many rules.
+.It 2
+A parameter is wrong.
+.El
+.Sh EXAMPLES
+German keyboards, but a French one of a certain type, in
+.Pa a:\eautoexec.bat :
+.Pp
+.Dl keyb gr
+.Dl keyb fr 046d:c31c
+.Sh LIMITATIONS
+Code page 437 has no characters for the euro sign, the section sign and the
+superscript 3, so these keys do nothing.
+A terminal on the serial port has its own layout,
+.Nm
+does not change it.
+At most 8 rules with vendor and product are possible.
+.Sh SEE ALSO
+.Xr command 1 ,
+.Xr lsusb 1

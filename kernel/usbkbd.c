@@ -4,26 +4,28 @@
 //
 // On every change the keyboard sends a report of 8 bytes: the modifier keys, an
 // empty byte and the numbers of up to 6 pressed keys. The number only tells the
-// place of the key, not the character
+// place of the key, not the character. That depends on the layout, see keymap.c, and
+// every keyboard has its own
 
+#include "bdos.h"
 #include "bios.h"
+#include "keymap.h"
 #include "usbkbd.h"
 #include "mmu.h"
 #include "timer.h"
 #include "usb.h"
 
-// Layout: 0 = British, 1 = American
-#define LAYOUT_US 1
-
-#define KEYBOARDS   2
+#define KEYBOARDS   4           // receivers of wireless mice often count as one, too
 #define REPORTS     16          // the controller collects this many reports
 #define REPORT_SIZE 64
 
 #define CTRL  0x11              // modifier keys, left and right
 #define SHIFT 0x22
 #define ALT   0x44
+#define ALTGR 0x40              // the right Alt key
 
 #define KEY_CAPS_LOCK 57
+#define KEY_F1        58
 
 #define FIRST_REPEAT 500000     // holding a key: microseconds until the
 #define NEXT_REPEAT  33000      // first and until the further repeats
@@ -33,8 +35,16 @@ static struct keyboard {
     uint32_t interface, max_packet;
     uint8_t  pressed[6];        // from the last report
     int      failures;
+    const struct layout *layout;
+    int      american;          // for the moment, after Ctrl-Alt-F1
+    char     accent;            // waits for the next character, 0 = none
 } keyboards[KEYBOARDS];
 static int count = 0;
+
+// The keyboard of QEMU, which is not at an xHCI controller
+#define OTHER_ID 0x06270001
+static struct keyboard other;
+static int other_used = 0;
 
 static FOR_DEVICES(4096)
     uint8_t reports[KEYBOARDS][REPORTS][REPORT_SIZE];
@@ -45,22 +55,10 @@ static unsigned queue_first = 0, queue_count = 0;
 
 static int      caps_lock = 0, leds_changed = 0;
 static uint8_t  held = 0, held_modifiers;       // key that is repeating
+static struct keyboard *held_on;                // and its keyboard
 static uint64_t next_repeat;
 
 // ---- From key to character ----
-
-// Keys 30 to 56: without and with Shift. Keys 40 to 44 are Enter, Esc,
-// Backspace, Tab and Space
-#if LAYOUT_US
-static const char plain[]   = "1234567890\r\x1b\x7f\t -=[]\\\\;'`,./";
-static const char shifted[] = "!@#$%^&*()\r\x1b\x7f\t _+{}||:\"~<>?";
-#else
-static const char plain[]   = "1234567890\r\x1b\x7f\t -=[]##;'`,./";
-static const char shifted[] = "!\"\x9c$%^&*()\r\x1b\x7f\t _+{}~~:@\xaa<>?";
-#endif                          // 9C is the pound sign, AA the not sign
-
-// Numeric keypad, keys 84 to 99
-static const char keypad[] = "/*-+\r1234567890.";
 
 // ESC [ number ~, keys 58 to 69: F1 to F12
 static const uint8_t function_keys[] = { 11, 12, 13, 14, 15, 17,
@@ -96,50 +94,83 @@ static void put_special(int number, char end, int modifiers)
     put(s, n);
 }
 
-static void put_key(uint8_t key, int modifiers)
+// Accents wait for the next character
+static void put_char(struct keyboard *k, char c)
 {
-    int shift = (modifiers & SHIFT) != 0;
-    char c;
+    char s[2];
+    unsigned n = 0;
+    char accent = k->accent;
+    k->accent = 0;
 
-    if (key >= 58 && key <= 69) {
-        put_special(function_keys[key - 58], '~', modifiers);
+    if (accent) {
+        if (c == 0x7F) return;                  // Backspace takes back the accent
+        char both = accent_with(accent, c);
+        if (both)           c = both;
+        else if (c == ' ' || c == accent)       // twice, or with Space: the accent itself
+            c = accent_alone(accent);
+        else if (c != 0x1B) s[n++] = accent_alone(accent);
+    }
+    if (c <= ACCENT_LAST && c > 0) k->accent = c;
+    else                           s[n++] = c;
+    put(s, n);
+}
+
+static void put_key(struct keyboard *k, uint8_t key, int modifiers)
+{
+    const struct layout *layout = k->american ? layout_us : k->layout;
+    int shift = (modifiers & SHIFT) != 0;
+
+    // As in MS-DOS: Ctrl-Alt-F1 = American, Ctrl-Alt-F2 = back to the layout
+    if ((key == KEY_F1 || key == KEY_F1 + 1) && modifiers & CTRL && modifiers & ALT) {
+        k->american = key == KEY_F1;
+        k->accent = 0;
+        return;
+    }
+    if (key >= KEY_F1 && key <= 69) {
+        k->accent = 0;
+        put_special(function_keys[key - KEY_F1], '~', modifiers);
         return;
     }
     if (key >= 73 && key <= 78) {
+        k->accent = 0;
         put_special(edit_keys[key - 73], '~', modifiers);
         return;
     }
     if (key >= 79 && key <= 82) {               // right, left, down, up
+        k->accent = 0;
         put_special(0, "CDBA"[key - 79], modifiers);
         return;
     }
 
-    if (key >= 4 && key <= 29)
-        c = (shift != caps_lock ? 'A' : 'a') + key - 4;
-    else if (key >= 30 && key <= 56)
-        c = shift ? shifted[key - 30] : plain[key - 30];
-    else if (key >= 84 && key <= 99)
-        c = keypad[key - 84];
-    else if (key == 100)                        // to the left of the Z
-        c = shift ? '|' : '\\';
-    else
-        return;
+    // If there is a third character on the key, AltGr or Ctrl-Alt selects it. For all
+    // other keys AltGr is a second Alt
+    char c = 0;
+    if (modifiers & ALTGR || (modifiers & CTRL && modifiers & ALT)) {
+        c = layout_altgr(layout, key);
+        if (c) modifiers &= modifiers & ALTGR ? ~ALT : ~(ALT | CTRL);
+    }
+    if (!c) c = layout_char(layout, key, shift, caps_lock);
+    if (!c) return;
 
     if (c == '\t' && shift) {
         put("\x1b[Z", 3);
         return;
     }
     if (modifiers & CTRL) {
-        if (key >= 4 && key <= 29)                    c = key - 3;
+        char letter = c & ~('a' - 'A');
+        if (letter >= 'A' && letter <= 'Z')           c = letter - 'A' + 1;
         else if (c == '\r')                           c = '\n';
         else if (c == '[' || c == '\\' || c == ']')   c &= 0x1F;
-        else if (c >= ' ' && c != 0x7F)               return;
+        else if (c <= ACCENT_LAST || (c >= ' ' && c != 0x7F)) return;
+        k->accent = 0;                          // Ctrl-A to Ctrl-D look like accents
+        if (!(modifiers & ALT)) put(&c, 1);
+    } else if (!(modifiers & ALT)) {
+        put_char(k, c);
     }
     if (modifiers & ALT) {
         char s[2] = { 0x1B, c };
+        k->accent = 0;
         put(s, 2);
-    } else {
-        put(&c, 1);
     }
 }
 
@@ -164,15 +195,111 @@ static void handle(struct keyboard *k, const uint8_t *data)
             leds_changed = 1;
             continue;
         }
-        put_key(key, data[0]);
-        held = key;
+        put_key(k, key, data[0]);
+        held = k->accent ? 0 : key;             // accents do not repeat
+        held_on = k;
         next_repeat = micros() + FIRST_REPEAT;
     }
-    if (held && contains(k->pressed, held) && !contains(data + 2, held))
-        held = 0;
-    held_modifiers = data[0];
+    if (k == held_on) {
+        if (!contains(data + 2, held)) held = 0;
+        held_modifiers = data[0];
+    }
     for (int i = 0; i < 6; i++) k->pressed[i] = data[2 + i];
 }
+
+// ---- Layouts ----
+
+static const struct layout *usual = 0;          // for all keyboards without a rule
+static struct rule {
+    uint32_t id;                                // vendor and product, 0 = free
+    const struct layout *layout;
+} rules[8];
+
+static const struct layout *layout_for(uint32_t id)
+{
+    for (unsigned i = 0; i < sizeof rules / sizeof *rules; i++)
+        if (id && rules[i].id == id) return rules[i].layout;
+    return usual ? usual : layout_us;
+}
+
+static uint32_t id_of(const struct keyboard *k)
+{
+    return k == &other ? OTHER_ID : k->device->id;
+}
+
+// Number n, from 0. 0 = there is none
+static struct keyboard *keyboard_number(uint32_t n)
+{
+    for (int i = 0; i < KEYBOARDS; i++)
+        if (keyboards[i].device && n-- == 0) return &keyboards[i];
+    return other_used && n == 0 ? &other : 0;
+}
+
+static void use(struct keyboard *k, const struct layout *l)
+{
+    k->layout   = l;
+    k->american = 0;
+    k->accent   = 0;
+}
+
+int keyboard_info(uint32_t n, struct keyboard_info *info)
+{
+    const struct keyboard *k = n == KEYBOARD_NEW ? 0 : keyboard_number(n);
+    if (!k && n != KEYBOARD_NEW) return ERR_NOT_FOUND;
+    *info = (struct keyboard_info){ .american = k && k->american };
+    const char *name = layout_name(k ? k->layout : layout_for(0));
+    for (int i = 0; name[i]; i++) info->layout[i] = name[i];
+    if (!k) return 0;
+    info->vendor_id  = id_of(k) >> 16;
+    info->product_id = id_of(k) & 0xFFFF;
+    if (k == &other) {
+        __builtin_memcpy(info->vendor, "QEMU", 5);
+        return 0;
+    }
+    __builtin_memcpy(info->vendor,  k->device->vendor,  DEVICE_NAME);
+    __builtin_memcpy(info->product, k->device->product, DEVICE_NAME);
+    return 0;
+}
+
+int keyboard_layout(const char *name, uint32_t which)
+{
+    const struct layout *l = layout_find(name);
+    if (!l) return ERR_NAME;
+
+    if (which == 0) {                           // for all, so forget the rules
+        usual = l;
+        for (unsigned i = 0; i < sizeof rules / sizeof *rules; i++) rules[i].id = 0;
+    } else if (which <= 0xFFFF) {
+        struct keyboard *k = keyboard_number(which - 1);
+        if (!k) return ERR_NOT_FOUND;
+        use(k, l);
+        return 0;
+    } else {
+        struct rule *place = 0;
+        for (unsigned i = 0; i < sizeof rules / sizeof *rules; i++) {
+            if (rules[i].id == which) {
+                place = &rules[i];
+                break;
+            }
+            if (!rules[i].id && !place) place = &rules[i];
+        }
+        if (!place) return ERR_FULL;
+        *place = (struct rule){ which, l };
+    }
+    struct keyboard *k;
+    for (uint32_t n = 0; (k = keyboard_number(n)); n++)
+        if (which == 0 || id_of(k) == which) use(k, l);
+    return 0;
+}
+
+void keyboard_present(void)
+{
+    if (other_used) return;
+    other_used = 1;
+    use(&other, layout_for(OTHER_ID));
+}
+
+// ---- USB ----
 
 // Called by the USB driver as soon as a report is there
 static void report(struct endpoint *e, const uint8_t *data, uint32_t n)
@@ -185,12 +312,9 @@ static void report(struct endpoint *e, const uint8_t *data, uint32_t n)
     handle(k, data);
 }
 
-static int other_used = 0;
-
 void keyboard_report(const uint8_t *data)
 {
-    static struct keyboard other;
-    other_used = 1;
+    keyboard_present();
     handle(&other, data);
 }
 
@@ -220,7 +344,7 @@ static void poll(void)
 
     // Only repeat if the program keeps up with reading
     if (held && queue_count == 0 && micros() > next_repeat) {
-        put_key(held, held_modifiers);
+        put_key(held_on, held, held_modifiers);
         next_repeat = micros() + NEXT_REPEAT;
     }
 }
@@ -236,7 +360,8 @@ void keyboard_add(struct usb_device *d, uint32_t interface,
     int i = 0;
     while (keyboards[i].device) i++;    // one is free, see above
     keyboards[i] = (struct keyboard){ .device = d, .interface = interface,
-                                      .max_packet = max_packet };
+                                      .max_packet = max_packet,
+                                      .layout = layout_for(d->id) };
     d->in.report = report;
     xhci_listen(d, &d->in, reports[i], REPORTS, REPORT_SIZE, max_packet);
     count++;

@@ -34,6 +34,7 @@
 | [`if`](if.md) | run a command only under a condition |
 | [`ipconfig`](ipconfig.md) | show the network adapters and their addresses |
 | [`ircjr`](ircjr.md) | chat over IRC |
+| [`keyb`](keyb.md) | show or change the keyboard layout |
 | [`less`](less.md) | show a text file, with search |
 | [`lspci`](lspci.md) | list the devices on the PCI bus |
 | [`lsusb`](lsusb.md) | list the USB devices |

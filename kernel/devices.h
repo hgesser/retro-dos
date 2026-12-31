@@ -163,6 +163,21 @@ struct mouse_event {
     uint32_t buttons;           // the ones that are pressed now
 };
 
+// Function 121h: x0 = number of a keyboard, from 0, x1 = pointer. ERR_NOT_FOUND = no more.
+// KEYBOARD_NEW only tells the layout that newly connected ones get
+#define KEYBOARD_NEW 0xFFFFFFFFu
+struct keyboard_info {
+    uint32_t vendor_id, product_id;
+    uint32_t american;          // switched to the American layout with Ctrl-Alt-F1
+    char     layout[4];         // "us", "uk", "gr" or "fr"
+    char     vendor[DEVICE_NAME];       // may be empty
+    char     product[DEVICE_NAME];
+};
+// Function 122h: x0 = name of a layout, x1 = for which keyboards: 0 = all, also later
+// ones, 1 to FFFFh = only this one, counted from 1, otherwise all with this vendor
+// (upper 16 bits) and product, also later. Errors: ERR_NAME = no such layout,
+// ERR_NOT_FOUND = no such keyboard, ERR_FULL = too many different products
+
 // Function 106h: where is a drive?
 #define PLACE_RAMDISK 0
 #define PLACE_SD      1

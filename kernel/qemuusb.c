@@ -201,6 +201,7 @@ static void start_device(void)
         start_hub(device);
     } else if (input == 1 || input == 2) {
         inputs[input - 1] = (struct input){ device, KIND_DATA0 };
+        if (input == 1) keyboard_present();
         if (input == 2) mouse_present(1);
         expect(input - 1);
     }

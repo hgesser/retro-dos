@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 17:48+0100\n"
+"POT-Creation-Date: 2026-12-31 18:57+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -819,6 +819,70 @@ msgstr "%u gesendet, %u empfangen, %u beschädigt, %u verworfen\n"
 msgid "ipconfig: no network adapter found\n"
 msgstr "ipconfig: kein Netzwerkadapter gefunden\n"
 
+#: tools/keyb/keyb.c
+msgid "United States"
+msgstr "USA"
+
+#: tools/keyb/keyb.c
+msgid "United Kingdom"
+msgstr "Großbritannien"
+
+#: tools/keyb/keyb.c
+msgid "Germany"
+msgstr "Deutschland"
+
+#: tools/keyb/keyb.c
+msgid "France"
+msgstr "Frankreich"
+
+#: tools/keyb/keyb.c
+#, c-format
+msgid ""
+"Usage: keyb [layout [number or vendor:product]]\n"
+"Layouts:\n"
+msgstr ""
+"Aufruf: keyb [Belegung [Nummer oder Hersteller:Produkt]]\n"
+"Belegungen:\n"
+
+#: tools/keyb/keyb.c
+#, c-format
+msgid "Keyboard %d: "
+msgstr "Tastatur %d: "
+
+#: tools/keyb/keyb.c
+#, c-format
+msgid ", now us because of Ctrl-Alt-F1"
+msgstr ", gerade us wegen Strg-Alt-F1"
+
+#: tools/keyb/keyb.c tools/lspci/lspci.c tools/lsusb/lsusb.c
+msgid "Unknown vendor"
+msgstr "Unbekannter Hersteller"
+
+#: tools/keyb/keyb.c
+#, c-format
+msgid "No USB keyboard is connected\n"
+msgstr "Keine USB-Tastatur angeschlossen\n"
+
+#: tools/keyb/keyb.c
+#, c-format
+msgid "New keyboards: "
+msgstr "Neue Tastaturen: "
+
+#: tools/keyb/keyb.c
+#, c-format
+msgid "keyb: unknown layout %s\n"
+msgstr "keyb: Unbekannte Belegung %s\n"
+
+#: tools/keyb/keyb.c
+#, c-format
+msgid "keyb: there is no keyboard %u, see keyb\n"
+msgstr "keyb: Es gibt keine Tastatur %u, siehe keyb\n"
+
+#: tools/keyb/keyb.c
+#, c-format
+msgid "keyb: too many different keyboards\n"
+msgstr "keyb: Zu viele verschiedene Tastaturen\n"
+
 #: tools/less/less.c
 #, c-format
 msgid "Usage: less file   or   command | less\n"
@@ -837,10 +901,6 @@ msgstr "Aufruf: lspci [-n | -nn]\n"
 #: tools/lspci/lspci.c
 msgid "Class"
 msgstr "Klasse"
-
-#: tools/lspci/lspci.c tools/lsusb/lsusb.c
-msgid "Unknown vendor"
-msgstr "Unbekannter Hersteller"
 
 #: tools/lspci/lspci.c tools/lsusb/lsusb.c
 msgid "Unknown device"

@@ -14,6 +14,7 @@
 #include "net.h"
 #include "rng.h"
 #include "timer.h"
+#include "usbkbd.h"
 
 // Function 11Dh
 static int large_screen(struct screen_size *size)
@@ -532,6 +533,14 @@ void bdos(struct frame *f)
         case 0x120:         // message of the kernel: x0 = number from 0, x1 = pointer,
                             // see log.h
             f->x[0] = (uint64_t)log_read(f->x[0], (struct log_entry *)f->x[1]);
+            break;
+        case 0x121:         // keyboard: x0 = number from 0, x1 = pointer
+            f->x[0] = (uint64_t)keyboard_info((uint32_t)f->x[0],
+                                              (struct keyboard_info *)f->x[1]);
+            break;
+        case 0x122:         // set a layout: x0 = name, x1 = for which keyboards
+            f->x[0] = (uint64_t)keyboard_layout((const char *)f->x[0],
+                                                (uint32_t)f->x[1]);
             break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;

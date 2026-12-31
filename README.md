@@ -48,8 +48,8 @@ of MS-DOS (`int 21h`), our own start at 100h.
 - Screen: 80 x 30 characters in 16 colors, code page 437, ANSI sequences for
   colors and cursor. Programs can switch to graphics with 640 x 480 pixels
   in 256 colors, or with all pixels of the monitor in true color
-- USB keyboards with American or British layout (`LAYOUT_US` in
-  `kernel/usbkbd.c`)
+- USB keyboards with American, British, German or French layout, each keyboard with its
+  own, see `man keyb`
 - USB mice with wheel, also wireless ones that share a receiver with a keyboard
 - Serial port for input and output, with umlauts in UTF-8
 - SD card, USB sticks and card readers, for reading and writing
@@ -121,6 +121,7 @@ page for every program and command, also [here on GitHub](docs/man/en/README.md)
 | `netsurf` | graphical web browser: `netsurf example.com`, `netsurf page.htm`, see [below](#web-browser) |
 | `paint` | draw with the mouse, for testing graphics and mouse |
 | `sniffer` | shows the packets on the network and writes files for Wireshark, for example `sniffer -run ping example.org`, see [here](tools/sniffer/README.md) |
+| `keyb` | keyboard layout: `keyb gr` for all keyboards, `keyb fr 2` only for the second one, `keyb` lists them. For every start put it into `autoexec.bat` |
 | `less` | shows a text file, forward and back and with search, also `dir \| less` |
 | `find`, `more`, `sort` | search text, show it page by page, sort it |
 | `touch` | set the time of a file |
@@ -161,8 +162,7 @@ More about it is in
 
 ### What is still missing
 
-Among other things sound, WLAN, a German keyboard layout and support
-for other Pi models.
+Among other things sound, WLAN and support for other Pi models.
 
 ### Web browser
 

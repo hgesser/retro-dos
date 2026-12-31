@@ -51,8 +51,8 @@ sind die von MS-DOS (`int 21h`), ab 100h folgen eigene.
 - Bildschirm: 80 x 30 Zeichen in 16 Farben, Codepage 437, ANSI-Folgen für
   Farben und Cursor. Programme können auf Grafik umschalten: 640 x 480
   Pixel in 256 Farben oder alle Pixel des Monitors in Echtfarben
-- USB-Tastaturen, mit amerikanischer oder britischer Belegung (`LAYOUT_US` in
-  `kernel/usbkbd.c`)
+- USB-Tastaturen, mit amerikanischer, britischer, deutscher oder französischer Belegung,
+  jede Tastatur mit ihrer eigenen, siehe `man keyb`
 - USB-Mäuse mit Rad, auch Funkmäuse, die sich den Empfänger mit einer Tastatur
   teilen
 - Serielle Schnittstelle zur Ein- und Ausgabe, mit Umlauten in UTF-8
@@ -127,6 +127,7 @@ Zu jedem Programm und Befehl gibt es eine Seite, auch
 | `netsurf` | grafischer Webbrowser: `netsurf example.com`, `netsurf seite.htm`, siehe [unten](#webbrowser) |
 | `paint` | mit der Maus malen, zum Testen von Grafik und Maus |
 | `sniffer` | zeigt die Pakete im Netzwerk und schreibt Dateien für Wireshark, zum Beispiel `sniffer -run ping example.org`, siehe [hier](tools/sniffer/README.md) |
+| `keyb` | Tastaturbelegung: `keyb gr` für alle Tastaturen, `keyb fr 2` nur für die zweite, `keyb` zeigt sie an. Damit es nach jedem Start gilt, in `autoexec.bat` eintragen |
 | `less` | zeigt eine Textdatei, vor und zurück und mit Suche, auch `dir \| less` |
 | `find`, `more`, `sort` | Text durchsuchen, seitenweise zeigen, sortieren |
 | `touch` | Zeit einer Datei setzen |
@@ -169,8 +170,7 @@ finden einen DPMI-Host und bis zu 64 MB Speicher vor. Mehr dazu steht in
 
 ### Was noch fehlt
 
-Unter anderem Ton, WLAN, eine deutsche Tastaturbelegung und die
-Unterstützung für andere Pi-Modelle.
+Unter anderem Ton, WLAN und die Unterstützung für andere Pi-Modelle.
 
 ### Webbrowser
 
