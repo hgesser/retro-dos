@@ -34,6 +34,7 @@ int    fflush(FILE *f);                     // NULL = all
 int    setvbuf(FILE *f, char *buf, int mode, size_t size);  // no effect
 void   setbuf(FILE *f, char *buf);
 int    fileno(FILE *f);
+FILE  *fdopen(int handle, const char *mode);
 
 size_t fread(void *buf, size_t size, size_t count, FILE *f);
 size_t fwrite(const void *buf, size_t size, size_t count, FILE *f);

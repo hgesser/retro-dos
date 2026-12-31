@@ -11,6 +11,7 @@
 **ssh**
 \[**-qTty**]
 \[**-c** *verfahren*]
+\[**-i** *schlüssel*]
 \[**-K** *sekunden*]
 \[**-l** *benutzer*]
 \[**-p** *port*]
@@ -59,8 +60,17 @@ Hat der Server später einen anderen, lehnt
 **ssh**
 die Verbindung ab: Entweder wurde der Server neu installiert, oder jemand dazwischen
 gibt sich als der Server aus.
-Im ersten Fall lösche die Zeile mit seinem Namen aus
-*known\_hosts*.
+Im ersten Fall vergisst
+`ssh-keygen -R`
+mit dem Namen des Servers den alten Schlüssel.
+
+## Anmelden ohne Passwort
+
+ssh-keygen
+erzeugt einen eigenen Schlüssel.
+Kennt der Server dessen öffentlichen Teil, fragt
+**ssh**
+nicht nach einem Passwort.
 
 ## Tasten während der Verbindung
 
@@ -86,6 +96,10 @@ selbst:
 > Eins dieser Verschlüsselungsverfahren benutzen, getrennt durch Kommas.
 > `-c help`
 > zeigt eine Liste.
+
+**-i** *schlüssel*
+
+> Mit dem privaten Schlüssel in dieser Datei anmelden.
 
 **-K** *sekunden*
 
@@ -149,6 +163,16 @@ ohne Parameter zeigt alle Optionen.
 > In Meldungen heißt die Datei
 > *~/.ssh/known\_hosts*.
 
+*a:&#92;dos&#92;etc&#92;ssh&#92;id\_ed25519*
+
+> Dein privater Schlüssel.
+> Gibt es ihn nicht, benutzt
+> **ssh**
+> auch
+> *id\_ecdsa*
+> oder
+> *id\_rsa*.
+
 # RÜCKGABEWERT
 
 Der des
@@ -166,15 +190,15 @@ auf dem anderen Rechner, oder 1, wenn die Verbindung nicht geklappt hat.
 	ssh pi@raspberry uname -a
 
 Laufwerk A: vergisst Änderungen beim Ausschalten.
-Damit die Schlüssel der Server auf einem anderen Laufwerk bleiben, zum Beispiel in
+Damit die Schlüssel auf einem anderen Laufwerk bleiben, zum Beispiel in
 *autoexec.bat*:
 
 	set HOME=d:\
 
 # GRENZEN
 
-Eine Anmeldung mit einem eigenen Schlüssel gibt es noch nicht, nur mit Passwort.
-Weiterleiten von Ports, Kopieren von Dateien und Arbeiten im Hintergrund
+Private Schlüssel, die selbst ein Passwort haben, funktionieren nicht.
+Weiterleiten von Ports und Arbeiten im Hintergrund
 (**-f**)
 sind nicht möglich.
 Zeichen, die im Zeichensatz des PC fehlen, erscheinen als ähnliche oder als
@@ -190,6 +214,8 @@ ist der Client von Dropbear von Matt Johnston.
 
 [host](host.md),
 [netcat](netcat.md),
-[ping](ping.md)
+[ping](ping.md),
+[scp](scp.md),
+ssh-keygen
 
 Retro-DOS - 31. Dezember 2026

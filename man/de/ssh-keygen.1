@@ -1,0 +1,100 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt SSH-KEYGEN 1
+.Os Retro-DOS
+.Sh NAME
+.Nm ssh-keygen
+.Nd einen Schlüssel erzeugen, um sich ohne Passwort anzumelden
+.Sh ÜBERSICHT
+.Nm
+.Op Fl t Ar art
+.Op Fl b Ar bits
+.Op Fl C Ar kommentar
+.Op Fl f Ar datei
+.br
+.Nm
+.Fl l | y
+.Op Fl f Ar datei
+.br
+.Nm
+.Fl R Ar rechner
+.Sh BESCHREIBUNG
+.Nm
+erzeugt einen eigenen Schlüssel für
+.Xr ssh 1
+und
+.Xr scp 1 .
+Er hat zwei Teile in zwei Dateien:
+.Pa id_ed25519
+ist privat und bleibt hier,
+.Pa id_ed25519.pub
+ist öffentlich und kommt auf die Server.
+Ein Server, der den öffentlichen Schlüssel kennt, lässt dich ohne Passwort hinein.
+.Pp
+Wer die private Datei hat, kann sich damit anmelden, zum Beispiel, wenn ein USB-Stick
+verloren geht.
+Lösche dann auf den Servern die Zeile des Schlüssels aus
+.Pa .ssh/authorized_keys .
+.Sh OPTIONEN
+.Bl -tag -width "-C kommentar"
+.It Fl b Ar bits
+Größe des Schlüssels, bei
+.Ql rsa
+1024 bis 4096, normalerweise 3072, bei
+.Ql ecdsa
+256, 384 oder 521.
+.It Fl C Ar kommentar
+Text am Ende des öffentlichen Schlüssels, der sagt, wem er gehört.
+.It Fl f Ar datei
+Diese Datei benutzen.
+.It Fl l
+Den Fingerabdruck eines Schlüssels zeigen, auch eines öffentlichen.
+.It Fl R Ar rechner
+Den Schlüssel eines Servers vergessen, zum Beispiel, weil er neu installiert wurde.
+.It Fl t Ar art
+Art des Schlüssels:
+.Ql ed25519
+ist die übliche,
+.Ql ecdsa
+und
+.Ql rsa
+sind für alte Server.
+.It Fl y
+Den öffentlichen Schlüssel zeigen, der zu einem privaten gehört.
+.El
+.Sh UMGEBUNG
+.Ev HOME ,
+siehe
+.Xr ssh 1 .
+.Sh DATEIEN
+.Bl -tag -width Ds
+.It Pa a:\edos\eetc\essh\eid_ed25519
+Der private Schlüssel, oder im Verzeichnis
+.Pa .ssh
+in
+.Ev HOME .
+Die anderen heißen
+.Pa id_ecdsa
+und
+.Pa id_rsa .
+.El
+.Sh RÜCKGABEWERT
+0, nach einem Fehler 1, bei falschen Optionen 2.
+.Sh BEISPIELE
+Einen Schlüssel auf Laufwerk D: erzeugen, damit er nach dem Ausschalten noch da ist, und
+auf einen Server bringen.
+Dabei wird zum letzten Mal nach dem Passwort gefragt:
+.Pp
+.Dl set HOME=d:\e
+.Dl ssh-keygen
+.Dl type d:\e.ssh\eid_ed25519.pub | ssh pi@raspberry \(dqmkdir -p .ssh; cat >> .ssh/authorized_keys\(dq
+.Dl ssh pi@raspberry
+.Pp
+Die Dateien sind dieselben wie bei OpenSSH unter Linux und macOS.
+.Sh GRENZEN
+Der private Schlüssel kann kein Passwort haben.
+Schlüssel mit Passwort von einem anderen Rechner funktionieren hier nicht.
+.Sh SIEHE AUCH
+.Xr scp 1 ,
+.Xr ssh 1

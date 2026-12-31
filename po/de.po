@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 18:57+0100\n"
+"POT-Creation-Date: 2026-12-31 19:05+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -153,11 +153,6 @@ msgstr "der Server lehnt die Verbindung ab"
 #: libs/netsurf/retrodos/fetch_http.c tools/wget/http.c tools/wget/stream.c
 msgid "the connection was interrupted"
 msgstr "die Verbindung wurde unterbrochen"
-
-#: libs/dropbear/retrodos/unix.c
-#, c-format
-msgid "ssh: the password has to come from the keyboard\n"
-msgstr "ssh: Das Passwort muss von der Tastatur kommen\n"
 
 #: libs/dropbear/retrodos/unix.c libs/netsurf/retrodos/secure.c
 #: tools/wget/tls.c
@@ -1130,6 +1125,21 @@ msgstr "%u gesendet, %u beantwortet\n"
 msgid "Shortest %u.%02u ms, longest %u.%02u ms, average %u.%02u ms\n"
 msgstr "Kürzeste Zeit %u,%02u ms, längste %u,%02u ms, Mittel %u,%02u ms\n"
 
+#: tools/scp/main.c
+#, c-format
+msgid "scp: the command is too long\n"
+msgstr "scp: Der Befehl ist zu lang\n"
+
+#: tools/scp/main.c
+#, c-format
+msgid "scp: with which user name? Write USER@HOST:FILE, or set USER\n"
+msgstr "scp: Mit welchem Benutzernamen? Schreib BENUTZER@RECHNER:DATEI oder setze USER\n"
+
+#: tools/scp/main.c
+#, c-format
+msgid "scp: one of the files has to be on another computer, HOST:FILE\n"
+msgstr "scp: Eine der Dateien muss auf einem anderen Rechner liegen, RECHNER:DATEI\n"
+
 #: tools/sniffer/sniffer.c
 #, c-format
 msgid ""
@@ -1231,6 +1241,93 @@ msgstr "Aufruf: sort [/r] [/+n] [Datei]"
 #: tools/sort/sort.c
 msgid "sort: text is too large"
 msgstr "sort: Text ist zu groß"
+
+#: tools/ssh-keygen/main.c
+#, c-format
+msgid ""
+"Creates a key to log in on other computers without a password\n"
+"\n"
+"ssh-keygen [-t type] [-b bits] [-C comment] [-f file]\n"
+"ssh-keygen -y [-f file]    show the public key\n"
+"ssh-keygen -l [-f file]    show the fingerprint\n"
+"ssh-keygen -R host         forget the key of a server\n"
+"\n"
+"Types: ed25519 (usual), ecdsa, rsa\n"
+msgstr ""
+"Erzeugt einen Schlüssel, um sich ohne Passwort auf anderen Rechnern anzumelden\n"
+"\n"
+"ssh-keygen [-t Art] [-b Bits] [-C Kommentar] [-f Datei]\n"
+"ssh-keygen -y [-f Datei]   den öffentlichen Schlüssel zeigen\n"
+"ssh-keygen -l [-f Datei]   den Fingerabdruck zeigen\n"
+"ssh-keygen -R Rechner      den Schlüssel eines Servers vergessen\n"
+"\n"
+"Arten: ed25519 (üblich), ecdsa, rsa\n"
+
+#: tools/ssh-keygen/main.c
+msgid "no key that can be used"
+msgstr "kein brauchbarer Schlüssel"
+
+#: tools/ssh-keygen/main.c
+#, c-format
+msgid "%s already exists. Replace it (y/n)? "
+msgstr "%s gibt es schon. Ersetzen (j/n)? "
+
+#: tools/ssh-keygen/main.c
+msgid "y"
+msgstr "j"
+
+#: tools/ssh-keygen/main.c
+#, c-format
+msgid "Creating a key ...\n"
+msgstr "Erzeuge einen Schlüssel ...\n"
+
+#: tools/ssh-keygen/main.c
+#, c-format
+msgid ""
+"Private key: %s (never give it to anybody)\n"
+"Public key:  %s\n"
+msgstr ""
+"Privater Schlüssel:     %s (nie weitergeben)\n"
+"Öffentlicher Schlüssel: %s\n"
+
+#: tools/ssh-keygen/main.c
+#, c-format
+msgid ""
+"\n"
+"The server needs the public key. This puts it there:\n"
+msgstr ""
+"\n"
+"Der Server braucht den öffentlichen Schlüssel. So kommt er dorthin:\n"
+
+#: tools/ssh-keygen/main.c
+#, c-format
+msgid ""
+"\n"
+"Drive A: forgets the key when the power goes off. To keep it, first set\n"
+"HOME to another drive, for example with: set HOME=d:\\\n"
+msgstr ""
+"\n"
+"Laufwerk A: vergisst den Schlüssel beim Ausschalten. Damit er bleibt, setze\n"
+"vorher HOME auf ein anderes Laufwerk, zum Beispiel mit: set HOME=d:\\\n"
+
+#: tools/ssh-keygen/main.c
+msgid "there is no key of this server"
+msgstr "von diesem Server ist kein Schlüssel da"
+
+#: tools/ssh-keygen/main.c
+#, c-format
+msgid "The key of %s is forgotten\n"
+msgstr "Der Schlüssel von %s ist vergessen\n"
+
+#: tools/ssh-keygen/main.c
+#, c-format
+msgid "ssh-keygen: a password for the key is not possible\n"
+msgstr "ssh-keygen: Ein Passwort für den Schlüssel ist nicht möglich\n"
+
+#: tools/ssh-keygen/main.c
+#, c-format
+msgid "ssh-keygen: this type cannot have %d bits\n"
+msgstr "ssh-keygen: %d Bits gehen bei dieser Art nicht\n"
 
 #: tools/ssh/main.c
 #, c-format
@@ -1551,3 +1648,4 @@ msgstr "Name kommt doppelt vor, übersprungen"
 #: tools/zip/zip.c
 msgid "cannot replace"
 msgstr "lässt sich nicht ersetzen"
+

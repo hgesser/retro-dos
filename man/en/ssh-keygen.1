@@ -1,0 +1,99 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt SSH-KEYGEN 1
+.Os Retro-DOS
+.Sh NAME
+.Nm ssh-keygen
+.Nd create a key to log in without a password
+.Sh SYNOPSIS
+.Nm
+.Op Fl t Ar type
+.Op Fl b Ar bits
+.Op Fl C Ar comment
+.Op Fl f Ar file
+.Nm
+.Fl l | y
+.Op Fl f Ar file
+.Nm
+.Fl R Ar host
+.Sh DESCRIPTION
+.Nm
+creates a key of your own for
+.Xr ssh 1
+and
+.Xr scp 1 .
+It has two parts in two files:
+.Pa id_ed25519
+is private and stays here,
+.Pa id_ed25519.pub
+is public and goes to the servers.
+A server that knows the public key lets you in without a password.
+.Pp
+Everybody who has the private file can log in with it, for example when a USB stick gets
+lost.
+Then delete the line of the key from
+.Pa .ssh/authorized_keys
+on the servers.
+.Sh OPTIONS
+.Bl -tag -width "-C comment"
+.It Fl b Ar bits
+Size of the key, for
+.Ql rsa
+1024 to 4096, normally 3072, for
+.Ql ecdsa
+256, 384 or 521.
+.It Fl C Ar comment
+Text at the end of the public key that says whose key it is.
+.It Fl f Ar file
+Use this file.
+.It Fl l
+Show the fingerprint of a key, also of a public one.
+.It Fl R Ar host
+Forget the key of a server, for example because it was installed again.
+.It Fl t Ar type
+Type of the key:
+.Ql ed25519
+is the usual one,
+.Ql ecdsa
+and
+.Ql rsa
+are for old servers.
+.It Fl y
+Show the public key that belongs to a private one.
+.El
+.Sh ENVIRONMENT
+.Ev HOME ,
+see
+.Xr ssh 1 .
+.Sh FILES
+.Bl -tag -width Ds
+.It Pa a:\edos\eetc\essh\eid_ed25519
+The private key, or in the directory
+.Pa .ssh
+in
+.Ev HOME .
+The names of the others are
+.Pa id_ecdsa
+and
+.Pa id_rsa .
+.El
+.Sh EXIT STATUS
+0, or 1 after an error, or 2 if the options are wrong.
+.Sh EXAMPLES
+Create a key on drive D:, so that it is still there after the power was off, and take it
+to a server.
+This asks for the password a last time:
+.Pp
+.Dl set HOME=d:\e
+.Dl ssh-keygen
+.Dl type d:\e.ssh\eid_ed25519.pub | ssh pi@raspberry \(dqmkdir -p .ssh; cat >> .ssh/authorized_keys\(dq
+.Dl ssh pi@raspberry
+.Pp
+The files are the same as those of OpenSSH on Linux and macOS.
+.Sh LIMITATIONS
+The private key cannot have a password.
+Keys with one from another computer do not work here.
+.Sh SEE ALSO
+.Xr scp 1 ,
+.Xr ssh 1

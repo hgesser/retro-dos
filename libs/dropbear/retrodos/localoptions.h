@@ -15,7 +15,9 @@
 #define DROPBEAR_CLI_REMOTETCPFWD 0
 #define DROPBEAR_CLI_NETCAT 0
 
-#define DROPBEAR_CLI_PUBKEY_AUTH 0      // not yet
+// The same names and formats as OpenSSH, see keyfile.c
+#define DROPBEAR_DEFAULT_CLI_AUTHKEY "~/.ssh/id_ed25519"
+#define DROPBEAR_PATH_SSH_PROGRAM "ssh"     // scp starts it, see process.c
 #define DROPBEAR_USE_PASSWORD_ENV 0     // others could read it with "set"
 #define DROPBEAR_SMALL_CODE 0
 #define DEBUG_TRACE 0

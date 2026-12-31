@@ -13,7 +13,7 @@ int cli_main(int argc, char **argv);    // in libs/dropbear/src/cli-main.c
 // Is there a host, but nobody to log in as? DOS does not know who we are
 static int user_missing(int argc, char **argv)
 {
-    static const char with_value[] = "polWKIMcmbQ";
+    static const char with_value[] = "ipolWKIMcmbQ";
     const char *host = 0;
     if (getenv("USER")) return 0;
     for (int i = 1; i < argc; i++) {

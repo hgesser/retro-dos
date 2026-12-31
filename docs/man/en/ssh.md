@@ -11,6 +11,7 @@
 **ssh**
 \[**-qTty**]
 \[**-c**&nbsp;*ciphers*]
+\[**-i**&nbsp;*key*]
 \[**-K**&nbsp;*seconds*]
 \[**-l**&nbsp;*user*]
 \[**-p**&nbsp;*port*]
@@ -58,8 +59,17 @@ If the server has another one later,
 **ssh**
 refuses the connection: either the server was installed again, or somebody in between
 pretends to be the server.
-In the first case delete the line with its name from
-*known\_hosts*.
+In the first case
+`ssh-keygen -R`
+with the name of the server forgets the old key.
+
+## Login without a password
+
+ssh-keygen
+creates a key of your own.
+If the server knows its public part,
+**ssh**
+does not ask for a password.
 
 ## Keys during the connection
 
@@ -84,6 +94,10 @@ itself:
 > Use one of these ciphers, separated by commas.
 > `-c help`
 > lists them.
+
+**-i** *key*
+
+> Log in with the private key in this file.
 
 **-K** *seconds*
 
@@ -148,6 +162,16 @@ without parameters shows all options.
 > Messages call it
 > *~/.ssh/known\_hosts*.
 
+*a:&#92;dos&#92;etc&#92;ssh&#92;id\_ed25519*
+
+> Your private key.
+> **ssh**
+> also uses
+> *id\_ecdsa*
+> or
+> *id\_rsa*
+> if it does not exist.
+
 # EXIT STATUS
 
 The one of the
@@ -165,15 +189,15 @@ on the other computer, or 1 if the connection failed.
 	ssh pi@raspberry uname -a
 
 Drive A: forgets changes when the power goes off.
-To keep the keys of the servers on another drive, for example in
+To keep the keys on another drive, for example in
 *autoexec.bat*:
 
 	set HOME=d:\
 
 # LIMITATIONS
 
-There is no login with a key of your own yet, only with a password.
-Forwarding of ports, copying files and work in the background
+Private keys that have a password themselves do not work.
+Forwarding of ports and work in the background
 (**-f**)
 are not possible.
 Characters that are not in the character set of the PC appear as similar ones or as
@@ -189,6 +213,8 @@ is the client of Dropbear by Matt Johnston.
 
 [host](host.md),
 [netcat](netcat.md),
-[ping](ping.md)
+[ping](ping.md),
+[scp](scp.md),
+ssh-keygen
 
 Retro-DOS - December 31, 2026

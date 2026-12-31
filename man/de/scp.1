@@ -1,0 +1,102 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt SCP 1
+.Os Retro-DOS
+.Sh NAME
+.Nm scp
+.Nd Dateien von und zu anderen Rechnern kopieren
+.Sh ÜBERSICHT
+.Nm
+.Op Fl Cpqrv
+.Op Fl c Ar verfahren
+.Op Fl i Ar schlüssel
+.Op Fl l Ar grenze
+.Op Fl P Ar port
+.Ar datei ...
+.Ar ziel
+.Sh BESCHREIBUNG
+.Nm
+kopiert Dateien über
+.Xr ssh 1 .
+Entweder die Dateien oder das Ziel liegen auf einem anderen Rechner.
+Dafür schreibt man
+.Ar benutzer Ns @ Ns Ar rechner : Ns Ar datei ,
+eine
+.Ar datei
+ohne
+.Ql /
+am Anfang liegt dort im Home-Verzeichnis des Benutzers.
+Ist
+.Ar ziel
+ein Verzeichnis, bekommen die Dateien darin dieselben Namen.
+.Pp
+Ein einzelner Buchstabe vor dem Doppelpunkt ist ein Laufwerk, wie in
+.Pa d:\edatei.txt .
+.Ql *
+und
+.Ql \&?
+funktionieren auf beiden Seiten.
+Umlaute in Namen werden umgewandelt.
+Aus Zeichen, die hier in Namen nicht möglich sind, zum Beispiel
+.Ql \&: ,
+wird
+.Ql _ .
+.Sh OPTIONEN
+.Bl -tag -width "-c verfahren"
+.It Fl C
+Wird akzeptiert, komprimiert aber nicht.
+.It Fl c Ar verfahren
+Dieses Verschlüsselungsverfahren benutzen, siehe
+.Xr ssh 1 .
+.It Fl i Ar schlüssel
+Mit diesem privaten Schlüssel anmelden, siehe
+.Xr ssh-keygen 1 .
+.It Fl l Ar grenze
+Höchstens so viele kbit/s benutzen.
+.It Fl P Ar port
+Port des Servers, normalerweise 22.
+Anders als bei
+.Xr ssh 1
+ein Großbuchstabe.
+.It Fl p
+Die Kopien bekommen die Zeit der Dateien.
+.It Fl q
+Den Fortschritt nicht zeigen.
+.It Fl r
+Verzeichnisse mit allem darin kopieren.
+.It Fl v
+Zeigen, was passiert.
+.El
+.Sh UMGEBUNG
+.Ev HOME
+und
+.Ev USER ,
+siehe
+.Xr ssh 1 .
+.Sh RÜCKGABEWERT
+0, wenn alles kopiert ist, sonst 1.
+.Sh BEISPIELE
+.Dl scp brief.txt pi@raspberry:
+.Dl scp pi@raspberry:/etc/hosts d:\e
+.Dl scp -r pi@raspberry:bilder d:\ebilder
+.Dl scp -P 2222 *.txt anna@example.org:texte
+.Sh GRENZEN
+Mit
+.Fl r
+von einem anderen Rechner darf es das Ziel noch nicht geben.
+Mehrere Dateien von einem anderen Rechner brauchen je eine Anmeldung, praktisch ist
+deshalb ein eigener Schlüssel oder ein Name mit
+.Ql * .
+Eine Datei, die es am Ziel schon gibt, wird ohne Frage überschrieben, wie bei
+.Xr copy 1 .
+Der andere Rechner braucht das Programm
+.Ql scp ,
+Server, die nur SFTP kennen, lehnen die Verbindung ab.
+.Pp
+.Nm
+stammt aus Dropbear von Matt Johnston und ursprünglich aus OpenSSH.
+.Sh SIEHE AUCH
+.Xr ssh 1 ,
+.Xr ssh-keygen 1 ,
+.Xr wget 1

@@ -27,7 +27,7 @@ static int next_char(void)
     return bdos_call(0x08, 0) & 0xFF;
 }
 
-static size_t put_utf8(char *to, uint8_t c)
+size_t keys_utf8(char *to, uint8_t c)
 {
     uint32_t u = c < 0x80 ? c : cp437_to_unicode(c);
     if (u < 0x80) {
@@ -58,12 +58,12 @@ size_t keys_raw(char *data, int cursor_keys)
 {
     int c = bdos_call(0x08, 0) & 0xFF;
     if (c == CTRL_C) bdos_call(0x33, BREAK_CLEAR);
-    if (c != ESC) return put_utf8(data, c);
+    if (c != ESC) return keys_utf8(data, c);
 
     data[0] = ESC;
     c = next_char();
     if (c < 0) return 1;
-    if (c != '[' && c != 'O') return 1 + put_utf8(data + 1, c);     // Alt sends ESC
+    if (c != '[' && c != 'O') return 1 + keys_utf8(data + 1, c);     // Alt sends ESC
 
     char s[KEY_ROOM - 8];
     size_t n = 0;
@@ -107,7 +107,7 @@ int keys_line(void)
             do size--; while (size > 0 && (line[size] & 0xC0) == 0x80);
             printf("\b \b");
         } else if (c >= ' ' && size < sizeof line - 4) {
-            size += put_utf8(line + size, c);
+            size += keys_utf8(line + size, c);
             printf("%c", c);
         }
         fflush(stdout);

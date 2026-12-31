@@ -54,10 +54,12 @@
 | [`rd`, `rmdir`](rd.md) | delete an empty directory |
 | [`rem`](rem.md) | remark in a batch file |
 | [`ren`, `rename`](ren.md) | rename files and directories |
+| [`scp`](scp.md) | copy files from and to another computer, encrypted |
 | [`set`](set.md) | show or change variables |
 | [`shift`](shift.md) | move on the parameters of a batch file |
 | [`sniffer`](sniffer.md) | show the packets on the network |
 | [`sort`](sort.md) | sort lines of text |
+| [`ssh-keygen`](ssh-keygen.md) | create a key to log in without a password |
 | [`ssh`](ssh.md) | work on another computer over an encrypted connection |
 | [`tar`](tar.md) | pack files into an archive and extract them |
 | [`time`](time.md) | show or set the time |

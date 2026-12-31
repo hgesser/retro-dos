@@ -1,0 +1,101 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt SCP 1
+.Os Retro-DOS
+.Sh NAME
+.Nm scp
+.Nd copy files from and to another computer, encrypted
+.Sh SYNOPSIS
+.Nm
+.Op Fl Cpqrv
+.Op Fl c Ar cipher
+.Op Fl i Ar key
+.Op Fl l Ar limit
+.Op Fl P Ar port
+.Ar file ...
+.Ar target
+.Sh DESCRIPTION
+.Nm
+copies files over
+.Xr ssh 1 .
+Either the files or the target are on another computer.
+They are written as
+.Ar user Ns @ Ns Ar host : Ns Ar file ,
+there a
+.Ar file
+without
+.Ql /
+at the beginning is in the home directory of the user.
+If
+.Ar target
+is a directory, the files get the same names there.
+.Pp
+A single letter in front of the colon is a drive, as in
+.Pa d:\efile.txt .
+.Ql *
+and
+.Ql \&?
+work on both sides.
+Umlauts in names are converted.
+Characters that are not possible in names here, for example
+.Ql \&: ,
+become
+.Ql _ .
+.Sh OPTIONS
+.Bl -tag -width "-c cipher"
+.It Fl C
+Accepted, but without compression.
+.It Fl c Ar cipher
+Use this cipher, see
+.Xr ssh 1 .
+.It Fl i Ar key
+Log in with this private key, see
+.Xr ssh-keygen 1 .
+.It Fl l Ar limit
+Use at most so many kbit/s.
+.It Fl P Ar port
+Port of the server, normally 22.
+With a capital letter, unlike
+.Xr ssh 1 .
+.It Fl p
+The copies get the time of the files.
+.It Fl q
+Do not show the progress.
+.It Fl r
+Copy directories with everything in them.
+.It Fl v
+Show what happens.
+.El
+.Sh ENVIRONMENT
+.Ev HOME
+and
+.Ev USER ,
+see
+.Xr ssh 1 .
+.Sh EXIT STATUS
+0 if everything was copied, otherwise 1.
+.Sh EXAMPLES
+.Dl scp letter.txt pi@raspberry:
+.Dl scp pi@raspberry:/etc/hosts d:\e
+.Dl scp -r pi@raspberry:pictures d:\epictures
+.Dl scp -P 2222 *.txt anna@example.org:texts
+.Sh LIMITATIONS
+With
+.Fl r
+from another computer the target must not exist yet.
+Several files from another computer need a login for each of them, so a key of your own
+is practical, or a name with
+.Ql * .
+A file that already exists at the target is overwritten without asking, as with
+.Xr copy 1 .
+The other computer needs the program
+.Ql scp ,
+servers that only know SFTP refuse the connection.
+.Pp
+.Nm
+comes from Dropbear by Matt Johnston and originally from OpenSSH.
+.Sh SEE ALSO
+.Xr ssh 1 ,
+.Xr ssh-keygen 1 ,
+.Xr wget 1

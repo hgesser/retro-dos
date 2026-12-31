@@ -47,7 +47,8 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
 
 ## dropbear
 
-- The SSH client, `tools/ssh/main.c` starts it. `import.sh` copies what we need from the
+- The SSH client and `scp`, `tools/ssh/main.c` and `tools/scp/main.c` start them.
+  `tools/ssh-keygen` is our own program on top of it. `import.sh` copies what we need from the
   unpacked `dropbear-2026.95.tar.bz2` (SHA-256
   `931b8ed5e8f5493951af656bf0e52164e7cc49a073f8942fabb580472680ad36`), without changing
   it, and creates `src/default_options_guard.h` like the Makefile of Dropbear.
@@ -56,6 +57,13 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
   needs: sockets and `select()` on top of the BDOS, a terminal, and the directory
   `~/.ssh`. To leave the files unchanged, the linker redirects some functions to ours
   (`DB_WRAP` in `tools/ssh/build.mk`).
+- `scp` normally starts `ssh` as a second program and talks to it through pipes. Here both
+  are in `scp.com` and take turns: `retrodos/process.c` has the pipes, a stack for `ssh`
+  and functions such as `vfork()` and `waitpid()`. The variables of Dropbear are only
+  good for one connection, so there can be only one `ssh` in a program.
+- `retrodos/scp.c` converts names. It also makes sure that a name from a server has no
+  characters that mean something here, such as the backslash.
+- `retrodos/keyfile.c` reads private keys in the format of OpenSSH.
 - `retrodos/terminal.c` behaves like the console of Linux and knows UTF-8. It keeps its
   own copy of the screen and only prints what is different, so that our console and a
   terminal on the serial port need to know few sequences. `retrodos/keys.c` sends the

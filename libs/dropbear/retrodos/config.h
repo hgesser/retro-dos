@@ -37,4 +37,6 @@
 #define HAVE_UINT8_T 1
 #define HAVE_UINT16_T 1
 #define HAVE_UINT32_T 1
+#ifndef DBMULTI_scp
 #define HAVE_FORK 1                 // there is one, but it fails
+#endif                              // without it, scp uses vfork()

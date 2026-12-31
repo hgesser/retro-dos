@@ -54,10 +54,12 @@
 | [`rd`, `rmdir`](rd.md) | ein leeres Verzeichnis löschen |
 | [`rem`](rem.md) | Bemerkung in einer Batch-Datei |
 | [`ren`, `rename`](ren.md) | Dateien und Verzeichnisse umbenennen |
+| [`scp`](scp.md) | Dateien von und zu anderen Rechnern kopieren |
 | [`set`](set.md) | Variablen zeigen oder ändern |
 | [`shift`](shift.md) | die Parameter einer Batch-Datei weiterschieben |
 | [`sniffer`](sniffer.md) | die Pakete im Netzwerk zeigen |
 | [`sort`](sort.md) | Textzeilen sortieren |
+| [`ssh-keygen`](ssh-keygen.md) | einen Schlüssel erzeugen, um sich ohne Passwort anzumelden |
 | [`ssh`](ssh.md) | auf einem anderen Rechner arbeiten, verschlüsselt |
 | [`tar`](tar.md) | Dateien in ein Archiv packen und wieder herausholen |
 | [`time`](time.md) | die Uhrzeit zeigen oder stellen |

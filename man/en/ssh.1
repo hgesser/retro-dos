@@ -10,6 +10,7 @@
 .Nm
 .Op Fl qTty
 .Op Fl c Ar ciphers
+.Op Fl i Ar key
 .Op Fl K Ar seconds
 .Op Fl l Ar user
 .Op Fl p Ar port
@@ -53,8 +54,15 @@ If the server has another one later,
 .Nm
 refuses the connection: either the server was installed again, or somebody in between
 pretends to be the server.
-In the first case delete the line with its name from
-.Pa known_hosts .
+In the first case
+.Ql ssh-keygen -R
+with the name of the server forgets the old key.
+.Ss Login without a password
+.Xr ssh-keygen 1
+creates a key of your own.
+If the server knows its public part,
+.Nm
+does not ask for a password.
 .Ss Keys during the connection
 All keys go to the other computer, also Ctrl-C.
 At the beginning of a line these have a meaning for
@@ -73,6 +81,8 @@ Send one
 Use one of these ciphers, separated by commas.
 .Ql -c help
 lists them.
+.It Fl i Ar key
+Log in with the private key in this file.
 .It Fl K Ar seconds
 Send something after so many seconds of silence, so that a router does not forget the
 connection.
@@ -116,6 +126,14 @@ Keys of the servers that
 knows.
 Messages call it
 .Pa ~/.ssh/known_hosts .
+.It Pa a:\edos\eetc\essh\eid_ed25519
+Your private key.
+.Nm
+also uses
+.Pa id_ecdsa
+or
+.Pa id_rsa
+if it does not exist.
 .El
 .Sh EXIT STATUS
 The one of the
@@ -128,13 +146,13 @@ on the other computer, or 1 if the connection failed.
 .Dl ssh pi@raspberry uname -a
 .Pp
 Drive A: forgets changes when the power goes off.
-To keep the keys of the servers on another drive, for example in
+To keep the keys on another drive, for example in
 .Pa autoexec.bat :
 .Pp
 .Dl set HOME=d:\e
 .Sh LIMITATIONS
-There is no login with a key of your own yet, only with a password.
-Forwarding of ports, copying files and work in the background
+Private keys that have a password themselves do not work.
+Forwarding of ports and work in the background
 .Pq Fl f
 are not possible.
 Characters that are not in the character set of the PC appear as similar ones or as
@@ -148,4 +166,6 @@ is the client of Dropbear by Matt Johnston.
 .Sh SEE ALSO
 .Xr host 1 ,
 .Xr netcat 1 ,
-.Xr ping 1
+.Xr ping 1 ,
+.Xr scp 1 ,
+.Xr ssh-keygen 1

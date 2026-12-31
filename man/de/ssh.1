@@ -10,6 +10,7 @@
 .Nm
 .Op Fl qTty
 .Op Fl c Ar verfahren
+.Op Fl i Ar schlüssel
 .Op Fl K Ar sekunden
 .Op Fl l Ar benutzer
 .Op Fl p Ar port
@@ -54,8 +55,15 @@ Hat der Server später einen anderen, lehnt
 .Nm
 die Verbindung ab: Entweder wurde der Server neu installiert, oder jemand dazwischen
 gibt sich als der Server aus.
-Im ersten Fall lösche die Zeile mit seinem Namen aus
-.Pa known_hosts .
+Im ersten Fall vergisst
+.Ql ssh-keygen -R
+mit dem Namen des Servers den alten Schlüssel.
+.Ss Anmelden ohne Passwort
+.Xr ssh-keygen 1
+erzeugt einen eigenen Schlüssel.
+Kennt der Server dessen öffentlichen Teil, fragt
+.Nm
+nicht nach einem Passwort.
 .Ss Tasten während der Verbindung
 Alle Tasten gehen an den anderen Rechner, auch Strg-C.
 Am Anfang einer Zeile haben diese eine Bedeutung für
@@ -75,6 +83,8 @@ senden.
 Eins dieser Verschlüsselungsverfahren benutzen, getrennt durch Kommas.
 .Ql -c help
 zeigt eine Liste.
+.It Fl i Ar schlüssel
+Mit dem privaten Schlüssel in dieser Datei anmelden.
 .It Fl K Ar sekunden
 Nach so vielen Sekunden Stille etwas senden, damit ein Router die Verbindung nicht
 vergisst.
@@ -117,6 +127,14 @@ Schlüssel der Server, die
 kennt.
 In Meldungen heißt die Datei
 .Pa ~/.ssh/known_hosts .
+.It Pa a:\edos\eetc\essh\eid_ed25519
+Dein privater Schlüssel.
+Gibt es ihn nicht, benutzt
+.Nm
+auch
+.Pa id_ecdsa
+oder
+.Pa id_rsa .
 .El
 .Sh RÜCKGABEWERT
 Der des
@@ -129,13 +147,13 @@ auf dem anderen Rechner, oder 1, wenn die Verbindung nicht geklappt hat.
 .Dl ssh pi@raspberry uname -a
 .Pp
 Laufwerk A: vergisst Änderungen beim Ausschalten.
-Damit die Schlüssel der Server auf einem anderen Laufwerk bleiben, zum Beispiel in
+Damit die Schlüssel auf einem anderen Laufwerk bleiben, zum Beispiel in
 .Pa autoexec.bat :
 .Pp
 .Dl set HOME=d:\e
 .Sh GRENZEN
-Eine Anmeldung mit einem eigenen Schlüssel gibt es noch nicht, nur mit Passwort.
-Weiterleiten von Ports, Kopieren von Dateien und Arbeiten im Hintergrund
+Private Schlüssel, die selbst ein Passwort haben, funktionieren nicht.
+Weiterleiten von Ports und Arbeiten im Hintergrund
 .Pq Fl f
 sind nicht möglich.
 Zeichen, die im Zeichensatz des PC fehlen, erscheinen als ähnliche oder als
@@ -149,4 +167,6 @@ ist der Client von Dropbear von Matt Johnston.
 .Sh SIEHE AUCH
 .Xr host 1 ,
 .Xr netcat 1 ,
-.Xr ping 1
+.Xr ping 1 ,
+.Xr scp 1 ,
+.Xr ssh-keygen 1

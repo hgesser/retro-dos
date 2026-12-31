@@ -117,6 +117,8 @@ page for every program and command, also [here on GitHub](docs/man/en/README.md)
 | `ntpdate` | sets the clock from a time server on the network |
 | `wget` | downloads a file from a web server, for example `wget https://example.org/file.zip` |
 | `ssh` | work on another computer, encrypted: `ssh pi@192.168.1.10`, see [below](#ssh) |
+| `scp` | copy files from and to another computer, encrypted: `scp letter.txt pi@raspberry:`, `scp pi@raspberry:file d:\` |
+| `ssh-keygen` | creates a key to log in without a password |
 | `ping` | tests whether a device answers, for example `ping 192.168.1.1` or `ping example.org`, options `-n` count and `-l` size |
 | `netsurf` | graphical web browser: `netsurf example.com`, `netsurf page.htm`, see [below](#web-browser) |
 | `paint` | draw with the mouse, for testing graphics and mouse |
@@ -257,7 +259,7 @@ system that has an SSH server. More comes in stages:
 | Stage | Content | State |
 |---|---|---|
 | 1 | `ssh`: log in with a password, check the key of the server, terminal for programs such as `vim` and `htop` | tested in QEMU |
-| 2 | log in with a key of your own (`ssh-keygen`), copy files (`scp`) | planned |
+| 2 | log in with a key of your own (`ssh-keygen`), copy files (`scp`) | tested in QEMU |
 | 3 | a second CPU core takes care of the network | planned |
 | 4 | server: work on Retro-DOS from another computer, in the running session | planned |
 
@@ -269,9 +271,15 @@ With `HOME` it is in the directory `.ssh` on another drive, for example in
 
     set HOME=d:\
 
+`ssh-keygen` creates a key of your own. When the server knows its public part, `ssh` and
+`scp` do not ask for a password any more. This takes it there:
+
+    type d:\.ssh\id_ed25519.pub | ssh user@host "mkdir -p .ssh; cat >> .ssh/authorized_keys"
+
 What the other computer prints has a black background. `~.` at the beginning of a line
 ends a connection that does not answer any more. The encryption needs random numbers from
-the hardware, so `ssh` does not work in QEMU. Help: `man ssh`.
+the hardware, so `ssh` does not work in QEMU. Help: `man ssh`,
+`man scp`, `man ssh-keygen`.
 
 ## Building and running
 

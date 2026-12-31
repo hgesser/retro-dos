@@ -23,8 +23,8 @@ cp "$from/libtommath/LICENSE" libtommath/
 
 # ---- Dropbear ----
 
-# The lists COMMONOBJS, CLISVROBJS and CLIOBJS in its Makefile, without those that make
-# new keys
+# The lists COMMONOBJS, CLISVROBJS and CLIOBJS in its Makefile, then what ssh-keygen and
+# scp need
 sources="dbutil buffer dbhelpers dss bignum signkey rsa dbrandom queue atomicio compat
     fake-rfc2553 ltc_prng ecc ecdsa sk-ecdsa crypto_desc curve25519 ed25519 sk-ed25519
     dbmalloc dbctype
@@ -33,7 +33,8 @@ sources="dbutil buffer dbhelpers dss bignum signkey rsa dbrandom queue atomicio 
     circbuffer list netio chachapoly gcm kex-x25519 kex-dh kex-ecdh kex-pqhybrid
     sntrup761 mlkem768
     cli-main cli-auth cli-authpasswd cli-kex cli-session cli-runopts cli-chansession
-    cli-authpubkey cli-tcpfwd cli-channel cli-authinteract cli-agentfwd cli-readconf"
+    cli-authpubkey cli-tcpfwd cli-channel cli-authinteract cli-agentfwd cli-readconf
+    keyimport signkey_ossh gened25519 genrsa scp scpmisc progressmeter"
 for s in $sources; do cp "$from/src/$s.c" src/; done
 cp "$from"/src/*.h src/
 rm -f src/config.h src/localoptions.h src/default_options_guard.h

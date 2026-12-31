@@ -5,7 +5,10 @@
 // in front of their names in unix.c, see tools/ssh/build.mk
 
 #pragma once
+#undef ENV_SIZE                     // Dropbear has something else with this name
 #include <dir.h>
+#include <io.h>
+#include <setjmp.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -16,9 +19,12 @@
 
 typedef unsigned uid_t, gid_t, socklen_t;
 typedef long suseconds_t;
+typedef unsigned u_int;
+typedef unsigned long u_long;
 
 // ---- Errors ----
 
+#define ENOTDIR     20
 #define EAGAIN      11
 #define EWOULDBLOCK EAGAIN
 #define EPIPE       32
@@ -41,6 +47,12 @@ typedef long suseconds_t;
 #define S_IRWXU 0700
 #define S_IRUSR 0400
 #define S_IWUSR 0200
+#define S_IRWXG 0070
+#define S_IRWXO 0007
+#define S_ISUID 04000
+#define S_ISGID 02000
+#define S_ISVTX 01000
+#define F_OK 0
 
 #define mkdir(path, mode) mkdir(path)
 int     dup(int fd);
@@ -52,8 +64,14 @@ static inline int fsync(int fd) { (void)fd; return 0; }
 
 struct timeval { long tv_sec, tv_usec; };
 #define CLOCK_MONOTONIC 1
+const char *unix_path(const char *path);    // ~/.ssh is another directory without HOME
 int gettimeofday(struct timeval *t, void *zone);
 int clock_gettime(int clock, struct timespec *t);
+int nanosleep(const struct timespec *t, struct timespec *rest);
+unsigned alarm(unsigned seconds);
+#define timerisset(t) ((t)->tv_sec || (t)->tv_usec)
+#define timercmp(a, b, how) ((a)->tv_sec == (b)->tv_sec ? (a)->tv_usec how (b)->tv_usec \
+                                                        : (a)->tv_sec how (b)->tv_sec)
 
 // ---- Waiting ----
 
@@ -225,7 +243,7 @@ static inline uid_t getuid(void) { return 0; }
 static inline uid_t geteuid(void) { return 0; }
 static inline gid_t getgid(void) { return 0; }
 
-// ---- Processes and signals: there are none ----
+// ---- Processes and signals: there is only scp, which starts ssh, see process.h ----
 
 #define SIG_DFL ((void (*)(int))0)
 #define SIG_IGN ((void (*)(int))1)
@@ -233,16 +251,28 @@ static inline gid_t getgid(void) { return 0; }
 enum { SIGHUP = 1, SIGINT, SIGQUIT, SIGILL, SIGTRAP, SIGABRT, SIGBUS, SIGFPE, SIGKILL,
        SIGUSR1, SIGSEGV, SIGUSR2, SIGPIPE, SIGALRM, SIGTERM, SIGCHLD = 17, SIGTSTP = 20,
        SIGWINCH = 28 };
-#define signal(number, handler) ((void)(handler), SIG_DFL)
+typedef int sig_atomic_t;
+void (*signal(int number, void (*handler)(int)))(int);     // only SIGALRM
 #define RLIMIT_CORE 4
 struct rlimit { unsigned long rlim_cur, rlim_max; };
 #define getrlimit(what, limit) 0
 #define setrlimit(what, limit) 0
 static inline pid_t getpid(void) { return 1; }
+static inline pid_t getpgrp(void) { return 1; }
+static inline pid_t tcgetpgrp(int fd) { return isatty(fd) ? 1 : 0; }
 static inline pid_t fork(void) { return -1; }
 static inline int kill(pid_t pid, int signal) { (void)pid, (void)signal; return -1; }
 static inline int daemon(int directory, int files) { (void)directory, (void)files; return -1; }
-static inline int dup2(int from, int to) { (void)from, (void)to; return -1; }
+int dup2(int from, int to);
+int execvp(const char *name, char *const *args);
+pid_t waitpid(pid_t pid, int *result, int options);
+#define WIFEXITED(status)   1
+#define WEXITSTATUS(status) (status)
+// Like setjmp() it returns twice, first in the new process
+extern jmp_buf process_start;
+int process_fork(void);
+int process_id(void);
+#define vfork() (setjmp(process_start) ? process_id() : process_fork())
 static inline int execv(const char *name, char *const *args) { (void)name, (void)args; return -1; }
 
 enum { LOG_ERR = 3, LOG_WARNING, LOG_NOTICE, LOG_INFO, LOG_DEBUG, LOG_AUTH = 32 };
@@ -251,3 +281,9 @@ enum { LOG_ERR = 3, LOG_WARNING, LOG_NOTICE, LOG_INFO, LOG_DEBUG, LOG_AUTH = 32 
 
 #define GRND_NONBLOCK 1
 ssize_t getrandom(void *data, size_t size, unsigned flags);
+
+// ---- scp ----
+
+#ifdef DBMULTI_scp
+#include "scp.h"
+#endif

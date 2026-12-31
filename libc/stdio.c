@@ -262,16 +262,35 @@ int  fileno(FILE *f)    { return f->handle; }
 
 // ---- Opening and closing ----
 
+static FILE *free_file(void)
+{
+    for (int i = 0; i < FOPEN_MAX; i++)
+        if (!files[i].used) return &files[i];
+    errno = EMFILE;
+    return 0;
+}
+
+// Use a handle from open() with a buffer. fclose() closes it, too
+FILE *fdopen(int handle, const char *mode)
+{
+    int update = strchr(mode, '+') != 0;
+    FILE *f = free_file();
+    if (!f) return 0;
+    memset(f, 0, sizeof *f);
+    f->used      = 1;
+    f->handle    = handle;
+    f->can_read  = update || mode[0] == 'r';
+    f->can_write = update || mode[0] != 'r';
+    f->text      = strchr(mode, 'b') == 0;
+    f->append    = mode[0] == 'a';
+    if (f->append) seek(f, 0, SEEK_END);
+    return f;
+}
+
 FILE *fopen(const char *name, const char *mode)
 {
     int update = strchr(mode, '+') != 0;
-    FILE *f = 0;
-    for (int i = 0; i < FOPEN_MAX && !f; i++)
-        if (!files[i].used) f = &files[i];
-    if (!f) {
-        errno = EMFILE;
-        return 0;
-    }
+    if (!free_file()) return 0;
 
     int64_t handle;
     switch (mode[0]) {
@@ -294,15 +313,7 @@ FILE *fopen(const char *name, const char *mode)
         __set_errno(handle);
         return 0;
     }
-    memset(f, 0, sizeof *f);
-    f->used      = 1;
-    f->handle    = handle;
-    f->can_read  = update || mode[0] == 'r';
-    f->can_write = update || mode[0] != 'r';
-    f->text      = strchr(mode, 'b') == 0;
-    f->append    = mode[0] == 'a';
-    if (f->append) seek(f, 0, SEEK_END);
-    return f;
+    return fdopen(handle, mode);
 }
 
 int fflush(FILE *f)
