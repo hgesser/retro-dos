@@ -34,6 +34,12 @@ While a program is running, new messages wait until COMMAND.COM shows its prompt
 **dmesg**
 already knows them before that.
 
+What programs on the second core print, and which services start, is only shown by
+**dmesg**,
+see
+[service](service.md).
+Problems with them appear like all others.
+
 # OPTIONS
 
 **-l** *level*

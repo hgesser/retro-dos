@@ -5,12 +5,14 @@
 #include "bdos.h"
 #include "bios.h"
 #include "bios_common.h"
+#include "core.h"
 #include "log.h"
 #include "serial.h"
 #include "timer.h"
 
 // While a program is running, everything has to wait
 static int later = 0;
+static int only_buffer = 0;         // see log_only_buffer()
 
 // ---- Buffer ----
 
@@ -19,6 +21,7 @@ static uint8_t  waiting[LOG_ENTRIES];           // not shown yet
 static uint64_t count = 0;                      // there have been this many
 static struct log_entry *open = 0;              // print() writes into this one
 static int      length;                         // of its text
+static int      silent;                         // only for dmesg
 
 static void send(const char *s)
 {
@@ -70,9 +73,16 @@ void log_start(int level, const char *subsystem)
     for (unsigned i = 0; subsystem[i] && i < sizeof open->subsystem - 1; i++)
         open->subsystem[i] = subsystem[i];
     length = 0;
-    waiting[place] = later;
+    // On core 0 a program is running while another core has something to tell
+    silent = only_buffer;
+    waiting[place] = !silent && (later || core_number() != 0);
     count++;
-    if (!later) send_header(open);
+    if (!silent && !waiting[place]) send_header(open);
+}
+
+void log_only_buffer(int on)
+{
+    only_buffer = on;
 }
 
 void log_raise(int level)
@@ -83,7 +93,7 @@ void log_raise(int level)
 void log_end(void)
 {
     if (!open) return;
-    if (!waiting[open - entries]) {
+    if (!silent && !waiting[open - entries]) {
         send("\r\n");
         show_entry(open);
     }
@@ -116,7 +126,7 @@ static void put(char c)
 {
     if (open) {
         if (length < (int)sizeof open->text - 1) open->text[length++] = c;
-        if (!waiting[open - entries]) serial_put(c);
+        if (!silent && !waiting[open - entries]) serial_put(c);
     } else if (!later) {
         bios.conout(c);
     } else if (collected_length < (int)sizeof collected) {

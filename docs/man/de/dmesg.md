@@ -37,6 +37,12 @@ Befehle annimmt.
 **dmesg**
 kennt sie schon vorher.
 
+Was Programme auf dem zweiten Kern ausgeben und welche Dienste starten, zeigt nur
+**dmesg**,
+siehe
+[service](service.md).
+Probleme mit ihnen erscheinen wie alle anderen.
+
 # OPTIONEN
 
 **-l** *level*

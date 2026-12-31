@@ -31,6 +31,12 @@ All of them appear on the serial ports, too, but only some on the screen:
 While a program is running, new messages wait until COMMAND.COM shows its prompt.
 .Nm
 already knows them before that.
+.Pp
+What programs on the second core print, and which services start, is only shown by
+.Nm ,
+see
+.Xr service 1 .
+Problems with them appear like all others.
 .Sh OPTIONS
 .Bl -tag -width "-f subsystem"
 .It Fl l Ar level

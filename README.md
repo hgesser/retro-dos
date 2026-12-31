@@ -261,7 +261,7 @@ system that has an SSH server. More comes in stages:
 |---|---|---|
 | 1 | `ssh`: log in with a password, check the key of the server, terminal for programs such as `vim` and `htop` | works on the Pi |
 | 2 | log in with a key of your own (`ssh-keygen`), copy files (`scp`) | works on the Pi |
-| 3 | a second CPU core for servers: the command `service` starts a program there when somebody connects, for example `httpserv` | tested in QEMU |
+| 3 | a second CPU core for servers: the command `service` starts a program there when somebody connects, for example `httpserv` | works on the Pi |
 | 4 | server: work on Retro-DOS from another computer, in the running session | planned |
 
 At the first connection `ssh` shows the fingerprint of the server's key, asks whether it

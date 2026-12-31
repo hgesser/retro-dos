@@ -274,7 +274,7 @@ macOS oder einem anderen System, auf dem ein SSH-Server läuft. Mehr kommt in St
 |---|---|---|
 | 1 | `ssh`: Anmeldung mit Passwort, Prüfung des Serverschlüssels, Terminal für Programme wie `vim` und `htop` | läuft auf dem Pi |
 | 2 | Anmeldung mit eigenem Schlüssel (`ssh-keygen`), Dateien kopieren (`scp`) | läuft auf dem Pi |
-| 3 | ein zweiter Prozessorkern für Server: Der Befehl `service` startet dort ein Programm, wenn sich jemand verbindet, zum Beispiel `httpserv` | in QEMU getestet |
+| 3 | ein zweiter Prozessorkern für Server: Der Befehl `service` startet dort ein Programm, wenn sich jemand verbindet, zum Beispiel `httpserv` | läuft auf dem Pi |
 | 4 | Server: von einem anderen Rechner aus in der laufenden Sitzung von Retro-DOS arbeiten | geplant |
 
 Bei der ersten Verbindung zeigt `ssh` den Fingerabdruck des Serverschlüssels, fragt, ob er

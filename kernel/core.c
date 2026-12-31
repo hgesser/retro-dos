@@ -224,9 +224,9 @@ static void end_line(void)
     name[n] = 0;
     core.line[core.length] = 0;
     core.length = 0;
-    print_later(1);
+    log_only_buffer(1);
     log_text(LOG_NOTICE, name, core.line);
-    print_later(0);
+    log_only_buffer(0);
 }
 
 void core_print(const char *s, uint64_t n)

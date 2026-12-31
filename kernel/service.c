@@ -170,6 +170,7 @@ int service_next(struct service_start *start)
 
     running = e;
     e->starts++;
+    log_only_buffer(1);
     start_message(LOG_NOTICE, e);
     for (int i = 0; i < 4; i++) {
         if (i) print(".");
@@ -178,6 +179,7 @@ int service_next(struct service_start *start)
     print(": ");
     print(t->program);
     log_end();
+    log_only_buffer(0);
     if (go_to(t->directory) != 0) {
         path_reset();
         service_ended(ERR_PATH, 0);

@@ -68,14 +68,12 @@ void exception(uint64_t nr, struct frame *f)
     if (nr >= 8) kernel_lock();     // in the kernel this core already has it
     if (core_number() != 0 && nr >= 8) {
         // The screen belongs to another program
-        print_later(1);
         log_start(LOG_WARN, "core");
         print("exception ");         print_hex(nr);
         print(", ESR ");             print_hex(esr);
         print(", ELR ");             print_hex(f->elr);
         print(", FAR ");             print_hex(far);
         log_end();
-        print_later(0);
         exit_user((uint64_t)-1);
     }
 
