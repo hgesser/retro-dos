@@ -34,8 +34,9 @@ uint64_t common_memory_end(uint64_t limit);
 uint64_t common_reserve(uint64_t size);
 void common_free_memory(uint64_t *start, uint64_t *end);
 
-int  ramdisk_read(uint32_t block, void *buf);
-int  ramdisk_write(uint32_t block, const void *buf);
+// For all media, see bios.h
+int  common_read_blocks(int dev, uint32_t block, uint32_t count, void *buf);
+int  common_write_blocks(int dev, uint32_t block, uint32_t count, const void *buf);
 
 // SD card. find = identify it, returns the result of sd_init(). power = switch
 // its power on or off

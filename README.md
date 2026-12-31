@@ -264,7 +264,7 @@ system that has an SSH server. It came in stages:
 | 2 | log in with a key of your own (`ssh-keygen`), copy files (`scp`) | works on the Pi |
 | 3 | a second CPU core for servers: the command `service` starts a program there when somebody connects, for example `httpserv` | works on the Pi |
 | 4 | server: work on Retro-DOS from another computer, in the running session (`sshd`) | works on the Pi |
-| 5 | copy files with `scp` and `sftp` of the other computer | tested in QEMU |
+| 5 | copy files with `scp` and `sftp` of the other computer | works on the Pi |
 
 At the first connection `ssh` shows the fingerprint of the server's key, asks whether it
 is right and remembers it in `\dos\etc\ssh\known_hosts`. If a server has another key

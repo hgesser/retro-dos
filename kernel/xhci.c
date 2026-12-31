@@ -623,7 +623,10 @@ static int finish(struct usb_device *d, struct endpoint *e, uint32_t n,
     uint64_t start = micros();
     while (!e->done) {
         xhci_poll();
-        if (micros() - start > (uint64_t)timeout_ms * 1000) {
+        uint64_t us = micros() - start;
+        // No need to wait any longer if it was pulled out in the meantime
+        if (us > (uint64_t)timeout_ms * 1000
+            || (us > 200000 && !xhci_connected(d->root_port))) {
             restart(d, e, STOP_ENDPOINT);
             return USB_ERROR;
         }

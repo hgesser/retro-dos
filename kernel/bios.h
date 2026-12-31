@@ -7,7 +7,7 @@
 #include "devices.h"
 #include "image.h"
 
-// Device numbers for read_block
+// Device numbers for read_blocks
 #define DEV_RAMDISK 0
 #define DEV_SD      1
 #define DEV_USB     2           // first USB medium, others follow
@@ -33,8 +33,10 @@ struct bios {
     int  (*net_receive)(uint32_t n, void *data, uint32_t room);
     // Memory not needed by the kernel, the programs and the RAM disk
     void (*free_memory)(uint64_t *start, uint64_t *end);
-    int  (*read_block)(int dev, uint32_t block, void *buf);  // 0 = OK
-    int  (*write_block)(int dev, uint32_t block, const void *buf);
+    // Transfer blocks of 512 bytes, 0 = OK. Many at once are much faster than each one
+    // alone. After an error some of them can have been transferred
+    int  (*read_blocks)(int dev, uint32_t block, uint32_t count, void *buf);
+    int  (*write_blocks)(int dev, uint32_t block, uint32_t count, const void *buf);
     int  (*column)(void);       // column of the cursor, 80 = line is full
     int  (*graphics)(int mode); // see console.h, returns the old mode
     void (*draw)(const struct image *image);            // only in mode 1

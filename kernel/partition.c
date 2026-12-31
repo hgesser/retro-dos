@@ -32,7 +32,7 @@ static int same(const uint8_t *p, const char *s)
 // Read a block, 0 = OK
 static int load(int dev, uint32_t n)
 {
-    return bios.read_block(dev, n, block);
+    return bios.read_blocks(dev, n, 1, block);
 }
 
 #define TYPE_GPT 0xEE

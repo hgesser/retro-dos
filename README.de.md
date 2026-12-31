@@ -277,7 +277,7 @@ macOS oder einem anderen System, auf dem ein SSH-Server läuft. Das kam in Stufe
 | 2 | Anmeldung mit eigenem Schlüssel (`ssh-keygen`), Dateien kopieren (`scp`) | läuft auf dem Pi |
 | 3 | ein zweiter Prozessorkern für Server: Der Befehl `service` startet dort ein Programm, wenn sich jemand verbindet, zum Beispiel `httpserv` | läuft auf dem Pi |
 | 4 | Server: von einem anderen Rechner aus in der laufenden Sitzung von Retro-DOS arbeiten (`sshd`) | läuft auf dem Pi |
-| 5 | Dateien kopieren mit `scp` und `sftp` des anderen Rechners | in QEMU getestet |
+| 5 | Dateien kopieren mit `scp` und `sftp` des anderen Rechners | läuft auf dem Pi |
 
 Bei der ersten Verbindung zeigt `ssh` den Fingerabdruck des Serverschlüssels, fragt, ob er
 stimmt, und merkt ihn sich in `\dos\etc\ssh\known_hosts`. Hat ein Server später einen

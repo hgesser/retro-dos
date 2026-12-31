@@ -11,6 +11,7 @@
 #include "serial.h"
 #include "share.h"
 #include "timer.h"
+#include "usb.h"
 #include "usbkbd.h"
 
 // ---- Console ----
@@ -103,17 +104,34 @@ void common_free_memory(uint64_t *start, uint64_t *end)
     *end   = memory_end;
 }
 
-int ramdisk_read(uint32_t block, void *buf)
+static void *ramdisk(uint32_t block)
 {
-    __builtin_memcpy(buf, (const void *)(RAMDISK_BASE
-                     + (uint64_t)block * BLOCK_SIZE), BLOCK_SIZE);
+    return (void *)(RAMDISK_BASE + (uint64_t)block * BLOCK_SIZE);
+}
+
+int common_read_blocks(int dev, uint32_t block, uint32_t count, void *buf)
+{
+    if (dev >= DEV_USB) return usbdisk_read(dev - DEV_USB, block, count, buf);
+    if (dev == DEV_RAMDISK) {
+        __builtin_memcpy(buf, ramdisk(block), (uint64_t)count * BLOCK_SIZE);
+        return 0;
+    }
+    if (dev != DEV_SD) return -1;           // no such device
+    for (uint8_t *p = buf; count > 0; count--, p += BLOCK_SIZE)
+        if (sd_read(block++, p) != 0) return -1;
     return 0;
 }
 
-int ramdisk_write(uint32_t block, const void *buf)
+int common_write_blocks(int dev, uint32_t block, uint32_t count, const void *buf)
 {
-    __builtin_memcpy((void *)(RAMDISK_BASE + (uint64_t)block * BLOCK_SIZE),
-                     buf, BLOCK_SIZE);
+    if (dev >= DEV_USB) return usbdisk_write(dev - DEV_USB, block, count, buf);
+    if (dev == DEV_RAMDISK) {
+        __builtin_memcpy(ramdisk(block), buf, (uint64_t)count * BLOCK_SIZE);
+        return 0;
+    }
+    if (dev != DEV_SD) return -1;
+    for (const uint8_t *p = buf; count > 0; count--, p += BLOCK_SIZE)
+        if (sd_write(block++, p) != 0) return -1;
     return 0;
 }
 

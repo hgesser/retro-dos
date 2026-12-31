@@ -10,7 +10,8 @@
 #include "timer.h"
 #include "usb.h"
 
-#define BLOCK 512
+#define BLOCK   512
+#define AT_ONCE 64                  // blocks in one command
 
 struct disk {
     struct usb_device *device;
@@ -27,8 +28,9 @@ static struct disk disks[USB_DISKS];    // device = 0: free
 static uint32_t    last_medium = 0;
 static uint32_t    tag = 0;         // number of the command
 
-// Memory for the controller. data is in a page of its own
-static FOR_DEVICES(4096) uint8_t data[BLOCK];
+// Memory for the controller. A transfer must not cross a multiple of 64 KB, so data
+// starts at a multiple of its size
+static LARGE_FOR_DEVICES(AT_ONCE * BLOCK) uint8_t data[AT_ONCE * BLOCK];
 static FOR_DEVICES(64)   uint8_t envelope[31];
 static FOR_DEVICES(64)   uint8_t receipt[13];
 
@@ -96,6 +98,7 @@ static int scsi(struct disk *k, uint32_t operation, uint32_t argument,
         envelope[14] = 6;
     } else if (operation != READ_CAPACITY) {
         for (int i = 0; i < 4; i++) c[2 + i] = argument >> (24 - 8 * i);
+        c[7] = n / BLOCK >> 8;
         c[8] = n / BLOCK;
     }
 
@@ -159,7 +162,7 @@ static int run(struct disk *k, uint32_t operation, uint32_t argument,
                 return -1;
             }
         }
-        // When writing, the block is still in data, but REQUEST_SENSE has
+        // When writing, the blocks are still in data, but REQUEST_SENSE has
         // overwritten it. So the caller does the retry
         if (n > 0 && !in) return -1;
     }
@@ -266,23 +269,76 @@ int usbdisk_where(int disk, uint32_t *device)
     return k->units > 1 ? k->unit + 1 : 0;
 }
 
-int usbdisk_read(int disk, uint32_t block, void *buf)
+// data is not in the cache, so every access to it takes long. That is why it is always
+// 8 bytes, no matter where buf begins
+static void from_data(uint8_t *buf, uint32_t n)
 {
-    if (!usbdisk_medium(disk) || block >= disks[disk].blocks) return -1;
-    if (run(&disks[disk], READ_BLOCKS, block, 1, BLOCK) != 0) return -1;
-    uint8_t *p = buf;
-    for (int i = 0; i < BLOCK; i++) p[i] = data[i];
+    const volatile uint64_t *d = (const volatile uint64_t *)data;
+    for (; n > 0; n -= 8, buf += 8) {
+        uint64_t v = *d++;
+        __builtin_memcpy(buf, &v, 8);
+    }
+}
+
+static void to_data(const uint8_t *buf, uint32_t n)
+{
+    volatile uint64_t *d = (volatile uint64_t *)data;
+    for (; n > 0; n -= 8, buf += 8) {
+        uint64_t v;
+        __builtin_memcpy(&v, buf, 8);
+        *d++ = v;
+    }
+}
+
+static int is_there(int disk, uint32_t block, uint32_t count)
+{
+    return usbdisk_medium(disk) && block < disks[disk].blocks
+           && count <= disks[disk].blocks - block;
+}
+
+// count blocks, as many as fit into data
+static int read_some(int disk, uint32_t block, uint32_t count, uint8_t *buf)
+{
+    if (run(&disks[disk], READ_BLOCKS, block, 1, count * BLOCK) != 0) return -1;
+    from_data(buf, count * BLOCK);
     return 0;
 }
 
-int usbdisk_write(int disk, uint32_t block, const void *buf)
+static int write_some(int disk, uint32_t block, uint32_t count, const uint8_t *buf)
 {
-    if (!usbdisk_medium(disk) || block >= disks[disk].blocks) return -1;
-    const uint8_t *p = buf;
     for (int i = 0; i < 3; i++) {
-        for (int j = 0; j < BLOCK; j++) data[j] = p[j];
-        if (run(&disks[disk], WRITE_BLOCKS, block, 0, BLOCK) == 0) return 0;
+        to_data(buf, count * BLOCK);
+        if (run(&disks[disk], WRITE_BLOCKS, block, 0, count * BLOCK) == 0) return 0;
         if (!usbdisk_medium(disk)) break;           // changed
     }
     return -1;
+}
+
+int usbdisk_read(int disk, uint32_t block, uint32_t count, void *buf)
+{
+    uint8_t *p = buf;
+    if (!is_there(disk, block, count)) return -1;
+    for (uint32_t n; count > 0; block += n, count -= n, p += n * BLOCK) {
+        n = count < AT_ONCE ? count : AT_ONCE;
+        if (read_some(disk, block, n, p) == 0) continue;
+        // Maybe it does not like so many. One by one we also get what is still good
+        for (uint32_t i = 0; i < n; i++)
+            if (!usbdisk_medium(disk)
+                || read_some(disk, block + i, 1, p + i * BLOCK) != 0) return -1;
+    }
+    return 0;
+}
+
+int usbdisk_write(int disk, uint32_t block, uint32_t count, const void *buf)
+{
+    const uint8_t *p = buf;
+    if (!is_there(disk, block, count)) return -1;
+    for (uint32_t n; count > 0; block += n, count -= n, p += n * BLOCK) {
+        n = count < AT_ONCE ? count : AT_ONCE;
+        if (write_some(disk, block, n, p) == 0) continue;
+        for (uint32_t i = 0; i < n; i++)
+            if (!usbdisk_medium(disk)
+                || write_some(disk, block + i, 1, p + i * BLOCK) != 0) return -1;
+    }
+    return 0;
 }

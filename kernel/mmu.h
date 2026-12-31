@@ -15,6 +15,10 @@
 // these variables are in pages of their own of type MMU_DEVICE
 #define FOR_DEVICES(alignment) \
     __attribute__((aligned(alignment), section(".bss.devices")))
+// The same for a variable that has to start at a multiple of more than 4096. They are
+// together, otherwise there would be large gaps
+#define LARGE_FOR_DEVICES(alignment) \
+    __attribute__((aligned(alignment), section(".bss.devices.large")))
 
 // Enter an area, the addresses stay the same. The limits must be divisible by
 // 4096. Later entries replace earlier ones

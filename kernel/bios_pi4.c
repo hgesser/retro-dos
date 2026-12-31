@@ -363,30 +363,6 @@ static uint32_t pi4_medium(int dev)
     return dev == DEV_SD ? common_sd_medium() : usbdisk_medium(dev - DEV_USB);
 }
 
-static int pi4_read_block(int dev, uint32_t block, void *buf)
-{
-    if (dev == DEV_SD)
-        return sd_read(block, buf);
-    if (dev >= DEV_USB)
-        return usbdisk_read(dev - DEV_USB, block, buf);
-    if (dev != DEV_RAMDISK)
-        return -1;              // no such device
-
-    return ramdisk_read(block, buf);
-}
-
-static int pi4_write_block(int dev, uint32_t block, const void *buf)
-{
-    if (dev == DEV_SD)
-        return sd_write(block, buf);
-    if (dev >= DEV_USB)
-        return usbdisk_write(dev - DEV_USB, block, buf);
-    if (dev != DEV_RAMDISK)
-        return -1;
-
-    return ramdisk_write(block, buf);
-}
-
 const struct bios bios_pi4 = {
     .conout = common_conout,
     .conin  = pi4_conin,
@@ -401,8 +377,8 @@ const struct bios bios_pi4 = {
     .net_send = pi4_net_send,
     .net_receive = pi4_net_receive,
     .free_memory = common_free_memory,
-    .read_block = pi4_read_block,
-    .write_block = pi4_write_block,
+    .read_blocks = common_read_blocks,
+    .write_blocks = common_write_blocks,
     .column = console_column,
     .graphics = pi4_graphics,
     .draw = console_draw,

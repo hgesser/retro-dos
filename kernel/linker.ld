@@ -27,6 +27,7 @@ SECTIONS {
     . = ALIGN(4096);
     __devices_start = .;
     *(.bss.devices)
+    *(.bss.devices.large)
     . = ALIGN(4096);
     __devices_end = .;
     *(.bss.*)

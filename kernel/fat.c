@@ -18,7 +18,7 @@ static int load_sector(int dev, uint32_t block)
 {
     if (dev == sector_dev && block == sector_block) return 0;
     sector_dev = -1;
-    if (bios.read_block(dev, block, sector) != 0) return -1;
+    if (bios.read_blocks(dev, block, 1, sector) != 0) return -1;
     sector_dev   = dev;
     sector_block = block;
     return 0;
@@ -31,10 +31,16 @@ static void claim_sector(int dev, uint32_t block)
     sector_block = block;
 }
 
+// These blocks will be written without the buffer
+static void forget_sector(int dev, uint32_t block, uint32_t count)
+{
+    if (dev == sector_dev && sector_block - block < count) sector_dev = -1;
+}
+
 // write a changed buffer back
 static int store_sector(void)
 {
-    if (bios.write_block(sector_dev, sector_block, sector) == 0) return 0;
+    if (bios.write_blocks(sector_dev, sector_block, 1, sector) == 0) return 0;
     sector_dev = -1;                // the medium does not contain this
     return -1;
 }
@@ -397,9 +403,24 @@ int64_t fat_read_at(const struct volume *v, struct fat_cursor *c,
 
         uint32_t block = cluster_block(v, c->cluster)
                          + pos % cluster_bytes / 512;
-        if (load_sector(v->dev, block) != 0) return -1;
-
         uint32_t offset = pos % 512;
+        if (offset == 0 && left >= 512) {   // whole blocks, without a detour
+            uint32_t count = v->cluster_size - pos % cluster_bytes / 512;
+            while (count < left / 512) {
+                uint32_t next = next_cluster(v, c->cluster);
+                if (next != c->cluster + 1) break;
+                c->cluster = next;
+                c->index++;
+                count += v->cluster_size;
+            }
+            if (count > left / 512) count = left / 512;
+            if (bios.read_blocks(v->dev, block, count, d) != 0) return -1;
+            d    += count * 512;
+            pos  += count * 512;
+            left -= count * 512;
+            continue;
+        }
+        if (load_sector(v->dev, block) != 0) return -1;
         uint32_t part = 512 - offset;       // rest of this block
         if (part > left) part = left;
         for (uint32_t i = 0; i < part; i++)
@@ -427,27 +448,38 @@ static int64_t get_fat(const struct volume *v, uint32_t cluster)
     return get32(&sector[cluster % 128 * 4]) & 0x0FFFFFFF;
 }
 
-// Change an entry in all copies of the FAT
-static int put_fat(const struct volume *v, uint32_t cluster, uint32_t value)
+// Write the block of the FAT in sector to all copies
+static int store_fat(const struct volume *v)
 {
-    if (get_fat(v, cluster) < 0) return -1;     // also reads the block
-    uint8_t *p = &sector[cluster % 128 * 4];
-    put32(p, (get32(p) & 0xF0000000) | value);  // the upper 4 bits stay
-
     for (uint32_t i = 0; i < v->fat_count; i++)
-        if (bios.write_block(v->dev, sector_block + i * v->fat_size,
-                             sector) != 0) {
+        if (bios.write_blocks(v->dev, sector_block + i * v->fat_size, 1,
+                              sector) != 0) {
             sector_dev = -1;
             return -1;
         }
     return 0;
 }
 
+// Change an entry of the FAT, but only in sector, where it already is
+static void change_fat(uint32_t cluster, uint32_t value)
+{
+    uint8_t *p = &sector[cluster % 128 * 4];
+    put32(p, (get32(p) & 0xF0000000) | value);  // the upper 4 bits stay
+}
+
+static int put_fat(const struct volume *v, uint32_t cluster, uint32_t value)
+{
+    if (get_fat(v, cluster) < 0) return -1;     // also reads the block
+    change_fat(cluster, value);
+    return store_fat(v);
+}
+
 #define CHAIN_END 0x0FFFFFFF
 
-// Take a free cluster and append it to prev (0 = new chain). 0 = no more room
-// or error
-static uint32_t allocate(struct volume *v, uint32_t prev)
+// Take a free cluster and append it to prev (0 = new chain), and up to wanted of them if
+// they follow each other. Their entries are in one block of the FAT, so it only has to be
+// written once. 0 = no more room or error
+static uint32_t allocate(struct volume *v, uint32_t prev, uint32_t wanted)
 {
     uint32_t c = v->next_free;
     for (uint32_t i = 0; i < v->cluster_count; i++, c++) {
@@ -457,10 +489,19 @@ static uint32_t allocate(struct volume *v, uint32_t prev)
         if (value < 0) return 0;
         if (value != 0) continue;
 
-        if (put_fat(v, c, CHAIN_END) != 0) return 0;
-        if (prev && put_fat(v, prev, c) != 0) return 0;
-        v->next_free = c + 1;
-        if (v->free != FREE_UNKNOWN) v->free--;
+        uint32_t last = c;
+        while (last - c + 1 < wanted && (last + 1) % 128 != 0
+               && get_fat(v, last + 1) == 0) last++;
+        for (uint32_t k = c; k < last; k++) change_fat(k, k + 1);
+        change_fat(last, CHAIN_END);
+        int together = prev && prev / 128 == c / 128;
+        if (together) change_fat(prev, c);
+        if (store_fat(v) != 0 || (prev && !together && put_fat(v, prev, c) != 0)) {
+            v->free = FREE_UNKNOWN;
+            return 0;
+        }
+        v->next_free = last + 1;
+        if (v->free != FREE_UNKNOWN) v->free -= last - c + 1;
         return c;
     }
     return 0;
@@ -470,13 +511,26 @@ int fat_release(struct volume *v, uint32_t first)
 {
     uint32_t c = first;
     while (c >= 2 && c < v->cluster_count + 2) {
-        int64_t next = get_fat(v, c);
-        if (next < 0) return ERR_NOT_FOUND;
-        if (next == 0) break;                       // was already free
-        if (put_fat(v, c, 0) != 0) return ERR_NOT_FOUND;
-        if (v->free != FREE_UNKNOWN) v->free++;
-        if (c < v->next_free) v->next_free = c;
-        c = next;
+        // All that are in the same block of the FAT, then write it once
+        const uint32_t block = c / 128;
+        uint32_t count = 0, lowest = v->next_free;
+        int64_t next = 0;
+        while (c >= 2 && c < v->cluster_count + 2 && c / 128 == block) {
+            next = get_fat(v, c);
+            if (next < 0) return ERR_NOT_FOUND;
+            if (next == 0) break;                   // was already free
+            change_fat(c, 0);
+            count++;
+            if (c < lowest) lowest = c;
+            c = next;
+        }
+        if (count > 0 && store_fat(v) != 0) {
+            v->free = FREE_UNKNOWN;
+            return ERR_NOT_FOUND;
+        }
+        if (v->free != FREE_UNKNOWN) v->free += count;
+        v->next_free = lowest;
+        if (next == 0) break;
     }
     return 0;
 }
@@ -505,9 +559,11 @@ int64_t fat_write_at(struct volume *v, struct fat_cursor *c,
     if (n > 0xFFFFFFFF - pos) n = 0xFFFFFFFF - pos;     // at most 4 GB
 
     uint64_t left = n;
+    // Number of the last cluster that we need
+    const uint32_t last = n ? (uint32_t)((pos + n - 1) / cluster_bytes) : 0;
     while (left > 0) {
         if (c->first == 0) {                        // file was empty
-            c->first = allocate(v, 0);
+            c->first = allocate(v, 0, last + 1);
             if (c->first == 0) break;
             c->cluster = 0;
         }
@@ -519,7 +575,7 @@ int64_t fat_write_at(struct volume *v, struct fat_cursor *c,
         while (c->index < want) {
             int64_t next = get_fat(v, c->cluster);
             if (next >= 0x0FFFFFF8)                 // extend the chain
-                next = allocate(v, c->cluster);
+                next = allocate(v, c->cluster, last - c->index);
             if (next < 2) return n - left;          // full or error
             c->cluster = next;
             c->index++;
@@ -528,12 +584,29 @@ int64_t fat_write_at(struct volume *v, struct fat_cursor *c,
         uint32_t block = cluster_block(v, c->cluster)
                          + pos % cluster_bytes / 512;
         uint32_t offset = pos % 512;
+        if (offset == 0 && left >= 512) {           // whole blocks, without a detour
+            uint32_t count = v->cluster_size - pos % cluster_bytes / 512;
+            while (count < left / 512) {
+                int64_t next = get_fat(v, c->cluster);
+                if (next >= 0x0FFFFFF8)
+                    next = allocate(v, c->cluster, last - c->index);
+                if (next != c->cluster + 1) break;  // the rest in the next round
+                c->cluster = next;
+                c->index++;
+                count += v->cluster_size;
+            }
+            if (count > left / 512) count = left / 512;
+            forget_sector(v->dev, block, count);
+            if (bios.write_blocks(v->dev, block, count, s) != 0) break;
+            s    += count * 512;
+            pos  += count * 512;
+            left -= count * 512;
+            if (pos > c->size) c->size = pos;
+            continue;
+        }
         uint32_t part = 512 - offset;
         if (part > left) part = left;
-        if (part == 512)
-            claim_sector(v->dev, block);
-        else if (load_sector(v->dev, block) != 0)
-            break;
+        if (load_sector(v->dev, block) != 0) break;
         for (uint32_t i = 0; i < part; i++)
             sector[offset + i] = *s++;
         if (store_sector() != 0) break;
@@ -724,7 +797,7 @@ static int find_slots(struct volume *v, uint32_t dir, uint32_t need,
         if (!more) {
             if (get_fat(v, cluster) < 0x0FFFFFF8)
                 return ERR_NOT_FOUND;       // read error, not the end
-            p.cluster = allocate(v, cluster);
+            p.cluster = allocate(v, cluster, 1);
             p.index = 0;
             if (p.cluster == 0) return ERR_FULL;
             if (clear_cluster(v, p.cluster) != 0) return ERR_NOT_FOUND;
@@ -852,7 +925,7 @@ int fat_mkdir(struct volume *v, uint32_t dir, const char *name)
     struct fat_entry f;
     uint8_t raw[32];
 
-    uint32_t cluster = allocate(v, 0);
+    uint32_t cluster = allocate(v, 0, 1);
     if (cluster == 0) return ERR_FULL;
     make_raw(raw, ATTR_DIR, cluster, &f);
 

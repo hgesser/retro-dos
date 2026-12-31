@@ -321,8 +321,6 @@ static void sd_report(void)
     log_end();
 }
 
-static int pi5_read_block(int dev, uint32_t block, void *buf);
-
 // Read the start of a medium twice. Both times it has to be the same. Continues a
 // message
 static int medium_test(int dev)
@@ -333,7 +331,7 @@ static int medium_test(int dev)
     for (int i = 0; i < 2; i++) {
         uint32_t sum = 0;
         for (uint32_t n = 0; n < 256; n++) {
-            if (pi5_read_block(dev, n, block) != 0) {
+            if (common_read_blocks(dev, n, 1, block) != 0) {
                 log_raise(LOG_WARN);
                 print("cannot read block ");  print_decimal(n);
                 return -1;
@@ -712,20 +710,6 @@ static int pi5_pci_device(uint32_t n, struct pci_info *info)
     return rp1 ? pci_device(rp1_read_config, n, info) : -1;
 }
 
-static int pi5_read_block(int dev, uint32_t block, void *buf)
-{
-    if (dev == DEV_SD) return sd_read(block, buf);
-    if (dev >= DEV_USB) return usbdisk_read(dev - DEV_USB, block, buf);
-    return dev == DEV_RAMDISK ? ramdisk_read(block, buf) : -1;
-}
-
-static int pi5_write_block(int dev, uint32_t block, const void *buf)
-{
-    if (dev == DEV_SD) return sd_write(block, buf);
-    if (dev >= DEV_USB) return usbdisk_write(dev - DEV_USB, block, buf);
-    return dev == DEV_RAMDISK ? ramdisk_write(block, buf) : -1;
-}
-
 const struct bios bios_pi5 = {
     .conout = common_conout,
     .conin  = common_conin,
@@ -740,8 +724,8 @@ const struct bios bios_pi5 = {
     .net_send = pi5_net_send,
     .net_receive = pi5_net_receive,
     .free_memory = common_free_memory,
-    .read_block = pi5_read_block,
-    .write_block = pi5_write_block,
+    .read_blocks = common_read_blocks,
+    .write_blocks = common_write_blocks,
     .column = console_column,
     .graphics = console_graphics,
     .draw = console_draw,

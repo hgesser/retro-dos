@@ -44,6 +44,6 @@ void usbdisk_poll(void);        // were cards in readers changed?
 uint32_t usbdisk_medium(int disk);
 // Number of the device and, in a card reader, the slot from 1, otherwise 0
 int  usbdisk_where(int disk, uint32_t *device);
-// transfer one block of 512 bytes, 0 = OK
-int  usbdisk_read(int disk, uint32_t block, void *buf);
-int  usbdisk_write(int disk, uint32_t block, const void *buf);
+// transfer blocks of 512 bytes, 0 = OK
+int  usbdisk_read(int disk, uint32_t block, uint32_t count, void *buf);
+int  usbdisk_write(int disk, uint32_t block, uint32_t count, const void *buf);

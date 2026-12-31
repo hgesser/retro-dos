@@ -519,7 +519,7 @@ static int may_overwrite(const char *target, int *all)
 static int copy_file(const char *from, const char *to,
                      const struct find_data *f)
 {
-    char buf[4096];
+    static char buf[32768];         // large pieces are much faster on USB sticks
     int64_t error = 0, n;
 
     int64_t in = bdos_call2(0x3D, (uint64_t)from, OPEN_READ);
