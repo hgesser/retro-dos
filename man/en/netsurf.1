@@ -10,6 +10,9 @@
 .Nm
 .Op Fl w Ar width Fl h Ar height
 .Op Ar address | file
+.Nm
+.Li \&?
+.Ar words
 .Sh DESCRIPTION
 .Nm
 shows web pages with CSS, tables and pictures on the large screen.
@@ -34,6 +37,16 @@ The
 .Ar file
 can also be a directory or a single picture.
 It knows PNG, JPEG, GIF, WebP, BMP, ICO and simple drawings in SVG.
+.Pp
+With a question mark
+.Nm
+searches the web for the
+.Ar words .
+In the address bar it is only necessary for words that look like an address.
+A single word goes to a server if the file
+.Pa hosts
+knows it, or with a slash behind it:
+.Li nas/ .
 .Sh OPTIONS
 .Bl -tag -width "-w width -h height"
 .It Fl w Ar width Fl h Ar height
@@ -92,6 +105,13 @@ Files of the browser, such as the start page.
 Certificates of the authorities that
 .Nm
 trusts.
+.It Pa a:\edos\eetc\enetsurf.conf
+The search engine: the word
+.Li search
+and an address in which
+.Li %s
+stands for the words.
+At first it is DuckDuckGo.
 .It Pa a:\edos\eetc\enetsurf\ebookmarks.htm
 The bookmarks, a page with a link in every line.
 .It Pa a:\edos\enetsurf\efonts
@@ -101,6 +121,7 @@ Settings, if you need any.
 .El
 .Sh EXAMPLES
 .Dl netsurf example.com
+.Dl netsurf ? ms-dos commands
 .Dl netsurf http://192.168.1.10:8080/
 .Dl netsurf page.htm
 .Dl netsurf photo.jpg

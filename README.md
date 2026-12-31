@@ -171,7 +171,7 @@ A port of the browser [NetSurf](https://www.netsurf-browser.org/) in stages:
 | 2 | NetSurf shows a local page with CSS and tables | works on the Pi 500 |
 | 3 | images: PNG, JPEG, GIF, WebP, BMP, ICO, simple SVG | works on the Pi 500 |
 | 4 | pages from the network with HTTP and HTTPS, links, forms, cookies | works on the Pi 500 |
-| 5 | smooth fonts, zoom, bookmarks, downloads | works in QEMU, not tested on a Pi yet |
+| 5 | smooth fonts, zoom, bookmarks, downloads | works on the Pi |
 
 `netsurf example.com` opens a web page, `netsurf` alone a start page with links to test
 pages, `netsurf page.htm` a file, `netsurf photo.jpg` a picture, `netsurf a:\` a
@@ -182,6 +182,11 @@ Keys: Ctrl-Q quits, Ctrl-L goes to the address bar, F5 reloads the page, Esc sto
 loading, Alt-Left and Alt-Right go back and forward, F3 and F4 make the page smaller and
 larger, F2 brings back the normal size. With `set LANG=de` it speaks
 German. It uses the whole screen, `-w 800 -h 600` makes it smaller.
+
+Other words in the address bar, such as `ms-dos commands`, are looked up with DuckDuckGo,
+on the command line it is `netsurf ? ms-dos commands`. Another search engine can be set in
+`\dos\etc\netsurf.conf`, but Google's results need JavaScript. A device at home whose name
+has no dot is found if it is in `\dos\etc\hosts`, or with a slash: `nas/`.
 
 Ctrl-D adds the page to the bookmarks or removes it, Ctrl-B shows them. They are in
 `\dos\etc\netsurf\bookmarks.htm`. Files that the browser cannot show, such as archives,
@@ -224,6 +229,7 @@ in `/etc` on Linux:
 | `hosts` | addresses and names of devices, looked up first |
 | `resolv.conf` | DNS servers (`nameserver`) and endings for names without a dot (`search`). Without a server, the one from DHCP is used |
 | `ntp.conf` | time servers (`server` or `pool`), at first `pool.ntp.org` |
+| `netsurf.conf` | search engine of the web browser (`search`), at first DuckDuckGo |
 | `TZ` | time zone for `ntpdate` and `httpserv`, at first the one of Germany. The variable `TZ` has priority |
 | `ssl\cert.pem` | certificates of the authorities that `wget` trusts with `https` |
 | `httpserv.conf` | settings of the web server `httpserv`, which does not exist on Linux |

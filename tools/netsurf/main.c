@@ -19,6 +19,7 @@
 
 #include "utils/errors.h"
 #include "utils/nsoption.h"
+#include "utils/url.h"
 #include "utils/nsurl.h"
 #include "netsurf/browser.h"
 #include "netsurf/browser_window.h"
@@ -42,7 +43,8 @@ int netsurf_main(int argc, char **argv);        // main() from NetSurf, see buil
 static void usage(void)
 {
     printf("Web browser NetSurf\n\n"
-           "netsurf [-w WIDTH -h HEIGHT] [FILE or ADDRESS]\n\n"
+           "netsurf [-w WIDTH -h HEIGHT] [FILE or ADDRESS]\n"
+           "netsurf ? WORDS          search the web\n\n"
            "Without -w and -h it uses the largest screen possible. It shows\n"
            "HTML, text, and pictures in PNG, JPEG, GIF, WebP, BMP, ICO and SVG.\n\n"
            "Ctrl-Q: quit, Ctrl-L: address bar, F5: reload, Esc: stop,\n"
@@ -105,16 +107,67 @@ static char *with_scheme(const char *s)
     return address;
 }
 
+// Is it not an address, but words to look for? A question mark in front makes it sure
+static bool is_search(const char *s)
+{
+    size_t name = strcspn(s, "/?#"), word = strcspn(s, " ");
+    if (*s == '?') return true;
+    if (!*s) return false;
+    if (has_scheme(s)) {                    // "define: word" is none
+        return s[word] && !strstr(s, "://") && strnicmp(s, "file:", 5) != 0 &&
+               strnicmp(s, "data:", 5) != 0;
+    }
+    if (word < name) return s[word + strspn(s + word, " ")] != 0;
+    if (s[name] || memchr(s, '.', name) || memchr(s, ':', name)) return false;
+    // One word: perhaps a device at home from the file hosts
+    struct net_query q;
+    char host[NET_NAME];
+    if (word >= sizeof host) return true;
+    snprintf(host, sizeof host, "%.*s", (int)word, s);
+    net_query_start(&q, host, 0);           // asks nobody yet
+    bool known = q.result > 0;
+    net_query_end(&q);
+    return !known;
+}
+
+// The address of the search engine with the words instead of %s, 0 = no memory
+static char *search_address(const char *s)
+{
+    char engine[512] = "https://html.duckduckgo.com/html/?q=%s", line[512];
+    char *words[NET_WORDS], *escaped;
+    FILE *f = fopen(NET_CONFIG "netsurf.conf", "r");
+    if (f) {
+        int n;
+        while ((n = net_config_line(f, line, sizeof line, words)))
+            if (n >= 2 && stricmp(words[0], "search") == 0 && strstr(words[1], "%s"))
+                strcpy(engine, words[1]);
+        fclose(f);
+    }
+    if (*s == '?') s++;
+    s += strspn(s, " ");
+    if (url_escape(s, true, 0, &escaped) != NSERROR_OK) return 0;
+    char *place = strstr(engine, "%s");
+    size_t size = strlen(engine) + strlen(escaped) + 1;
+    char *address = malloc(size);
+    if (address)
+        snprintf(address, size, "%.*s%s%s", (int)(place - engine), engine, escaped, place + 2);
+    free(escaped);
+    return address;
+}
+
 // gui.c calls this one instead of nsurl_create, see build.mk. What the user types can also
-// be a path like a:\dir\page.htm or only the name of a server
+// be a path like a:\dir\page.htm, only the name of a server, or words to look for
 nserror netsurf_address(const char *s, nsurl **url)
 {
     char *utf8 = utf8_from_latin1(s), *address = 0;
     if (utf8) s = utf8;
     s += strspn(s, " ");
     if (unix_is_dos_path(s)) address = unix_path_to_url(s, "UTF-8");
+    else if (is_search(s)) address = search_address(s);
     else if (*s && !has_scheme(s)) address = with_scheme(s);
     nserror error = nsurl_create(address ? address : s, url);
+    // From now on the keys are for the page, such as Page Down
+    if (error == NSERROR_OK && window_list) fbtk_set_focus(window_list->browser);
     free(address);
     free(utf8);
     return error;
@@ -303,6 +356,13 @@ int main(int argc, char **argv)
             }
             args[count++] = arg;
             if (arg[1] != '-' && i + 1 < argc) args[count++] = argv[++i];
+        } else if (arg[0] == '?') {                     // all the rest is the question
+            static char question[512];
+            for (; i < argc; i++) {
+                size_t n = strlen(question);
+                snprintf(question + n, sizeof question - n, "%s%s", n ? " " : "", argv[i]);
+            }
+            args[count++] = strdup(unix_message(question));
         } else if (unix_is_dos_path(arg) || !strchr(arg, ':')) {
             if (stat(arg, &s) != 0) {
                 // No such file, but perhaps a server

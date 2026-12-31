@@ -11,6 +11,9 @@
 **netsurf**
 \[**-w** *breite* **-h** *höhe*]
 \[*adresse* | *datei*]
+**netsurf**
+`?`
+*wörter*
 
 # BESCHREIBUNG
 
@@ -37,6 +40,16 @@ Die
 *datei*
 kann auch ein Verzeichnis oder ein einzelnes Bild sein.
 Es kennt PNG, JPEG, GIF, WebP, BMP, ICO und einfache Zeichnungen in SVG.
+
+Mit einem Fragezeichen sucht
+**netsurf**
+im Web nach den
+*wörtern*.
+In der Adresszeile ist es nur für Wörter nötig, die wie eine Adresse aussehen.
+Ein einzelnes Wort führt zu einem Server, wenn es in der Datei
+*hosts*
+steht oder ein Schrägstrich folgt:
+`nas/`.
 
 # OPTIONEN
 
@@ -126,6 +139,15 @@ Die Zeile ganz unten zeigt den Fortschritt.
 > **netsurf**
 > vertraut.
 
+*a:&#92;dos&#92;etc&#92;netsurf.conf*
+
+> Die Suchmaschine: das Wort
+> `search`
+> und eine Adresse, in der
+> `%s`
+> für die Suchwörter steht.
+> Zuerst ist es DuckDuckGo.
+
 *a:&#92;dos&#92;etc&#92;netsurf&#92;bookmarks.htm*
 
 > Die Lesezeichen, eine Seite mit einem Link in jeder Zeile.
@@ -141,6 +163,8 @@ Die Zeile ganz unten zeigt den Fortschritt.
 # BEISPIELE
 
 	netsurf example.com
+
+	netsurf? ms-dos befehle
 
 	netsurf http://192.168.1.10:8080/
 

@@ -10,7 +10,10 @@
 
 **netsurf**
 \[**-w**&nbsp;*width*&nbsp;**-h**&nbsp;*height*]
-\[*address*&nbsp;|&nbsp;*file*]
+\[*address*&nbsp;|&nbsp;*file*]  
+**netsurf**
+`?`
+*words*
 
 # DESCRIPTION
 
@@ -37,6 +40,16 @@ The
 *file*
 can also be a directory or a single picture.
 It knows PNG, JPEG, GIF, WebP, BMP, ICO and simple drawings in SVG.
+
+With a question mark
+**netsurf**
+searches the web for the
+*words*.
+In the address bar it is only necessary for words that look like an address.
+A single word goes to a server if the file
+*hosts*
+knows it, or with a slash behind it:
+`nas/`.
 
 # OPTIONS
 
@@ -127,6 +140,15 @@ The line at the bottom shows the progress.
 > **netsurf**
 > trusts.
 
+*a:&#92;dos&#92;etc&#92;netsurf.conf*
+
+> The search engine: the word
+> `search`
+> and an address in which
+> `%s`
+> stands for the words.
+> At first it is DuckDuckGo.
+
 *a:&#92;dos&#92;etc&#92;netsurf&#92;bookmarks.htm*
 
 > The bookmarks, a page with a link in every line.
@@ -142,6 +164,8 @@ The line at the bottom shows the progress.
 # EXAMPLES
 
 	netsurf example.com
+
+	netsurf? ms-dos commands
 
 	netsurf http://192.168.1.10:8080/
 

@@ -179,7 +179,7 @@ Eine Portierung des Browsers [NetSurf](https://www.netsurf-browser.org/), in Stu
 | 2 | NetSurf zeigt eine lokale Seite mit CSS und Tabellen | läuft auf dem Pi 500 |
 | 3 | Bilder: PNG, JPEG, GIF, WebP, BMP, ICO, einfache SVG | läuft auf dem Pi 500 |
 | 4 | Seiten aus dem Netz mit HTTP und HTTPS, Links, Formulare, Cookies | läuft auf dem Pi 500 |
-| 5 | glatte Schriften, Zoom, Lesezeichen, Downloads | läuft in QEMU, auf dem Pi noch nicht getestet |
+| 5 | glatte Schriften, Zoom, Lesezeichen, Downloads | läuft auf dem Pi |
 
 `netsurf example.com` öffnet eine Webseite, `netsurf` allein eine Startseite mit Links zu
 Testseiten, `netsurf seite.htm` eine Datei, `netsurf foto.jpg` ein Bild, `netsurf a:\` ein
@@ -190,6 +190,12 @@ Adresszeile, F5 lädt die Seite neu, Esc bricht das Laden ab, Alt-Links und Alt-
 blättern zurück und vorwärts, F3 und F4 machen die Seite kleiner und größer, F2 stellt die
 normale Größe wieder her. Mit `set LANG=de` spricht er Deutsch. Er benutzt den ganzen
 Bildschirm, `-w 800 -h 600` macht ihn kleiner.
+
+Nach anderen Wörtern in der Adresszeile, etwa `ms-dos befehle`, sucht er mit DuckDuckGo,
+auf der Kommandozeile geht das mit `netsurf ? ms-dos befehle`. Eine andere Suchmaschine
+kann in `\dos\etc\netsurf.conf` stehen, die Ergebnisse von Google brauchen aber
+JavaScript. Ein Gerät zu Hause, dessen Name keinen Punkt hat, findet er, wenn es in
+`\dos\etc\hosts` steht, oder mit einem Schrägstrich: `nas/`.
 
 Strg-D setzt ein Lesezeichen für die Seite oder entfernt es, Strg-B zeigt sie an. Sie
 stehen in `\dos\etc\netsurf\bookmarks.htm`. Dateien, die der Browser nicht anzeigen kann,
@@ -235,6 +241,7 @@ Die Konfiguration steht in Textdateien in `\dos\etc`. Namen und Inhalt sind wie 
 | `hosts` | Adressen und Namen von Geräten, hier wird zuerst nachgesehen |
 | `resolv.conf` | DNS-Server (`nameserver`) und Endungen für Namen ohne Punkt (`search`). Ohne Server gilt der von DHCP |
 | `ntp.conf` | Zeitserver (`server` oder `pool`), anfangs `pool.ntp.org` |
+| `netsurf.conf` | Suchmaschine des Webbrowsers (`search`), zuerst DuckDuckGo |
 | `TZ` | Zeitzone für `ntpdate` und `httpserv`, anfangs die von Deutschland. Die Variable `TZ` hat Vorrang |
 | `ssl\cert.pem` | Zertifikate der Stellen, denen `wget` bei `https` vertraut |
 | `httpserv.conf` | Einstellungen des Webservers `httpserv`, den es unter Linux nicht gibt |
