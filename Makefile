@@ -227,8 +227,9 @@ run: all sdcard.img
 	qemu-system-aarch64 -M raspi4b -kernel kernel8.img -serial stdio \
 	    -device loader,file=disk.img,addr=0x08000000,force-raw=on \
 	    -drive file=sdcard.img,if=sd,format=raw \
-	    -netdev $(QEMU_NET) \
-	    -device usb-net,netdev=net,port=1$(HOST_DNS:%=$(comma)serial=%)
+	    -netdev $(QEMU_NET) -device usb-hub,port=1 \
+	    -device usb-net,netdev=net,port=1.1$(HOST_DNS:%=$(comma)serial=%) \
+	    -device usb-kbd,port=1.2 -device usb-mouse,port=1.3
 
 # SD card for QEMU, drive C:. Only created if it is missing. Its size must be
 # a power of two

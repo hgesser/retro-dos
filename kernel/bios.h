@@ -36,8 +36,11 @@ struct bios {
     int  (*read_block)(int dev, uint32_t block, void *buf);  // 0 = OK
     int  (*write_block)(int dev, uint32_t block, const void *buf);
     int  (*column)(void);       // column of the cursor, 80 = line is full
-    int  (*graphics)(int on);   // graphics on or off, returns the old value
-    void (*draw)(const struct image *image);    // only in graphics mode
+    int  (*graphics)(int mode); // see console.h, returns the old mode
+    void (*draw)(const struct image *image);            // only in mode 1
+    void (*draw_picture)(const struct picture *picture);  // only on the large screen
+    void (*screen_size)(struct screen_size *size);      // now, 0 = there is none
+    int  (*mouse)(struct mouse_event *event);   // as function 11Fh
     int  (*read_text)(uint16_t *cells);         // get text from the screen
     void (*symbol)(uint8_t c);  // print the symbol, also of control characters
     // Images of the characters, see console.h

@@ -7,11 +7,25 @@
 #include "path.h"
 #include "file.h"
 #include "clock.h"
+#include "console.h"
 #include "drives.h"
 #include "memory.h"
 #include "net.h"
 #include "rng.h"
 #include "timer.h"
+
+// Function 11Dh
+static int large_screen(struct screen_size *size)
+{
+    uint32_t w = size->width, h = size->height;
+    if (w == 0 || w > 1920) w = 1920;
+    if (h == 0 || h > 1200) h = 1200;
+    if (w < 640) w = 640;
+    if (h < 480) h = 480;
+    bios.graphics(LARGE_MODE(w, h));
+    bios.screen_size(size);
+    return size->width ? 0 : ERR_NOT_FOUND;
+}
 
 static void copy_str(char *dst, const char *src)
 {
@@ -500,6 +514,16 @@ void bdos(struct frame *f)
             break;
         case 0x11B:         // copy all packets: x0 = bytes of each, 0 = stop
             f->x[0] = (uint64_t)net_capture_start((uint32_t)f->x[0]);
+            break;
+        case 0x11D:         // large screen on: x0 = pointer, see image.h
+            f->x[0] = (uint64_t)large_screen((struct screen_size *)f->x[0]);
+            break;
+        case 0x11E:         // draw there: x0 = pointer
+            bios.draw_picture((const struct picture *)f->x[0]);
+            f->x[0] = 0;
+            break;
+        case 0x11F:         // mouse: x0 = pointer, see devices.h
+            f->x[0] = (uint64_t)bios.mouse((struct mouse_event *)f->x[0]);
             break;
         case 0x11C:         // fetch a copy: x0 = pointer
             f->x[0] = (uint64_t)net_capture_next((struct net_capture *)f->x[0]);

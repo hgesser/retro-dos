@@ -152,14 +152,8 @@ static int contains(const uint8_t *keys, uint8_t key)
     return 0;
 }
 
-// Called by the USB driver as soon as a report is there
-static void report(struct endpoint *e, const uint8_t *data, uint32_t n)
+static void handle(struct keyboard *k, const uint8_t *data)
 {
-    struct keyboard *k = keyboards;
-    while (k < keyboards + KEYBOARDS && (!k->device || &k->device->in != e))
-        k++;
-    if (k == keyboards + KEYBOARDS || n < 8) return;
-    k->failures = 0;
     if (data[2] == 1) return;           // too many keys at once
 
     for (int i = 2; i < 8; i++) {
@@ -180,9 +174,29 @@ static void report(struct endpoint *e, const uint8_t *data, uint32_t n)
     for (int i = 0; i < 6; i++) k->pressed[i] = data[2 + i];
 }
 
+// Called by the USB driver as soon as a report is there
+static void report(struct endpoint *e, const uint8_t *data, uint32_t n)
+{
+    struct keyboard *k = keyboards;
+    while (k < keyboards + KEYBOARDS && (!k->device || &k->device->in != e))
+        k++;
+    if (k == keyboards + KEYBOARDS || n < 8) return;
+    k->failures = 0;
+    handle(k, data);
+}
+
+static int other_used = 0;
+
+void keyboard_report(const uint8_t *data)
+{
+    static struct keyboard other;
+    other_used = 1;
+    handle(&other, data);
+}
+
 static void poll(void)
 {
-    if (count == 0) return;
+    if (count == 0 && !other_used) return;
     xhci_poll();
 
     for (int i = 0; i < KEYBOARDS; i++) {

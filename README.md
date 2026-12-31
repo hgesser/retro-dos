@@ -31,12 +31,14 @@ of MS-DOS (`int 21h`), our own start at 100h.
 
 - Screen: 80 x 30 characters in 16 colors, code page 437, ANSI sequences for
   colors and cursor. Programs can switch to graphics with 640 x 480 pixels
+  in 256 colors, or with all pixels of the monitor in true color
 - USB keyboards with American or British layout (`LAYOUT_US` in
   `kernel/usbkbd.c`)
+- USB mice with wheel, also wireless ones that share a receiver with a keyboard
 - Serial port for input and output, with umlauts in UTF-8
 - SD card, USB sticks and card readers, for reading and writing
 - PCI Express and USB 2 and 3, also through hubs
-- Storage devices, hubs and keyboards can be plugged in and removed at any time
+- Storage devices, hubs, keyboards and mice can be plugged in and removed at any time
 - List of all PCI and USB devices with their names at boot
 
 ### Drives and files
@@ -93,6 +95,7 @@ any language is set.
 | `ntpdate` | sets the clock from a time server on the network |
 | `wget` | downloads a file from a web server, for example `wget https://example.org/file.zip` |
 | `ping` | tests whether a device answers, for example `ping 192.168.1.1` or `ping example.org`, options `-n` count and `-l` size |
+| `paint` | draw with the mouse, for testing graphics and mouse |
 | `sniffer` | shows the packets on the network and writes files for Wireshark, for example `sniffer -run ping example.org`, see [here](tools/sniffer/README.md) |
 | `find`, `more`, `sort` | search text, show it page by page, sort it |
 | `touch` | set the time of a file |
@@ -117,7 +120,8 @@ More about it is in
 ### For your own programs
 
 - C library in `libc/` with `stdio`, `stdlib`, `string`, `math`, `time`, regular
-  expressions and functions for screen, keyboard and graphics
+  expressions and functions for screen, keyboard, graphics and
+  mouse (`video.h`)
 - Every directory in `tools/` with C files automatically becomes a program
 - Compression libraries in `libs/` with a common interface (`pack.h`), and one
   for recognizing file types (`magic.h`)
@@ -131,8 +135,20 @@ More about it is in
 
 ### What is still missing
 
-Among other things sound, WLAN, mouse, a German keyboard layout and support
+Among other things sound, WLAN, a German keyboard layout and support
 for other Pi models.
+
+### Web browser
+
+A port of the browser [NetSurf](https://www.netsurf-browser.org/) is planned, in stages:
+
+| Stage | Content | State |
+|---|---|---|
+| 1 | graphics with all pixels of the monitor, mouse (`paint`) | works in QEMU, not tested on a Pi yet |
+| 2 | NetSurf shows a local page with CSS and tables | |
+| 3 | images | |
+| 4 | pages from the network, links and forms | |
+| 5 | fonts, bookmarks, downloads | |
 
 ### Network
 
@@ -206,9 +222,10 @@ After that:
 | `make po` | take over new texts into the translations in `po/` |
 | `make clean` | delete everything built, the images stay |
 
-In QEMU, input comes from the terminal. QEMU does not emulate the USB controller and the
-network adapter of the Pi 4. Instead `make run` connects a network adapter of its own
-(`kernel/qemunet.c`). Retro-DOS then reaches the internet, and the host at 10.0.2.2. The
+In QEMU, input comes from the terminal or from the window. A click into the window gives the
+mouse to Retro-DOS, Ctrl-Option-G gives it back. QEMU does not emulate the USB controller
+and the network adapter of the Pi 4. Instead `make run` connects a network adapter, a
+keyboard and a mouse to another controller (`kernel/qemuusb.c`). Retro-DOS then reaches the internet, and the host at 10.0.2.2. The
 other way round, single ports are possible: `make run FORWARD=8080:80` makes `httpserv`
 visible at `http://localhost:8080`. There is no `https` in QEMU, because it has no random
 numbers from the hardware.
@@ -310,7 +327,7 @@ were looked up here:
   and [PCI Express](https://github.com/raspberrypi/linux/blob/rpi-5.10.y/drivers/pci/controller/pcie-brcmstb.c)
 - Network controller of the Pi 4: [U-Boot](https://github.com/u-boot/u-boot/blob/v2024.10/drivers/net/bcmgenet.c)
   and [Linux](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/net/ethernet/broadcom/genet/bcmgenet.c)
-- USB controller for the network in QEMU: [Linux](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/usb/dwc2/hw.h)
+- USB controller of `make run`: [Linux](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/usb/dwc2/hw.h)
 - Random numbers: [Linux](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/char/hw_random/iproc-rng200.c)
 - Pi 5: [device tree](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/bcm2712.dtsi)
   and [USB controllers of the RP1](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/rp1.dtsi),

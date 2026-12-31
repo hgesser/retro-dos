@@ -32,6 +32,8 @@ static FOR_DEVICES(4096) uint8_t buf[1024];
 #define STRING        3
 #define INTERFACE     4
 #define ENDPOINT      5
+#define INPUT         0x21      // for keyboards, mice and the like
+#define INPUT_REPORT  0x22
 #define COMPANION     48        // addition to the endpoint for USB 3
 #define HUB           0x29
 #define SUPER_HUB     0x2A
@@ -249,30 +251,45 @@ static void setup_storage(struct usb_device *d, uint32_t length)
     usbdisk_add(d, interface);
 }
 
-// The same for the first keyboard
-static void setup_keyboard(struct usb_device *d, uint32_t length)
+// The same for the first keyboard and the first mouse, both only if they can also
+// send simple reports. The receiver of a wireless set is one device with two interfaces
+static void setup_input(struct usb_device *d, uint32_t length)
 {
-    uint32_t interface = 0, configuration = buf[5];
-    int inside = 0;
+    struct input {
+        uint32_t interface, address, size, interval, description;
+    } keyboard = { 0 }, mouse = { 0 }, *now = 0;
+    uint32_t configuration = buf[5];
 
     for (uint32_t i = 0; i + 2 <= length && buf[i] >= 2; i += buf[i]) {
         const uint8_t *p = &buf[i];
         if (i + p[0] > length) break;
         if (p[1] == INTERFACE && p[0] >= 9) {
-            // Keyboard that can also send simple reports
-            inside = p[3] == 0 && p[5] == CLASS_INPUT && p[6] == 1
-                     && p[7] == 1;
-            interface = p[2];
-        } else if (inside && p[1] == ENDPOINT && p[0] >= 7
+            now = 0;
+            if (p[3] != 0 || p[5] != CLASS_INPUT || p[6] != 1) continue;
+            if (p[7] == 1 && !keyboard.address) now = &keyboard;
+            if (p[7] == 2 && !mouse.address)    now = &mouse;
+            if (now) now->interface = p[2];
+        } else if (now && p[1] == INPUT && p[0] >= 9 && p[6] == INPUT_REPORT) {
+            now->description = get16(p + 7);
+        } else if (now && p[1] == ENDPOINT && p[0] >= 7 && !now->address
                    && p[2] >> 7 && (p[3] & 3) == 3) {
-            uint32_t size = get16(p + 4) & 0x7FF;
-            if (xhci_add_interrupt(d, p[2], size, p[6]) == 0
-                && xhci_control(d, 0x00, SET_CONFIGURATION, configuration,
-                                0, 0, 0) == 0)
-                keyboard_add(d, interface, size);
-            return;
+            now->address  = p[2];
+            now->size     = get16(p + 4) & 0x7FF;
+            now->interval = p[6];
         }
     }
+    if (keyboard.address && xhci_add_interrupt(d, &d->in, keyboard.address,
+                                               keyboard.size, keyboard.interval) != 0)
+        keyboard.address = 0;
+    if (mouse.address && xhci_add_interrupt(d, &d->mouse, mouse.address, mouse.size,
+                                            mouse.interval) != 0)
+        mouse.address = 0;
+    if (!keyboard.address && !mouse.address) return;
+    if (xhci_control(d, 0x00, SET_CONFIGURATION, configuration, 0, 0, 0) != 0) return;
+    if (keyboard.address) keyboard_add(d, keyboard.interface, keyboard.size);
+    if (mouse.address)
+        mouse_add(d, mouse.interface, mouse.size, buf,
+                  mouse.description < sizeof buf ? mouse.description : sizeof buf);
 }
 
 // Read the descriptors and set up the device, 0 = OK
@@ -305,7 +322,7 @@ static int setup_device(struct usb_device *d)
         setup_hub(d);
     } else {
         setup_storage(d, length);
-        if (!d->in.index) setup_keyboard(d, length);
+        if (!d->in.index) setup_input(d, length);
     }
     return 0;
 }
@@ -317,6 +334,7 @@ static void detach(struct usb_device *d)
         if (devices[i].slot && devices[i].hub == d) detach(&devices[i]);
     usbdisk_remove(d);
     keyboard_remove(d);
+    mouse_remove(d);
     xhci_remove_device(d);
 }
 

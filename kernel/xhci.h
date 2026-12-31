@@ -57,6 +57,7 @@ struct usb_device {
     uint32_t port;              // and to this port of it
     uint32_t ports;             // only for hubs: number of ports
     struct endpoint control, in, out;
+    struct endpoint mouse;      // a receiver can be keyboard and mouse at once
 };
 
 #define USB_ERROR -1
@@ -88,8 +89,8 @@ int  xhci_set_hub(struct usb_device *d, uint32_t ports, uint32_t think_time);
 int  xhci_add_bulk(struct usb_device *d, struct endpoint *e,
                    uint32_t address, uint32_t max_packet, uint32_t burst);
 
-// Set up the interrupt endpoint d->in, interval as in the descriptor
-int  xhci_add_interrupt(struct usb_device *d, uint32_t address,
+// Set up an interrupt endpoint, e is d->in or d->mouse, interval as in the descriptor
+int  xhci_add_interrupt(struct usb_device *d, struct endpoint *e, uint32_t address,
                         uint32_t max_packet, uint32_t interval);
 
 // Wait for packets without stopping: count buffers, size bytes apart, are ready

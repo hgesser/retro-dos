@@ -20,6 +20,19 @@ int  usb_clear_halt(struct usb_device *d, struct endpoint *e);
 // Number of a device in messages, from 1
 uint32_t usb_number(const struct usb_device *d);
 
+// ---- usbmouse.c ----
+
+// Take over a mouse, its endpoint d->mouse is set up. length = size of the
+// description of its reports, it goes to buf, where there is room for this much
+void mouse_add(struct usb_device *d, uint32_t interface, uint32_t max_packet,
+               uint8_t *buf, uint32_t length);
+void mouse_remove(struct usb_device *d);
+// Something has happened, wherever the mouse is connected. y grows downwards, wheel
+// is positive when turning it away from the user
+void mouse_moved(int x, int y, int wheel, uint32_t buttons);
+void mouse_present(int on);     // one more mouse or one less
+int  mouse_read(struct mouse_event *event);     // function 11Fh
+
 // ---- usbdisk.c ----
 
 // Take over a device with mass storage, also several cards in one reader. Its

@@ -24,6 +24,8 @@ void console_init(void);
 // Show the text buffer on a screen, enlarged if there is room. 0 = it does not
 // fit
 int  console_attach(const struct framebuffer *fb);
+// The same without drawing, because console_graphics() follows
+int  console_use(const struct framebuffer *fb);
 
 // Print a character. Understands \r, \n, \b and these ANSI sequences:
 //   ESC[...m                colors: 0, 1, 5, 7, 22, 25, 27, 30-37, 39,
@@ -54,7 +56,17 @@ int  console_column(void);      // 0 to 79, 80 = line is full
 // Returns the position of the cursor, row * 256 + column
 int  console_read(uint16_t *cells);
 
-// Graphics on: the framebuffer belongs to the program. Text only goes to the
-// text buffer and appears when graphics is off again
-int  console_graphics(int on);  // returns the old value
+// With graphics the framebuffer belongs to the program. Text only goes to the text
+// buffer and appears when graphics is off again. Modes: 0 = off, 1 = 640 x 480
+// pixels, otherwise the large screen with at most this size
+#define LARGE_MODE(width, height) ((int)((width) << 16 | (height)))
+#define MODE_WIDTH(mode)          ((uint32_t)(mode) >> 16)
+#define MODE_HEIGHT(mode)         ((uint32_t)(mode) & 0xFFFF)
+int  console_graphics(int mode);    // returns the old mode
+int  console_mode(void);
 void console_draw(const struct image *image);
+void console_draw_picture(const struct picture *picture);
+void console_size(struct screen_size *size);
+
+// The smallest number by which a monitor of this size has to be divided for a mode
+uint32_t console_divisor(uint32_t width, uint32_t height, int mode);

@@ -31,13 +31,16 @@ sind die von MS-DOS (`int 21h`), ab 100h folgen eigene.
 ### Hardware
 
 - Bildschirm: 80 x 30 Zeichen in 16 Farben, Codepage 437, ANSI-Folgen für
-  Farben und Cursor. Programme können auf Grafik mit 640 x 480 Pixeln umschalten
+  Farben und Cursor. Programme können auf Grafik umschalten: 640 x 480
+  Pixel in 256 Farben oder alle Pixel des Monitors in Echtfarben
 - USB-Tastaturen, mit amerikanischer oder britischer Belegung (`LAYOUT_US` in
   `kernel/usbkbd.c`)
+- USB-Mäuse mit Rad, auch Funkmäuse, die sich den Empfänger mit einer Tastatur
+  teilen
 - Serielle Schnittstelle zur Ein- und Ausgabe, mit Umlauten in UTF-8
 - SD-Karte, USB-Sticks und Kartenleser, zum Lesen und Schreiben
 - PCI-Express und USB 2 und 3, auch über Hubs
-- Datenträger, Hubs und Tastaturen lassen sich im laufenden Betrieb einstecken
+- Datenträger, Hubs, Tastaturen und Mäuse lassen sich im laufenden Betrieb einstecken
   und abziehen
 - Liste aller PCI- und USB-Geräte mit Namen beim Start
 
@@ -95,6 +98,7 @@ seine Meldungen, bevor eine Sprache eingestellt ist.
 | `ntpdate` | stellt die Uhr nach einem Zeitserver im Netz |
 | `wget` | lädt eine Datei von einem Webserver, zum Beispiel `wget https://example.org/datei.zip` |
 | `ping` | prüft, ob ein Gerät antwortet, zum Beispiel `ping 192.168.1.1` oder `ping example.org`, Optionen `-n` Anzahl und `-l` Größe |
+| `paint` | mit der Maus malen, zum Testen von Grafik und Maus |
 | `sniffer` | zeigt die Pakete im Netzwerk und schreibt Dateien für Wireshark, zum Beispiel `sniffer -run ping example.org`, siehe [hier](tools/sniffer/README.md) |
 | `find`, `more`, `sort` | Text durchsuchen, seitenweise zeigen, sortieren |
 | `touch` | Zeit einer Datei setzen |
@@ -119,7 +123,8 @@ finden einen DPMI-Host und bis zu 64 MB Speicher vor. Mehr dazu steht in
 ### Für eigene Programme
 
 - C-Bibliothek in `libc/` mit `stdio`, `stdlib`, `string`, `math`, `time`,
-  regulären Ausdrücken und Funktionen für Bildschirm, Tastatur und Grafik
+  regulären Ausdrücken und Funktionen für Bildschirm, Tastatur, Grafik
+  und Maus (`video.h`)
 - Jeder Ordner in `tools/` mit C-Dateien wird von selbst zu einem Programm
 - Bibliotheken zum Packen in `libs/`, mit gemeinsamer Schnittstelle (`pack.h`),
   und zum Erkennen von Dateitypen (`magic.h`)
@@ -135,8 +140,21 @@ finden einen DPMI-Host und bis zu 64 MB Speicher vor. Mehr dazu steht in
 
 ### Was noch fehlt
 
-Unter anderem Ton, WLAN, Maus, eine deutsche Tastaturbelegung und die
+Unter anderem Ton, WLAN, eine deutsche Tastaturbelegung und die
 Unterstützung für andere Pi-Modelle.
+
+### Webbrowser
+
+Geplant ist eine Portierung des Browsers [NetSurf](https://www.netsurf-browser.org/), in
+Stufen:
+
+| Stufe | Inhalt | Stand |
+|---|---|---|
+| 1 | Grafik mit allen Pixeln des Monitors, Maus (`paint`) | läuft in QEMU, auf dem Pi noch nicht getestet |
+| 2 | NetSurf zeigt eine lokale Seite mit CSS und Tabellen | |
+| 3 | Bilder | |
+| 4 | Seiten aus dem Netz, Links und Formulare | |
+| 5 | Schriften, Lesezeichen, Downloads | |
 
 ### Netzwerk
 
@@ -211,9 +229,11 @@ Danach:
 | `make po` | neue Texte in die Übersetzungen in `po/` übernehmen |
 | `make clean` | alles Übersetzte löschen, die Images bleiben |
 
-In QEMU kommt die Eingabe über das Terminal. Den USB-Controller und den Netzwerkadapter
-des Pi 4 bildet QEMU nicht nach. Stattdessen schließt `make run` einen eigenen
-Netzwerkadapter an (`kernel/qemunet.c`). Damit erreicht Retro-DOS das Internet und unter
+In QEMU kommt die Eingabe über das Terminal oder das Fenster. Ein Klick in das Fenster gibt
+die Maus an Retro-DOS, Strg-Option-G gibt sie zurück. Den USB-Controller und den
+Netzwerkadapter des Pi 4 bildet QEMU nicht nach. Stattdessen schließt `make run` einen
+Netzwerkadapter, eine Tastatur und eine Maus an einen anderen Controller an
+(`kernel/qemuusb.c`). Damit erreicht Retro-DOS das Internet und unter
 10.0.2.2 den eigenen Rechner. Umgekehrt geht es für einzelne Ports: Mit
 `make run FORWARD=8080:80` ist `httpserv` unter `http://localhost:8080` zu sehen. `https`
 geht in QEMU nicht, weil dort die Zufallszahlen der Hardware fehlen.
@@ -317,7 +337,7 @@ sind hier nachgelesen:
   und [PCI-Express](https://github.com/raspberrypi/linux/blob/rpi-5.10.y/drivers/pci/controller/pcie-brcmstb.c)
 - Netzwerk-Controller des Pi 4: [U-Boot](https://github.com/u-boot/u-boot/blob/v2024.10/drivers/net/bcmgenet.c)
   und [Linux](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/net/ethernet/broadcom/genet/bcmgenet.c)
-- USB-Controller für das Netzwerk in QEMU: [Linux](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/usb/dwc2/hw.h)
+- USB-Controller von `make run`: [Linux](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/usb/dwc2/hw.h)
 - Zufallszahlen: [Linux](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/char/hw_random/iproc-rng200.c)
 - Pi 5: [Device-Tree](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/bcm2712.dtsi)
   und [USB-Controller des RP1](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm64/boot/dts/broadcom/rp1.dtsi),

@@ -151,6 +151,18 @@ struct net_capture {
     uint64_t now;               // the time at this moment, also with ERR_NO_ANSWER
 };
 
+// Function 11Fh: x0 = pointer, what has the mouse done? 1 = something, 0 = nothing
+// more, ERR_NOT_FOUND = there is no mouse. x0 = 0: forget what happened so far.
+// Movements with the same buttons are added up, so no click gets lost
+#define MOUSE_LEFT   1
+#define MOUSE_RIGHT  2
+#define MOUSE_MIDDLE 4
+struct mouse_event {
+    int32_t  x, y;              // moved by so much to the right and down
+    int32_t  wheel;             // so many notches, positive = away from the user
+    uint32_t buttons;           // the ones that are pressed now
+};
+
 // Function 106h: where is a drive?
 #define PLACE_RAMDISK 0
 #define PLACE_SD      1

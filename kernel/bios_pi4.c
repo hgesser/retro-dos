@@ -12,6 +12,7 @@
 #include "mmu.h"
 #include "pcie.h"
 #include "qemunet.h"
+#include "qemuusb.h"
 #include "rng.h"
 #include "sd.h"
 #include "serial.h"
@@ -56,64 +57,79 @@ void pi4_uart_init()
     serial_add(UART_BASE);
 }
 
-void pi4_fb_init(void)
+// ---- Screen ----
+
+static int in_qemu;
+static uint32_t monitor_width, monitor_height;  // 0 = not known
+
+// Ask for a framebuffer of this size, the firmware enlarges it for the monitor. It
+// answers with the size that we really get
+static int screen_request(uint32_t width, uint32_t height, struct framebuffer *fb)
 {
-    // 0–1    30 * 4, 0    size, request
-    mbox[0] = 30*4;
-    mbox[1] = 0;
-    
-    // 2–6    0x00048003, 8, 0, 640, 480    visible size
-    mbox[2] = 0x00048003;
-    mbox[3] = 8;
-    mbox[4] = 0;
-    mbox[5] = 640;
-    mbox[6] = 480;
-    
-    // 7–11    0x00048004, 8, 0, 640, 480    size in memory
-    mbox[7] = 0x00048004;
-    mbox[8] = 8;
-    mbox[9] = 0;
-    mbox[10] = 640;
-    mbox[11] = 480;
-    
-    // 12–15    0x00048005, 4, 0, 32    bits per pixel
-    mbox[12] = 0x00048005;
-    mbox[13] = 4;
-    mbox[14] = 0;
-    mbox[15] = 32;
-    
-    // 16–19    0x00048006, 4, 0, 0    order of the colors
-    mbox[16] = 0x00048006;
-    mbox[17] = 4;
-    mbox[18] = 0;
-    mbox[19] = 0;
-    
-    // 20–24    0x00040001, 8, 0, 4096, 0    create the framebuffer
-    mbox[20] = 0x00040001;
-    mbox[21] = 8;
-    mbox[22] = 0;
-    mbox[23] = 4096;
-    mbox[24] = 0;
-    
-    // 25–28    0x00040008, 4, 0, 0    get the bytes per line
-    mbox[25] = 0x00040008;
-    mbox[26] = 4;
-    mbox[27] = 0;
-    mbox[28] = 0;
-    
-    // 29    0    end
-    mbox[29] = 0;
-    
-    console_init();
-    if (!mbox_call())
-        return;
-    
-    struct framebuffer fb = {
+    const uint32_t message[] = {
+        0, 0,
+        TAG_SET_SCREEN,  8, 0, width, height,   // answer in 5 and 6
+        TAG_SET_BUFFER,  8, 0, width, height,
+        TAG_SET_DEPTH,   4, 0, 32,
+        TAG_SET_ORDER,   4, 0, 0,
+        TAG_FRAMEBUFFER, 8, 0, 4096, 0,         // 23 and 24
+        TAG_PITCH,       4, 0, 0,               // 28
+        0
+    };
+    _Static_assert(sizeof message <= sizeof mbox, "message too long");
+    for (unsigned i = 0; i < sizeof message / 4; i++) mbox[i] = message[i];
+    mbox[0] = sizeof message;
+    if (!mbox_call()) return 0;
+    *fb = (struct framebuffer){
         .address = mbox[23] & 0x3FFFFFFF,
-        .width = 640, .height = 480, .bits = 32,
+        .width = mbox[5], .height = mbox[6], .bits = 32,
         .pitch = mbox[28]
     };
-    console_attach(&fb);
+    return fb->address != 0;
+}
+
+static void screen_init(void)
+{
+    // Later the answer would be the size that we have set
+    mbox_tag(TAG_SCREEN_SIZE, 0, 0);
+    monitor_width  = mbox[5];
+    monitor_height = mbox[6];
+
+    console_init();
+    struct framebuffer fb;
+    if (screen_request(640, 480, &fb)) console_attach(&fb);
+}
+
+// Text and the small graphics have a framebuffer of 640 x 480 pixels, the large
+// screen gets another one
+static int pi4_graphics(int mode)
+{
+    int before = console_mode();
+    struct screen_size now;
+    console_size(&now);
+    if (mode == before || !now.width) return before;
+    if (mode > 1 || before > 1) {
+        uint32_t w = 640, h = 480;
+        if (mode > 1) {
+            if (in_qemu) {
+                w = 1024;
+                h = 768;
+            } else if (monitor_width >= 640 && monitor_height >= 480) {
+                w = monitor_width;
+                h = monitor_height;
+            }
+            uint32_t n = console_divisor(w, h, mode);
+            w /= n;
+            h /= n;
+        }
+        struct framebuffer fb;
+        // If this does not work, the small one has to do
+        if ((!screen_request(w, h, &fb) || fb.address + (uint64_t)fb.pitch * fb.height
+                                           > 0x40000000 || !console_use(&fb))
+            && screen_request(640, 480, &fb))
+            console_use(&fb);
+    }
+    return console_graphics(mode);
 }
 
 // ---- SD card ----
@@ -127,8 +143,6 @@ void pi4_fb_init(void)
 #define EMMC_CLOCK  1
 #define SD_VOLTAGE  (128 + 4)       // switch: 0 = 3.3 volts, 1 = 1.8 volts
 #define SD_POWER    (128 + 6)       // switch: power for the card
-
-static int in_qemu;
 
 static int pi4_sd_find(void)
 {
@@ -207,14 +221,13 @@ static void pi4_usb_init(void)
 
 static uint64_t net_memory;             // for packets
 static int      net_found;              // there is a controller
-static int      net_qemu;               // no, but QEMU has given us another one
 static uint8_t  net_mac[6];
 static int      net_mac_known;
 
 static void pi4_net_init(void)
 {
     if (!net_found) {                   // QEMU
-        net_qemu = qemunet_open(QEMU_USB);
+        qemuusb_open(QEMU_USB);         // it can have an adapter there
         return;
     }
     print("Network: ");
@@ -237,7 +250,7 @@ static void pi4_net_init(void)
 
 static int pi4_net_device(uint32_t n, struct net_info *info)
 {
-    if (n == 0 && net_qemu) {
+    if (n == 0 && qemunet_found()) {
         qemunet_info(info);
         return 0;
     }
@@ -251,14 +264,36 @@ static int pi4_net_device(uint32_t n, struct net_info *info)
 
 static int pi4_net_send(uint32_t n, const void *data, uint32_t size)
 {
-    if (n == 0 && net_qemu) return qemunet_send(data, size);
+    if (n == 0 && qemunet_found()) return qemunet_send(data, size);
     return n > 0 || !net_found ? ERR_NOT_FOUND : genet_send(data, size);
 }
 
 static int pi4_net_receive(uint32_t n, void *data, uint32_t room)
 {
-    if (n == 0 && net_qemu) return qemunet_receive(data, room);
+    if (n == 0 && qemunet_found()) return qemunet_receive(data, room);
     return n > 0 || !net_found ? ERR_NOT_FOUND : genet_receive(data, room);
+}
+
+// ---- Keyboard and mouse ----
+
+// Keyboard and mouse of QEMU are at another USB controller
+static int pi4_conready(void)
+{
+    qemuusb_poll();
+    return common_conready();
+}
+
+static char pi4_conin(void)
+{
+    while (!pi4_conready())
+        ;
+    return common_conin();
+}
+
+static int pi4_mouse(struct mouse_event *event)
+{
+    qemuusb_poll();
+    return mouse_read(event);
 }
 
 // ---- Memory and clock ----
@@ -299,7 +334,7 @@ void pi4_init()
 {
     mbox_init(MBOX_BASE, 0);
     pi4_uart_init();
-    pi4_fb_init();
+    screen_init();
     memory_init();
     clock_up();
 }
@@ -360,8 +395,8 @@ static int pi4_write_block(int dev, uint32_t block, const void *buf)
 
 const struct bios bios_pi4 = {
     .conout = common_conout,
-    .conin  = common_conin,
-    .conready = common_conready,
+    .conin  = pi4_conin,
+    .conready = pi4_conready,
     .init   = pi4_init,
     .find_devices = pi4_find_devices,
     .poll_devices = pi4_poll_devices,
@@ -375,8 +410,11 @@ const struct bios bios_pi4 = {
     .read_block = pi4_read_block,
     .write_block = pi4_write_block,
     .column = console_column,
-    .graphics = console_graphics,
+    .graphics = pi4_graphics,
     .draw = console_draw,
+    .draw_picture = console_draw_picture,
+    .screen_size = console_size,
+    .mouse = pi4_mouse,
     .read_text = console_read,
     .symbol = common_symbol,
     .set_glyphs = console_set_glyphs,

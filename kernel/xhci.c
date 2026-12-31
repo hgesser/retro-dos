@@ -97,7 +97,7 @@
 static FOR_DEVICES(PAGE) uint8_t scratch[MAX_SCRATCH][PAGE];
 static FOR_DEVICES(PAGE) uint8_t input[PAGE];               // input context
 static FOR_DEVICES(2048) uint8_t contexts[CONTROLLERS][MAX_SLOTS + 1][2048];
-static FOR_DEVICES(1024) struct trb rings[CONTROLLERS][MAX_SLOTS + 1][3]
+static FOR_DEVICES(1024) struct trb rings[CONTROLLERS][MAX_SLOTS + 1][4]
                                          [RING_SIZE];
 static FOR_DEVICES(1024) struct trb command_trbs[CONTROLLERS][RING_SIZE];
 static FOR_DEVICES(4096) struct trb events[CONTROLLERS][EVENTS];
@@ -225,7 +225,8 @@ static void handle_transfer(struct controller *c, uint64_t address,
 
     struct endpoint *e = index == d->control.index ? &d->control
                        : index == d->in.index      ? &d->in
-                       : index == d->out.index     ? &d->out : 0;
+                       : index == d->out.index     ? &d->out
+                       : index == d->mouse.index   ? &d->mouse : 0;
     if (!e) return;
     uint32_t code = status >> 24;
     if (e->report) {
@@ -508,7 +509,7 @@ int xhci_add_device(struct usb_device *d)
     clear(contexts[n][d->slot], sizeof contexts[0][0]);
     device_table[n][d->slot] = to_bus(c, contexts[n][d->slot]);
     d->control.index = 1;
-    d->in.index = d->out.index = 0;
+    d->in.index = d->out.index = d->mouse.index = 0;
     ring_init(c, &d->control.ring, rings[n][d->slot][0]);
 
     clear(input, sizeof input);
@@ -573,7 +574,7 @@ int xhci_add_bulk(struct usb_device *d, struct endpoint *e,
     return -1;
 }
 
-int xhci_add_interrupt(struct usb_device *d, uint32_t address,
+int xhci_add_interrupt(struct usb_device *d, struct endpoint *e, uint32_t address,
                        uint32_t max_packet, uint32_t interval)
 {
     // The controller counts in 2^n times 125 microseconds. Slow devices give
@@ -585,10 +586,9 @@ int xhci_add_interrupt(struct usb_device *d, uint32_t address,
     if (n > 15) n = 15;
 
     struct controller *c = controller_of(d);
-    struct endpoint *e = &d->in;
     e->address = address;
     e->index   = (address & 15) * 2 + 1;
-    ring_init(c, &e->ring, rings[d->controller][d->slot][2]);
+    ring_init(c, &e->ring, rings[d->controller][d->slot][e == &d->mouse ? 3 : 2]);
 
     begin_input(d, 1u << 0 | 1u << e->index);
     uint32_t *p = input_part(c, 0);

@@ -28,7 +28,11 @@ static uint16_t similar[256];       // 0 = the usual one
 static struct framebuffer fb;       // address = 0: there is no screen
 static uint32_t scale;
 static uint32_t left, above;        // width of the border
-static int graphics = 0;        // framebuffer belongs to a program
+static int graphics = 0;        // the mode, not 0 = framebuffer belongs to a program
+
+// The same three for the large screen, and its size
+static uint32_t large_scale, large_left, large_above;
+static struct screen_size large;
 
 // Text buffer: the authoritative screen content, the framebuffer is only an
 // image of it. Same layout as on the PC (B800:0000).
@@ -395,12 +399,42 @@ uint32_t console_unicode(uint8_t c)
 
 // ---- Graphics ----
 
-int console_graphics(int on)
+int console_mode(void)
+{
+    return graphics;
+}
+
+uint32_t console_divisor(uint32_t width, uint32_t height, int mode)
+{
+    uint32_t n = 1;
+    while (width / n > MODE_WIDTH(mode) || height / n > MODE_HEIGHT(mode)) n++;
+    return n;
+}
+
+static void fill_black(void)
+{
+    for (uint32_t y = 0; y < fb.height; y++) {
+        uintptr_t line = fb.address + (uint64_t)y * fb.pitch;
+        for (uint32_t x = 0; x < fb.width; x++)
+            if (fb.bits == 16) ((volatile uint16_t *)line)[x] = native(0);
+            else               ((volatile uint32_t *)line)[x] = native(0);
+    }
+}
+
+int console_graphics(int mode)
 {
     int before = graphics;
-    if (fb.address == 0 || on == before) return before;
-    graphics = on;
-    if (on) {
+    if (fb.address == 0 || mode == before) return before;
+    graphics = mode;
+    // The large screen also uses the border
+    if (mode > 1 || (before > 1 && (left || above))) fill_black();
+    if (mode > 1) {
+        large_scale  = console_divisor(fb.width, fb.height, mode);
+        large.width  = fb.width / large_scale;
+        large.height = fb.height / large_scale;
+        large_left   = (fb.width  - large.width  * large_scale) / 2;
+        large_above  = (fb.height - large.height * large_scale) / 2;
+    } else if (mode) {
         uint32_t black[FONT_W];
         for (int i = 0; i < FONT_W; i++) black[i] = native(0);
         for (int y = 0; y < HEIGHT; y++)
@@ -418,7 +452,7 @@ void console_draw(const struct image *image)
     uint32_t sx = image->scale_x, sy = image->scale_y;
     uint32_t w = image->width, h = image->height;
 
-    if (!graphics || sx == 0 || sy == 0) return;
+    if (graphics != 1 || sx == 0 || sy == 0) return;
     if (image->x >= screen_width || image->y >= screen_height) return;
     if (w > (screen_width  - image->x) / sx) w = (screen_width  - image->x) / sx;
     if (h > (screen_height - image->y) / sy) h = (screen_height - image->y) / sy;
@@ -446,6 +480,77 @@ void console_draw(const struct image *image)
     }
 }
 
+void console_size(struct screen_size *size)
+{
+    *size = graphics > 1 ? large
+          : (struct screen_size){ fb.address ? WIDTH : 0, fb.address ? HEIGHT : 0 };
+}
+
+typedef uint32_t __attribute__((may_alias)) word;
+
+// Copy a finished line to the screen, 8 bytes at a time as far as possible
+static void copy_line(uintptr_t to, const void *line, uint32_t bytes)
+{
+    const word *from = line;
+    if (to & 4 && bytes >= 4) {
+        *(volatile uint32_t *)to = *from++;
+        to += 4;
+        bytes -= 4;
+    }
+    for (; bytes >= 8; bytes -= 8, to += 8, from += 2)
+        *(volatile uint64_t *)to = from[0] | (uint64_t)from[1] << 32;
+    if (bytes >= 4) {
+        *(volatile uint32_t *)to = *from++;
+        to += 4;
+        bytes -= 4;
+    }
+    if (bytes) *(volatile uint16_t *)to = *from;
+}
+
+#define LINE_MAX 8192           // pixels of a monitor side by side
+
+void console_draw_picture(const struct picture *p)
+{
+    static union {
+        uint32_t c32[LINE_MAX];
+        uint16_t c16[LINE_MAX];
+    } line;
+    uint32_t w = p->width, h = p->height, n = large_scale;
+
+    if (graphics <= 1 || p->x >= large.width || p->y >= large.height) return;
+    if (w > large.width  - p->x) w = large.width  - p->x;
+    if (h > large.height - p->y) h = large.height - p->y;
+    if (w == 0 || w * n > LINE_MAX) return;
+
+    uint32_t bytes = fb.bits / 8;
+    uintptr_t to = fb.address + (large_above + (uint64_t)p->y * n) * fb.pitch
+                   + (large_left + p->x * n) * bytes;
+    int simple = fb.bits == 32 && !fb.swapped && n == 1;
+    for (uint32_t y = 0; y < h; y++) {
+        const uint32_t *from = p->pixels + (uint64_t)y * p->stride;
+        if (simple) {
+            for (uint32_t x = 0; x < w; x++) line.c32[x] = from[x] | fb.opaque;
+        } else {
+            uint32_t *l32 = line.c32;
+            uint16_t *l16 = line.c16;
+            for (uint32_t x = 0; x < w; x++) {
+                uint32_t c = native(from[x] & 0xFFFFFF);
+                for (uint32_t i = 0; i < n; i++)
+                    if (fb.bits == 16) *l16++ = c;
+                    else               *l32++ = c;
+            }
+        }
+        // With 16 bits the address may be in the middle of 4 bytes
+        for (uint32_t i = 0; i < n; i++, to += fb.pitch) {
+            if (to & 2)
+                for (uint32_t x = 0; x < w * n; x++)
+                    ((volatile uint16_t *)to)[x] = line.c16[x];
+            else
+                copy_line(to, &line, w * n * bytes);
+        }
+    }
+}
+
 int console_read(uint16_t *cells)
 {
     for (int y = 0; y < ROWS; y++)
@@ -465,7 +570,7 @@ void console_init(void)
     clear_screen(2);
 }
 
-int console_attach(const struct framebuffer *new)
+int console_use(const struct framebuffer *new)
 {
     if (new->address == 0 || new->width < WIDTH || new->height < HEIGHT
         || (new->bits != 16 && new->bits != 32)
@@ -476,14 +581,13 @@ int console_attach(const struct framebuffer *new)
     if (scale > fb.height / HEIGHT) scale = fb.height / HEIGHT;
     left  = (fb.width  - WIDTH  * scale) / 2;
     above = (fb.height - HEIGHT * scale) / 2;
+    return 1;
+}
 
-    if (left || above)
-        for (uint32_t y = 0; y < fb.height; y++) {
-            uintptr_t line = fb.address + (uint64_t)y * fb.pitch;
-            for (uint32_t x = 0; x < fb.width; x++)
-                if (fb.bits == 16) ((volatile uint16_t *)line)[x] = native(0);
-                else               ((volatile uint32_t *)line)[x] = native(0);
-        }
+int console_attach(const struct framebuffer *new)
+{
+    if (!console_use(new)) return 0;
+    if (left || above) fill_black();
     draw_all();
     return 1;
 }
