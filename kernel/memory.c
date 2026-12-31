@@ -55,6 +55,14 @@ int memory_free(uint64_t address)
     return ERR_INVALID;
 }
 
+uint64_t memory_used(void)
+{
+    uint64_t sum = 0;
+    for (struct block *b = blocks; b < blocks + MAX_BLOCKS; b++)
+        if (b->end) sum += b->end - b->start;
+    return sum;
+}
+
 void memory_free_all(unsigned owner)
 {
     for (struct block *b = blocks; b < blocks + MAX_BLOCKS; b++)

@@ -257,3 +257,17 @@ struct session_screen {
 // count. They are the same ones that a terminal on the serial port sends, but in CP437.
 // ERR_TOO_MANY = not that many fit. With x1 = 0 it returns how many do. ERR_ACCESS = only
 // the second core can do this
+
+// Function 12Ch: what kind of computer is this? x0 = pointer. 0 = not known
+struct system_info {
+    uint64_t uptime;            // microseconds since power-on
+    uint64_t memory;            // for programs, in bytes. The size of the whole memory is
+    uint64_t memory_used;       // in the revision. So much of it is taken
+    uint32_t revision;          // of the board, as raspberrypi.com describes it
+    uint32_t processor;         // register MIDR_EL1
+    uint32_t cores, cores_used; // on the chip, and those that Retro-DOS uses
+    uint32_t clock, clock_max;  // in Hz: measured now, and the fastest one
+    uint32_t temperature;       // in thousandths of a degree Celsius
+    uint32_t width, height;     // of the screen in pixels
+    uint32_t reserved;
+};

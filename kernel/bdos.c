@@ -15,6 +15,7 @@
 #include "net.h"
 #include "service.h"
 #include "share.h"
+#include "system.h"
 #include "rng.h"
 #include "timer.h"
 #include "usbkbd.h"
@@ -603,6 +604,10 @@ void bdos(struct frame *f)
             break;
         case 0x12B:         // write a message for dmesg: x0 = subsystem, x1 = text
             log_text(LOG_NOTICE, (const char *)f->x[0], (const char *)f->x[1]);
+            f->x[0] = 0;
+            break;
+        case 0x12C:         // about the computer: x0 = pointer, see devices.h
+            system_info((struct system_info *)f->x[0]);
             f->x[0] = 0;
             break;
         default:            // unknown function

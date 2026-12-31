@@ -121,6 +121,7 @@ Zu jedem Programm und Befehl gibt es eine Seite, auch
 | `tar`, `zip`, `unzip` | Archive, `tar` kennt gzip, bzip2 und xz |
 | `file` | erkennt am Inhalt, was in einer Datei steckt |
 | `df` | Größe und freier Platz der Laufwerke |
+| `pifetch` | die wichtigsten Daten des Computers neben einem Logo: Modell, Prozessor, Speicher, Netzwerk, Laufwerke |
 | `lspci`, `lsusb` | Geräte am PCI-Bus und am USB |
 | `dmesg` | Meldungen des Kernels, zum Beispiel vom Start: `dmesg \| less`, nur Probleme mit `dmesg -l warn,crit` |
 | `ipconfig` | Netzwerkadapter mit Adressen und Verbindung |

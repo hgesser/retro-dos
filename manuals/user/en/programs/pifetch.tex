@@ -1,0 +1,15 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{pifetch}{the computer at a glance}
+\code{pifetch} shows on one page which Raspberry Pi \RD{} is running on: model, processor with clock and temperature, memory, network and all
+drives. Next to them is a π as a logo.
+
+\screenshot{pifetch-en}{\code{pifetch} in QEMU, which emulates a Raspberry Pi 4B}
+
+There are two numbers for the memory: first how much the Pi has altogether, then the part that \RD{} gives to large programs such as
+\prog{netsurf}. The clock tells how fast the processor is running right now. If there is a higher value next to it, the Pi has slowed down,
+for example because it is too hot.
+
+When you describe a problem to somebody, this overview helps. \cmd{pifetch -n > c:\pi.txt} writes it to a file without the logo. \prog{df} tells
+more about the drives, \prog{ipconfig} more about the network.
+\reference{pifetch}

@@ -115,6 +115,7 @@ page for every program and command, also [here on GitHub](docs/man/en/README.md)
 | `tar`, `zip`, `unzip` | archives, `tar` supports gzip, bzip2 and xz |
 | `file` | tells from the content what a file contains |
 | `df` | size and free space of the drives |
+| `pifetch` | the most important facts about the computer next to a logo: model, processor, memory, network, drives |
 | `lspci`, `lsusb` | devices on the PCI bus and on USB |
 | `dmesg` | messages of the kernel, for example from booting: `dmesg \| less`, only problems with `dmesg -l warn,crit` |
 | `ipconfig` | network adapter with addresses and connection |

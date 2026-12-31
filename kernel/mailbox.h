@@ -27,6 +27,7 @@ uint32_t mbox_tag(uint32_t tag, uint32_t a, uint32_t b);
 #define TAG_CLOCK_RATE     0x00030002   // clock, the answer is in Hz
 #define TAG_CLOCK_MAX      0x00030004
 #define TAG_CLOCK_MEASURED 0x00030047
+#define TAG_TEMPERATURE    0x00030006   // sensor 0, in thousandths of a degree Celsius
 #define TAG_SET_CLOCK      0x00038002   // clock, Hz, 1 = leave the voltage as it is
 
 // Screen. All of these in one message, the answers may differ from the request

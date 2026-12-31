@@ -6,9 +6,7 @@
 #include <process.h>
 #include <stdint.h>
 #include "bdos.h"
-
-#define OS_NAME "Retro DOS"
-#define OS_VERSION "0.1"
+#include "version.h"
 
 #define LINE_SIZE 255           // line with final 0, 0Ah cannot do more
 #define SCREEN_WIDTH 80

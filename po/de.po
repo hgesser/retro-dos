@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 22:11+0100\n"
+"POT-Creation-Date: 2026-12-31 22:33+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -648,12 +648,12 @@ msgstr "Dies ist das erste COMMAND.COM, es gibt kein Zurück"
 msgid "Cancel batch file (Y/N)? "
 msgstr "Batch-Datei abbrechen (J/N)? "
 
-#: tools/df/df.c
+#: tools/df/df.c tools/pifetch/pifetch.c
 #, c-format
 msgid "RAM disk"
 msgstr "RAM-Disk"
 
-#: tools/df/df.c
+#: tools/df/df.c tools/pifetch/pifetch.c
 #, c-format
 msgid "SD card"
 msgstr "SD-Karte"
@@ -1115,6 +1115,130 @@ msgstr "Zu wenig Speicher.\n"
 #, c-format
 msgid "The screen had %u x %u pixels.\n"
 msgstr "Der Bildschirm hatte %u x %u Pixel.\n"
+
+#: tools/pifetch/pifetch.c
+msgid "Model"
+msgstr "Modell"
+
+#: tools/pifetch/pifetch.c
+msgid "Processor"
+msgstr "Prozessor"
+
+#: tools/pifetch/pifetch.c
+#, c-format
+msgid "%u, Retro-DOS uses %u"
+msgstr "%u, Retro-DOS benutzt %u"
+
+#: tools/pifetch/pifetch.c
+msgid "Cores"
+msgstr "Kerne"
+
+#: tools/pifetch/pifetch.c
+#, c-format
+msgid "%u MHz, at most %u MHz"
+msgstr "%u MHz, höchstens %u MHz"
+
+#: tools/pifetch/pifetch.c
+msgid "Clock"
+msgstr "Takt"
+
+#: tools/pifetch/pifetch.c
+#, c-format
+msgid "%u.%u %cB"
+msgstr "%u,%u %cB"
+
+#: tools/pifetch/pifetch.c
+#, c-format
+msgid "%s, %s free for programs"
+msgstr "%s, %s frei für Programme"
+
+#: tools/pifetch/pifetch.c
+msgid "Memory"
+msgstr "Speicher"
+
+#: tools/pifetch/pifetch.c
+#, c-format
+msgid "%s free for programs"
+msgstr "%s frei für Programme"
+
+#: tools/pifetch/pifetch.c
+#, c-format
+msgid "%u d %u h %u min"
+msgstr "%u T. %u Std. %u Min."
+
+#: tools/pifetch/pifetch.c
+msgid "Uptime"
+msgstr "Laufzeit"
+
+#: tools/pifetch/pifetch.c
+#, c-format
+msgid "%u h %u min"
+msgstr "%u Std. %u Min."
+
+#: tools/pifetch/pifetch.c
+#, c-format
+msgid "%u min %u s"
+msgstr "%u Min. %u Sek."
+
+#: tools/pifetch/pifetch.c
+msgid "Network"
+msgstr "Netzwerk"
+
+#: tools/pifetch/pifetch.c
+msgid "not connected"
+msgstr "nicht verbunden"
+
+#: tools/pifetch/pifetch.c
+#, c-format
+msgid "no address yet, %u Mbit/s"
+msgstr "noch keine Adresse, %u MBit/s"
+
+#: tools/pifetch/pifetch.c
+#, c-format
+msgid "%u.%u.%u.%u, %u Mbit/s"
+msgstr "%u.%u.%u.%u, %u MBit/s"
+
+#: tools/pifetch/pifetch.c
+#, c-format
+msgid "Drive %c:"
+msgstr "Laufwerk %c:"
+
+#: tools/pifetch/pifetch.c
+#, c-format
+msgid "%s, %s of %s (%u%%)"
+msgstr "%s, %s von %s (%u%%)"
+
+#: tools/pifetch/pifetch.c
+#, c-format
+msgid "Usage: pifetch [-n]\n"
+msgstr "Aufruf: pifetch [-n]\n"
+
+#: tools/pifetch/pifetch.c
+#, c-format
+msgid "pifetch: the kernel is too old\n"
+msgstr "pifetch: Der Kernel ist zu alt\n"
+
+#: tools/pifetch/pifetch.c
+msgid "System"
+msgstr "System"
+
+#: tools/pifetch/pifetch.c
+#, c-format
+msgid "%u.%u"
+msgstr "%u,%u"
+
+#: tools/pifetch/pifetch.c
+msgid "Temperature"
+msgstr "Temperatur"
+
+#: tools/pifetch/pifetch.c
+#, c-format
+msgid "%u x %u pixels"
+msgstr "%u x %u Pixel"
+
+#: tools/pifetch/pifetch.c
+msgid "Screen"
+msgstr "Bildschirm"
 
 #: tools/ping/ping.c
 #, c-format

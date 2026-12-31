@@ -49,6 +49,7 @@
 | [`paint`](paint.md) | draw with the mouse |
 | [`path`](path.md) | show or set the directories with programs |
 | [`pause`](pause.md) | wait for a key |
+| [`pifetch`](pifetch.md) | show what computer this is |
 | [`ping`](ping.md) | test whether a device answers |
 | [`prompt`](prompt.md) | change the text in front of the cursor |
 | [`rd`, `rmdir`](rd.md) | delete an empty directory |

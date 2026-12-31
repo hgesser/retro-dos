@@ -49,6 +49,7 @@
 | [`paint`](paint.md) | mit der Maus zeichnen |
 | [`path`](path.md) | die Verzeichnisse mit Programmen zeigen oder festlegen |
 | [`pause`](pause.md) | auf eine Taste warten |
+| [`pifetch`](pifetch.md) | zeigen, was für ein Computer das ist |
 | [`ping`](ping.md) | prüfen, ob ein Gerät antwortet |
 | [`prompt`](prompt.md) | den Text vor dem Cursor ändern |
 | [`rd`, `rmdir`](rd.md) | ein leeres Verzeichnis löschen |

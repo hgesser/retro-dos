@@ -1,0 +1,66 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt PIFETCH 1
+.Os Retro-DOS
+.Sh NAME
+.Nm pifetch
+.Nd zeigen, was für ein Computer das ist
+.Sh ÜBERSICHT
+.Nm
+.Op Fl n
+.Sh BESCHREIBUNG
+.Nm
+zeigt die wichtigsten Daten des Computers neben einem Logo:
+.Bl -tag -width "Temperatur"
+.It System
+Name und Version des Systems.
+.It Modell
+Welcher Raspberry Pi das ist und die Revision seiner Platine.
+.It Prozessor, Kerne
+Der Chip und der Typ seiner Kerne, wie viele es gibt und wie viele Retro-DOS
+benutzt.
+.It Takt
+Wie schnell der Prozessor in diesem Moment läuft.
+Könnte er schneller laufen, steht der höchste Takt dabei.
+.It Temperatur
+Temperatur des Prozessors.
+.It Speicher
+Größe des ganzen Speichers und wie viel vom Teil für große Programme frei ist.
+.It Bildschirm
+Größe des Bildes in Pixeln.
+Die Zeile fehlt, wenn es keinen Bildschirm gibt.
+.It Laufzeit
+Zeit seit dem Einschalten.
+.It Netzwerk
+IP-Adresse und Geschwindigkeit des Netzwerkadapters.
+.It Laufwerk
+Datenträger, belegter Platz und Größe jedes Laufwerks.
+.El
+.Pp
+Werte, die der Computer nicht nennt, fehlen.
+.Sh OPTIONEN
+.Bl -tag -width "-n"
+.It Fl n
+Ohne das Logo.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Alles in Ordnung.
+.It 1
+Der Kernel ist älter als dieses Programm.
+.It 2
+Eine Option ist falsch.
+.El
+.Sh BEISPIELE
+.Dl pifetch
+.Dl pifetch -n > d:\epi.txt
+.Sh EINSCHRÄNKUNGEN
+Farben erscheinen nur auf dem Bildschirm, nicht in Dateien und Pipes.
+.Sh SIEHE AUCH
+.Xr df 1 ,
+.Xr dmesg 1 ,
+.Xr ipconfig 1 ,
+.Xr lspci 1 ,
+.Xr lsusb 1
