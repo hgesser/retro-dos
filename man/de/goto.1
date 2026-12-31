@@ -1,0 +1,32 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt GOTO 1
+.Os Retro-DOS
+.Sh NAME
+.Nm goto
+.Nd an einer anderen Stelle der Batch-Datei weitermachen
+.Sh ÜBERSICHT
+.Nm
+.Ar marke
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM für Batch-Dateien.
+Die Batch-Datei macht nach der Zeile weiter, in der ein Doppelpunkt und die
+.Ar marke
+stehen.
+Groß- und Kleinschreibung spielt keine Rolle.
+Gibt es keine solche Zeile, endet die Batch-Datei.
+.Sh BEISPIELE
+Alle Parameter zeigen:
+.Pp
+.Dl :weiter
+.Dl if \(dq%1\(dq==\(dq\(dq goto fertig
+.Dl echo %1
+.Dl shift
+.Dl goto weiter
+.Dl :fertig
+.Sh SIEHE AUCH
+.Xr call 1 ,
+.Xr if 1 ,
+.Xr shift 1

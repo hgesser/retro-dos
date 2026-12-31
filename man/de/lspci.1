@@ -1,0 +1,38 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt LSPCI 1
+.Os Retro-DOS
+.Sh NAME
+.Nm lspci
+.Nd die Geräte am PCI-Bus auflisten
+.Sh ÜBERSICHT
+.Nm
+.Op Fl n No \&| Fl nn
+.Sh BESCHREIBUNG
+.Nm
+zeigt die Geräte am PCI-Bus mit Art, Hersteller und Namen.
+Am Raspberry Pi sind das nur wenige, etwa der Controller für USB.
+.Sh OPTIONEN
+.Bl -tag -width "-nn"
+.It Fl n
+Zahlen statt Namen zeigen.
+.It Fl nn
+Beides zeigen.
+.El
+.Sh DATEIEN
+.Bl -tag -width "a:\edos\epci.ids"
+.It Pa a:\edos\epci.ids
+Namen von Herstellern und Geräten.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Es gibt Geräte.
+.It 1
+Kein Gerät gefunden.
+.It 2
+Eine Option ist falsch.
+.El
+.Sh SIEHE AUCH
+.Xr lsusb 1

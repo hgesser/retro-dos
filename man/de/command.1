@@ -1,0 +1,135 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt COMMAND 1
+.Os Retro-DOS
+.Sh NAME
+.Nm command
+.Nd der Kommandointerpreter von Retro-DOS
+.Sh ÜBERSICHT
+.Nm
+.Op Cm /c Ar befehl
+.Sh BESCHREIBUNG
+COMMAND.COM liest Befehle von der Tastatur oder aus einer Batch-Datei und führt
+sie aus.
+Es startet zusammen mit Retro-DOS und führt zuerst
+.Pa a:\eautoexec.bat
+aus.
+.Pp
+Einige Befehle sind Teil von COMMAND.COM:
+.Xr call 1 ,
+.Xr cd 1 ,
+.Xr cls 1 ,
+.Xr color 1 ,
+.Xr copy 1 ,
+.Xr date 1 ,
+.Xr del 1 ,
+.Xr dir 1 ,
+.Xr echo 1 ,
+.Xr exit 1 ,
+.Xr goto 1 ,
+.Xr if 1 ,
+.Xr md 1 ,
+.Xr move 1 ,
+.Xr path 1 ,
+.Xr pause 1 ,
+.Xr prompt 1 ,
+.Xr rd 1 ,
+.Xr rem 1 ,
+.Xr ren 1 ,
+.Xr set 1 ,
+.Xr shift 1 ,
+.Xr time 1 ,
+.Xr type 1
+und
+.Xr ver 1 .
+Alles andere ist der Name eines Programms oder einer Batch-Datei.
+COMMAND.COM sucht es im aktuellen Verzeichnis und dann in denen von
+.Xr path 1 .
+Fehlt die Endung, probiert es
+.Pa .com ,
+.Pa .exe
+und
+.Pa .bat
+in dieser Reihenfolge.
+Programme für MS-DOS laufen in
+.Xr x86 1 .
+.Pp
+Ein Buchstabe mit Doppelpunkt, etwa
+.Ql c: ,
+wechselt das aktuelle Laufwerk.
+Groß- und Kleinschreibung spielt keine Rolle.
+Namen mit Leerzeichen gehören in Anführungszeichen.
+.Pp
+Umleitungen und Pipes:
+.Bl -tag -width "'>> datei'"
+.It Ql > datei
+Die Ausgabe in diese Datei schreiben, eine vorhandene wird ersetzt.
+.It Ql >> datei
+Die Ausgabe an diese Datei anhängen.
+.It Ql < datei
+Die Eingabe aus dieser Datei lesen.
+.It Ql a \&| b
+Die Ausgabe von a wird zur Eingabe von b.
+Zuerst läuft a bis zum Ende, dann startet b.
+Dazwischen stehen die Daten in einer Datei im Verzeichnis
+.Ev TEMP
+oder auf Laufwerk A:.
+.El
+.Pp
+Batch-Dateien sind Textdateien mit einem Befehl pro Zeile.
+Ein
+.Ql @
+vor einem Befehl bedeutet, dass er nicht angezeigt wird.
+Eine Zeile, die mit einem Doppelpunkt beginnt, ist eine Marke für
+.Xr goto 1 .
+Vor dem Ausführen einer Zeile wird das ersetzt:
+.Bl -tag -width "'%NAME%'"
+.It Ql %0
+Name der Batch-Datei.
+.It Ql %1
+Ihr erster Parameter, und so weiter bis
+.Ql %9 .
+.It Ql %NAME%
+Wert der Variablen NAME.
+.It Ql %%
+Ein einzelnes Prozentzeichen.
+.El
+.Sh OPTIONEN
+.Bl -tag -width "/c befehl"
+.It Cm /c Ar befehl
+Nur diesen Befehl ausführen und dann beenden.
+Auch hier geht
+.Ql %NAME% .
+.El
+.Sh TASTEN
+.Bl -tag -width "Rückschritt, Entf"
+.It Links, Rechts
+Den Cursor bewegen.
+.It Pos1, Ende
+Zum Anfang oder Ende der Zeile gehen.
+.It Rückschritt, Entf
+Das Zeichen vor oder unter dem Cursor löschen.
+.It Auf, \&Ab
+Frühere Zeilen, bis zu 32.
+.It Tab, Umschalt-Tab
+Einen Namen ergänzen, nächster oder voriger Treffer.
+.It \&Esc
+Die Zeile löschen.
+.It Strg-C
+Einen Befehl oder ein Programm abbrechen.
+.El
+.Sh DATEIEN
+.Bl -tag -width "a:\eautoexec.bat"
+.It Pa a:\eautoexec.bat
+Befehle, die beim Start ausgeführt werden.
+.El
+.Sh BEISPIELE
+.Dl dir a:\edos \&| sort > liste.txt
+.Dl command /c dir c:\e
+.Sh SIEHE AUCH
+.Xr if 1 ,
+.Xr man 1 ,
+.Xr path 1 ,
+.Xr set 1 ,
+.Xr x86 1

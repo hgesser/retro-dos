@@ -1,0 +1,39 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt DATE 1
+.Os Retro-DOS
+.Sh NAME
+.Nm date
+.Nd das Datum zeigen oder stellen
+.Sh ÜBERSICHT
+.Nm
+.Op Ar datum
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM.
+Er stellt das Datum.
+Ohne
+.Ar datum
+zeigt er das aktuelle und fragt nach einem neuen, Enter ändert nichts.
+.Pp
+Du kannst immer
+.Ql 2026-12-31
+oder
+.Ql 31.12.2026
+schreiben.
+Bei anderen Trennzeichen hängt die Reihenfolge von der Sprache ab, siehe
+.Ev LANG
+in
+.Xr set 1 .
+.Sh BEISPIELE
+.Dl date 31.12.2026
+.Sh GRENZEN
+Der Raspberry Pi vergisst Datum und Uhrzeit beim Ausschalten, wenn er keine Uhr
+mit Batterie hat.
+Im Netzwerk stellt
+.Xr ntpdate 1
+beides.
+.Sh SIEHE AUCH
+.Xr ntpdate 1 ,
+.Xr time 1

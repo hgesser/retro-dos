@@ -1,0 +1,46 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt TOUCH 1
+.Os Retro-DOS
+.Sh NAME
+.Nm touch
+.Nd set the time of files or create empty ones
+.Sh SYNOPSIS
+.Nm
+.Op Fl c
+.Ar file ...
+.Sh DESCRIPTION
+.Nm
+sets the date and time of every
+.Ar file
+to now.
+If a
+.Ar file
+does not exist, it creates an empty one.
+The names can contain
+.Ql *
+and
+.Ql \&? ,
+then
+.Nm
+only changes existing files.
+.Sh OPTIONS
+.Bl -tag -width "-c"
+.It Fl c
+Do not create missing files.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+Everything worked.
+.It 1
+At least one file could not be changed, or no file was given.
+.El
+.Sh EXAMPLES
+.Dl touch new.txt
+.Dl touch -c *.txt
+.Sh SEE ALSO
+.Xr copy 1 ,
+.Xr date 1 ,
+.Xr dir 1

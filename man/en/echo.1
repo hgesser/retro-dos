@@ -1,0 +1,51 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt ECHO 1
+.Os Retro-DOS
+.Sh NAME
+.Nm echo
+.Nd show a text, or switch the display of commands
+.Sh SYNOPSIS
+.Nm
+.Op Ar text
+.Nm
+.Cm on
+.Nm
+.Cm off
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM.
+It shows the
+.Ar text .
+Without a
+.Ar text
+it tells whether commands are shown.
+.Pp
+Batch files show every command before they run it.
+After
+.Nm
+.Cm off
+they do not.
+When the batch file ends, the old state comes back.
+A single command is not shown if
+.Ql @
+is in front of it.
+.Pp
+.Nm
+with a dot directly after it shows an empty line.
+.Sh EXAMPLES
+The usual start of a batch file:
+.Pp
+.Dl @echo off
+.Dl echo Hello %1
+.Dl echo.
+.Pp
+Write a line to a file and append another one:
+.Pp
+.Dl echo first line > note.txt
+.Dl echo second line >> note.txt
+.Sh SEE ALSO
+.Xr command 1 ,
+.Xr pause 1 ,
+.Xr rem 1

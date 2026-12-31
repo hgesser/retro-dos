@@ -10,6 +10,8 @@
 # format.pl markdown en/sort.1       the same page for GitHub
 # format.pl markdown-index en/*.1    list of all pages for GitHub
 #
+# A file with only the line ".so md.1" is another name for the page md.1.
+#
 # Called by tools/man/build.mk. The result goes to the output
 use strict;
 use warnings;
@@ -38,13 +40,25 @@ sub source {
     return @lines;
 }
 
+# The file with the text, for another name of a page that is not the file itself
+sub target {
+    my ($file) = @_;
+    my ($first) = source($file);
+    return $first =~ /^\.so (\S+)/ ? dirname($file) . "/$1" : $file;
+}
+
 # mandoc silently swallows a single backslash, and paths are full of them. So only
 # what we need is allowed: \e = backslash, \& = nothing, \(xx = character, \" = comment
 sub check {
     my ($file) = @_;
     my ($n, $bad) = (0, 0);
+    my $dir = dirname($file);
     for (source($file)) {
         $n++;
+        if (/^\.Xr (\S+)/ && !-e "$dir/$1.1") {
+            print STDERR "$file:$n: there is no page about $1\n";
+            $bad = 1;
+        }
         s/\\(?:[e&"]|\(\w\w)//g;
         next unless /\\/;
         print STDERR "$file:$n: write a backslash as \\e\n";
@@ -58,23 +72,23 @@ sub check {
 sub mandoc {
     my ($file, $options) = @_;
     # The Markdown of mandoc breaks umlauts and lists after .Ql, but not after .Li
-    my $change = $options =~ /markdown/ ? 's/^\.Ql /.Li /' : '';
+    my $change = $options =~ /markdown/ ? 's/^\.Ql /.Li /;s/^\.It Ql /.It Li /' : '';
     my $text = `sed '$change' "$file" | mandoc -K utf-8 $options`;
     die "format.pl: mandoc failed for $file\n" if $? != 0;
     return split /\n/, decode('UTF-8', $text);
 }
 
-# Name and description from the section NAME
+# Names and description from the section NAME, the first one is that of the file
 sub about {
     my ($file) = @_;
-    my ($name, $text);
+    my ($text, @names);
     for (source($file)) {
-        $name = $1 if !defined $name && /^\.Nm (\S+)/;
+        push @names, $1 if !defined $text && /^\.Nm (\S+)/;
         $text = $1 if !defined $text && /^\.Nd (.+)/;
     }
-    die "$file: .Nm or .Nd is missing\n" unless defined $name && defined $text;
-    die "$file: .Nm is $name\n" if $name ne basename($file, '.1');
-    return ($name, $text);
+    die "$file: .Nm or .Nd is missing\n" unless @names && defined $text;
+    die "$file: .Nm is $names[0]\n" if $names[0] ne basename($file, '.1');
+    return ($names[0], $text, @names);
 }
 
 sub date {
@@ -123,7 +137,8 @@ sub page {
 sub list {
     my ($width, @entries) = (0);
     for my $file (@files) {
-        my ($name, $text) = about($file);
+        my (undef, $text, @names) = about($file);
+        my $name = join ', ', @names;
         push @entries, [$name, $text];
         $width = length $name if length $name > $width;
     }
@@ -169,12 +184,20 @@ sub markdown_index {
     print $GENERATED, "# $title\n\n", substr(join('', languages('README.md')), 3), "\n\n",
           "| $column{$lang}[0] | $column{$lang}[1] |\n|---|---|\n";
     for (sort { basename($a) cmp basename($b) } @files) {
-        my ($name, $text) = about($_);
-        print "| [`$name`]($name.md) | $text |\n";
+        my ($name, $text, @names) = about($_);
+        print '| [', join(', ', map { "`$_`" } @names), "]($name.md) | $text |\n";
     }
 }
 
 binmode STDOUT, ':encoding(UTF-8)';
+if ($mode =~ /index/) {
+    @files = grep { target($_) eq $_ } @files;
+} else {
+    my $name = basename($files[0], '.1');
+    $files[0] = target($files[0]);
+    my (undef, undef, @names) = about($files[0]);
+    die "$files[0]: .Nm $name is missing\n" unless grep { $_ eq $name } @names;
+}
 check($_) for $mode =~ /index/ ? () : @files;
 if    ($mode eq 'page')           { page($files[0]) }
 elsif ($mode eq 'index')          { list() }

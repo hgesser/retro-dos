@@ -1,0 +1,46 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt PAINT 1
+.Os Retro-DOS
+.Sh NAME
+.Nm paint
+.Nd mit der Maus zeichnen
+.Sh ÜBERSICHT
+.Nm
+.Op Ar breite Ns x Ns Ar höhe
+.Sh BESCHREIBUNG
+.Nm
+ist ein einfaches Zeichenprogramm, um Grafik und Maus zu testen.
+Es benutzt den größtmöglichen Bildschirm, oder höchstens die Größe, die du
+angibst.
+Oben wählst du eine Farbe und siehst den Pinsel.
+.Sh TASTEN
+.Bl -tag -width "Rechte Taste"
+.It Linke Taste
+Zeichnen oder eine Farbe wählen.
+.It Rechte Taste
+Radieren.
+.It Rad, +, -
+Größe des Pinsels.
+.It c
+Das Bild löschen.
+.It \&Esc
+Beenden.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Du hast
+.Nm
+beendet.
+.It 1
+Es gibt keinen Bildschirm oder zu wenig Speicher, oder die Größe ist falsch.
+.El
+.Sh BEISPIELE
+.Dl paint
+.Dl paint 1024x768
+.Sh GRENZEN
+Bilder lassen sich nicht speichern.
+.Sh SIEHE AUCH
+.Xr gwbasic 1

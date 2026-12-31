@@ -1,0 +1,45 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt MOVE 1
+.Os Retro-DOS
+.Sh NAME
+.Nm move
+.Nd move files and directories
+.Sh SYNOPSIS
+.Nm
+.Ar source Ar target
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM.
+It moves the file or directory
+.Ar source .
+If
+.Ar target
+is a directory, it keeps its name there.
+Otherwise
+.Ar target
+is the new name.
+.Pp
+The
+.Ar source
+can contain
+.Ql *
+and
+.Ql \&? ,
+then
+.Nm
+moves the matching files but no directories, and the
+.Ar target
+must be a directory.
+If a file already exists,
+.Nm
+asks: Yes, No or All.
+.Sh EXAMPLES
+.Dl move *.txt c:\etexts
+.Dl move c:\eold c:\earchive\eold
+.Sh LIMITATIONS
+Directories can only be moved within a drive.
+.Sh SEE ALSO
+.Xr copy 1 ,
+.Xr ren 1

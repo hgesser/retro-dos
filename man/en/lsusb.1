@@ -1,0 +1,37 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt LSUSB 1
+.Os Retro-DOS
+.Sh NAME
+.Nm lsusb
+.Nd list the USB devices
+.Sh SYNOPSIS
+.Nm
+.Op Fl t
+.Sh DESCRIPTION
+.Nm
+shows all USB devices with their vendor and name, also those that were plugged
+in just now.
+.Sh OPTIONS
+.Bl -tag -width "-t"
+.It Fl t
+Show a tree: which device is on which port, its kind and its speed.
+.El
+.Sh FILES
+.Bl -tag -width "a:\edos\eusb.ids"
+.It Pa a:\edos\eusb.ids
+Names of vendors and devices.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+There are devices.
+.It 1
+No device was found.
+.It 2
+An option is wrong.
+.El
+.Sh SEE ALSO
+.Xr df 1 ,
+.Xr lspci 1

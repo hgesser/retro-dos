@@ -1,0 +1,39 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt DEL 1
+.Os Retro-DOS
+.Sh NAME
+.Nm del ,
+.Nm erase
+.Nd delete files
+.Sh SYNOPSIS
+.Nm
+.Ar file
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM.
+It deletes the
+.Ar file .
+The name can contain
+.Ql *
+and
+.Ql \&? .
+A directory means all files in it.
+.Pp
+If all files of a directory would be deleted,
+.Nm
+asks first.
+In all other cases it does not ask.
+.Pp
+There is no way to get a deleted file back.
+.Sh EXAMPLES
+.Dl del letter.txt
+.Dl del c:\etemp\e*.bak
+.Sh LIMITATIONS
+.Nm
+skips hidden files and directories.
+To delete a directory, use
+.Xr rd 1 .
+.Sh SEE ALSO
+.Xr rd 1

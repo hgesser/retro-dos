@@ -1,0 +1,82 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt SNIFFER 1
+.Os Retro-DOS
+.Sh NAME
+.Nm sniffer
+.Nd die Pakete im Netzwerk zeigen
+.Sh ÜBERSICHT
+.Nm
+.Op Ar optionen
+.Op Ar filter
+.Op Fl run Ar befehl
+.Sh BESCHREIBUNG
+.Nm
+zeigt, was über den Netzwerkadapter geht: Zeit, Protokoll, Absender, Empfänger
+und Zahl der Byte.
+Mit q, Esc oder Strg-C beendest du es.
+.Pp
+Es kann nur ein Programm zur selben Zeit laufen.
+Um die Pakete eines anderen zu sehen, lass es von
+.Nm
+mit
+.Fl run
+starten.
+Sie werden gezeigt, wenn es fertig ist.
+.Pp
+Die Dateien, die
+.Nm
+schreibt, haben das Format pcap.
+Wireshark und tcpdump können sie lesen.
+.Sh OPTIONEN
+.Bl -tag -width "-run befehl"
+.It Fl x
+Auch den Inhalt der Pakete zeigen.
+.It Fl w Ar datei
+Die Pakete in eine
+.Ar datei
+schreiben.
+.It Fl r Ar datei
+Die Pakete einer solchen
+.Ar datei
+zeigen.
+.It Fl n Ar anzahl
+Nach so vielen Paketen aufhören.
+.It Fl s Ar größe
+Von jedem Paket nur so viele Byte behalten.
+.It Fl q
+Pakete nicht zeigen, nur schreiben.
+.It Fl run Ar befehl
+Aufzeichnen, während dieser
+.Ar befehl
+läuft.
+Das muss die letzte Option sein, nach dem Filter.
+.El
+.Pp
+Der Filter wählt Pakete aus.
+Bei mehreren Bedingungen müssen alle wahr sein.
+.Ql not
+kehrt die nächste um.
+.Bl -tag -width "Ds"
+.It Ql arp , Ql ip , Ql ip6 , Ql icmp , Ql tcp , Ql udp , Ql dns , Ql dhcp
+Pakete mit diesem Protokoll.
+.It Cm port Ar nummer
+Von oder zu diesem Port.
+.It Cm host Ar adresse
+Von oder zu diesem Gerät, auch ein Name geht.
+.El
+.Sh BEISPIELE
+.Dl sniffer
+.Dl sniffer dns -run host example.org
+.Dl sniffer tcp not port 80
+.Dl sniffer -w d:\eweb.pcap tcp -run wget http://example.org
+.Sh GRENZEN
+.Nm
+sieht nur Pakete, die wir senden, die für uns und die für alle.
+Es behält bis zu 4 MB an Paketen, bei mehr sagt es, wie viele verloren gingen.
+Die Dateien enthalten alles, was nicht verschlüsselt war, auch Passwörter.
+.Sh SIEHE AUCH
+.Xr ipconfig 1 ,
+.Xr netcat 1 ,
+.Xr ping 1

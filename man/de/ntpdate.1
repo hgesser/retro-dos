@@ -1,0 +1,75 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt NTPDATE 1
+.Os Retro-DOS
+.Sh NAME
+.Nm ntpdate
+.Nd die Uhr über das Netzwerk stellen
+.Sh ÜBERSICHT
+.Nm
+.Op Fl q
+.Op Fl w Ar sekunden
+.Op Ar server ...
+.Sh BESCHREIBUNG
+.Nm
+fragt einen Zeitserver im Internet und stellt Datum und Uhrzeit.
+Antwortet ein
+.Ar server
+nicht, versucht es den nächsten.
+Ohne
+.Ar server
+nimmt es die aus
+.Pa ntp.conf .
+.Pp
+Zeitserver wissen nicht, wo du bist, deshalb braucht
+.Nm
+deine Zeitzone.
+Sie steht in der Variablen
+.Ev TZ
+oder in der Datei
+.Pa TZ ,
+geschrieben wie in Unix:
+.Ql CET-1CEST,M3.5.0,M10.5.0/3
+ist die Zeit in Deutschland mit Sommerzeit,
+.Ql UTC0
+ist die Weltzeit.
+.Pp
+.Pa a:\eautoexec.bat
+ruft
+.Nm
+beim Start auf.
+.Sh OPTIONEN
+.Bl -tag -width "-w sekunden"
+.It Fl q
+Die Zeit nur zeigen, die Uhr nicht stellen.
+.It Fl w Ar sekunden
+Höchstens so viele
+.Ar sekunden
+auf das Netzwerk warten.
+.El
+.Sh DATEIEN
+.Bl -tag -width "a:\edos\eetc\entp.conf"
+.It Pa a:\edos\eetc\entp.conf
+Die Zeitserver.
+.It Pa a:\edos\eetc\eTZ
+Die Zeitzone.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Die Uhr ist gestellt, oder mit
+.Fl q
+wurde die Zeit gezeigt.
+.It 1
+Es kam keine Antwort, oder es gibt kein Netzwerk.
+.It 2
+Eine Option ist falsch.
+.El
+.Sh BEISPIELE
+.Dl ntpdate
+.Dl ntpdate -q pool.ntp.org
+.Sh SIEHE AUCH
+.Xr date 1 ,
+.Xr host 1 ,
+.Xr time 1

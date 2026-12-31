@@ -33,6 +33,10 @@ it. It describes what something is, and the colors follow from that:
 - **Write a backslash as `\e`**, so `c:\edos`. The build reports others, because
   `mandoc` would leave them out without a word.
 - Begin each sentence on a new line.
+- `.Xr sort 1` refers to another page. If that does not exist, the build reports it.
+- A command can have several names, such as `md` and `mkdir`: `man/en/md.1` has a line
+  `.Nm` for each of them, and `man/en/mkdir.1` contains only the line `.so md.1`.
+- `make docs` tells which programs have no page yet.
 - The date stays English in all languages: `.Dd December 31, 2026`.
 - Only characters of CP437 are possible.
 - The order of the sections: NAME, SYNOPSIS, DESCRIPTION, OPTIONS, KEYS, FILES, EXIT

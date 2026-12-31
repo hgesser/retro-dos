@@ -1,0 +1,40 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt REN 1
+.Os Retro-DOS
+.Sh NAME
+.Nm ren ,
+.Nm rename
+.Nd Dateien und Verzeichnisse umbenennen
+.Sh ÜBERSICHT
+.Nm
+.Ar alt Ar neu
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM.
+Er gibt einer Datei oder einem Verzeichnis einen neuen Namen im selben
+Verzeichnis.
+Der Name
+.Ar neu
+darf keinen Pfad enthalten.
+.Pp
+Mit
+.Ql *
+und
+.Ql \&?
+kannst du mehrere Dateien auf einmal umbenennen.
+In
+.Ar neu
+steht
+.Ql *
+für den Rest des alten und
+.Ql \&?
+für ein einzelnes Zeichen davon.
+Die Teile vor und nach dem letzten Punkt werden getrennt behandelt.
+Verzeichnisse werden nur ohne diese Zeichen umbenannt.
+.Sh BEISPIELE
+.Dl ren brief.txt alt.txt
+.Dl ren c:\etexte\e*.txt *.bak
+.Sh SIEHE AUCH
+.Xr move 1

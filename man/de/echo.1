@@ -1,0 +1,53 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt ECHO 1
+.Os Retro-DOS
+.Sh NAME
+.Nm echo
+.Nd einen Text zeigen oder die Anzeige der Befehle schalten
+.Sh ÜBERSICHT
+.Nm
+.Op Ar text
+.br
+.Nm
+.Cm on
+.br
+.Nm
+.Cm off
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM.
+Er zeigt den
+.Ar text .
+Ohne
+.Ar text
+sagt er, ob Befehle angezeigt werden.
+.Pp
+Batch-Dateien zeigen jeden Befehl, bevor sie ihn ausführen.
+Nach
+.Nm
+.Cm off
+tun sie das nicht mehr.
+Endet die Batch-Datei, gilt wieder der alte Zustand.
+Ein einzelner Befehl wird nicht angezeigt, wenn
+.Ql @
+davor steht.
+.Pp
+.Nm
+mit einem Punkt direkt dahinter gibt eine leere Zeile aus.
+.Sh BEISPIELE
+Der übliche Anfang einer Batch-Datei:
+.Pp
+.Dl @echo off
+.Dl echo Hallo %1
+.Dl echo.
+.Pp
+Eine Zeile in eine Datei schreiben und eine weitere anhängen:
+.Pp
+.Dl echo erste Zeile > notiz.txt
+.Dl echo zweite Zeile >> notiz.txt
+.Sh SIEHE AUCH
+.Xr command 1 ,
+.Xr pause 1 ,
+.Xr rem 1

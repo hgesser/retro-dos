@@ -1,0 +1,39 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt PATH 1
+.Os Retro-DOS
+.Sh NAME
+.Nm path
+.Nd die Verzeichnisse mit Programmen zeigen oder festlegen
+.Sh ÜBERSICHT
+.Nm
+.Op Ar verzeichnisse
+.br
+.Nm
+.No \&;
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM.
+Er legt fest, in welchen
+.Ar verzeichnisse
+COMMAND.COM nach Programmen und Batch-Dateien sucht, die nicht im aktuellen
+Verzeichnis liegen.
+Dazwischen steht ein Semikolon.
+Ohne
+.Ar verzeichnisse
+zeigt er die Einstellung, mit einem einzelnen Semikolon löscht er sie.
+.Pp
+Die Einstellung steht in der Variablen
+.Ev PATH .
+Damit sie bleibt, schreibe den Befehl in
+.Pa a:\eautoexec.bat .
+.Sh BEISPIELE
+.Dl path a:\edos;c:\etools
+.Pp
+In einer Batch-Datei ein Verzeichnis ergänzen:
+.Pp
+.Dl path %PATH%;c:\espiele
+.Sh SIEHE AUCH
+.Xr command 1 ,
+.Xr set 1

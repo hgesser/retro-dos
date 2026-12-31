@@ -1,0 +1,63 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt ZIP 1
+.Os Retro-DOS
+.Sh NAME
+.Nm zip
+.Nd pack files into a ZIP archive
+.Sh SYNOPSIS
+.Nm
+.Op Fl rjq
+.Op Fl 0 No ... Fl 9
+.Ar archive Ar file ...
+.Nm
+.Fl d
+.Op Fl q
+.Ar archive Ar file ...
+.Sh DESCRIPTION
+.Nm
+packs files into the
+.Ar archive .
+If it already exists,
+.Nm
+adds the files and replaces those with the same name.
+The names can contain
+.Ql *
+and
+.Ql \&? .
+The extension
+.Pa .zip
+can be missing.
+.Sh OPTIONS
+.Bl -tag -width "-1 ... -9"
+.It Fl r
+Also pack directories with everything in them.
+.It Fl j
+Store the names without directories.
+.It Fl d
+Delete files from the
+.Ar archive .
+.It Fl q
+Show nothing except errors.
+.It Fl 0
+Do not pack, only store.
+.It Fl 1 No ... Fl 9
+From fast to small, 6 if not given.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+Everything worked.
+.It 1
+At least one file could not be processed.
+.It 2
+The archive cannot be read or written, or an option is wrong.
+.El
+.Sh EXAMPLES
+.Dl zip letters *.txt
+.Dl zip -r games.zip games
+.Dl zip -d games.zip games\eold.bas
+.Sh SEE ALSO
+.Xr tar 1 ,
+.Xr unzip 1

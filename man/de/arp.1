@@ -1,0 +1,40 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt ARP 1
+.Os Retro-DOS
+.Sh NAME
+.Nm arp
+.Nd zeigen, welcher Netzwerkadapter eine IP-Adresse hat
+.Sh ÜBERSICHT
+.Nm
+.Op Ar adresse
+.Sh BESCHREIBUNG
+Geräte im selben Netzwerk finden sich über die Adresse ihres Netzwerkadapters.
+.Nm
+zeigt die Adressen, die Retro-DOS bisher kennt.
+Mit einer
+.Ar adresse
+fragt es im Netzwerk nach dem Adapter, der sie hat.
+Die
+.Ar adresse
+kann auch ein Name sein.
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Der Adapter ist bekannt, oder die Liste wurde gezeigt.
+.It 1
+Es kam keine Antwort, oder es gibt kein Netzwerk.
+.It 2
+Zu viele Parameter.
+.El
+.Sh BEISPIELE
+.Dl arp
+.Dl arp 192.168.1.1
+.Sh GRENZEN
+.Nm
+findet nur Geräte im selben Netzwerk, nicht hinter einem Router.
+.Sh SIEHE AUCH
+.Xr host 1 ,
+.Xr ipconfig 1 ,
+.Xr ping 1

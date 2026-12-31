@@ -1,0 +1,40 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt DEL 1
+.Os Retro-DOS
+.Sh NAME
+.Nm del ,
+.Nm erase
+.Nd Dateien löschen
+.Sh ÜBERSICHT
+.Nm
+.Ar datei
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM.
+Er löscht die
+.Ar datei .
+Der Name kann
+.Ql *
+und
+.Ql \&?
+enthalten.
+Ein Verzeichnis bedeutet alle Dateien darin.
+.Pp
+Würden alle Dateien eines Verzeichnisses gelöscht, fragt
+.Nm
+vorher nach.
+In allen anderen Fällen fragt es nicht.
+.Pp
+Eine gelöschte Datei lässt sich nicht zurückholen.
+.Sh BEISPIELE
+.Dl del brief.txt
+.Dl del c:\etemp\e*.bak
+.Sh GRENZEN
+.Nm
+überspringt versteckte Dateien und Verzeichnisse.
+Ein Verzeichnis löschst du mit
+.Xr rd 1 .
+.Sh SIEHE AUCH
+.Xr rd 1

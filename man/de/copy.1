@@ -1,0 +1,71 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt COPY 1
+.Os Retro-DOS
+.Sh NAME
+.Nm copy
+.Nd Dateien kopieren
+.Sh ÜBERSICHT
+.Nm
+.Ar quelle
+.Op Ar ziel
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM.
+Er kopiert die Datei
+.Ar quelle
+nach
+.Ar ziel .
+Ist das
+.Ar ziel
+ein Verzeichnis, bekommt die Kopie dort denselben Namen.
+Ohne
+.Ar ziel
+landet die Kopie im aktuellen Verzeichnis.
+.Pp
+Die
+.Ar quelle
+kann
+.Ql *
+und
+.Ql \&?
+enthalten.
+Ein Verzeichnis als
+.Ar quelle
+bedeutet alle Dateien darin.
+Bei mehreren Dateien muss das
+.Ar ziel
+ein Verzeichnis sein.
+.Pp
+Gibt es eine Datei schon, fragt
+.Nm
+nach: Ja, Nein oder Alle.
+Die Kopie behält Datum und Uhrzeit des Originals.
+.Pp
+Als
+.Ar quelle
+ist
+.Ql con
+die Tastatur: Was du tippst, landet in der Datei, bis du Strg-Z eingibst.
+Als
+.Ar ziel
+ist
+.Ql con
+der Bildschirm.
+.Sh BEISPIELE
+.Dl copy brief.txt c:\esicher
+.Dl copy a:\edos\e*.com c:\etools
+.Dl copy con notiz.txt
+.Sh GRENZEN
+.Nm
+kopiert keine Unterverzeichnisse und überspringt versteckte Dateien.
+Ganze Verzeichnisse kannst du mit
+.Xr tar 1
+packen oder mit
+.Xr nc 1
+kopieren.
+.Sh SIEHE AUCH
+.Xr del 1 ,
+.Xr move 1 ,
+.Xr ren 1

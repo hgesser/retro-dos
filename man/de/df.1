@@ -1,0 +1,41 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt DF 1
+.Os Retro-DOS
+.Sh NAME
+.Nm df
+.Nd Größe und freien Platz der Laufwerke zeigen
+.Sh ÜBERSICHT
+.Nm
+.Op Fl h
+.Op Fl k
+.Op Ar laufwerk oder datei ...
+.Sh BESCHREIBUNG
+.Nm
+zeigt für jedes Laufwerk, was es ist, wie groß es ist und wie viel davon belegt
+und frei ist.
+Mit dem Namen einer Datei zeigt es das Laufwerk, auf dem sie liegt.
+.Sh OPTIONEN
+.Bl -tag -width "-h"
+.It Fl h
+Gut lesbare Größen mit K, M, G oder T.
+.It Fl k
+Größen in Blöcken zu 1024 Byte.
+Das ist der Normalfall.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Alle Laufwerke wurden gezeigt.
+.It 1
+Mindestens ein Laufwerk oder eine Datei gibt es nicht.
+.It 2
+Eine Option ist falsch.
+.El
+.Sh BEISPIELE
+.Dl df -h
+.Dl df -h c: d:
+.Sh SIEHE AUCH
+.Xr dir 1 ,
+.Xr lsusb 1

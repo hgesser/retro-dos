@@ -1,0 +1,87 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt NETCAT 1
+.Os Retro-DOS
+.Sh NAME
+.Nm netcat
+.Nd Daten über das Netzwerk senden und empfangen
+.Sh ÜBERSICHT
+.Nm
+.Fl target Ar adresse Ar port
+.Op Ar optionen
+.br
+.Nm
+.Fl listen Ar port
+.Op Ar optionen
+.Sh BESCHREIBUNG
+.Nm
+verbindet sich mit einem Programm auf einem anderen Computer oder wartet auf
+eine Verbindung.
+Was du tippst, wird gesendet, und was ankommt, wird gezeigt.
+Mit Umleitungen überträgt
+.Nm
+Dateien.
+Auf anderen Systemen heißt das Programm meistens nc, hier ist das der
+Dateimanager
+.Xr nc 1 .
+.Nm
+stammt aus mTCP von Michael B. Brutman.
+.Sh OPTIONEN
+.Bl -tag -width "-target adresse port"
+.It Fl target Ar adresse Ar port
+Mit dieser
+.Ar adresse
+verbinden, auch ein Name geht.
+.It Fl listen Ar port
+Auf eine Verbindung warten.
+.It Fl bin
+Die Daten nicht verändern.
+Nötig für alle Dateien, die kein Text sind.
+.It Fl telnet_nl
+Zeilen wie bei Telnet mit zwei Zeichen beenden.
+.It Fl char
+Jede Taste sofort senden statt ganzer Zeilen.
+.It Fl noecho
+Nicht zeigen, was du tippst.
+.It Fl w Ar sekunden
+Nach dem Ende der Eingabe so lange auf weitere Daten warten.
+.It Fl nocorc
+Unsere Seite offen lassen, wenn die andere schließt.
+.It Fl srcport Ar port
+Auf unserer Seite diesen
+.Ar port
+benutzen.
+.It Fl verbose
+Mehr Meldungen zeigen.
+.It Fl help
+Die Optionen zeigen.
+.El
+.Sh TASTEN
+.Bl -tag -width "Strg-Z, Alt-X"
+.It Strg-Z, Alt-X
+Die Eingabe beenden.
+Mit
+.Fl bin
+nur Alt-X.
+.It Alt-E
+Zeigen, was du tippst, oder nicht.
+.It Alt-S
+Zeigen, wie viel gesendet und empfangen wurde.
+.It Alt-H
+Hilfe.
+.It Strg-C
+Beenden.
+.El
+.Sh BEISPIELE
+Eine Datei empfangen und dann von einem anderen Computer mit Retro-DOS senden:
+.Pp
+.Dl netcat -listen 5555 -bin > datei.zip
+.Dl netcat -target 192.168.1.20 5555 -bin < datei.zip
+.Sh GRENZEN
+Nichts ist verschlüsselt.
+.Sh SIEHE AUCH
+.Xr host 1 ,
+.Xr ipconfig 1 ,
+.Xr sniffer 1 ,
+.Xr wget 1

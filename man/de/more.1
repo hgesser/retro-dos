@@ -1,0 +1,39 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt MORE 1
+.Os Retro-DOS
+.Sh NAME
+.Nm more
+.Nd Text seitenweise zeigen
+.Sh ÜBERSICHT
+.Nm
+.Op Ar datei
+.Sh BESCHREIBUNG
+.Nm
+zeigt die Textdatei
+.Ar datei
+und wartet nach jeder Seite.
+Ohne
+.Ar datei
+liest es seine Eingabe, arbeitet also auch hinter einer Pipe.
+.Sh TASTEN
+.Bl -tag -width "Jede andere Taste"
+.It Enter
+Nächste Zeile.
+.It q, \&Esc
+Beenden.
+.It Jede andere Taste
+Nächste Seite.
+.El
+.Sh BEISPIELE
+.Dl more a:\eautoexec.bat
+.Dl dir a:\edos \&| more
+.Sh GRENZEN
+.Nm
+kann nicht zurückblättern oder suchen, dafür gibt es
+.Xr less 1 .
+.Sh SIEHE AUCH
+.Xr find 1 ,
+.Xr less 1 ,
+.Xr type 1

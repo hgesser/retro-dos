@@ -1,0 +1,77 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt GZIP 1
+.Os Retro-DOS
+.Sh NAME
+.Nm gzip
+.Nd eine Datei im Format gzip packen oder auspacken
+.Sh ÜBERSICHT
+.Nm
+.Op Fl cdfktv
+.Op Fl 1 No ... Fl 9
+.Op Ar datei ...
+.Sh BESCHREIBUNG
+.Nm
+packt jede
+.Ar datei
+und ersetzt sie durch eine kleinere mit der Endung
+.Pa .gz .
+Mit
+.Fl d
+packt es solche Dateien wieder aus.
+Die Namen können
+.Ql *
+und
+.Ql \&?
+enthalten.
+.Pp
+Ohne
+.Ar datei
+packt es seine Eingabe und schreibt das Ergebnis in die Ausgabe, arbeitet also
+auch in einer Pipe.
+.Pp
+.Nm
+ist schnell, und fast jedes System kann seine Dateien lesen.
+Mit
+.Xr bzip2 1
+und
+.Xr xz 1
+werden sie meistens kleiner.
+Ganze Verzeichnisse packt
+.Xr tar 1 .
+.Sh OPTIONEN
+.Bl -tag -width "-1 ... -9"
+.It Fl c
+In die Ausgabe schreiben, keine Dateien ändern.
+.It Fl d
+Auspacken.
+.It Fl f
+Vorhandene Dateien ohne Nachfrage überschreiben.
+.It Fl k
+Die Originaldatei behalten.
+.It Fl t
+Nur prüfen, ob die gepackte Datei in Ordnung ist.
+.It Fl v
+Zeigen, wie viel Platz gespart wurde.
+.It Fl 1 No ... Fl 9
+Von schnell bis klein, ohne Angabe 6.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Alles hat geklappt.
+.It 1
+Mindestens eine Datei ließ sich nicht bearbeiten.
+.It 2
+Eine Option ist falsch.
+.El
+.Sh BEISPIELE
+.Dl gzip -v brief.txt
+.Dl gzip -d brief.txt.gz
+.Dl dir a:\edos \&| gzip > liste.gz
+.Sh SIEHE AUCH
+.Xr bzip2 1 ,
+.Xr tar 1 ,
+.Xr xz 1 ,
+.Xr zip 1

@@ -1,0 +1,77 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt EDIT 1
+.Os Retro-DOS
+.Sh NAME
+.Nm edit
+.Nd edit text files
+.Sh SYNOPSIS
+.Nm
+.Op Cm /b
+.Op Cm /i
+.Op Cm /r
+.Op Ar file ...
+.Sh DESCRIPTION
+.Nm
+is the text editor of FreeDOS.
+It opens every
+.Ar file
+in its own window.
+If a
+.Ar file
+does not exist,
+.Nm
+creates it when you save.
+The names can contain
+.Ql *
+and
+.Ql \&? .
+.Pp
+Alt with a letter opens a menu, for example Alt-F for the files.
+The menus also contain search and replace.
+.Nm
+is always in English.
+.Sh OPTIONS
+.Bl -tag -width "/b"
+.It Cm /b
+Black and white.
+.It Cm /i
+Inverse colors.
+.It Cm /r
+Open all files read-only.
+.It Cm /?
+Show the options.
+.El
+.Sh KEYS
+.Bl -tag -width "Ds"
+.It F1
+Help.
+.It F10
+Go to the menu.
+.It Ctrl-O, Ctrl-S
+Open or save a file.
+.It Shift with arrow keys
+Mark text.
+.It Ctrl-X, Ctrl-C, Ctrl-V
+Cut, copy or paste.
+.It Ctrl-Z
+Bring back deleted text.
+.It Ctrl-F, F3
+Search, search again.
+.It Alt-F6
+Next window.
+.It Alt-X
+Quit.
+.El
+.Sh EXAMPLES
+.Dl edit a:\eautoexec.bat
+.Dl edit *.txt
+.Sh LIMITATIONS
+A file can have at most 300,000 bytes.
+Umlauts are stored in the character set 437 of DOS, not in UTF-8.
+There is no mouse.
+.Sh SEE ALSO
+.Xr more 1 ,
+.Xr nc 1 ,
+.Xr type 1

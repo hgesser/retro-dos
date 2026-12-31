@@ -1,0 +1,71 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt HTTPSERV 1
+.Os Retro-DOS
+.Sh NAME
+.Nm httpserv
+.Nd Webserver für die Dateien eines Verzeichnisses
+.Sh ÜBERSICHT
+.Nm
+.Op Ar optionen
+.Sh BESCHREIBUNG
+.Nm
+zeigt ein Verzeichnis allen Browsern im Netzwerk.
+Die Adresse für den Browser steht in den ersten Zeilen auf dem Bildschirm.
+.Nm
+stammt aus mTCP von Michael B. Brutman.
+.Pp
+Jeder, der diesen Computer erreichen kann, kann alle Dateien in dem Verzeichnis
+und darunter lesen.
+Nichts ist verschlüsselt, auch Passwörter nicht.
+Öffne
+.Nm
+deshalb nicht zum Internet.
+.Sh OPTIONEN
+.Bl -tag -width "Ds"
+.It Fl doc_root Ar verzeichnis
+Das
+.Ar verzeichnis
+mit den Dateien, mit seinem Laufwerk.
+.It Fl dir_indexes
+Listen der Dateien zeigen.
+Sonst lassen sich nur Verzeichnisse mit
+.Pa index.htm
+oder
+.Pa index.html
+öffnen.
+.It Fl port Ar nummer
+Port, ohne Angabe 80.
+.It Fl clients Ar anzahl
+Verbindungen zur selben Zeit, höchstens 12.
+.It Fl shutdown_at Ar uhrzeit
+Um diese
+.Ar uhrzeit
+beenden, zum Beispiel
+.Ql 18:30 .
+.It Fl help
+Die Optionen zeigen.
+.El
+.Sh TASTEN
+.Bl -tag -width "Ds"
+.It Alt-H
+Hilfe.
+.It Alt-V
+Wie viel angezeigt wird.
+.It Alt-L
+Die Protokolldatei ein- oder ausschalten.
+.It Alt-X zweimal, Strg-C
+Beenden.
+.El
+.Sh DATEIEN
+.Bl -tag -width "Ds"
+.It Pa a:\edos\eetc\ehttpserv.conf
+Einstellungen, die du immer brauchst.
+Die Optionen haben Vorrang.
+.El
+.Sh BEISPIELE
+.Dl httpserv -doc_root d:\ewww -dir_indexes
+.Sh SIEHE AUCH
+.Xr ipconfig 1 ,
+.Xr wget 1

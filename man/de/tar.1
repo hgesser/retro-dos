@@ -1,0 +1,98 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt TAR 1
+.Os Retro-DOS
+.Sh NAME
+.Nm tar
+.Nd Dateien in ein Archiv packen und wieder herausholen
+.Sh ÜBERSICHT
+.Nm
+.Cm c Ns | Ns Cm x Ns | Ns Cm t Ns Oo Cm vkzjJ Oc Ns Cm f Ar archiv
+.Op Fl C Ar verzeichnis
+.Op Ar datei ...
+.Sh BESCHREIBUNG
+.Nm
+legt Dateien und ganze Verzeichnisse in ein
+.Ar archiv
+und holt sie wieder heraus.
+Der erste Buchstabe sagt, was zu tun ist.
+Eine
+.Ar datei
+kann
+.Ql *
+und
+.Ql \&?
+enthalten.
+.Pp
+Beim Anlegen entscheidet die Endung des Archivs, wie es gepackt wird:
+.Pa .tar
+gar nicht,
+.Pa .tgz
+oder
+.Pa .tar.gz
+mit gzip,
+.Pa .tar.bz2
+mit bzip2 und
+.Pa .tar.xz
+mit xz.
+Beim Lesen erkennt
+.Nm
+das von selbst.
+.Pp
+Mit
+.Ql -
+als
+.Ar archiv
+schreibt
+.Nm
+in die Ausgabe oder liest seine Eingabe.
+.Sh OPTIONEN
+.Bl -tag -width "-C verzeichnis"
+.It Cm c
+Ein
+.Ar archiv
+anlegen.
+.It Cm x
+Alle Dateien herausholen, oder nur die angegebenen.
+.It Cm t
+Den Inhalt auflisten.
+.It Cm f Ar archiv
+Name des Archivs.
+.It Cm v
+Die Dateien bei der Arbeit nennen.
+.It Cm k
+Vorhandene Dateien behalten.
+Sonst werden sie überschrieben.
+.It Cm z
+Mit gzip packen.
+.It Cm j
+Mit bzip2 packen.
+.It Cm J
+Mit xz packen.
+.It Fl 1 No ... Fl 9
+Von schnell bis klein.
+.It Fl C Ar verzeichnis
+Die Dateien aus diesem
+.Ar verzeichnis
+nehmen oder dorthin auspacken.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Alles hat geklappt.
+.It 1
+Mindestens eine Datei ließ sich nicht bearbeiten.
+.It 2
+Das Archiv lässt sich nicht lesen oder schreiben, oder eine Option ist falsch.
+.El
+.Sh BEISPIELE
+.Dl tar czf briefe.tgz briefe
+.Dl tar tf briefe.tgz
+.Dl tar xf briefe.tgz -C d:\ekopie
+.Sh SIEHE AUCH
+.Xr bzip2 1 ,
+.Xr gzip 1 ,
+.Xr unzip 1 ,
+.Xr xz 1 ,
+.Xr zip 1

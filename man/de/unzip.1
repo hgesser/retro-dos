@@ -1,0 +1,71 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt UNZIP 1
+.Os Retro-DOS
+.Sh NAME
+.Nm unzip
+.Nd Dateien aus einem ZIP-Archiv holen
+.Sh ÜBERSICHT
+.Nm
+.Op Fl ltponjq
+.Ar archiv
+.Op Ar datei ...
+.Op Fl d Ar verzeichnis
+.Sh BESCHREIBUNG
+.Nm
+holt alle Dateien aus dem
+.Ar archiv ,
+oder nur die angegebenen, mit ihren Verzeichnissen.
+Die Namen können
+.Ql *
+und
+.Ql \&?
+enthalten.
+Die Endung
+.Pa .zip
+darf fehlen.
+.Pp
+Gibt es eine Datei schon, fragt
+.Nm
+nach.
+.Sh OPTIONEN
+.Bl -tag -width "-d verzeichnis"
+.It Fl l
+Nur den Inhalt auflisten.
+.It Fl t
+Nur prüfen, ob das Archiv in Ordnung ist.
+.It Fl p
+Die Dateien in die Ausgabe schreiben, zum Beispiel in eine Pipe.
+.It Fl d Ar verzeichnis
+In dieses
+.Ar verzeichnis
+auspacken.
+.It Fl o
+Vorhandene Dateien immer überschreiben.
+.It Fl n
+Vorhandene Dateien nie überschreiben.
+.It Fl j
+Ohne Verzeichnisse auspacken.
+.It Fl q
+Nur Fehler anzeigen.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Alles hat geklappt.
+.It 1
+Mindestens eine Datei ließ sich nicht auspacken oder wurde nicht gefunden.
+.It 2
+Das Archiv lässt sich nicht lesen, oder eine Option ist falsch.
+.El
+.Sh BEISPIELE
+.Dl unzip -l spiele.zip
+.Dl unzip spiele.zip -d c:\espiele
+.Dl unzip -p spiele.zip liesmich.txt \&| more
+.Sh GRENZEN
+.Nm
+überspringt verschlüsselte Dateien.
+.Sh SIEHE AUCH
+.Xr tar 1 ,
+.Xr zip 1

@@ -1,0 +1,39 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt REN 1
+.Os Retro-DOS
+.Sh NAME
+.Nm ren ,
+.Nm rename
+.Nd rename files and directories
+.Sh SYNOPSIS
+.Nm
+.Ar old Ar new
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM.
+It gives a file or directory a new name in the same directory.
+The
+.Ar new
+name must not contain a path.
+.Pp
+With
+.Ql *
+and
+.Ql \&?
+you can rename several files at once.
+In the
+.Ar new
+name
+.Ql *
+stands for the rest of the old name and
+.Ql \&?
+for a single character of it.
+The parts before and after the last dot are treated separately.
+Directories are only renamed without these characters.
+.Sh EXAMPLES
+.Dl ren letter.txt old.txt
+.Dl ren c:\etexts\e*.txt *.bak
+.Sh SEE ALSO
+.Xr move 1

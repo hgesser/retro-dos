@@ -1,0 +1,36 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt SHIFT 1
+.Os Retro-DOS
+.Sh NAME
+.Nm shift
+.Nd move on the parameters of a batch file
+.Sh SYNOPSIS
+.Nm
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM for batch files.
+After it,
+.Ql %1
+contains what was in
+.Ql %2
+before,
+.Ql %2
+contains
+.Ql %3
+and so on.
+So a batch file can use more than nine parameters or work on all of them one
+after the other.
+.Ql %0
+moves, too, and then contains the first parameter.
+.Sh EXAMPLES
+.Dl :next
+.Dl if \(dq%1\(dq==\(dq\(dq goto done
+.Dl type %1
+.Dl shift
+.Dl goto next
+.Dl :done
+.Sh SEE ALSO
+.Xr call 1 ,
+.Xr goto 1

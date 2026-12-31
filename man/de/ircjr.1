@@ -1,0 +1,83 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt IRCJR 1
+.Os Retro-DOS
+.Sh NAME
+.Nm ircjr
+.Nd über IRC chatten
+.Sh ÜBERSICHT
+.Nm
+.Op Fl nick Ar name
+.Op Fl port Ar nummer
+.Ar server
+.Op # Ns Ar kanal
+.Sh BESCHREIBUNG
+.Nm
+verbindet sich mit einem
+.Ar server
+für IRC, auf dem viele Leute in Kanälen chatten.
+Zeilen ohne
+.Ql /
+am Anfang gehen an den Kanal des aktuellen Fensters.
+.Nm
+stammt aus mTCP von Michael B. Brutman.
+.Pp
+Diese Befehle braucht man am häufigsten, andere gehen unverändert an den Server:
+.Bl -tag -width "'/msg name text'"
+.It Ql /join #name
+Einen Kanal betreten.
+.It Ql /part #name
+Einen Kanal verlassen.
+.It Ql /query name
+Ein Fenster für ein privates Gespräch öffnen.
+.It Ql /msg name text
+Eine private Nachricht senden.
+.It Ql /me text
+Sagen, was du gerade tust.
+.It Ql /nick name
+Deinen Namen ändern.
+.It Ql /quit
+Beenden.
+.El
+.Sh OPTIONEN
+.Bl -tag -width "-port nummer"
+.It Fl nick Ar name
+Dein Name im Chat.
+.It Fl port Ar nummer
+Port des Servers, ohne Angabe 6667.
+.It Fl help
+Die Optionen zeigen.
+.El
+.Sh TASTEN
+.Bl -tag -width "Bild auf, Bild ab"
+.It Alt-1 bis Alt-9
+Zu einem Fenster gehen.
+.It Alt-0
+Zum Fenster des Servers gehen.
+.It Bild auf, Bild ab
+Ältere und neuere Zeilen.
+.It Alt-C
+Das Fenster schließen.
+.It Alt-L
+Das Fenster in eine Datei schreiben.
+.It Alt-T
+Die Uhrzeit jeder Zeile zeigen.
+.It Alt-H
+Hilfe.
+.It Alt-X, Strg-C
+Beenden.
+.El
+.Sh DATEIEN
+.Bl -tag -width "Ds"
+.It Pa a:\edos\eetc\eircjr.conf
+Einstellungen, die du immer brauchst, etwa dein Name.
+.El
+.Sh BEISPIELE
+.Dl ircjr -nick Anna irc.libera.chat #retro
+.Sh GRENZEN
+Nichts ist verschlüsselt, andere im Netzwerk können also Nachrichten und
+Passwörter lesen.
+Server, die nur TLS erlauben, gehen nicht.
+.Sh SIEHE AUCH
+.Xr netcat 1

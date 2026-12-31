@@ -1,0 +1,65 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt IF 1
+.Os Retro-DOS
+.Sh NAME
+.Nm if
+.Nd einen Befehl nur unter einer Bedingung ausführen
+.Sh ÜBERSICHT
+.Nm
+.Op Cm not
+.Cm errorlevel Ar zahl Ar befehl
+.br
+.Nm
+.Op Cm not
+.Cm exist Ar datei Ar befehl
+.br
+.Nm
+.Op Cm not
+.Ar text1 Ns == Ns Ar text2 Ar befehl
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM.
+Er führt den
+.Ar befehl
+aus, wenn die Bedingung wahr ist, mit
+.Cm not
+dann, wenn sie falsch ist.
+.Bl -tag -width "errorlevel zahl"
+.It Cm errorlevel Ar zahl
+Das letzte Programm hat diese
+.Ar zahl
+oder eine größere zurückgegeben.
+Frage deshalb zuerst nach der größten.
+Was die Zahlen bedeuten, steht auf den Seiten der Programme.
+.It Cm exist Ar datei
+Die
+.Ar datei
+gibt es.
+Der Name kann
+.Ql *
+und
+.Ql \&?
+enthalten.
+.It Ar text1 Ns No == Ns Ar text2
+Beide Texte sind gleich.
+Hier zählt Groß- und Kleinschreibung.
+Setze sie in Anführungszeichen, wenn einer leer sein oder Leerzeichen enthalten
+kann.
+.El
+.Sh BEISPIELE
+.Dl if exist c:\espiele\e*.bas echo \&Es gibt Spiele.
+.Dl if \(dq%1\(dq==\(dq\(dq goto hilfe
+.Dl find \(dqFehler\(dq log.txt > ergebnis.txt
+.Dl if not errorlevel 1 echo \&Es gab Fehler.
+.Sh GRENZEN
+.Ql %1
+behält die Anführungszeichen eines Parameters.
+Deshalb ist
+.Ql \(dq%1\(dq==\(dq\(dq
+ein Syntaxfehler, wenn der Parameter mit Anführungszeichen eingegeben wurde und
+Leerzeichen enthält.
+.Sh SIEHE AUCH
+.Xr command 1 ,
+.Xr goto 1

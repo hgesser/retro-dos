@@ -77,7 +77,7 @@ Die Liste eines Verzeichnisses in einer Datei speichern:
 
 # SIEHE AUCH
 
-more,
+[more](more.md),
 [sort](sort.md)
 
 Retro-DOS - 31. Dezember 2026

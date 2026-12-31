@@ -1,0 +1,39 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt CALL 1
+.Os Retro-DOS
+.Sh NAME
+.Nm call
+.Nd run a batch file and come back
+.Sh SYNOPSIS
+.Nm
+.Ar name
+.Op Ar parameters
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM for batch files.
+It runs another batch file and then continues with the next line of the current
+one.
+Without
+.Nm
+the other batch file replaces the current one, and what follows is never
+executed.
+.Pp
+The
+.Ar parameters
+are available as
+.Ql %1
+to
+.Ql %9
+in the other batch file.
+.Nm
+also works with programs and commands, but there it makes no difference.
+.Sh EXAMPLES
+.Dl call backup.bat d:\eletters
+.Sh LIMITATIONS
+At most eight batch files can be nested.
+.Sh SEE ALSO
+.Xr command 1 ,
+.Xr goto 1 ,
+.Xr shift 1

@@ -1,0 +1,84 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt IRCJR 1
+.Os Retro-DOS
+.Sh NAME
+.Nm ircjr
+.Nd chat over IRC
+.Sh SYNOPSIS
+.Nm
+.Op Fl nick Ar name
+.Op Fl port Ar number
+.Ar server
+.Op # Ns Ar channel
+.Sh DESCRIPTION
+.Nm
+connects to an IRC
+.Ar server ,
+where many people chat in channels.
+Lines without
+.Ql /
+at the beginning go to the channel of the current window.
+.Nm
+comes from mTCP by Michael B. Brutman.
+.Pp
+These commands are used most often, others go to the server as they are:
+.Bl -tag -width "'/msg name text'"
+.It Ql /join #name
+Enter a channel.
+.It Ql /part #name
+Leave a channel.
+.It Ql /query name
+Open a window for a private conversation.
+.It Ql /msg name text
+Send one private message.
+.It Ql /me text
+Tell what you are doing.
+.It Ql /nick name
+Change your name.
+.It Ql /quit
+Quit.
+.El
+.Sh OPTIONS
+.Bl -tag -width "-port number"
+.It Fl nick Ar name
+Your name in the chat.
+.It Fl port Ar number
+Port of the
+.Ar server ,
+6667 if not given.
+.It Fl help
+Show the options.
+.El
+.Sh KEYS
+.Bl -tag -width "Page up, Page down"
+.It Alt-1 to Alt-9
+Go to a window.
+.It Alt-0
+Go to the window of the server.
+.It Page up, Page down
+Older and newer lines.
+.It Alt-C
+Close the window.
+.It Alt-L
+Write the window to a file.
+.It Alt-T
+Show the time of each line.
+.It Alt-H
+Help.
+.It Alt-X, Ctrl-C
+Quit.
+.El
+.Sh FILES
+.Bl -tag -width "Ds"
+.It Pa a:\edos\eetc\eircjr.conf
+Settings that you always need, such as your name.
+.El
+.Sh EXAMPLES
+.Dl ircjr -nick Anna irc.libera.chat #retro
+.Sh LIMITATIONS
+Nothing is encrypted, so others in the network can read messages and passwords.
+Servers that only allow TLS do not work.
+.Sh SEE ALSO
+.Xr netcat 1

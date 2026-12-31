@@ -6,7 +6,63 @@
 
 | Name | Purpose |
 |---|---|
+| [`arp`](arp.md) | show which network adapter has an IP address |
+| [`bzip2`](bzip2.md) | pack or unpack a file in bzip2 format |
+| [`call`](call.md) | run a batch file and come back |
+| [`cd`, `chdir`](cd.md) | show or change the current directory |
+| [`cls`](cls.md) | clear the screen |
+| [`color`](color.md) | set the colors of the text |
+| [`command`](command.md) | the command interpreter of Retro-DOS |
+| [`copy`](copy.md) | copy files |
+| [`ctest`](ctest.md) | test the C library |
+| [`date`](date.md) | show or set the date |
+| [`del`, `erase`](del.md) | delete files |
+| [`df`](df.md) | show the size and free space of drives |
 | [`dir`](dir.md) | list the files in a directory |
+| [`echo`](echo.md) | show a text, or switch the display of commands |
+| [`edit`](edit.md) | edit text files |
+| [`exit`](exit.md) | leave COMMAND.COM |
+| [`file`](file.md) | tell from the content what a file contains |
+| [`find`](find.md) | find lines containing a text |
+| [`goto`](goto.md) | continue at another place in a batch file |
+| [`gwbasic`](gwbasic.md) | write and run programs in BASIC |
+| [`gzip`](gzip.md) | pack or unpack a file in gzip format |
+| [`hello`](hello.md) | a small example program |
+| [`host`](host.md) | show the IP addresses of a name |
+| [`httpserv`](httpserv.md) | web server for the files of a directory |
+| [`if`](if.md) | run a command only under a condition |
+| [`ipconfig`](ipconfig.md) | show the network adapters and their addresses |
+| [`ircjr`](ircjr.md) | chat over IRC |
+| [`less`](less.md) | show a text file, with search |
+| [`lspci`](lspci.md) | list the devices on the PCI bus |
+| [`lsusb`](lsusb.md) | list the USB devices |
 | [`man`](man.md) | show the manual page of a program |
+| [`md`, `mkdir`](md.md) | create a directory |
+| [`more`](more.md) | show text page by page |
+| [`move`](move.md) | move files and directories |
+| [`nc`](nc.md) | manage files in two panels |
+| [`netcat`](netcat.md) | send and receive data over the network |
+| [`netsurf`](netsurf.md) | graphical web browser |
+| [`ntpdate`](ntpdate.md) | set the clock from the network |
+| [`paint`](paint.md) | draw with the mouse |
+| [`path`](path.md) | show or set the directories with programs |
+| [`pause`](pause.md) | wait for a key |
+| [`ping`](ping.md) | test whether a device answers |
+| [`prompt`](prompt.md) | change the text in front of the cursor |
+| [`rd`, `rmdir`](rd.md) | delete an empty directory |
+| [`rem`](rem.md) | remark in a batch file |
+| [`ren`, `rename`](ren.md) | rename files and directories |
+| [`set`](set.md) | show or change variables |
+| [`shift`](shift.md) | move on the parameters of a batch file |
+| [`sniffer`](sniffer.md) | show the packets on the network |
 | [`sort`](sort.md) | sort lines of text |
+| [`tar`](tar.md) | pack files into an archive and extract them |
+| [`time`](time.md) | show or set the time |
+| [`touch`](touch.md) | set the time of files or create empty ones |
+| [`type`](type.md) | show a text file |
+| [`unzip`](unzip.md) | extract files from a ZIP archive |
+| [`ver`](ver.md) | show the version of Retro-DOS |
 | [`wget`](wget.md) | download a file from a web server |
+| [`x86`](x86.md) | run programs for MS-DOS |
+| [`xz`](xz.md) | pack or unpack a file in xz format |
+| [`zip`](zip.md) | pack files into a ZIP archive |

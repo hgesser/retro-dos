@@ -1,0 +1,31 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt GOTO 1
+.Os Retro-DOS
+.Sh NAME
+.Nm goto
+.Nd continue at another place in a batch file
+.Sh SYNOPSIS
+.Nm
+.Ar label
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM for batch files.
+The batch file continues after the line that contains a colon and the
+.Ar label .
+Upper and lower case make no difference.
+If there is no such line, the batch file ends.
+.Sh EXAMPLES
+Show all parameters:
+.Pp
+.Dl :next
+.Dl if \(dq%1\(dq==\(dq\(dq goto done
+.Dl echo %1
+.Dl shift
+.Dl goto next
+.Dl :done
+.Sh SEE ALSO
+.Xr call 1 ,
+.Xr if 1 ,
+.Xr shift 1

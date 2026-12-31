@@ -1,0 +1,45 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt IPCONFIG 1
+.Os Retro-DOS
+.Sh NAME
+.Nm ipconfig
+.Nd show the network adapters and their addresses
+.Sh SYNOPSIS
+.Nm
+.Sh DESCRIPTION
+.Nm
+shows for each network adapter:
+.Bl -tag -width "Ds"
+.It Address
+The fixed address of the adapter.
+.It PHY
+The chip that is connected to the cable.
+.It Connection
+Speed, or none if the cable is missing.
+.It IP address, Netmask, Router
+The settings that the router gave us by DHCP.
+.It DNS server
+Who is asked for names, see
+.Xr host 1 .
+.It Packets
+How many packets were sent and received, and how many had errors.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+There is a network adapter.
+.It 1
+No network adapter was found.
+.It 2
+.Nm
+has no parameters.
+.El
+.Sh LIMITATIONS
+Retro-DOS uses the network socket.
+There is no WLAN yet, and the addresses cannot be set by hand.
+.Sh SEE ALSO
+.Xr arp 1 ,
+.Xr host 1 ,
+.Xr ping 1

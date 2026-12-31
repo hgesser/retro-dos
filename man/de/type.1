@@ -1,0 +1,40 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt TYPE 1
+.Os Retro-DOS
+.Sh NAME
+.Nm type
+.Nd eine Textdatei zeigen
+.Sh ÜBERSICHT
+.Nm
+.Ar datei
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM.
+Er zeigt den Inhalt der Textdatei
+.Ar datei .
+Strg-C bricht die Ausgabe ab.
+Lange Texte zeigen
+.Xr less 1
+und
+.Xr more 1
+seitenweise.
+.Sh BEISPIELE
+.Dl type a:\eautoexec.bat
+.Dl type liste.txt \&| sort
+.Sh GRENZEN
+.Nm
+hört beim Zeichen Strg-Z auf, das in alten Textdateien das Ende markiert.
+Umlaute und andere Sonderzeichen stimmen nur im Zeichensatz 437 von DOS, nicht
+in UTF-8.
+Der Name darf weder
+.Ql *
+noch
+.Ql \&?
+enthalten.
+.Sh SIEHE AUCH
+.Xr copy 1 ,
+.Xr edit 1 ,
+.Xr less 1 ,
+.Xr more 1

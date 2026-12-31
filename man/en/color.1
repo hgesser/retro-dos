@@ -1,0 +1,63 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt COLOR 1
+.Os Retro-DOS
+.Sh NAME
+.Nm color
+.Nd set the colors of the text
+.Sh SYNOPSIS
+.Nm
+.Op Ar colors
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM.
+The
+.Ar colors
+are two digits: the first one is the background, the second one the text.
+Both must be different.
+Without
+.Ar colors
+the default colors come back.
+.Bl -tag -width "'0'"
+.It Ql 0
+Black
+.It Ql 1
+Blue
+.It Ql 2
+Green
+.It Ql 3
+Cyan
+.It Ql 4
+Red
+.It Ql 5
+Magenta
+.It Ql 6
+Brown
+.It Ql 7
+Light gray
+.It Ql 8
+Gray
+.It Ql 9
+Light blue
+.It Ql a
+Light green
+.It Ql b
+Light cyan
+.It Ql c
+Light red
+.It Ql d
+Pink
+.It Ql e
+Yellow
+.It Ql f
+White
+.El
+.Sh EXAMPLES
+White text on blue, clear the screen in these colors:
+.Pp
+.Dl color 1f
+.Dl cls
+.Sh SEE ALSO
+.Xr cls 1 ,
+.Xr prompt 1

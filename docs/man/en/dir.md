@@ -75,7 +75,7 @@ Save the list of a directory to a file:
 
 # SEE ALSO
 
-more,
+[more](more.md),
 [sort](sort.md)
 
 Retro-DOS - December 31, 2026

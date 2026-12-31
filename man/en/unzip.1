@@ -1,0 +1,69 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt UNZIP 1
+.Os Retro-DOS
+.Sh NAME
+.Nm unzip
+.Nd extract files from a ZIP archive
+.Sh SYNOPSIS
+.Nm
+.Op Fl ltponjq
+.Ar archive
+.Op Ar file ...
+.Op Fl d Ar directory
+.Sh DESCRIPTION
+.Nm
+extracts all files of the
+.Ar archive ,
+or only the given ones, with their directories.
+The names can contain
+.Ql *
+and
+.Ql \&? .
+The extension
+.Pa .zip
+can be missing.
+.Pp
+If a file already exists,
+.Nm
+asks.
+.Sh OPTIONS
+.Bl -tag -width "-d directory"
+.It Fl l
+Only list the content.
+.It Fl t
+Only test whether the archive is intact.
+.It Fl p
+Write the files to the output, for example into a pipe.
+.It Fl d Ar directory
+Extract to this
+.Ar directory .
+.It Fl o
+Always overwrite existing files.
+.It Fl n
+Never overwrite existing files.
+.It Fl j
+Extract without directories.
+.It Fl q
+Show nothing except errors.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+Everything worked.
+.It 1
+At least one file could not be extracted or was not found.
+.It 2
+The archive cannot be read, or an option is wrong.
+.El
+.Sh EXAMPLES
+.Dl unzip -l games.zip
+.Dl unzip games.zip -d c:\egames
+.Dl unzip -p games.zip readme.txt \&| more
+.Sh LIMITATIONS
+.Nm
+skips encrypted files.
+.Sh SEE ALSO
+.Xr tar 1 ,
+.Xr zip 1

@@ -1,0 +1,66 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt ZIP 1
+.Os Retro-DOS
+.Sh NAME
+.Nm zip
+.Nd Dateien in ein ZIP-Archiv packen
+.Sh ÜBERSICHT
+.Nm
+.Op Fl rjq
+.Op Fl 0 No ... Fl 9
+.Ar archiv Ar datei ...
+.br
+.Nm
+.Fl d
+.Op Fl q
+.Ar archiv Ar datei ...
+.Sh BESCHREIBUNG
+.Nm
+packt Dateien in das
+.Ar archiv .
+Gibt es das schon, ergänzt
+.Nm
+die Dateien und ersetzt solche mit demselben Namen.
+Die Namen können
+.Ql *
+und
+.Ql \&?
+enthalten.
+Die Endung
+.Pa .zip
+darf fehlen.
+.Sh OPTIONEN
+.Bl -tag -width "-1 ... -9"
+.It Fl r
+Auch Verzeichnisse mit allem darin packen.
+.It Fl j
+Die Namen ohne Verzeichnisse speichern.
+.It Fl d
+Dateien aus dem
+.Ar archiv
+löschen.
+.It Fl q
+Nur Fehler anzeigen.
+.It Fl 0
+Nicht packen, nur speichern.
+.It Fl 1 No ... Fl 9
+Von schnell bis klein, ohne Angabe 6.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Alles hat geklappt.
+.It 1
+Mindestens eine Datei ließ sich nicht bearbeiten.
+.It 2
+Das Archiv lässt sich nicht lesen oder schreiben, oder eine Option ist falsch.
+.El
+.Sh BEISPIELE
+.Dl zip briefe *.txt
+.Dl zip -r spiele.zip spiele
+.Dl zip -d spiele.zip spiele\ealt.bas
+.Sh SIEHE AUCH
+.Xr tar 1 ,
+.Xr unzip 1

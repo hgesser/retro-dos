@@ -150,7 +150,7 @@ $(eval $(foreach l,$(LIBS),$(call LIB_RULE,$(l))))
 
 # Shared functions. From a library the linker only takes what a program
 # really needs
-tools/tools.a: tools/util.o tools/timezone.o kernel/lib.o kernel/cp437.o
+tools/tools.a: tools/util.o tools/timezone.o tools/pager.o kernel/lib.o kernel/cp437.o
 	rm -f $@
 	$(AR) rcs $@ $^
 

@@ -1,0 +1,63 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt COLOR 1
+.Os Retro-DOS
+.Sh NAME
+.Nm color
+.Nd die Farben der Schrift einstellen
+.Sh ÜBERSICHT
+.Nm
+.Op Ar farben
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM.
+Die
+.Ar farben
+sind zwei Ziffern: die erste für den Hintergrund, die zweite für die Schrift.
+Sie müssen verschieden sein.
+Ohne
+.Ar farben
+gelten wieder die normalen.
+.Bl -tag -width "'0'"
+.It Ql 0
+Schwarz
+.It Ql 1
+Blau
+.It Ql 2
+Grün
+.It Ql 3
+Türkis
+.It Ql 4
+Rot
+.It Ql 5
+Violett
+.It Ql 6
+Braun
+.It Ql 7
+Hellgrau
+.It Ql 8
+Grau
+.It Ql 9
+Hellblau
+.It Ql a
+Hellgrün
+.It Ql b
+Helltürkis
+.It Ql c
+Hellrot
+.It Ql d
+Rosa
+.It Ql e
+Gelb
+.It Ql f
+Weiß
+.El
+.Sh BEISPIELE
+Weiße Schrift auf Blau, den Bildschirm in diesen Farben löschen:
+.Pp
+.Dl color 1f
+.Dl cls
+.Sh SIEHE AUCH
+.Xr cls 1 ,
+.Xr prompt 1

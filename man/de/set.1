@@ -1,0 +1,68 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt SET 1
+.Os Retro-DOS
+.Sh NAME
+.Nm set
+.Nd Variablen zeigen oder ändern
+.Sh ÜBERSICHT
+.Nm
+.Oo
+.Ar name Ns = Ns
+.Op Ar wert
+.Oc
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM.
+Er gibt der Variablen
+.Ar name
+einen
+.Ar wert .
+Fehlt der
+.Ar wert
+nach dem Gleichheitszeichen, löscht er die Variable.
+.Nm
+allein zeigt alle Variablen.
+.Pp
+Programme bekommen eine Kopie aller Variablen.
+Batch-Dateien setzen den Wert mit
+.Ql %NAME%
+ein.
+Die Namen stehen immer in Großbuchstaben, und Leerzeichen nach dem
+Gleichheitszeichen gehören zum Wert.
+.Pp
+Diese haben in Retro-DOS eine Bedeutung:
+.Bl -tag -width "COMSPEC"
+.It Ev LANG
+Sprache der Meldungen:
+.Ql de
+für Deutsch, sonst Englisch.
+.It Ev PATH
+Verzeichnisse mit Programmen, siehe
+.Xr path 1 .
+.It Ev PROMPT
+Text vor dem Cursor, siehe
+.Xr prompt 1 .
+.It Ev TEMP
+Verzeichnis für temporäre Dateien.
+.It Ev COMSPEC
+Pfad von COMMAND.COM.
+.It Ev TZ
+Zeitzone, siehe
+.Xr ntpdate 1 .
+.It Ev DOSVER
+Version von MS-DOS, die
+.Xr x86 1
+den Programmen meldet.
+.El
+.Pp
+Soll eine Variable bei jedem Start gelten, schreibe den Befehl in
+.Pa a:\eautoexec.bat .
+.Sh BEISPIELE
+.Dl set LANG=de
+.Dl set TEMP=c:\etemp
+.Sh SIEHE AUCH
+.Xr command 1 ,
+.Xr path 1 ,
+.Xr prompt 1

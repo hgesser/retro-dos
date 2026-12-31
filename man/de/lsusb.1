@@ -1,0 +1,38 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt LSUSB 1
+.Os Retro-DOS
+.Sh NAME
+.Nm lsusb
+.Nd die USB-Geräte auflisten
+.Sh ÜBERSICHT
+.Nm
+.Op Fl t
+.Sh BESCHREIBUNG
+.Nm
+zeigt alle USB-Geräte mit Hersteller und Namen, auch solche, die gerade erst
+angesteckt wurden.
+.Sh OPTIONEN
+.Bl -tag -width "-t"
+.It Fl t
+Einen Baum zeigen: welches Gerät an welchem Anschluss hängt, seine Art und
+seine Geschwindigkeit.
+.El
+.Sh DATEIEN
+.Bl -tag -width "a:\edos\eusb.ids"
+.It Pa a:\edos\eusb.ids
+Namen von Herstellern und Geräten.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Es gibt Geräte.
+.It 1
+Kein Gerät gefunden.
+.It 2
+Eine Option ist falsch.
+.El
+.Sh SIEHE AUCH
+.Xr df 1 ,
+.Xr lspci 1

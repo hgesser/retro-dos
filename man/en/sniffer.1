@@ -1,0 +1,79 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt SNIFFER 1
+.Os Retro-DOS
+.Sh NAME
+.Nm sniffer
+.Nd show the packets on the network
+.Sh SYNOPSIS
+.Nm
+.Op Ar options
+.Op Ar filter
+.Op Fl run Ar command
+.Sh DESCRIPTION
+.Nm
+shows what goes over the network adapter: time, protocol, sender, receiver and
+number of bytes.
+Press q, Esc or Ctrl-C to quit.
+.Pp
+Only one program can run at a time.
+To see the packets of another one, let
+.Nm
+start it with
+.Fl run .
+They are shown when it has finished.
+.Pp
+The files that
+.Nm
+writes have the format pcap.
+Wireshark and tcpdump can read them.
+.Sh OPTIONS
+.Bl -tag -width "-run command"
+.It Fl x
+Show the contents of the packets, too.
+.It Fl w Ar file
+Write the packets to a
+.Ar file .
+.It Fl r Ar file
+Show the packets of such a
+.Ar file .
+.It Fl n Ar count
+Stop after so many packets.
+.It Fl s Ar size
+Keep only so many bytes of each packet.
+.It Fl q
+Do not show packets, only write them.
+.It Fl run Ar command
+Capture while this
+.Ar command
+runs.
+This must be the last option, after the filter.
+.El
+.Pp
+The filter selects packets.
+If there are several conditions, all of them must be true.
+.Ql not
+reverses the next one.
+.Bl -tag -width "Ds"
+.It Ql arp , Ql ip , Ql ip6 , Ql icmp , Ql tcp , Ql udp , Ql dns , Ql dhcp
+Packets with this protocol.
+.It Cm port Ar number
+From or to this port.
+.It Cm host Ar address
+From or to this device, a name also works.
+.El
+.Sh EXAMPLES
+.Dl sniffer
+.Dl sniffer dns -run host example.org
+.Dl sniffer tcp not port 80
+.Dl sniffer -w d:\eweb.pcap tcp -run wget http://example.org
+.Sh LIMITATIONS
+.Nm
+only sees packets that we send, those for us and those for everybody.
+It keeps up to 4 MB of packets, if there are more it tells how many were lost.
+The files contain everything that was not encrypted, also passwords.
+.Sh SEE ALSO
+.Xr ipconfig 1 ,
+.Xr netcat 1 ,
+.Xr ping 1

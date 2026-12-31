@@ -1,0 +1,64 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt PROMPT 1
+.Os Retro-DOS
+.Sh NAME
+.Nm prompt
+.Nd den Text vor dem Cursor ändern
+.Sh ÜBERSICHT
+.Nm
+.Op Ar text
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM.
+Der
+.Ar text
+erscheint immer, wenn COMMAND.COM auf einen Befehl wartet.
+Ohne
+.Ar text
+sind es das Verzeichnis und
+.Ql > .
+.Pp
+Diese Zeichen haben eine besondere Bedeutung:
+.Bl -tag -width "'$p'"
+.It Ql $p
+Laufwerk und aktuelles Verzeichnis
+.It Ql $n
+Aktuelles Laufwerk
+.It Ql $d
+Datum
+.It Ql $t
+Uhrzeit
+.It Ql $v
+Version von Retro-DOS
+.It Ql $g
+Das Zeichen
+.Ql >
+.It Ql $l
+Das Zeichen
+.Ql <
+.It Ql $b
+Das Zeichen |
+.It Ql $q
+Das Zeichen
+.Ql =
+.It Ql $_
+Neue Zeile
+.It Ql $h
+Das vorige Zeichen löschen
+.It Ql $e
+Escape, für Farben und andere ANSI-Sequenzen
+.It Ql $$
+Ein Dollarzeichen
+.El
+.Pp
+Die Einstellung steht in der Variablen
+.Ev PROMPT .
+.Sh BEISPIELE
+.Dl prompt $p$g
+.Dl prompt $t$_$p$g
+.Dl prompt $e[1;32m$p$g$e[0m
+.Sh SIEHE AUCH
+.Xr color 1 ,
+.Xr set 1

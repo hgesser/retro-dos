@@ -1,0 +1,49 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt HOST 1
+.Os Retro-DOS
+.Sh NAME
+.Nm host
+.Nd show the IP addresses of a name
+.Sh SYNOPSIS
+.Nm
+.Ar name
+.Op Ar server
+.Sh DESCRIPTION
+.Nm
+looks up which IP addresses belong to the
+.Ar name ,
+for example of a web server.
+First it looks in the file
+.Pa hosts ,
+then it asks the DNS server from
+.Pa resolv.conf ,
+or if there is none, the one from the router.
+With a
+.Ar server
+it asks that one.
+.Sh FILES
+.Bl -tag -width "Ds"
+.It Pa a:\edos\eetc\ehosts
+Names and addresses of your own.
+.It Pa a:\edos\eetc\eresolv.conf
+DNS servers, and endings for names without a dot.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+The
+.Ar name
+has at least one address.
+.It 1
+Nothing found, or there is no network.
+.It 2
+The number of parameters is wrong.
+.El
+.Sh EXAMPLES
+.Dl host example.org
+.Dl host example.org 9.9.9.9
+.Sh SEE ALSO
+.Xr ipconfig 1 ,
+.Xr ping 1

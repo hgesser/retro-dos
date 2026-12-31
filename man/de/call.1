@@ -1,0 +1,39 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt CALL 1
+.Os Retro-DOS
+.Sh NAME
+.Nm call
+.Nd eine Batch-Datei ausführen und zurückkehren
+.Sh ÜBERSICHT
+.Nm
+.Ar name
+.Op Ar parameter
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM für Batch-Dateien.
+Er führt eine andere Batch-Datei aus und macht dann mit der nächsten Zeile der
+aktuellen weiter.
+Ohne
+.Nm
+ersetzt die andere Batch-Datei die aktuelle, und was danach kommt, wird nie
+ausgeführt.
+.Pp
+Die
+.Ar parameter
+stehen in der anderen Batch-Datei als
+.Ql %1
+bis
+.Ql %9
+bereit.
+.Nm
+geht auch mit Programmen und Befehlen, dort ändert es aber nichts.
+.Sh BEISPIELE
+.Dl call sichern.bat d:\ebriefe
+.Sh GRENZEN
+Höchstens acht Batch-Dateien können sich gegenseitig aufrufen.
+.Sh SIEHE AUCH
+.Xr command 1 ,
+.Xr goto 1 ,
+.Xr shift 1

@@ -76,8 +76,8 @@ any language is set.
 
 ### Programs
 
-`man` shows help: `man` lists all pages, `man wget` explains `wget`. More pages will
-follow. They are also [here on GitHub](docs/man/en/README.md).
+`man` shows help: `man` lists all pages, `man wget` explains `wget`. There is a
+page for every program and command, also [here on GitHub](docs/man/en/README.md).
 
 | Program | Purpose |
 |---|---|
@@ -102,6 +102,7 @@ follow. They are also [here on GitHub](docs/man/en/README.md).
 | `netsurf` | graphical web browser, so far only for local files: `netsurf page.htm`, see [below](#web-browser) |
 | `paint` | draw with the mouse, for testing graphics and mouse |
 | `sniffer` | shows the packets on the network and writes files for Wireshark, for example `sniffer -run ping example.org`, see [here](tools/sniffer/README.md) |
+| `less` | shows a text file, forward and back and with search, also `dir \| less` |
 | `find`, `more`, `sort` | search text, show it page by page, sort it |
 | `touch` | set the time of a file |
 | `x86` | runs programs for MS-DOS, see below |
@@ -150,14 +151,15 @@ A port of the browser [NetSurf](https://www.netsurf-browser.org/) is planned, in
 
 | Stage | Content | State |
 |---|---|---|
-| 1 | graphics with all pixels of the monitor, mouse (`paint`) | works in QEMU, not tested on a Pi yet |
-| 2 | NetSurf shows a local page with CSS and tables | works in QEMU, not tested on a Pi yet |
-| 3 | images | |
+| 1 | graphics with all pixels of the monitor, mouse (`paint`) | works on the Pi 500 |
+| 2 | NetSurf shows a local page with CSS and tables | works on the Pi 500 |
+| 3 | images: PNG, JPEG, GIF, WebP, BMP, ICO, simple SVG | works in QEMU, not tested on a Pi yet |
 | 4 | pages from the network, links and forms | |
 | 5 | fonts, bookmarks, downloads | |
 
-`netsurf` alone opens a start page with a link to a test page, `netsurf page.htm` a
-file, `netsurf a:\` a directory. In the address bar paths like `a:\page.htm` work, too.
+`netsurf` alone opens a start page with links to test pages, `netsurf page.htm` a
+file, `netsurf photo.jpg` a picture, `netsurf a:\` a directory. In the address bar
+paths like `a:\page.htm` work, too.
 Keys: Ctrl-Q quits, Ctrl-L goes to the address bar, F5 reloads the page, Esc stops
 loading, Alt-Left and Alt-Right go back and forward. With `set LANG=de` it speaks
 German. It uses the whole screen, `-w 800 -h 600` makes it smaller.
@@ -310,6 +312,9 @@ four USB buses, because the RP1 has two controllers.
 | Certificates of the authorities that Mozilla trusts | [curl.se](https://curl.se/docs/caextract.html) | MPL 2.0 | [`etc/ssl`](etc/ssl/cert.pem) |
 | Regular expressions: TRE by Ville Laurikari, from musl 1.1.21 | [musl.libc.org](https://musl.libc.org) | 2-clause BSD and MIT | [`libc/regex`](libc/regex/README.md) |
 | Web browser: NetSurf 3.13 by the NetSurf developers | [netsurf-browser.org](https://www.netsurf-browser.org/) | GPL 2 only, its libraries MIT | [`libs/netsurf`](libs/README.md) |
+| Pictures: libpng 1.6.59 by Cosmin Truta, Glenn Randers-Pehrson and others | [libpng.org](http://www.libpng.org/pub/png/libpng.html) | libpng license | [`libs/png`](libs/README.md) |
+| Pictures: libjpeg-turbo 3.2.2 by the Independent JPEG Group, D. R. Commander and others | [libjpeg-turbo.org](https://libjpeg-turbo.org) | IJG license, 3-clause BSD | [`libs/jpeg`](libs/README.md) |
+| Pictures: libwebp 1.6.0 by Google | [developers.google.com/speed/webp](https://developers.google.com/speed/webp) | 3-clause BSD | [`libs/webp`](libs/README.md) |
 | Compression: zlib 1.4 by Jean-loup Gailly and Mark Adler | [zlib.net](https://zlib.net) | zlib license | [`libs/zlib`](libs/README.md) |
 | Compression: bzip2 1.0.8 by Julian Seward | [sourceware.org/bzip2](https://sourceware.org/bzip2/) | BSD-style | [`libs/bzip2`](libs/README.md) |
 | Compression: liblzma from XZ Utils 5.8.5 | [tukaani.org/xz](https://tukaani.org/xz/) | 0BSD | [`libs/xz`](libs/README.md) |
@@ -364,7 +369,7 @@ version, see [`LICENSE`](LICENSE). It comes without any warranty.
 This covers everything in this repository except the parts taken from others.
 They keep the licenses from the table above. In their directories (`tools/edit`,
 `tools/gwbasic`, `tools/nc`, `tools/netcat`, `tools/httpserv`, `tools/ircjr`,
-`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic` and the libraries in `libs/netsurf`) our changes and additions are under the
+`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic`, `libs/png`, `libs/jpeg`, `libs/webp` and the libraries in `libs/netsurf`) our changes and additions are under the
 license of the directory as well. The fonts, the lists in `ids` and the
 certificates in `etc/ssl` also keep their own licenses. `libs/mtcp` is ours, but
 under GPL 3 or later like the programs from mTCP that use it.

@@ -1,0 +1,70 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt FIND 1
+.Os Retro-DOS
+.Sh NAME
+.Nm find
+.Nd Zeilen finden, die einen Text enthalten
+.Sh ÜBERSICHT
+.Nm
+.Op Cm /v
+.Op Cm /c
+.Op Cm /n
+.Op Cm /i
+.No \(dq Ns Ar text Ns \(dq
+.Op Ar datei ...
+.Sh BESCHREIBUNG
+.Nm
+zeigt alle Zeilen der Dateien, die den
+.Ar text
+enthalten.
+Ohne
+.Ar datei
+liest es seine Eingabe, arbeitet also auch hinter einer Pipe.
+Der
+.Ar text
+braucht nur dann Anführungszeichen, wenn er Leerzeichen enthält.
+.Sh OPTIONEN
+.Bl -tag -width "/v"
+.It Cm /v
+Die Zeilen zeigen, die den
+.Ar text
+nicht enthalten.
+.It Cm /c
+Die Zeilen nur zählen.
+.It Cm /n
+Die Nummer jeder Zeile zeigen.
+.It Cm /i
+Groß- und Kleinschreibung ignorieren.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Der
+.Ar text
+wurde gefunden.
+.It 1
+Der
+.Ar text
+wurde nicht gefunden.
+.It 2
+Eine Option ist falsch, oder eine Datei lässt sich nicht lesen.
+.El
+.Sh BEISPIELE
+.Dl find /i \(dqfehler\(dq log.txt
+.Dl dir a:\edos \&| find \(dq.com\(dq
+.Pp
+Die Zeilen ohne ein bestimmtes Zeichen zählen:
+.Pp
+.Dl type liste.txt \&| find /v /c \(dq#\(dq
+.Sh GRENZEN
+Die Optionen stehen am Anfang, mit Leerzeichen dazwischen.
+Die Namen der Dateien dürfen weder
+.Ql *
+noch
+.Ql \&?
+enthalten.
+.Sh SIEHE AUCH
+.Xr more 1 ,
+.Xr sort 1

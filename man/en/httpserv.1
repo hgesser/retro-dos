@@ -1,0 +1,71 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt HTTPSERV 1
+.Os Retro-DOS
+.Sh NAME
+.Nm httpserv
+.Nd web server for the files of a directory
+.Sh SYNOPSIS
+.Nm
+.Op Ar options
+.Sh DESCRIPTION
+.Nm
+shows a directory to all browsers in the network.
+The first lines on the screen contain the address for the browser.
+.Nm
+comes from mTCP by Michael B. Brutman.
+.Pp
+Everybody who can reach this computer can read all files in the directory and
+below it.
+Nothing is encrypted, not even passwords.
+So do not open
+.Nm
+to the internet.
+.Sh OPTIONS
+.Bl -tag -width "-doc_root directory"
+.It Fl doc_root Ar directory
+The
+.Ar directory
+with the files, with its drive.
+.It Fl dir_indexes
+Show lists of the files.
+Without it only directories with
+.Pa index.htm
+or
+.Pa index.html
+can be opened.
+.It Fl port Ar number
+Port, 80 if not given.
+.It Fl clients Ar number
+Connections at the same time, at most 12.
+.It Fl shutdown_at Ar time
+End at this
+.Ar time ,
+for example
+.Ql 18:30 .
+.It Fl help
+Show the options.
+.El
+.Sh KEYS
+.Bl -tag -width "Alt-X twice, Ctrl-C"
+.It Alt-H
+Help.
+.It Alt-V
+How much is shown.
+.It Alt-L
+Switch the log file on or off.
+.It Alt-X twice, Ctrl-C
+Quit.
+.El
+.Sh FILES
+.Bl -tag -width "Ds"
+.It Pa a:\edos\eetc\ehttpserv.conf
+Settings that you always need.
+The options have priority.
+.El
+.Sh EXAMPLES
+.Dl httpserv -doc_root d:\ewww -dir_indexes
+.Sh SEE ALSO
+.Xr ipconfig 1 ,
+.Xr wget 1

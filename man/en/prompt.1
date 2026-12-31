@@ -1,0 +1,64 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt PROMPT 1
+.Os Retro-DOS
+.Sh NAME
+.Nm prompt
+.Nd change the text in front of the cursor
+.Sh SYNOPSIS
+.Nm
+.Op Ar text
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM.
+The
+.Ar text
+appears whenever COMMAND.COM waits for a command.
+Without a
+.Ar text
+it shows the directory and
+.Ql > .
+.Pp
+These characters have a special meaning:
+.Bl -tag -width "'$p'"
+.It Ql $p
+Drive and current directory
+.It Ql $n
+Current drive
+.It Ql $d
+Date
+.It Ql $t
+Time
+.It Ql $v
+Version of Retro-DOS
+.It Ql $g
+The character
+.Ql >
+.It Ql $l
+The character
+.Ql <
+.It Ql $b
+The character |
+.It Ql $q
+The character
+.Ql =
+.It Ql $_
+New line
+.It Ql $h
+Delete the previous character
+.It Ql $e
+Escape, for colors and other ANSI sequences
+.It Ql $$
+A dollar sign
+.El
+.Pp
+The setting is in the variable
+.Ev PROMPT .
+.Sh EXAMPLES
+.Dl prompt $p$g
+.Dl prompt $t$_$p$g
+.Dl prompt $e[1;32m$p$g$e[0m
+.Sh SEE ALSO
+.Xr color 1 ,
+.Xr set 1

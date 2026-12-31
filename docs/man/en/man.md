@@ -76,6 +76,7 @@ q, Esc
 
 # SEE ALSO
 
-more
+[less](less.md),
+[more](more.md)
 
 Retro-DOS - December 31, 2026

@@ -1,0 +1,67 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt FIND 1
+.Os Retro-DOS
+.Sh NAME
+.Nm find
+.Nd find lines containing a text
+.Sh SYNOPSIS
+.Nm
+.Op Cm /v
+.Op Cm /c
+.Op Cm /n
+.Op Cm /i
+.No \(dq Ns Ar text Ns \(dq
+.Op Ar file ...
+.Sh DESCRIPTION
+.Nm
+shows all lines of the files that contain the
+.Ar text .
+Without a
+.Ar file
+it reads its input, so it also works behind a pipe.
+The
+.Ar text
+only needs quotation marks if it contains spaces.
+.Sh OPTIONS
+.Bl -tag -width "/v"
+.It Cm /v
+Show the lines that do not contain the
+.Ar text .
+.It Cm /c
+Only count the lines.
+.It Cm /n
+Show the number of each line.
+.It Cm /i
+Ignore upper and lower case.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+The
+.Ar text
+was found.
+.It 1
+The
+.Ar text
+was not found.
+.It 2
+An option is wrong or a file cannot be read.
+.El
+.Sh EXAMPLES
+.Dl find /i \(dqerror\(dq log.txt
+.Dl dir a:\edos \&| find \(dq.com\(dq
+.Pp
+Count the lines without a certain character:
+.Pp
+.Dl type list.txt \&| find /v /c \(dq#\(dq
+.Sh LIMITATIONS
+The options come first, with spaces between them.
+The names of the files must not contain
+.Ql *
+or
+.Ql \&? .
+.Sh SEE ALSO
+.Xr more 1 ,
+.Xr sort 1

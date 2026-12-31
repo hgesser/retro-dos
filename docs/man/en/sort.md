@@ -76,7 +76,7 @@ The text may have up to 1 MB and 32,768 lines.
 # SEE ALSO
 
 [dir](dir.md),
-find,
-more
+[find](find.md),
+[more](more.md)
 
 Retro-DOS - December 31, 2026

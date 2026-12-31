@@ -1,0 +1,85 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt NETCAT 1
+.Os Retro-DOS
+.Sh NAME
+.Nm netcat
+.Nd send and receive data over the network
+.Sh SYNOPSIS
+.Nm
+.Fl target Ar address Ar port
+.Op Ar options
+.Nm
+.Fl listen Ar port
+.Op Ar options
+.Sh DESCRIPTION
+.Nm
+connects to a program on another computer, or waits for a connection.
+What you type is sent, and what arrives is shown.
+With redirections
+.Nm
+transfers files.
+On other systems this program is usually called nc, but here that is the file
+manager
+.Xr nc 1 .
+.Nm
+comes from mTCP by Michael B. Brutman.
+.Sh OPTIONS
+.Bl -tag -width "-target address port"
+.It Fl target Ar address Ar port
+Connect to this
+.Ar address ,
+a name also works.
+.It Fl listen Ar port
+Wait for a connection.
+.It Fl bin
+Do not change the data.
+Necessary for all files that are not text.
+.It Fl telnet_nl
+End lines with two characters as for Telnet.
+.It Fl char
+Send every key at once instead of whole lines.
+.It Fl noecho
+Do not show what you type.
+.It Fl w Ar seconds
+Wait so long for more data after the end of the input.
+.It Fl nocorc
+Keep our side open when the other one closes.
+.It Fl srcport Ar port
+Use this
+.Ar port
+on our side.
+.It Fl verbose
+Show more messages.
+.It Fl help
+Show the options.
+.El
+.Sh KEYS
+.Bl -tag -width "Ctrl-Z, Alt-X"
+.It Ctrl-Z, Alt-X
+End the input.
+With
+.Fl bin
+only Alt-X.
+.It Alt-E
+Show what you type, or not.
+.It Alt-S
+Show how much was sent and received.
+.It Alt-H
+Help.
+.It Ctrl-C
+Quit.
+.El
+.Sh EXAMPLES
+Receive a file, then send it from another computer with Retro-DOS:
+.Pp
+.Dl netcat -listen 5555 -bin > file.zip
+.Dl netcat -target 192.168.1.20 5555 -bin < file.zip
+.Sh LIMITATIONS
+Nothing is encrypted.
+.Sh SEE ALSO
+.Xr host 1 ,
+.Xr ipconfig 1 ,
+.Xr sniffer 1 ,
+.Xr wget 1

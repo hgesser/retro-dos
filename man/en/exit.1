@@ -1,0 +1,22 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt EXIT 1
+.Os Retro-DOS
+.Sh NAME
+.Nm exit
+.Nd leave COMMAND.COM
+.Sh SYNOPSIS
+.Nm
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM.
+It ends COMMAND.COM and goes back to the program that started it, for example
+.Xr nc 1
+or
+.Xr gwbasic 1 .
+In a batch file it ends the batch file together with COMMAND.COM.
+.Pp
+If no other program started COMMAND.COM, Retro-DOS starts it again.
+.Sh SEE ALSO
+.Xr command 1

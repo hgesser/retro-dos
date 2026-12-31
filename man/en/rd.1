@@ -1,0 +1,32 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt RD 1
+.Os Retro-DOS
+.Sh NAME
+.Nm rd ,
+.Nm rmdir
+.Nd delete an empty directory
+.Sh SYNOPSIS
+.Nm
+.Ar path
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM.
+It deletes the directory
+.Ar path .
+The directory must be empty, and it must not be the current directory of its
+drive.
+.Sh EXAMPLES
+.Dl del c:\eold\e*.*
+.Dl rd c:\eold
+.Sh LIMITATIONS
+Hidden files also count, but
+.Xr dir 1
+does not show them. macOS often creates some.
+.Xr nc 1
+can show hidden files.
+.Sh SEE ALSO
+.Xr cd 1 ,
+.Xr del 1 ,
+.Xr md 1

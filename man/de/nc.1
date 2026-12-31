@@ -1,0 +1,83 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt NC 1
+.Os Retro-DOS
+.Sh NAME
+.Nm nc
+.Nd Dateien in zwei Fenstern verwalten
+.Sh ÜBERSICHT
+.Nm
+.Oo Ar verzeichnis
+.Op Ar verzeichnis
+.Oc
+.Sh BESCHREIBUNG
+.Nm
+ist ein Dateimanager im Stil des Norton Commander.
+Er zeigt zwei Verzeichnisse nebeneinander.
+Kopiert und verschoben wird von einer Seite zur anderen.
+Unten kannst du wie gewohnt Befehle eingeben.
+.Pp
+Mit einem oder zwei Verzeichnissen startet
+.Nm
+dort.
+Die Sprache folgt der Variablen
+.Ev LANG .
+.Sh TASTEN
+.Bl -tag -width "Alt mit Buchstabe"
+.It \&Tab
+Zum anderen Fenster wechseln.
+.It Enter
+Ein Verzeichnis öffnen oder ein Programm starten.
+.It Einfg
+Eine Datei markieren.
+.It +, -, *
+Dateien nach einem Muster markieren, abwählen, Markierung umkehren.
+.It F1
+Hilfe.
+.It F2
+Benutzermenü.
+.It F3, F4
+Eine Datei ansehen oder bearbeiten.
+.It F5, F6
+Kopieren oder verschieben.
+.It F7, F8
+Verzeichnis anlegen, löschen.
+.It F9
+Menü.
+.It F10
+Beenden.
+.It Alt-F1, Alt-F2
+Das Laufwerk links oder rechts wählen.
+.It Alt-F7
+Dateien suchen.
+.It Alt-F8
+Frühere Befehle.
+.It Alt-F10
+Baum der Verzeichnisse.
+.It \&Alt mit Buchstabe
+Zu einem Namen gehen.
+.It Strg-O
+Die Fenster ausblenden.
+.It Umschalt-F9
+Einstellungen, zum Beispiel für versteckte Dateien.
+.El
+.Sh DATEIEN
+.Bl -tag -width "a:\edos\encn.ini"
+.It Pa a:\edos\encn.ini
+Einstellungen, werden beim Beenden gespeichert.
+.It Pa a:\edos\encn.mnu
+Benutzermenü.
+.It Pa a:\edos\encn.ext
+Welches Programm welche Dateien öffnet.
+.El
+.Sh BEISPIELE
+.Dl nc a:\edos c:\e
+.Sh GRENZEN
+Es gibt keine Maus, kein Netzwerk und keinen Blick in Archive.
+Das Programm, das Daten über das Netzwerk sendet und oft auch nc heißt, ist hier
+.Xr netcat 1 .
+.Sh SIEHE AUCH
+.Xr copy 1 ,
+.Xr edit 1 ,
+.Xr move 1

@@ -1,0 +1,79 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt EDIT 1
+.Os Retro-DOS
+.Sh NAME
+.Nm edit
+.Nd Textdateien bearbeiten
+.Sh ÜBERSICHT
+.Nm
+.Op Cm /b
+.Op Cm /i
+.Op Cm /r
+.Op Ar datei ...
+.Sh BESCHREIBUNG
+.Nm
+ist der Texteditor von FreeDOS.
+Er öffnet jede
+.Ar datei
+in einem eigenen Fenster.
+Gibt es eine
+.Ar datei
+nicht, legt
+.Nm
+sie beim Speichern an.
+Die Namen können
+.Ql *
+und
+.Ql \&?
+enthalten.
+.Pp
+Alt mit einem Buchstaben öffnet ein Menü, zum Beispiel Alt-F das für die
+Dateien.
+In den Menüs gibt es auch Suchen und Ersetzen.
+.Nm
+ist immer englisch.
+.Sh OPTIONEN
+.Bl -tag -width "/b"
+.It Cm /b
+Schwarz-weiß.
+.It Cm /i
+Umgekehrte Farben.
+.It Cm /r
+Alle Dateien nur zum Lesen öffnen.
+.It Cm /?
+Die Optionen zeigen.
+.El
+.Sh TASTEN
+.Bl -tag -width "Ds"
+.It F1
+Hilfe.
+.It F10
+Zum Menü gehen.
+.It Strg-O, Strg-S
+Eine Datei öffnen oder speichern.
+.It Umschalt mit Pfeiltasten
+Text markieren.
+.It Strg-X, Strg-C, Strg-V
+Ausschneiden, kopieren oder einfügen.
+.It Strg-Z
+Gelöschten Text zurückholen.
+.It Strg-F, F3
+Suchen, weitersuchen.
+.It Alt-F6
+Nächstes Fenster.
+.It Alt-X
+Beenden.
+.El
+.Sh BEISPIELE
+.Dl edit a:\eautoexec.bat
+.Dl edit *.txt
+.Sh GRENZEN
+Eine Datei darf höchstens 300.000 Byte groß sein.
+Umlaute werden im Zeichensatz 437 von DOS gespeichert, nicht in UTF-8.
+Eine Maus geht nicht.
+.Sh SIEHE AUCH
+.Xr more 1 ,
+.Xr nc 1 ,
+.Xr type 1

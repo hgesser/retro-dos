@@ -1,0 +1,73 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt BZIP2 1
+.Os Retro-DOS
+.Sh NAME
+.Nm bzip2
+.Nd pack or unpack a file in bzip2 format
+.Sh SYNOPSIS
+.Nm
+.Op Fl cdfktv
+.Op Fl 1 No ... Fl 9
+.Op Ar file ...
+.Sh DESCRIPTION
+.Nm
+packs every
+.Ar file
+and replaces it with a smaller one that has the extension
+.Pa .bz2 .
+With
+.Fl d
+it unpacks such files again.
+The names can contain
+.Ql *
+and
+.Ql \&? .
+.Pp
+Without a
+.Ar file
+it packs its input and writes the result to the output, so it also works in a
+pipe.
+.Pp
+.Nm
+usually packs better than
+.Xr gzip 1 ,
+but is slower.
+To pack whole directories, use
+.Xr tar 1 .
+.Sh OPTIONS
+.Bl -tag -width "-1 ... -9"
+.It Fl c
+Write to the output, do not change any files.
+.It Fl d
+Unpack.
+.It Fl f
+Overwrite existing files without asking.
+.It Fl k
+Keep the original file.
+.It Fl t
+Only test whether the packed file is intact.
+.It Fl v
+Show how much space was saved.
+.It Fl 1 No ... Fl 9
+From fast to small, 9 if not given.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+Everything worked.
+.It 1
+At least one file could not be processed.
+.It 2
+An option is wrong.
+.El
+.Sh EXAMPLES
+.Dl bzip2 -v letter.txt
+.Dl bzip2 -d letter.txt.bz2
+.Dl bzip2 -dc list.txt.bz2 \&| more
+.Sh SEE ALSO
+.Xr gzip 1 ,
+.Xr tar 1 ,
+.Xr xz 1 ,
+.Xr zip 1

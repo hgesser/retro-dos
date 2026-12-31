@@ -1,0 +1,84 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt NC 1
+.Os Retro-DOS
+.Sh NAME
+.Nm nc
+.Nd manage files in two panels
+.Sh SYNOPSIS
+.Nm
+.Oo Ar directory
+.Op Ar directory
+.Oc
+.Sh DESCRIPTION
+.Nm
+is a file manager in the style of Norton Commander.
+It shows two directories next to each other.
+Copying and moving goes from one side to the other.
+At the bottom you can type commands as usual.
+.Pp
+With one or two directories
+.Nm
+starts there.
+The language follows the variable
+.Ev LANG .
+.Sh KEYS
+.Bl -tag -width "Alt with a letter"
+.It \&Tab
+Change to the other panel.
+.It Enter
+Open a directory or start a program.
+.It \&Ins
+Mark a file.
+.It +, -, *
+Mark files by a pattern, unmark them, reverse the marks.
+.It F1
+Help.
+.It F2
+User menu.
+.It F3, F4
+View or edit a file.
+.It F5, F6
+Copy or move.
+.It F7, F8
+Create a directory, delete.
+.It F9
+Menu.
+.It F10
+Quit.
+.It Alt-F1, Alt-F2
+Choose the drive on the left or right.
+.It Alt-F7
+Find files.
+.It Alt-F8
+Earlier commands.
+.It Alt-F10
+Tree of the directories.
+.It \&Alt with a letter
+Go to a name.
+.It Ctrl-O
+Hide the panels.
+.It Shift-F9
+Settings, for example for hidden files.
+.El
+.Sh FILES
+.Bl -tag -width "a:\edos\encn.ini"
+.It Pa a:\edos\encn.ini
+Settings, saved when you quit.
+.It Pa a:\edos\encn.mnu
+User menu.
+.It Pa a:\edos\encn.ext
+Which program opens which files.
+.El
+.Sh EXAMPLES
+.Dl nc a:\edos c:\e
+.Sh LIMITATIONS
+There is no mouse, no network and no way to look into archives.
+For programs that send data over the network, which are often also called nc,
+see
+.Xr netcat 1 .
+.Sh SEE ALSO
+.Xr copy 1 ,
+.Xr edit 1 ,
+.Xr move 1

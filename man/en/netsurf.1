@@ -1,0 +1,65 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt NETSURF 1
+.Os Retro-DOS
+.Sh NAME
+.Nm netsurf
+.Nd graphical web browser
+.Sh SYNOPSIS
+.Nm
+.Op Fl w Ar width Fl h Ar height
+.Op Ar file
+.Sh DESCRIPTION
+.Nm
+shows web pages with CSS and tables on the large screen.
+So far it can only open local files.
+Without a
+.Ar file
+it shows a start page.
+The
+.Ar file
+can also be a directory.
+.Sh OPTIONS
+.Bl -tag -width "-w width -h height"
+.It Fl w Ar width Fl h Ar height
+Size of the screen in pixels.
+Without it
+.Nm
+uses the largest one possible.
+.El
+.Sh KEYS
+.Bl -tag -width "Alt-Left, Alt-Right"
+.It Ctrl-L
+Go to the address bar.
+Paths like
+.Pa a:\epage.htm
+work there, too.
+.It F5
+Reload the page.
+.It \&Esc
+Stop loading.
+.It Alt-Left, Alt-Right
+Back and forward.
+.It Page up, Page down
+Scroll, as with the wheel of the mouse.
+.It Ctrl-Q
+Quit.
+.El
+.Sh FILES
+.Bl -tag -width "Ds"
+.It Pa a:\edos\enetsurf
+Files of the browser, such as the start page.
+.It Pa a:\edos\eetc\enetsurf\eChoices
+Settings, if you need any.
+.El
+.Sh EXAMPLES
+.Dl netsurf page.htm
+.Dl netsurf a:\e
+.Sh LIMITATIONS
+There are no pages from the network, no pictures and no JavaScript yet.
+To download a page, use
+.Xr wget 1 .
+.Sh SEE ALSO
+.Xr paint 1 ,
+.Xr wget 1

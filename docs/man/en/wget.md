@@ -107,9 +107,9 @@ Passwords and proxy servers are not supported.
 
 # SEE ALSO
 
-host,
-netsurf,
-ntpdate,
-ping
+[host](host.md),
+[netsurf](netsurf.md),
+[ntpdate](ntpdate.md),
+[ping](ping.md)
 
 Retro-DOS - December 31, 2026

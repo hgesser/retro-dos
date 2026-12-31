@@ -1,0 +1,40 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt CTEST 1
+.Os Retro-DOS
+.Sh NAME
+.Nm ctest
+.Nd die C-Bibliothek testen
+.Sh ÜBERSICHT
+.Nm
+.Op Ar parameter
+.br
+.Nm
+.Cm /i
+.Sh BESCHREIBUNG
+.Nm
+ist für Entwickler gedacht.
+Es zeigt seine
+.Ar parameter
+und die Variable
+.Ev PATH
+so, wie ein Programm sie bekommt, und prüft dann Funktionen der C-Bibliothek:
+Zahlen, Texte, Speicher, Dateien, Zeit und Sprachen.
+Am Ende nennt es die Zahl der Prüfungen und Fehler.
+.Sh OPTIONEN
+.Bl -tag -width "/i"
+.It Cm /i
+Nur nach einem Namen fragen, um die Tastatur zu testen.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Alle Prüfungen waren erfolgreich.
+.It 1
+Es gab Fehler.
+.El
+.Sh BEISPIELE
+.Dl ctest eins \(dqzwei Wörter\(dq
+.Sh SIEHE AUCH
+.Xr hello 1

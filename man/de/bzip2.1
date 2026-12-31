@@ -1,0 +1,74 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt BZIP2 1
+.Os Retro-DOS
+.Sh NAME
+.Nm bzip2
+.Nd eine Datei im Format bzip2 packen oder auspacken
+.Sh ÜBERSICHT
+.Nm
+.Op Fl cdfktv
+.Op Fl 1 No ... Fl 9
+.Op Ar datei ...
+.Sh BESCHREIBUNG
+.Nm
+packt jede
+.Ar datei
+und ersetzt sie durch eine kleinere mit der Endung
+.Pa .bz2 .
+Mit
+.Fl d
+packt es solche Dateien wieder aus.
+Die Namen können
+.Ql *
+und
+.Ql \&?
+enthalten.
+.Pp
+Ohne
+.Ar datei
+packt es seine Eingabe und schreibt das Ergebnis in die Ausgabe, arbeitet also
+auch in einer Pipe.
+.Pp
+.Nm
+packt meistens besser als
+.Xr gzip 1 ,
+ist aber langsamer.
+Ganze Verzeichnisse packt
+.Xr tar 1 .
+.Sh OPTIONEN
+.Bl -tag -width "-1 ... -9"
+.It Fl c
+In die Ausgabe schreiben, keine Dateien ändern.
+.It Fl d
+Auspacken.
+.It Fl f
+Vorhandene Dateien ohne Nachfrage überschreiben.
+.It Fl k
+Die Originaldatei behalten.
+.It Fl t
+Nur prüfen, ob die gepackte Datei in Ordnung ist.
+.It Fl v
+Zeigen, wie viel Platz gespart wurde.
+.It Fl 1 No ... Fl 9
+Von schnell bis klein, ohne Angabe 9.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Alles hat geklappt.
+.It 1
+Mindestens eine Datei ließ sich nicht bearbeiten.
+.It 2
+Eine Option ist falsch.
+.El
+.Sh BEISPIELE
+.Dl bzip2 -v brief.txt
+.Dl bzip2 -d brief.txt.bz2
+.Dl bzip2 -dc liste.txt.bz2 \&| more
+.Sh SIEHE AUCH
+.Xr gzip 1 ,
+.Xr tar 1 ,
+.Xr xz 1 ,
+.Xr zip 1

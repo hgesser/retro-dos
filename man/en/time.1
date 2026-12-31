@@ -1,0 +1,32 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt TIME 1
+.Os Retro-DOS
+.Sh NAME
+.Nm time
+.Nd show or set the time
+.Sh SYNOPSIS
+.Nm
+.Op Ar time
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM.
+It sets the
+.Ar time
+in hours, minutes and seconds, the seconds can be missing.
+Without a
+.Ar time
+it shows the current one and asks for a new one, and Enter changes nothing.
+.Sh EXAMPLES
+.Dl time 15:30
+.Dl time 15:30:05
+.Sh LIMITATIONS
+The Raspberry Pi forgets date and time when it is switched off, unless it has a
+clock with a battery.
+In a network,
+.Xr ntpdate 1
+sets both.
+.Sh SEE ALSO
+.Xr date 1 ,
+.Xr ntpdate 1

@@ -1,0 +1,64 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt NETSURF 1
+.Os Retro-DOS
+.Sh NAME
+.Nm netsurf
+.Nd grafischer Webbrowser
+.Sh ÜBERSICHT
+.Nm
+.Op Fl w Ar breite Fl h Ar höhe
+.Op Ar datei
+.Sh BESCHREIBUNG
+.Nm
+zeigt Webseiten mit CSS und Tabellen auf dem großen Bildschirm.
+Bisher kann es nur lokale Dateien öffnen.
+Ohne
+.Ar datei
+zeigt es eine Startseite.
+Die
+.Ar datei
+kann auch ein Verzeichnis sein.
+.Sh OPTIONEN
+.Bl -tag -width "-w breite -h höhe"
+.It Fl w Ar breite Fl h Ar höhe
+Größe des Bildschirms in Punkten.
+Sonst benutzt
+.Nm
+den größtmöglichen.
+.El
+.Sh TASTEN
+.Bl -tag -width "Ds"
+.It Strg-L
+Zur Adresszeile gehen.
+Auch dort gehen Pfade wie
+.Pa a:\eseite.htm .
+.It F5
+Die Seite neu laden.
+.It \&Esc
+Das Laden abbrechen.
+.It Alt-Links, Alt-Rechts
+Zurück und vor.
+.It Bild auf, Bild ab
+Blättern, wie mit dem Rad der Maus.
+.It Strg-Q
+Beenden.
+.El
+.Sh DATEIEN
+.Bl -tag -width "Ds"
+.It Pa a:\edos\enetsurf
+Dateien des Browsers, etwa die Startseite.
+.It Pa a:\edos\eetc\enetsurf\eChoices
+Einstellungen, wenn du welche brauchst.
+.El
+.Sh BEISPIELE
+.Dl netsurf seite.htm
+.Dl netsurf a:\e
+.Sh GRENZEN
+Seiten aus dem Netzwerk, Bilder und JavaScript gibt es noch nicht.
+Um eine Seite herunterzuladen, nimm
+.Xr wget 1 .
+.Sh SIEHE AUCH
+.Xr paint 1 ,
+.Xr wget 1

@@ -1,0 +1,93 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt GWBASIC 1
+.Os Retro-DOS
+.Sh NAME
+.Nm gwbasic
+.Nd Programme in BASIC schreiben und ausführen
+.Sh ÜBERSICHT
+.Nm
+.Op Fl f
+.Op Fl -lpt Ar datei
+.Op Ar programm
+.Sh BESCHREIBUNG
+.Nm
+ist ein Interpreter für GW-BASIC, das BASIC alter PCs.
+Mit
+.Ar programm
+führt es diese Datei aus, die Endung
+.Pa .bas
+darf fehlen.
+Ohne wartet es auf deine Eingabe.
+.Pp
+Zeilen mit einer Nummer davor werden Teil des Programms, andere werden sofort
+ausgeführt.
+Die wichtigsten Befehle:
+.Bl -tag -width "'LOAD 'name''"
+.It Ql LIST
+Das Programm zeigen.
+.It Ql RUN
+Das Programm starten.
+.It Ql NEW
+Das Programm im Speicher löschen.
+.It Ql LOAD \(dqname\(dq
+Ein Programm laden.
+.It Ql SAVE \(dqname\(dq
+Das Programm speichern.
+.It Ql FILES
+Die Dateien des Verzeichnisses zeigen.
+.It Ql SYSTEM
+Beenden.
+.El
+.Pp
+.Ql SCREEN 1
+ist Grafik mit 320 x 200 Punkten in 4 Farben,
+.Ql SCREEN 2
+mit 640 x 200 in 2 Farben.
+.Nm
+ist immer englisch.
+.Sh OPTIONEN
+.Bl -tag -width "--lpt datei"
+.It Fl f
+Den ganzen Bildschirm statt 25 Zeilen benutzen.
+.It Fl -lpt Ar datei
+Datei für die Ausgabe von
+.Ql LPRINT ,
+sonst
+.Pa LPT1.TXT .
+.It Fl h
+Die Optionen zeigen.
+.El
+.Sh TASTEN
+.Bl -tag -width "F1 bis F10"
+.It F1 bis F10
+Häufige Befehle, F2 ist
+.Ql RUN .
+.It Enter
+Die ganze Zeile unter dem Cursor übernehmen.
+So kannst du auch Zeilen ändern, die schon auf dem Bildschirm stehen.
+.It Strg-C
+Das Programm anhalten, aber in BASIC bleiben.
+.El
+.Sh DATEIEN
+.Bl -tag -width "a:\edos\e*.bas"
+.It Pa a:\edos\e*.bas
+Beispiele: Grafik, Kurven und ein Ratespiel.
+.El
+.Sh BEISPIELE
+.Dl gwbasic a:\edos\egrafik
+.Pp
+Ein kleines Programm:
+.Pp
+.Dl 10 FOR I = 1 TO 10
+.Dl 20 PRINT I, I * I
+.Dl 30 NEXT
+.Dl RUN
+.Sh GRENZEN
+Es gibt keinen Ton, und
+.Ql PAINT
+kennt keine Muster.
+.Sh SIEHE AUCH
+.Xr edit 1 ,
+.Xr paint 1

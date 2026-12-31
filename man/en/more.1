@@ -1,0 +1,39 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt MORE 1
+.Os Retro-DOS
+.Sh NAME
+.Nm more
+.Nd show text page by page
+.Sh SYNOPSIS
+.Nm
+.Op Ar file
+.Sh DESCRIPTION
+.Nm
+shows the text
+.Ar file
+and waits after each page.
+Without a
+.Ar file
+it reads its input, so it also works behind a pipe.
+.Sh KEYS
+.Bl -tag -width "Any other key"
+.It Enter
+Next line.
+.It q, \&Esc
+Quit.
+.It \&Any other key
+Next page.
+.El
+.Sh EXAMPLES
+.Dl more a:\eautoexec.bat
+.Dl dir a:\edos \&| more
+.Sh LIMITATIONS
+.Nm
+cannot go back or search, for this there is
+.Xr less 1 .
+.Sh SEE ALSO
+.Xr find 1 ,
+.Xr less 1 ,
+.Xr type 1

@@ -1,0 +1,54 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt X86 1
+.Os Retro-DOS
+.Sh NAME
+.Nm x86
+.Nd run programs for MS-DOS
+.Sh SYNOPSIS
+.Nm
+.Ar program
+.Op Ar parameters
+.Sh DESCRIPTION
+.Nm
+runs
+.Pa .com
+and
+.Pa .exe
+files that were made for MS-DOS on a PC.
+You do not have to call it yourself: COMMAND.COM does this if a program was not
+made for Retro-DOS.
+.Pp
+.Nm
+executes the instructions of an 80386 one after the other and translates the
+calls of MS-DOS.
+So the programs use the same drives and files as all others.
+Long names appear as short ones, such as
+.Pa LONGNA~1.TXT ,
+see
+.Cm /x
+in
+.Xr dir 1 .
+.Pp
+Programs in text mode work, also those with a DOS extender.
+They find up to 64 MB of memory.
+Ctrl-C ends a program, unless it handles this key itself.
+.Pp
+The variable
+.Ev DOSVER
+changes the version of MS-DOS that programs see.
+Without it this is 6.22.
+.Sh EXIT STATUS
+.Nm
+returns the number of the program, or 1 if it could not be started.
+.Sh EXAMPLES
+.Dl x86 c:\etools\eprogram.exe
+.Dl set DOSVER=5.0
+.Sh LIMITATIONS
+There are no graphics, no sound, no mouse and no coprocessor.
+Resident programs and memory by XMS or EMS do not work.
+.Sh SEE ALSO
+.Xr command 1 ,
+.Xr dir 1 ,
+.Xr set 1

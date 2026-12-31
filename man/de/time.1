@@ -1,0 +1,32 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt TIME 1
+.Os Retro-DOS
+.Sh NAME
+.Nm time
+.Nd die Uhrzeit zeigen oder stellen
+.Sh ÜBERSICHT
+.Nm
+.Op Ar uhrzeit
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM.
+Er stellt die
+.Ar uhrzeit
+in Stunden, Minuten und Sekunden, die Sekunden dürfen fehlen.
+Ohne
+.Ar uhrzeit
+zeigt er die aktuelle und fragt nach einer neuen, Enter ändert nichts.
+.Sh BEISPIELE
+.Dl time 15:30
+.Dl time 15:30:05
+.Sh GRENZEN
+Der Raspberry Pi vergisst Datum und Uhrzeit beim Ausschalten, wenn er keine Uhr
+mit Batterie hat.
+Im Netzwerk stellt
+.Xr ntpdate 1
+beides.
+.Sh SIEHE AUCH
+.Xr date 1 ,
+.Xr ntpdate 1

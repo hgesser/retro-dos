@@ -1,0 +1,96 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt TAR 1
+.Os Retro-DOS
+.Sh NAME
+.Nm tar
+.Nd pack files into an archive and extract them
+.Sh SYNOPSIS
+.Nm
+.Cm c Ns | Ns Cm x Ns | Ns Cm t Ns Oo Cm vkzjJ Oc Ns Cm f Ar archive
+.Op Fl C Ar directory
+.Op Ar file ...
+.Sh DESCRIPTION
+.Nm
+puts files and whole directories into one
+.Ar archive ,
+and gets them out again.
+The first letter says what to do.
+A
+.Ar file
+can contain
+.Ql *
+and
+.Ql \&? .
+.Pp
+When creating an archive, its extension decides how it is packed:
+.Pa .tar
+not at all,
+.Pa .tgz
+or
+.Pa .tar.gz
+with gzip,
+.Pa .tar.bz2
+with bzip2 and
+.Pa .tar.xz
+with xz.
+When reading,
+.Nm
+recognizes this by itself.
+.Pp
+With
+.Ql -
+as
+.Ar archive ,
+.Nm
+writes to the output or reads its input.
+.Sh OPTIONS
+.Bl -tag -width "-C directory"
+.It Cm c
+Create an
+.Ar archive .
+.It Cm x
+Extract all files, or only the given ones.
+.It Cm t
+List the content.
+.It Cm f Ar archive
+Name of the
+.Ar archive .
+.It Cm v
+Name the files while working.
+.It Cm k
+Keep existing files.
+Without it they are overwritten.
+.It Cm z
+Pack with gzip.
+.It Cm j
+Pack with bzip2.
+.It Cm J
+Pack with xz.
+.It Fl 1 No ... Fl 9
+From fast to small.
+.It Fl C Ar directory
+Take the files from this
+.Ar directory ,
+or extract them there.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+Everything worked.
+.It 1
+At least one file could not be processed.
+.It 2
+The archive cannot be read or written, or an option is wrong.
+.El
+.Sh EXAMPLES
+.Dl tar czf letters.tgz letters
+.Dl tar tf letters.tgz
+.Dl tar xf letters.tgz -C d:\ecopy
+.Sh SEE ALSO
+.Xr bzip2 1 ,
+.Xr gzip 1 ,
+.Xr unzip 1 ,
+.Xr xz 1 ,
+.Xr zip 1

@@ -1,0 +1,32 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt RD 1
+.Os Retro-DOS
+.Sh NAME
+.Nm rd ,
+.Nm rmdir
+.Nd ein leeres Verzeichnis löschen
+.Sh ÜBERSICHT
+.Nm
+.Ar pfad
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM.
+Er löscht das Verzeichnis
+.Ar pfad .
+Es muss leer sein und darf nicht das aktuelle Verzeichnis seines Laufwerks sein.
+.Sh BEISPIELE
+.Dl del c:\ealt\e*.*
+.Dl rd c:\ealt
+.Sh GRENZEN
+Auch versteckte Dateien zählen, aber
+.Xr dir 1
+zeigt sie nicht.
+Oft stammen sie von macOS.
+.Xr nc 1
+kann versteckte Dateien zeigen.
+.Sh SIEHE AUCH
+.Xr cd 1 ,
+.Xr del 1 ,
+.Xr md 1

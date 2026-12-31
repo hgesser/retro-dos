@@ -23,17 +23,31 @@ $(MAN_DIR)/$(1)/index.txt: $(wildcard man/$(1)/*.1) man/format.pl
 endef
 $(eval $(foreach l,$(MAN_LANGUAGES),$(call MAN_INDEX,$(l))))
 
+# Other names, such as mkdir for md: a file with only the line ".so md.1"
+MAN_ALIASES := $(shell grep '^\.so ' $(MAN_SOURCES) /dev/null | sed 's/\.1:\.so /:/')
+
+define MAN_ALIAS
+$(MAN_DIR)/$(patsubst man/%,%,$(word 1,$(subst :, ,$(1)))).txt: $(dir $(1))$(word 2,$(subst :, ,$(1)))
+
+endef
+$(eval $(foreach a,$(MAN_ALIASES),$(call MAN_ALIAS,$(a))))
+
 all: $(MAN_PAGES)
 CLEAN_FILES += $(MAN_PAGES)
 
-# The same pages for GitHub. They are in git, so call this after changes in man
+# The same pages for GitHub. They are in git, so call this after changes in man. It
+# also tells which programs have no page yet
 docs:
 	@for l in $(MAN_LANGUAGES); do \
 	    mkdir -p docs/man/$$l && rm -f docs/man/$$l/*.md || exit 1; \
 	    for f in man/$$l/*.1; do \
+	        grep -q '^\.so ' $$f && continue; \
 	        perl man/format.pl markdown $$f > docs/man/$$l/$$(basename $$f .1).md || exit 1; \
 	    done; \
 	    perl man/format.pl markdown-index man/$$l/*.1 > docs/man/$$l/README.md || exit 1; \
 	done
+	@for l in $(MAN_LANGUAGES); do for t in $(notdir $(basename $(TOOL_FILES))); do \
+	    test -e man/$$l/$$t.1 || echo "There is no page man/$$l/$$t.1"; \
+	done; done
 	@echo "docs/man is up to date"
 .PHONY: docs

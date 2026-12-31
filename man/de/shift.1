@@ -1,0 +1,37 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt SHIFT 1
+.Os Retro-DOS
+.Sh NAME
+.Nm shift
+.Nd die Parameter einer Batch-Datei weiterschieben
+.Sh ÜBERSICHT
+.Nm
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM für Batch-Dateien.
+Danach enthält
+.Ql %1 ,
+was vorher in
+.Ql %2
+stand,
+.Ql %2
+enthält
+.Ql %3
+und so weiter.
+So kann eine Batch-Datei mehr als neun Parameter benutzen oder alle
+nacheinander bearbeiten.
+Auch
+.Ql %0
+rückt weiter und enthält dann den ersten Parameter.
+.Sh BEISPIELE
+.Dl :weiter
+.Dl if \(dq%1\(dq==\(dq\(dq goto fertig
+.Dl type %1
+.Dl shift
+.Dl goto weiter
+.Dl :fertig
+.Sh SIEHE AUCH
+.Xr call 1 ,
+.Xr goto 1

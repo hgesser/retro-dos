@@ -78,7 +78,7 @@ Der Text darf bis zu 1 MB groß sein und 32.768 Zeilen haben.
 # SIEHE AUCH
 
 [dir](dir.md),
-find,
-more
+[find](find.md),
+[more](more.md)
 
 Retro-DOS - 31. Dezember 2026

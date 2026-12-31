@@ -1,0 +1,38 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt TYPE 1
+.Os Retro-DOS
+.Sh NAME
+.Nm type
+.Nd show a text file
+.Sh SYNOPSIS
+.Nm
+.Ar file
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM.
+It shows the content of the text
+.Ar file .
+Ctrl-C cancels the output.
+.Xr less 1
+and
+.Xr more 1
+show long texts page by page.
+.Sh EXAMPLES
+.Dl type a:\eautoexec.bat
+.Dl type list.txt \&| sort
+.Sh LIMITATIONS
+.Nm
+stops at the character Ctrl-Z, which marks the end of old text files.
+Umlauts and other special characters only look right in the character set 437
+of DOS, not in UTF-8.
+The name must not contain
+.Ql *
+or
+.Ql \&? .
+.Sh SEE ALSO
+.Xr copy 1 ,
+.Xr edit 1 ,
+.Xr less 1 ,
+.Xr more 1

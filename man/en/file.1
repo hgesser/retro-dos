@@ -1,0 +1,55 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt FILE 1
+.Os Retro-DOS
+.Sh NAME
+.Nm file
+.Nd tell from the content what a file contains
+.Sh SYNOPSIS
+.Nm
+.Op Fl b
+.Op Fl i
+.Op Fl k
+.Ar file ...
+.Sh DESCRIPTION
+.Nm
+looks at the beginning of every
+.Ar file
+and tells what it is, for example a text, an image or an archive.
+The extension of the name does not matter.
+The names can contain
+.Ql *
+and
+.Ql \&? .
+.Pp
+.Nm
+knows a lot of formats.
+This is the program of the same name from Unix, and its messages are always in
+English.
+.Sh OPTIONS
+.Bl -tag -width "--help"
+.It Fl b
+Do not show the names of the files.
+.It Fl i
+Show the type as on the internet, for example
+.Ql text/plain .
+.It Fl k
+Do not stop at the first match.
+.It Fl -help
+Show all options.
+.El
+.Sh FILES
+.Bl -tag -width "a:\edos\emagic.mgc"
+.It Pa a:\edos\emagic.mgc
+The rules for recognizing the formats.
+The variable
+.Ev MAGIC
+can name another file.
+.El
+.Sh EXAMPLES
+.Dl file photo.jpg
+.Dl file c:\edownloads\e*
+.Sh SEE ALSO
+.Xr dir 1 ,
+.Xr type 1

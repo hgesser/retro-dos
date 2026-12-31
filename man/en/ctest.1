@@ -1,0 +1,39 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt CTEST 1
+.Os Retro-DOS
+.Sh NAME
+.Nm ctest
+.Nd test the C library
+.Sh SYNOPSIS
+.Nm
+.Op Ar parameters
+.Nm
+.Cm /i
+.Sh DESCRIPTION
+.Nm
+is for developers.
+It shows its
+.Ar parameters
+and the variable
+.Ev PATH
+as a program receives them, then it checks functions of the C library: numbers,
+texts, memory, files, time and languages.
+In the end it tells the number of checks and errors.
+.Sh OPTIONS
+.Bl -tag -width "/i"
+.It Cm /i
+Only ask for a name, to test the keyboard.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+All checks passed.
+.It 1
+There were errors.
+.El
+.Sh EXAMPLES
+.Dl ctest one \(dqtwo words\(dq
+.Sh SEE ALSO
+.Xr hello 1

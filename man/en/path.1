@@ -1,0 +1,38 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt PATH 1
+.Os Retro-DOS
+.Sh NAME
+.Nm path
+.Nd show or set the directories with programs
+.Sh SYNOPSIS
+.Nm
+.Op Ar directories
+.Nm
+.No \&;
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM.
+It tells in which
+.Ar directories
+COMMAND.COM looks for programs and batch files that are not in the current
+directory.
+There is a semicolon between them.
+Without
+.Ar directories
+it shows the current setting, and with a single semicolon it deletes it.
+.Pp
+The setting is in the variable
+.Ev PATH .
+To keep it, write the command to
+.Pa a:\eautoexec.bat .
+.Sh EXAMPLES
+.Dl path a:\edos;c:\etools
+.Pp
+Add another directory, in a batch file:
+.Pp
+.Dl path %PATH%;c:\egames
+.Sh SEE ALSO
+.Xr command 1 ,
+.Xr set 1

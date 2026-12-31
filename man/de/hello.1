@@ -1,0 +1,25 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt HELLO 1
+.Os Retro-DOS
+.Sh NAME
+.Nm hello
+.Nd ein kleines Beispielprogramm
+.Sh ÜBERSICHT
+.Nm
+.Op Ar parameter
+.Sh BESCHREIBUNG
+.Nm
+zeigt einen Gruß, die Adresse, an der es im Speicher steht, und seine
+.Ar parameter .
+Es ist ein Beispiel für Entwickler: ein Programm, das direkt das BDOS aufruft.
+.Sh RÜCKGABEWERT
+.Nm
+gibt immer 3 zurück, zum Testen von
+.Ql if errorlevel .
+.Sh BEISPIELE
+.Dl hello eins zwei
+.Sh SIEHE AUCH
+.Xr ctest 1 ,
+.Xr if 1

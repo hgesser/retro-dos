@@ -1,0 +1,75 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt NTPDATE 1
+.Os Retro-DOS
+.Sh NAME
+.Nm ntpdate
+.Nd set the clock from the network
+.Sh SYNOPSIS
+.Nm
+.Op Fl q
+.Op Fl w Ar seconds
+.Op Ar server ...
+.Sh DESCRIPTION
+.Nm
+asks a time server on the internet and sets date and time.
+If one
+.Ar server
+does not answer, it tries the next.
+Without a
+.Ar server
+it takes those from
+.Pa ntp.conf .
+.Pp
+Time servers do not know where you are, so
+.Nm
+needs your time zone.
+It is in the variable
+.Ev TZ
+or in the file
+.Pa TZ ,
+written as in Unix:
+.Ql CET-1CEST,M3.5.0,M10.5.0/3
+is the time in Germany with summer time,
+.Ql UTC0
+is the world time.
+.Pp
+.Pa a:\eautoexec.bat
+calls
+.Nm
+at startup.
+.Sh OPTIONS
+.Bl -tag -width "-w seconds"
+.It Fl q
+Only show the time, do not set the clock.
+.It Fl w Ar seconds
+Wait up to so many
+.Ar seconds
+for the network.
+.El
+.Sh FILES
+.Bl -tag -width "a:\edos\eetc\entp.conf"
+.It Pa a:\edos\eetc\entp.conf
+The time servers.
+.It Pa a:\edos\eetc\eTZ
+The time zone.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+The clock is set, or with
+.Fl q
+the time was shown.
+.It 1
+There was no answer, or there is no network.
+.It 2
+An option is wrong.
+.El
+.Sh EXAMPLES
+.Dl ntpdate
+.Dl ntpdate -q pool.ntp.org
+.Sh SEE ALSO
+.Xr date 1 ,
+.Xr host 1 ,
+.Xr time 1

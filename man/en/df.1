@@ -1,0 +1,41 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt DF 1
+.Os Retro-DOS
+.Sh NAME
+.Nm df
+.Nd show the size and free space of drives
+.Sh SYNOPSIS
+.Nm
+.Op Fl h
+.Op Fl k
+.Op Ar drive or file ...
+.Sh DESCRIPTION
+.Nm
+shows for each drive what it is, its size, how much of it is used and how much
+is free.
+With the name of a file it shows the drive where the file is.
+.Sh OPTIONS
+.Bl -tag -width "-h"
+.It Fl h
+Sizes that are easy to read, with K, M, G or T.
+.It Fl k
+Sizes in blocks of 1024 bytes.
+This is the default.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+All drives were shown.
+.It 1
+At least one drive or file does not exist.
+.It 2
+An option is wrong.
+.El
+.Sh EXAMPLES
+.Dl df -h
+.Dl df -h c: d:
+.Sh SEE ALSO
+.Xr dir 1 ,
+.Xr lsusb 1

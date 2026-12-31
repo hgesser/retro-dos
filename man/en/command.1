@@ -1,0 +1,134 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt COMMAND 1
+.Os Retro-DOS
+.Sh NAME
+.Nm command
+.Nd the command interpreter of Retro-DOS
+.Sh SYNOPSIS
+.Nm
+.Op Cm /c Ar command
+.Sh DESCRIPTION
+COMMAND.COM reads commands from the keyboard or from a batch file and runs them.
+It starts together with Retro-DOS and first runs
+.Pa a:\eautoexec.bat .
+.Pp
+Some commands are part of COMMAND.COM:
+.Xr call 1 ,
+.Xr cd 1 ,
+.Xr cls 1 ,
+.Xr color 1 ,
+.Xr copy 1 ,
+.Xr date 1 ,
+.Xr del 1 ,
+.Xr dir 1 ,
+.Xr echo 1 ,
+.Xr exit 1 ,
+.Xr goto 1 ,
+.Xr if 1 ,
+.Xr md 1 ,
+.Xr move 1 ,
+.Xr path 1 ,
+.Xr pause 1 ,
+.Xr prompt 1 ,
+.Xr rd 1 ,
+.Xr rem 1 ,
+.Xr ren 1 ,
+.Xr set 1 ,
+.Xr shift 1 ,
+.Xr time 1 ,
+.Xr type 1
+and
+.Xr ver 1 .
+Everything else is the name of a program or a batch file.
+COMMAND.COM looks for it in the current directory and then in those of
+.Xr path 1 .
+Without an extension it tries
+.Pa .com ,
+.Pa .exe
+and
+.Pa .bat ,
+in this order.
+Programs for MS-DOS run in
+.Xr x86 1 .
+.Pp
+A letter with a colon, such as
+.Ql c: ,
+changes the current drive.
+Upper and lower case make no difference.
+Names with spaces belong in quotation marks.
+.Pp
+Redirections and pipes:
+.Bl -tag -width "'>> file'"
+.It Ql > file
+Write the output to this file, an existing one is replaced.
+.It Ql >> file
+Append the output to this file.
+.It Ql < file
+Read the input from this file.
+.It Ql a \&| b
+The output of a becomes the input of b.
+First a runs to its end, then b starts.
+In between the data is in a file in the directory
+.Ev TEMP ,
+or on drive A:.
+.El
+.Pp
+Batch files are text files with one command per line.
+In front of a command
+.Ql @
+means that it is not shown.
+A line that begins with a colon is a label for
+.Xr goto 1 .
+These are replaced before a line is executed:
+.Bl -tag -width "'%NAME%'"
+.It Ql %0
+Name of the batch file.
+.It Ql %1
+Its first parameter, and so on up to
+.Ql %9 .
+.It Ql %NAME%
+Value of the variable NAME.
+.It Ql %%
+A single percent sign.
+.El
+.Sh OPTIONS
+.Bl -tag -width "/c command"
+.It Cm /c Ar command
+Run only this command and then quit.
+Here
+.Ql %NAME%
+works, too.
+.El
+.Sh KEYS
+.Bl -tag -width "Backspace, Del"
+.It Left, Right
+Move the cursor.
+.It Home, \&End
+Go to the beginning or end of the line.
+.It Backspace, \&Del
+Delete the character in front of the cursor or under it.
+.It Up, Down
+Earlier lines, up to 32.
+.It Tab, Shift-Tab
+Complete a name, next or previous match.
+.It \&Esc
+Clear the line.
+.It Ctrl-C
+Cancel a command or program.
+.El
+.Sh FILES
+.Bl -tag -width "a:\eautoexec.bat"
+.It Pa a:\eautoexec.bat
+Commands that run at startup.
+.El
+.Sh EXAMPLES
+.Dl dir a:\edos \&| sort > list.txt
+.Dl command /c dir c:\e
+.Sh SEE ALSO
+.Xr if 1 ,
+.Xr man 1 ,
+.Xr path 1 ,
+.Xr set 1 ,
+.Xr x86 1

@@ -1,0 +1,93 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt GWBASIC 1
+.Os Retro-DOS
+.Sh NAME
+.Nm gwbasic
+.Nd write and run programs in BASIC
+.Sh SYNOPSIS
+.Nm
+.Op Fl f
+.Op Fl -lpt Ar file
+.Op Ar program
+.Sh DESCRIPTION
+.Nm
+is an interpreter for GW-BASIC, the BASIC of old PCs.
+With a
+.Ar program
+it runs this file, and the extension
+.Pa .bas
+can be missing.
+Without one it waits for your input.
+.Pp
+Lines with a number in front become part of the program, others are executed at
+once.
+The most important commands:
+.Bl -tag -width "'LOAD 'name''"
+.It Ql LIST
+Show the program.
+.It Ql RUN
+Start the program.
+.It Ql NEW
+Delete the program in memory.
+.It Ql LOAD \(dqname\(dq
+Load a program.
+.It Ql SAVE \(dqname\(dq
+Save the program.
+.It Ql FILES
+Show the files of the directory.
+.It Ql SYSTEM
+Quit.
+.El
+.Pp
+.Ql SCREEN 1
+is graphics with 320 x 200 pixels in 4 colors,
+.Ql SCREEN 2
+with 640 x 200 in 2 colors.
+.Nm
+is always in English.
+.Sh OPTIONS
+.Bl -tag -width "--lpt file"
+.It Fl f
+Use the whole screen instead of 25 lines.
+.It Fl -lpt Ar file
+File for the output of
+.Ql LPRINT ,
+normally
+.Pa LPT1.TXT .
+.It Fl h
+Show the options.
+.El
+.Sh KEYS
+.Bl -tag -width "F1 to F10"
+.It F1 to F10
+Often used commands, F2 is
+.Ql RUN .
+.It Enter
+Take the whole line under the cursor, so you can also change lines that are
+already on the screen.
+.It Ctrl-C
+Stop the program, but stay in BASIC.
+.El
+.Sh FILES
+.Bl -tag -width "a:\edos\e*.bas"
+.It Pa a:\edos\e*.bas
+Examples: graphics, curves and a guessing game.
+.El
+.Sh EXAMPLES
+.Dl gwbasic a:\edos\egrafik
+.Pp
+A small program:
+.Pp
+.Dl 10 FOR I = 1 TO 10
+.Dl 20 PRINT I, I * I
+.Dl 30 NEXT
+.Dl RUN
+.Sh LIMITATIONS
+There is no sound, and
+.Ql PAINT
+knows no patterns.
+.Sh SEE ALSO
+.Xr edit 1 ,
+.Xr paint 1

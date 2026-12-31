@@ -1,0 +1,66 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt COPY 1
+.Os Retro-DOS
+.Sh NAME
+.Nm copy
+.Nd copy files
+.Sh SYNOPSIS
+.Nm
+.Ar source
+.Op Ar target
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM.
+It copies the file
+.Ar source
+to
+.Ar target .
+If
+.Ar target
+is a directory, the copy gets the same name there.
+Without a
+.Ar target
+the copy goes to the current directory.
+.Pp
+The
+.Ar source
+can contain
+.Ql *
+and
+.Ql \&? .
+A directory as
+.Ar source
+means all files in it.
+For several files the
+.Ar target
+must be a directory.
+.Pp
+If a file already exists,
+.Nm
+asks: Yes, No or All.
+The copy keeps the date and time of the original.
+.Pp
+As
+.Ar source ,
+.Ql con
+is the keyboard: what you type goes to the file until you enter Ctrl-Z. As
+.Ar target ,
+.Ql con
+is the screen.
+.Sh EXAMPLES
+.Dl copy letter.txt c:\ebackup
+.Dl copy a:\edos\e*.com c:\etools
+.Dl copy con note.txt
+.Sh LIMITATIONS
+.Nm
+does not copy subdirectories, and it skips hidden files.
+For whole directories, pack them with
+.Xr tar 1
+or use
+.Xr nc 1 .
+.Sh SEE ALSO
+.Xr del 1 ,
+.Xr move 1 ,
+.Xr ren 1

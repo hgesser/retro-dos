@@ -1,0 +1,54 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt CD 1
+.Os Retro-DOS
+.Sh NAME
+.Nm cd ,
+.Nm chdir
+.Nd das aktuelle Verzeichnis zeigen oder wechseln
+.Sh ÜBERSICHT
+.Nm
+.Op Ar pfad
+.br
+.Nm
+.Ar laufwerk Ns \&:
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM.
+Er wechselt in das Verzeichnis
+.Ar pfad .
+Ohne
+.Ar pfad
+zeigt er das aktuelle Verzeichnis.
+.Pp
+Jedes Laufwerk hat sein eigenes aktuelles Verzeichnis.
+Steht im
+.Ar pfad
+ein anderes Laufwerk, wechselt
+.Nm
+das Verzeichnis dort, aber nicht das aktuelle Laufwerk.
+Um das Laufwerk zu wechseln, tippst du seinen Buchstaben mit einem Doppelpunkt,
+zum Beispiel
+.Ql c: .
+.Pp
+.Ql ..
+ist das Verzeichnis darüber.
+Das Leerzeichen vor
+.Ql ..
+und
+.Ql \e
+darf fehlen.
+.Sh BEISPIELE
+.Dl cd \edos
+.Dl cd ..
+.Dl cd \(dqc:\emeine dateien\(dq
+.Pp
+In ein Verzeichnis auf einem anderen Laufwerk wechseln:
+.Pp
+.Dl c:
+.Dl cd \espiele
+.Sh SIEHE AUCH
+.Xr dir 1 ,
+.Xr md 1 ,
+.Xr rd 1

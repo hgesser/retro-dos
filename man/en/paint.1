@@ -1,0 +1,44 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt PAINT 1
+.Os Retro-DOS
+.Sh NAME
+.Nm paint
+.Nd draw with the mouse
+.Sh SYNOPSIS
+.Nm
+.Op Ar width Ns x Ns Ar height
+.Sh DESCRIPTION
+.Nm
+is a simple drawing program for testing graphics and mouse.
+It uses the largest screen possible, or at most the size that you give.
+At the top you choose a color and see the brush.
+.Sh KEYS
+.Bl -tag -width "Right button"
+.It Left button
+Draw, or choose a color.
+.It Right button
+Erase.
+.It Wheel, +, -
+Size of the brush.
+.It c
+Clear the picture.
+.It \&Esc
+Quit.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+You have quit
+.Nm .
+.It 1
+There is no screen or not enough memory, or the size is wrong.
+.El
+.Sh EXAMPLES
+.Dl paint
+.Dl paint 1024x768
+.Sh LIMITATIONS
+Pictures cannot be saved.
+.Sh SEE ALSO
+.Xr gwbasic 1

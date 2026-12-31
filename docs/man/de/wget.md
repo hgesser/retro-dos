@@ -110,9 +110,9 @@ Passwörter und Proxy-Server werden nicht unterstützt.
 
 # SIEHE AUCH
 
-host,
-netsurf,
-ntpdate,
-ping
+[host](host.md),
+[netsurf](netsurf.md),
+[ntpdate](ntpdate.md),
+[ping](ping.md)
 
 Retro-DOS - 31. Dezember 2026

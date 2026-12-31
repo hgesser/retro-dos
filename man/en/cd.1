@@ -1,0 +1,51 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt CD 1
+.Os Retro-DOS
+.Sh NAME
+.Nm cd ,
+.Nm chdir
+.Nd show or change the current directory
+.Sh SYNOPSIS
+.Nm
+.Op Ar path
+.Nm
+.Ar drive Ns \&:
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM.
+It changes to the directory
+.Ar path .
+Without a
+.Ar path
+it shows the current directory.
+.Pp
+Every drive has its own current directory.
+.Nm
+with a different drive in the
+.Ar path
+changes the directory of that drive, but not the current drive.
+To change the drive, type its letter with a colon, for example
+.Ql c: .
+.Pp
+.Ql ..
+is the directory above.
+The space before
+.Ql ..
+and
+.Ql \e
+can be missing.
+.Sh EXAMPLES
+.Dl cd \edos
+.Dl cd ..
+.Dl cd \(dqc:\emy files\(dq
+.Pp
+Change to a directory on another drive:
+.Pp
+.Dl c:
+.Dl cd \egames
+.Sh SEE ALSO
+.Xr dir 1 ,
+.Xr md 1 ,
+.Xr rd 1

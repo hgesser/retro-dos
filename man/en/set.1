@@ -1,0 +1,67 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt SET 1
+.Os Retro-DOS
+.Sh NAME
+.Nm set
+.Nd show or change variables
+.Sh SYNOPSIS
+.Nm
+.Oo
+.Ar name Ns = Ns
+.Op Ar value
+.Oc
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM.
+It gives the variable
+.Ar name
+a
+.Ar value .
+Without a
+.Ar value
+after the equals sign it deletes the variable.
+.Nm
+alone shows all variables.
+.Pp
+Programs get a copy of all variables.
+Batch files use the value with
+.Ql %NAME% .
+The names are always in upper case, and spaces after the equals sign belong to
+the value.
+.Pp
+These have a meaning in Retro-DOS:
+.Bl -tag -width "COMSPEC"
+.It Ev LANG
+Language of the messages:
+.Ql de
+for German, otherwise English.
+.It Ev PATH
+Directories with programs, see
+.Xr path 1 .
+.It Ev PROMPT
+Text in front of the cursor, see
+.Xr prompt 1 .
+.It Ev TEMP
+Directory for temporary files.
+.It Ev COMSPEC
+Path of COMMAND.COM.
+.It Ev TZ
+Time zone, see
+.Xr ntpdate 1 .
+.It Ev DOSVER
+Version of MS-DOS that
+.Xr x86 1
+reports to programs.
+.El
+.Pp
+To set a variable at every start, write the command to
+.Pa a:\eautoexec.bat .
+.Sh EXAMPLES
+.Dl set LANG=de
+.Dl set TEMP=c:\etemp
+.Sh SEE ALSO
+.Xr command 1 ,
+.Xr path 1 ,
+.Xr prompt 1

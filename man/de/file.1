@@ -1,0 +1,56 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt FILE 1
+.Os Retro-DOS
+.Sh NAME
+.Nm file
+.Nd am Inhalt erkennen, was eine Datei enthält
+.Sh ÜBERSICHT
+.Nm
+.Op Fl b
+.Op Fl i
+.Op Fl k
+.Ar datei ...
+.Sh BESCHREIBUNG
+.Nm
+sieht sich den Anfang jeder
+.Ar datei
+an und sagt, was sie ist, zum Beispiel ein Text, ein Bild oder ein Archiv.
+Die Endung des Namens spielt keine Rolle.
+Die Namen können
+.Ql *
+und
+.Ql \&?
+enthalten.
+.Pp
+.Nm
+kennt sehr viele Formate.
+Es ist das gleichnamige Programm aus Unix, und seine Meldungen sind immer
+englisch.
+.Sh OPTIONEN
+.Bl -tag -width "--help"
+.It Fl b
+Die Namen der Dateien nicht zeigen.
+.It Fl i
+Den Typ wie im Internet zeigen, zum Beispiel
+.Ql text/plain .
+.It Fl k
+Nicht beim ersten Treffer aufhören.
+.It Fl -help
+Alle Optionen zeigen.
+.El
+.Sh DATEIEN
+.Bl -tag -width "a:\edos\emagic.mgc"
+.It Pa a:\edos\emagic.mgc
+Die Regeln, nach denen die Formate erkannt werden.
+Die Variable
+.Ev MAGIC
+kann eine andere Datei nennen.
+.El
+.Sh BEISPIELE
+.Dl file foto.jpg
+.Dl file c:\edownloads\e*
+.Sh SIEHE AUCH
+.Xr dir 1 ,
+.Xr type 1

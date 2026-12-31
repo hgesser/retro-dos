@@ -1,0 +1,45 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt MOVE 1
+.Os Retro-DOS
+.Sh NAME
+.Nm move
+.Nd Dateien und Verzeichnisse verschieben
+.Sh ÜBERSICHT
+.Nm
+.Ar quelle Ar ziel
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM.
+Er verschiebt die Datei oder das Verzeichnis
+.Ar quelle .
+Ist das
+.Ar ziel
+ein Verzeichnis, bleibt der Name dort gleich.
+Sonst ist das
+.Ar ziel
+der neue Name.
+.Pp
+Die
+.Ar quelle
+kann
+.Ql *
+und
+.Ql \&?
+enthalten, dann verschiebt
+.Nm
+die passenden Dateien, aber keine Verzeichnisse, und das
+.Ar ziel
+muss ein Verzeichnis sein.
+Gibt es eine Datei schon, fragt
+.Nm
+nach: Ja, Nein oder Alle.
+.Sh BEISPIELE
+.Dl move *.txt c:\etexte
+.Dl move c:\ealt c:\earchiv\ealt
+.Sh GRENZEN
+Verzeichnisse lassen sich nur innerhalb eines Laufwerks verschieben.
+.Sh SIEHE AUCH
+.Xr copy 1 ,
+.Xr ren 1
