@@ -77,7 +77,8 @@ of MS-DOS (`int 21h`), our own start at 100h.
   `autoexec.bat` at startup
 - Others: `cls`, `color`, `date`, `exit`, `path`, `prompt`, `set`, `time`, `ver`
 - Redirections and pipes: `<`, `>`, `>>` and `|`
-- Line editor with earlier commands (arrow keys) and name completion (Tab)
+- Line editor with earlier commands (arrow keys) and completion with Tab: files,
+  programs from `PATH`, and pages after `man`
 - Environment variables, Ctrl-C to cancel
 
 ### Languages

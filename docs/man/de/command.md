@@ -140,6 +140,11 @@ Auf, Ab
 Tab, Umschalt-Tab
 
 > Einen Namen ergänzen, nächster oder voriger Treffer.
+> Aus dem ersten Wort wird ein Programm aus dem aktuellen Verzeichnis oder aus
+> `PATH`,
+> aus einem Wort nach
+> [man](man.md)
+> der Name einer Hilfeseite, sonst eine Datei oder ein Verzeichnis.
 
 Esc
 

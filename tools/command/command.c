@@ -974,7 +974,9 @@ static void date_time_command(const char *args, int is_date)
 
 // ---- Environment variables ----
 
-static char env[ENV_SIZE];              // for the layout see bdos.h
+// The place where the BDOS has put them, so that it finds PATH and LANG when Tab is
+// pressed. For the layout see bdos.h
+static char *env;
 
 static char upper(char c)
 {
@@ -1685,8 +1687,7 @@ uint64_t dos_main(const char *args, const char *own_env)
     char raw[LINE_SIZE], text[LINE_SIZE];
 
     bdos_call(0x33, BREAK_HANDLE);
-    for (int i = 0; i < ENV_SIZE; i++)
-        env[i] = own_env[i];
+    env = (char *)own_env;
     __environment = env;                // "set LANG=de" takes effect at once
     if (!get_env("PATH")) set_env("PATH", "A:\\DOS");
     if (!get_env("COMSPEC")) set_env("COMSPEC", "A:\\DOS\\COMMAND.COM");

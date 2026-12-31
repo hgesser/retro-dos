@@ -157,6 +157,7 @@ uint64_t run_user(uint64_t entry, uint64_t stack_top, const char *args,
 int exec(const char *name, const char *args, const char *env);
 uint64_t exec_code(void);
 unsigned exec_level(void);     // number of loaded programs
+const char *exec_environment(void);   // variables of the running program
 int *exec_handles_break(void); // program handles Ctrl-C itself
 [[noreturn]] void exit_user(uint64_t code);
 

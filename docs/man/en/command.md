@@ -139,6 +139,11 @@ Up, Down
 Tab, Shift-Tab
 
 > Complete a name, next or previous match.
+> The first word becomes a program from the current directory or from
+> `PATH`,
+> a word after
+> [man](man.md)
+> the name of a page, any other a file or directory.
 
 Esc
 

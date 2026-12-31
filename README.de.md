@@ -82,7 +82,8 @@ sind die von MS-DOS (`int 21h`), ab 100h folgen eigene.
   `autoexec.bat` beim Start
 - Sonstiges: `cls`, `color`, `date`, `exit`, `path`, `prompt`, `set`, `time`, `ver`
 - Umleitungen und Pipes: `<`, `>`, `>>` und `|`
-- Zeileneditor mit früheren Befehlen (Pfeiltasten) und Ergänzen von Namen (Tab)
+- Zeileneditor mit früheren Befehlen (Pfeiltasten) und Ergänzen mit Tab: Dateien,
+  Programme aus `PATH` und Hilfeseiten nach `man`
 - Umgebungsvariablen, Abbruch mit Strg-C
 
 ### Sprachen

@@ -153,6 +153,11 @@ unsigned exec_level(void)
     return level;
 }
 
+const char *exec_environment(void)
+{
+    return environments[level];
+}
+
 int *exec_handles_break(void)
 {
     return &handles_break[level];

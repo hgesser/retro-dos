@@ -6,7 +6,7 @@
 //   Home, End             to the start, to the end
 //   Backspace, Del        delete the character left of or under the cursor
 //   Up, Down              earlier lines
-//   Tab, Shift+Tab        complete names, next and previous
+//   Tab, Shift+Tab        complete names, next and previous, see complete.c
 //   Esc                   clear the line
 
 #include "bios.h"

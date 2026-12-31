@@ -113,6 +113,11 @@ Delete the character in front of the cursor or under it.
 Earlier lines, up to 32.
 .It Tab, Shift-Tab
 Complete a name, next or previous match.
+The first word becomes a program from the current directory or from
+.Ev PATH ,
+a word after
+.Xr man 1
+the name of a page, any other a file or directory.
 .It \&Esc
 Clear the line.
 .It Ctrl-C
