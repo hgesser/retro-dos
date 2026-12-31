@@ -685,6 +685,7 @@ static void pi5_init(void)
 
 static void pi5_find_devices(void)
 {
+    common_full_speed();
     common_print_speed();
     pi5_sd_init();
     pi5_net_stop();

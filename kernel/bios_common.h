@@ -52,4 +52,5 @@ uint32_t common_sd_medium(void);    // number of the card, 0 = none
 int  common_find_mac(uint8_t *mac);
 void common_print_mac(const uint8_t *mac);
 
+void common_full_speed(void);       // let the processor run as fast as it may
 void common_print_speed(void);      // current clock of the processor

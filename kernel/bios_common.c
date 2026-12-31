@@ -115,6 +115,28 @@ int ramdisk_write(uint32_t block, const void *buf)
     return 0;
 }
 
+// Without this the firmware runs the processor slowly, at 600 MHz on the Pi 4 and at
+// 1500 MHz on the Pi 5. Newer firmware waits for up to a minute after the start before it
+// does so (initial_turbo in config.txt). If it gets too hot, the firmware still slows it
+// down by itself
+void common_full_speed(void)
+{
+    uint32_t fastest = mbox_tag(TAG_CLOCK_MAX, CLOCK_ARM, 0);
+    if (fastest) {
+        mbox[0] = 9*4;
+        mbox[1] = 0;
+        mbox[2] = TAG_SET_CLOCK;
+        mbox[3] = 12;
+        mbox[4] = 0;
+        mbox[5] = CLOCK_ARM;
+        mbox[6] = fastest;
+        mbox[7] = 0;                    // raise the voltage to match
+        mbox[8] = 0;
+        if (mbox_call() && mbox[6]) return;
+    }
+    log_text(LOG_NOTICE, "system", "the firmware does not change the clock");
+}
+
 // Not what is configured, but what the firmware is measuring right now
 void common_print_speed(void)
 {

@@ -324,32 +324,13 @@ static int pi4_start_core(unsigned n)
     return n == 1 ? 0 : ERR_NOT_FOUND;  // it is on its way already
 }
 
-// After boot the firmware runs the processor slowly, at 600 MHz on the Pi 4,
-// until someone asks for more. If it gets too hot, the firmware slows it down
-// by itself
-static void clock_up(void)
-{
-    uint32_t fastest = mbox_tag(TAG_CLOCK_MAX, CLOCK_ARM, 0);
-    if (!fastest) return;
-    mbox[0] = 9*4;
-    mbox[1] = 0;
-    mbox[2] = 0x00038002;           // set clock
-    mbox[3] = 12;
-    mbox[4] = 0;
-    mbox[5] = CLOCK_ARM;
-    mbox[6] = fastest;
-    mbox[7] = 0;                    // raise the voltage to match
-    mbox[8] = 0;
-    mbox_call();
-}
-
 void pi4_init()
 {
     mbox_init(MBOX_BASE, 0);
     pi4_uart_init();
     screen_init();
     memory_init();
-    clock_up();
+    common_full_speed();
 }
 
 static void pi4_find_devices(void)
