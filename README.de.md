@@ -171,16 +171,15 @@ Unterstützung für andere Pi-Modelle.
 
 ### Webbrowser
 
-Geplant ist eine Portierung des Browsers [NetSurf](https://www.netsurf-browser.org/), in
-Stufen:
+Eine Portierung des Browsers [NetSurf](https://www.netsurf-browser.org/), in Stufen:
 
 | Stufe | Inhalt | Stand |
 |---|---|---|
 | 1 | Grafik mit allen Pixeln des Monitors, Maus (`paint`) | läuft auf dem Pi 500 |
 | 2 | NetSurf zeigt eine lokale Seite mit CSS und Tabellen | läuft auf dem Pi 500 |
 | 3 | Bilder: PNG, JPEG, GIF, WebP, BMP, ICO, einfache SVG | läuft auf dem Pi 500 |
-| 4 | Seiten aus dem Netz mit HTTP und HTTPS, Links, Formulare, Cookies | läuft in QEMU (HTTPS nur in einer Testversion), auf dem Pi noch nicht getestet |
-| 5 | Schriften, Lesezeichen, Downloads | |
+| 4 | Seiten aus dem Netz mit HTTP und HTTPS, Links, Formulare, Cookies | läuft auf dem Pi 500 |
+| 5 | glatte Schriften, Zoom, Lesezeichen, Downloads | läuft in QEMU, auf dem Pi noch nicht getestet |
 
 `netsurf example.com` öffnet eine Webseite, `netsurf` allein eine Startseite mit Links zu
 Testseiten, `netsurf seite.htm` eine Datei, `netsurf foto.jpg` ein Bild, `netsurf a:\` ein
@@ -188,8 +187,20 @@ Verzeichnis. All das geht auch in der Adresszeile. Namen ohne `http://` oder `ht
 bekommen `https://`, IP-Adressen, Namen ohne Punkt und solche mit Port aber `http://`.
 Tasten: Strg-Q beendet, Strg-L springt in die
 Adresszeile, F5 lädt die Seite neu, Esc bricht das Laden ab, Alt-Links und Alt-Rechts
-blättern zurück und vorwärts. Mit `set LANG=de` spricht er Deutsch. Er benutzt den ganzen
-Bildschirm, `-w 800 -h 600` macht ihn kleiner. JavaScript gibt es nicht, manche
+blättern zurück und vorwärts, F3 und F4 machen die Seite kleiner und größer, F2 stellt die
+normale Größe wieder her. Mit `set LANG=de` spricht er Deutsch. Er benutzt den ganzen
+Bildschirm, `-w 800 -h 600` macht ihn kleiner.
+
+Strg-D setzt ein Lesezeichen für die Seite oder entfernt es, Strg-B zeigt sie an. Sie
+stehen in `\dos\etc\netsurf\bookmarks.htm`. Dateien, die der Browser nicht anzeigen kann,
+etwa Archive, speichert er im aktuellen Verzeichnis. Strg-S speichert auch die Seite oder
+das Bild auf dem Schirm, Esc bricht ab. Weil Laufwerk A: beim Ausschalten alles vergisst,
+nimm besser ein anderes, zum Beispiel in der `autoexec.bat`:
+
+    set BOOKMARKS=d:\bookmarks.htm
+    set DOWNLOADS=d:\dateien
+
+JavaScript gibt es nicht, manche
 Seiten bleiben deshalb leer oder unvollständig. Cookies und Anmeldungen sind nach dem
 Beenden vergessen. HTTPS braucht die Zufallszahlen des Pi, geht also nicht in QEMU, und
 für die Prüfung der Zertifikate das richtige Datum (`ntpdate`). Seine übrigen
@@ -348,6 +359,8 @@ seriellen Anschlüsse. Die Ziffern 123 am Anfang sind seine ersten Lebenszeichen
 | Webbrowser: NetSurf 3.13 von den NetSurf-Entwicklern | [netsurf-browser.org](https://www.netsurf-browser.org/) | nur GPL 2, seine Bibliotheken MIT | [`libs/netsurf`](libs/README.md) |
 | Bilder: libpng 1.6.59 von Cosmin Truta, Glenn Randers-Pehrson und anderen | [libpng.org](http://www.libpng.org/pub/png/libpng.html) | libpng-Lizenz | [`libs/png`](libs/README.md) |
 | Bilder: libjpeg-turbo 3.2.2 von der Independent JPEG Group, D. R. Commander und anderen | [libjpeg-turbo.org](https://libjpeg-turbo.org) | IJG-Lizenz, 3-Klausel-BSD | [`libs/jpeg`](libs/README.md) |
+| Schriften: FreeType 2.15.0 von David Turner, Robert Wilhelm, Werner Lemberg und anderen | [freetype.org](https://freetype.org/) | GPL ab 2 oder FreeType-Lizenz | [`libs/freetype`](libs/README.md) |
+| Schriften: DejaVu 2.37 von Bitstream, Tavmjong Bah und den DejaVu-Entwicklern | [dejavu-fonts.github.io](https://dejavu-fonts.github.io/) | Bitstream-Vera-Lizenz, Änderungen gemeinfrei | [`libs/netsurf/res/fonts`](libs/netsurf/res/fonts/license.txt) |
 | Bilder: libwebp 1.6.0 von Google | [developers.google.com/speed/webp](https://developers.google.com/speed/webp) | 3-Klausel-BSD | [`libs/webp`](libs/README.md) |
 | Kompression: zlib 1.4 von Jean-loup Gailly und Mark Adler | [zlib.net](https://zlib.net) | zlib-Lizenz | [`libs/zlib`](libs/README.md) |
 | Kompression: bzip2 1.0.8 von Julian Seward | [sourceware.org/bzip2](https://sourceware.org/bzip2/) | nach Art von BSD | [`libs/bzip2`](libs/README.md) |
@@ -403,7 +416,7 @@ jeder späteren Version, siehe [`LICENSE`](LICENSE). Es gibt keinerlei Garantie.
 Das gilt für alles in diesem Repository außer den übernommenen Teilen. Diese
 behalten die Lizenzen aus der Tabelle oben. In ihren Ordnern (`tools/edit`,
 `tools/gwbasic`, `tools/nc`, `tools/netcat`, `tools/httpserv`, `tools/ircjr`,
-`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic`, `libs/png`, `libs/jpeg`, `libs/webp` und den Bibliotheken in `libs/netsurf`) stehen auch unsere Änderungen und
+`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic`, `libs/png`, `libs/jpeg`, `libs/webp`, `libs/freetype` und den Bibliotheken in `libs/netsurf`) stehen auch unsere Änderungen und
 Ergänzungen unter der Lizenz des Ordners. Die Schriften, die Listen in `ids`
 und die Zertifikate in `etc/ssl` behalten ebenfalls ihre eigenen Lizenzen.
 `libs/mtcp` ist von uns, steht aber wie die Programme aus mTCP, die es benutzen,

@@ -163,15 +163,15 @@ for other Pi models.
 
 ### Web browser
 
-A port of the browser [NetSurf](https://www.netsurf-browser.org/) is planned, in stages:
+A port of the browser [NetSurf](https://www.netsurf-browser.org/) in stages:
 
 | Stage | Content | State |
 |---|---|---|
 | 1 | graphics with all pixels of the monitor, mouse (`paint`) | works on the Pi 500 |
 | 2 | NetSurf shows a local page with CSS and tables | works on the Pi 500 |
 | 3 | images: PNG, JPEG, GIF, WebP, BMP, ICO, simple SVG | works on the Pi 500 |
-| 4 | pages from the network with HTTP and HTTPS, links, forms, cookies | works in QEMU (HTTPS only in a test version), not tested on a Pi yet |
-| 5 | fonts, bookmarks, downloads | |
+| 4 | pages from the network with HTTP and HTTPS, links, forms, cookies | works on the Pi 500 |
+| 5 | smooth fonts, zoom, bookmarks, downloads | works in QEMU, not tested on a Pi yet |
 
 `netsurf example.com` opens a web page, `netsurf` alone a start page with links to test
 pages, `netsurf page.htm` a file, `netsurf photo.jpg` a picture, `netsurf a:\` a
@@ -179,8 +179,19 @@ directory. All of this works in the address bar, too. Names without `http://` or
 `https://` get `https://`, but IP addresses, names without a dot and those with a port
 get `http://`.
 Keys: Ctrl-Q quits, Ctrl-L goes to the address bar, F5 reloads the page, Esc stops
-loading, Alt-Left and Alt-Right go back and forward. With `set LANG=de` it speaks
+loading, Alt-Left and Alt-Right go back and forward, F3 and F4 make the page smaller and
+larger, F2 brings back the normal size. With `set LANG=de` it speaks
 German. It uses the whole screen, `-w 800 -h 600` makes it smaller.
+
+Ctrl-D adds the page to the bookmarks or removes it, Ctrl-B shows them. They are in
+`\dos\etc\netsurf\bookmarks.htm`. Files that the browser cannot show, such as archives,
+are saved in the current directory, Ctrl-S also saves the page or picture on the screen,
+Esc cancels. Because drive A: forgets everything when the power goes off, better use
+another drive, for example in `autoexec.bat`:
+
+    set BOOKMARKS=d:\bookmarks.htm
+    set DOWNLOADS=d:\files
+
 There is no JavaScript, so some pages stay empty or incomplete. Cookies and logins are
 forgotten when you quit. HTTPS needs the random numbers of the Pi, so it does not work in
 QEMU, and the right date to check certificates (`ntpdate`). Its other files are in `\dos\netsurf`, a file
@@ -333,6 +344,8 @@ four USB buses, because the RP1 has two controllers.
 | Web browser: NetSurf 3.13 by the NetSurf developers | [netsurf-browser.org](https://www.netsurf-browser.org/) | GPL 2 only, its libraries MIT | [`libs/netsurf`](libs/README.md) |
 | Pictures: libpng 1.6.59 by Cosmin Truta, Glenn Randers-Pehrson and others | [libpng.org](http://www.libpng.org/pub/png/libpng.html) | libpng license | [`libs/png`](libs/README.md) |
 | Pictures: libjpeg-turbo 3.2.2 by the Independent JPEG Group, D. R. Commander and others | [libjpeg-turbo.org](https://libjpeg-turbo.org) | IJG license, 3-clause BSD | [`libs/jpeg`](libs/README.md) |
+| Fonts: FreeType 2.15.0 by David Turner, Robert Wilhelm, Werner Lemberg and others | [freetype.org](https://freetype.org/) | GPL 2 or later, or FreeType license | [`libs/freetype`](libs/README.md) |
+| Fonts: DejaVu 2.37 by Bitstream, Tavmjong Bah and the DejaVu developers | [dejavu-fonts.github.io](https://dejavu-fonts.github.io/) | Bitstream Vera license, changes public domain | [`libs/netsurf/res/fonts`](libs/netsurf/res/fonts/license.txt) |
 | Pictures: libwebp 1.6.0 by Google | [developers.google.com/speed/webp](https://developers.google.com/speed/webp) | 3-clause BSD | [`libs/webp`](libs/README.md) |
 | Compression: zlib 1.4 by Jean-loup Gailly and Mark Adler | [zlib.net](https://zlib.net) | zlib license | [`libs/zlib`](libs/README.md) |
 | Compression: bzip2 1.0.8 by Julian Seward | [sourceware.org/bzip2](https://sourceware.org/bzip2/) | BSD-style | [`libs/bzip2`](libs/README.md) |
@@ -388,7 +401,7 @@ version, see [`LICENSE`](LICENSE). It comes without any warranty.
 This covers everything in this repository except the parts taken from others.
 They keep the licenses from the table above. In their directories (`tools/edit`,
 `tools/gwbasic`, `tools/nc`, `tools/netcat`, `tools/httpserv`, `tools/ircjr`,
-`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic`, `libs/png`, `libs/jpeg`, `libs/webp` and the libraries in `libs/netsurf`) our changes and additions are under the
+`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic`, `libs/png`, `libs/jpeg`, `libs/webp`, `libs/freetype` and the libraries in `libs/netsurf`) our changes and additions are under the
 license of the directory as well. The fonts, the lists in `ids` and the
 certificates in `etc/ssl` also keep their own licenses. `libs/mtcp` is ours, but
 under GPL 3 or later like the programs from mTCP that use it.

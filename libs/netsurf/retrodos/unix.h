@@ -14,5 +14,8 @@ void unix_set_resources(const char *path);
 // frees the result
 char *unix_path_to_url(const char *path, const char *charset);
 
+// Our messages are in CP437, NetSurf wants UTF-8. Valid until the next call
+const char *unix_message(const char *text);
+
 // For files from here, not for links in pages: is this a path of DOS with a drive?
 int unix_is_dos_path(const char *s);

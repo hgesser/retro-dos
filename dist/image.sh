@@ -122,6 +122,7 @@ for f in libcss libdom libhubbub libnsbmp libnsfb libnsgif libnsutils libparseru
     cat libs/netsurf/$f/COPYING
     printf '\n\n'
 done > "$l/netsurf-libraries.txt"
+cp -X  libs/netsurf/res/fonts/license.txt "$l/dejavu.txt"
 cp -X  libs/png/LICENSE         "$l/libpng.txt"
 cat libs/jpeg/LICENSE.md libs/jpeg/README.ijg > "$l/libjpeg.txt"
 cat libs/webp/COPYING libs/webp/PATENTS > "$l/libwebp.txt"

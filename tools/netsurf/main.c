@@ -18,15 +18,19 @@
 #include <libnsfb_plot.h>
 
 #include "utils/errors.h"
+#include "utils/nsoption.h"
 #include "utils/nsurl.h"
 #include "netsurf/browser.h"
 #include "netsurf/browser_window.h"
 #include "netsurf/fetch.h"
+#include "netsurf/netsurf.h"
 #include "desktop/browser_history.h"
+#include "desktop/gui_table.h"
 #include "framebuffer/fetch.h"
 #include "framebuffer/gui.h"
 #include "framebuffer/fbtk.h"
 
+#include "retrodos/download.h"
 #include "retrodos/keys.h"
 #include "retrodos/unix.h"
 
@@ -42,7 +46,12 @@ static void usage(void)
            "Without -w and -h it uses the largest screen possible. It shows\n"
            "HTML, text, and pictures in PNG, JPEG, GIF, WebP, BMP, ICO and SVG.\n\n"
            "Ctrl-Q: quit, Ctrl-L: address bar, F5: reload, Esc: stop,\n"
-           "Alt-Left and Alt-Right: back and forward\n");
+           "Alt-Left and Alt-Right: back and forward,\n"
+           "F3 and F4: smaller and larger, F2: normal size,\n"
+           "Ctrl-D: add or remove a bookmark, Ctrl-B: show the bookmarks,\n"
+           "Ctrl-S: save the page or picture\n\n"
+           "Files are saved in the current directory, or in that from DOWNLOADS. The\n"
+           "variable BOOKMARKS can contain the name of another file for them.\n");
 }
 
 // ---- Addresses ----
@@ -108,6 +117,25 @@ nserror netsurf_address(const char *s, nsurl **url)
     nserror error = nsurl_create(address ? address : s, url);
     free(address);
     free(utf8);
+    return error;
+}
+
+// ---- Settings ----
+
+// gui.c calls these two instead of netsurf_register and nsoption_init, see build.mk
+nserror netsurf_tables(struct netsurf_table *table)
+{
+    table->download = download_table;
+    return netsurf_register(table);
+}
+
+// Most pages expect that normal text is 16 pixels high. The file Choices, which NetSurf
+// reads afterwards, can change that
+nserror netsurf_options(nsoption_set_default_t *defaults, struct nsoption_s **options,
+                        struct nsoption_s **usual)
+{
+    nserror error = nsoption_init(defaults, options, usual);
+    if (error == NSERROR_OK) nsoption_set_int(font_size, 120);
     return error;
 }
 
@@ -178,6 +206,15 @@ int __wrap_fbtk_keycode_to_ucs4(int code, fbtk_modifier_type modifiers)
                                  : __real_fbtk_keycode_to_ucs4(code, modifiers);
 }
 
+// step = 0: normal size
+static void zoom(struct gui_window *w, float step)
+{
+    char text[20];
+    browser_window_set_scale(w->bw, step ? step : 1, step == 0);
+    snprintf(text, sizeof text, "%.0f %%", browser_window_get_scale(w->bw) * 100);
+    show_message(text);
+}
+
 int netsurf_shortcut(int c, int scan, int modifiers)
 {
     struct gui_window *w = window_list;
@@ -185,10 +222,22 @@ int netsurf_shortcut(int c, int scan, int modifiers)
     if (c == CTRL_KEY('l')) {
         fbtk_set_focus(w->url);
     } else if (c == 0x1B) {
-        if (!browser_window_stop_available(w->bw)) return 0;
-        browser_window_stop(w->bw);
+        if (browser_window_stop_available(w->bw)) browser_window_stop(w->bw);
+        else return download_stop();
+    } else if (c == CTRL_KEY('d')) {
+        bookmark_toggle(w->bw);
+    } else if (c == CTRL_KEY('b')) {
+        bookmark_show(w->bw);
+    } else if (c == CTRL_KEY('s')) {
+        download_page(w->bw);
     } else if (c) {
         return 0;
+    } else if (scan == 0x3C) {                          // F2
+        zoom(w, 0);
+    } else if (scan == 0x3D) {                          // F3
+        zoom(w, -0.1f);
+    } else if (scan == 0x3E) {                          // F4
+        zoom(w, 0.1f);
     } else if (scan == 0x3F) {                          // F5
         if (browser_window_reload_available(w->bw)) browser_window_reload(w->bw, true);
     } else if (scan == 0x4B && modifiers & KEY_ALT) {
@@ -219,10 +268,13 @@ int main(int argc, char **argv)
     struct stat s;
     char *end = strrchr(argv[0], '\\');
     int dir = end ? (int)(end + 1 - argv[0]) : 0;
-    snprintf(resources, sizeof resources, "%.*snetsurf\\default.css", dir, argv[0]);
-    if (stat(resources, &s) != 0) {
-        printf("%s is missing.\n", resources);
-        return 1;
+    static const char *const needed[] = { "default.css", "fonts\\DejaVuSans.ttf" };
+    for (int n = 0; n < 2; n++) {
+        snprintf(resources, sizeof resources, "%.*snetsurf\\%s", dir, argv[0], needed[n]);
+        if (stat(resources, &s) != 0) {
+            printf("%s is missing.\n", resources);
+            return 1;
+        }
     }
     resources[dir + sizeof "netsurf"] = 0;              // only the directory
     unix_set_resources(resources);
@@ -273,5 +325,6 @@ int main(int argc, char **argv)
     args[count] = 0;
     int code = netsurf_main(count, args);
     video_graphics(0);
+    download_quit();
     return code;
 }

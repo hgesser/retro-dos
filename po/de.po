@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:10+0100\n"
+"POT-Creation-Date: 2026-12-31 16:16+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -139,6 +139,67 @@ msgstr "jnak"
 msgid "Program aborted"
 msgstr "Programm abgebrochen"
 
+#: libs/netsurf/retrodos/bookmarks.c
+msgid "Bookmarks"
+msgstr "Lesezeichen"
+
+#: libs/netsurf/retrodos/bookmarks.c
+#, c-format
+msgid "cannot write %s"
+msgstr "%s lässt sich nicht schreiben"
+
+#: libs/netsurf/retrodos/bookmarks.c
+#, c-format
+msgid "Bookmark added to %s"
+msgstr "Lesezeichen in %s gespeichert"
+
+#: libs/netsurf/retrodos/bookmarks.c
+#, c-format
+msgid "Bookmark removed from %s"
+msgstr "Lesezeichen aus %s entfernt"
+
+#: libs/netsurf/retrodos/download.c
+#, c-format
+msgid "%s: %llu of %llu KB"
+msgstr "%s: %llu von %llu KB"
+
+#: libs/netsurf/retrodos/download.c
+#, c-format
+msgid "%s: %llu KB"
+msgstr "%s: %llu KB"
+
+#: libs/netsurf/retrodos/download.c
+#, c-format
+msgid "%s not saved: %s"
+msgstr "%s nicht gespeichert: %s"
+
+#: libs/netsurf/retrodos/download.c
+#, c-format
+msgid "cannot create %s"
+msgstr "%s lässt sich nicht anlegen"
+
+#: libs/netsurf/retrodos/download.c
+msgid "the disk is full"
+msgstr "der Datenträger ist voll"
+
+#: libs/netsurf/retrodos/download.c libs/netsurf/retrodos/fetch_http.c
+#: tools/wget/http.c tools/wget/stream.c
+msgid "the connection was interrupted"
+msgstr "die Verbindung wurde unterbrochen"
+
+#: libs/netsurf/retrodos/download.c
+#, c-format
+msgid "%s saved, %llu bytes"
+msgstr "%s gespeichert, %llu Byte"
+
+#: libs/netsurf/retrodos/download.c
+msgid "canceled"
+msgstr "abgebrochen"
+
+#: libs/netsurf/retrodos/download.c
+msgid "This page cannot be saved"
+msgstr "Diese Seite lässt sich nicht speichern"
+
 #: libs/netsurf/retrodos/fetch_http.c tools/wget/stream.c
 msgid "the server does not answer"
 msgstr "der Server antwortet nicht"
@@ -146,10 +207,6 @@ msgstr "der Server antwortet nicht"
 #: libs/netsurf/retrodos/fetch_http.c tools/wget/stream.c
 msgid "the server refuses the connection"
 msgstr "der Server lehnt die Verbindung ab"
-
-#: libs/netsurf/retrodos/fetch_http.c tools/wget/http.c tools/wget/stream.c
-msgid "the connection was interrupted"
-msgstr "die Verbindung wurde unterbrochen"
 
 #: libs/netsurf/retrodos/fetch_http.c tools/wget/http.c
 msgid "this is not a web server"

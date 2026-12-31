@@ -1,7 +1,7 @@
 // Retro-DOS
 // SPDX-License-Identifier: GPL-2.0-or-later
 // plot.c: draws what NetSurf does not do on a frame buffer: the paths in SVG pictures,
-// and pictures in another size without leaving out pixels. framebuffer.c calls its table
+// and pictures in another size without leaving out pixels. Text comes from font.c. framebuffer.c calls its table
 // of functions usual_fb_plotters, see build.mk, and we put ours in front of it
 
 #include <math.h>
@@ -16,6 +16,7 @@
 
 #include "utils/errors.h"
 #include "netsurf/plotters.h"
+#include "drawing.h"
 
 struct bitmap;
 extern const struct plotter_table usual_fb_plotters;
@@ -32,14 +33,20 @@ struct target {
     bool        rgb;                    // 0x00RRGGBB, otherwise 0x00BBGGRR
 };
 
+nsfb_t *drawing_surface(void)
+{
+    // There is no function that only asks for it
+    nsfb_t *surface = framebuffer_set_surface(0);
+    framebuffer_set_surface(surface);
+    return surface;
+}
+
 static bool get_target(struct target *t)
 {
     int width, height, linelen;
     enum nsfb_format_e format;
     uint8_t *pixels;
-    // There is no function that only asks for it
-    nsfb_t *surface = framebuffer_set_surface(0);
-    framebuffer_set_surface(surface);
+    nsfb_t *surface = drawing_surface();
     if (!surface) return false;
     nsfb_get_geometry(surface, &width, &height, &format);
     nsfb_get_buffer(surface, &pixels, &linelen);
@@ -519,4 +526,5 @@ __attribute__((constructor)) static void init(void)
     fb_plotters = usual_fb_plotters;
     fb_plotters.path = plot_path;
     fb_plotters.bitmap = plot_bitmap;
+    fb_plotters.text = draw_text;
 }

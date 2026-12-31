@@ -9,7 +9,7 @@
 # Copies what Retro-DOS needs, unchanged, and creates the files that NetSurf generates
 # when it is built. They are in the repository, too, so that "make" does not need gperf,
 # perl and libpng. Only retrodos/, this file, and in res/ welcome.html, test.html,
-# test.css, images.html and images/ are our own
+# test.css, images.html and images/ are our own. res/fonts comes from ../import-fonts.sh
 
 set -e
 from=$(cd "$1" && pwd)
@@ -65,23 +65,19 @@ copy netsurf COPYING $(cd "$from/netsurf" && find include utils desktop $fb -nam
                        find content -name '*.[ch]' ! -path '*/duktape/*')
 # What needs other libraries or systems
 rm -f netsurf/content/fs_backing_store.c netsurf/content/fetchers/curl.c \
-      netsurf/$fb/font_freetype.* netsurf/$fb/fb_search.c \
+      netsurf/$fb/font_{freetype,internal}.* netsurf/$fb/fb_search.c \
       netsurf/desktop/font_haru.* netsurf/utils/{container,nscolour_}*.c \
       netsurf/content/handlers/image/{jpegxl,nssprite,rsvg*,video}.c
 
-# The icons, the pointers and the font become part of the program
+# The icons and the pointers become part of the program
 $CC -w -I"$from/netsurf" -I/opt/local/include -o "$tools/convert_image" \
     "$from/netsurf/tools/convert_image.c" -L/opt/local/lib -lpng
-$CC -w -I"$from/netsurf" -o "$tools/convert_font" "$from/netsurf/tools/convert_font.c"
-copy netsurf $fb/res/fonts/glyph_data
 mkdir -p generated
 sed -n 's/^FB_IMAGE_\([^ ]*\) := \(.*\)/\1 \2/p' "$from/netsurf/$fb/Makefile" |
 while read -r name file; do
     copy netsurf $fb/res/$file
     "$tools/convert_image" netsurf/$fb/res/$file generated/image-$name.c $name
 done
-"$tools/convert_font" -H generated/font-ns-sans.h netsurf/$fb/res/fonts/glyph_data \
-    generated/font-ns-sans.c
 
 # ---- Files for \dos\netsurf ----
 

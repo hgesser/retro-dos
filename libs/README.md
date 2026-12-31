@@ -19,6 +19,7 @@ The rest comes from others, fetched on December 29 to 31, 2026:
 | `xz` | liblzma from XZ Utils 5.8.5, https://tukaani.org/xz/ | 0BSD, see `xz/COPYING.0BSD` |
 | `magic` | file and libmagic 5.48, https://astron.com/pub/file/ | 2-clause BSD, see `magic/COPYING` |
 | `mbedtls` | Mbed TLS 4.1.2 with TF-PSA-Crypto, https://github.com/Mbed-TLS/mbedtls | GPL 2 or later, or Apache 2.0, see `mbedtls/LICENSE` |
+| `freetype` | FreeType 2.15.0, https://freetype.org | GPL 2 or later, or FreeType license, see `freetype/LICENSE.TXT` |
 | `netsurf` | NetSurf 3.13 and ten libraries, https://www.netsurf-browser.org/ | NetSurf: GPL 2 only, see `netsurf/netsurf/COPYING`; libraries: MIT, see `COPYING` in their directories |
 | `png` | libpng 1.6.59, http://www.libpng.org/pub/png/libpng.html | libpng license, see `png/LICENSE` |
 | `jpeg` | libjpeg-turbo 3.2.2, https://libjpeg-turbo.org | IJG license and 3-clause BSD, see `jpeg/LICENSE.md` and `jpeg/README.ijg` |
@@ -57,6 +58,7 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
 - Left out are JavaScript, curl, and the user interfaces for other systems.
   `retrodos/fetch_http.c` takes the place of curl: HTTP/1.1 with several connections at a
   time. `retrodos/secure.c` adds TLS to it, with `mbedtls`.
+- Bookmarks and downloads are in `retrodos/bookmarks.c` and `retrodos/download.c`.
 - `retrodos` comes from Retro-DOS: headers that are missing in our C library, the
   connection to screen, mouse and keyboard (`surface.c`), drawing of scaled pictures
   and filled paths (`plot.c`), a small reader for XML with the functions of expat that
@@ -69,6 +71,19 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
   CSS, and ignores `x` and `y` of `<use>`.
 - NetSurf is under GPL 2 only. So nothing under GPL 3, like `mtcp`, may be linked to it.
   Mbed TLS is used under GPL 2.
+
+## freetype, and the DejaVu fonts
+
+- FreeType draws the letters of `netsurf`. `import-fonts.sh` copies what we need from the
+  unpacked archives, without changing it: `freetype-2.15.0.tar.xz` (SHA-256
+  `93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5`) and
+  `dejavu-fonts-ttf-2.37.tar.bz2`
+  (`fa9ca4d13871dd122f61258a80d01751d603b4d3ee14095d65453b4e846e17d7`).
+- Only TrueType fonts work, and only our own come to it, never those from web pages. The
+  script writes the list of modules and the options to `freetype/config`.
+- FreeType is used under GPL 2 here, because its other license does not fit to it.
+- The fonts go to `\dos\netsurf\fonts`. For italic letters with serifs or of fixed width
+  `netsurf/retrodos/font.c` leans the normal ones.
 
 ## png, jpeg, webp
 

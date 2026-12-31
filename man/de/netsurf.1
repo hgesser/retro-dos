@@ -51,13 +51,37 @@ Auch dort gehen Pfade wie
 .It F5
 Die Seite neu laden.
 .It \&Esc
-Das Laden abbrechen.
+Das Laden oder die Downloads abbrechen.
 .It Alt-Links, Alt-Rechts
 Zurück und vor.
 .It Bild auf, Bild ab
 Blättern, wie mit dem Rad der Maus.
+.It F3, F4
+Die Seite kleiner oder größer machen.
+.It F2
+Zurück zur normalen Größe.
+.It Strg-D
+Ein Lesezeichen für die Seite setzen oder entfernen.
+.It Strg-B
+Die Lesezeichen zeigen.
+.It Strg-S
+Die Seite oder das Bild speichern.
 .It Strg-Q
 Beenden.
+.El
+.Sh DOWNLOADS
+.Nm
+speichert Dateien, die es nicht anzeigen kann, etwa Archive.
+Eine vorhandene Datei wird nie überschrieben, die neue bekommt dann eine Nummer.
+Die Zeile ganz unten zeigt den Fortschritt.
+.Sh UMGEBUNG
+.Bl -tag -width "BOOKMARKS"
+.It Ev DOWNLOADS
+Verzeichnis für Downloads.
+Sonst kommen sie ins aktuelle.
+.It Ev BOOKMARKS
+Datei mit den Lesezeichen.
+Laufwerk A: vergisst Änderungen beim Ausschalten, besser ist also eine Datei auf einem anderen.
 .El
 .Sh DATEIEN
 .Bl -tag -width "Ds"
@@ -67,6 +91,10 @@ Dateien des Browsers, etwa die Startseite.
 Zertifikate der Stellen, denen
 .Nm
 vertraut.
+.It Pa a:\edos\eetc\enetsurf\ebookmarks.htm
+Die Lesezeichen, eine Seite mit einem Link in jeder Zeile.
+.It Pa a:\edos\enetsurf\efonts
+Die Schriften.
 .It Pa a:\edos\eetc\enetsurf\eChoices
 Einstellungen, wenn du welche brauchst.
 .El
@@ -76,11 +104,11 @@ Einstellungen, wenn du welche brauchst.
 .Dl netsurf seite.htm
 .Dl netsurf foto.jpg
 .Dl netsurf a:\e
+.Dl set BOOKMARKS=d:\ebookmarks.htm
 .Sh GRENZEN
 JavaScript gibt es nicht, manche Seiten bleiben deshalb leer oder unvollständig.
 Cookies und Anmeldungen sind nach dem Beenden vergessen.
-Um eine Datei herunterzuladen, nimm
-.Xr wget 1 .
+Eigene Schriften der Seiten kennt es nicht.
 .Pp
 HTTPS braucht die Zufallszahlen des Raspberry Pi und geht deshalb nicht in QEMU.
 Für die Prüfung der Zertifikate muss das Datum stimmen, siehe

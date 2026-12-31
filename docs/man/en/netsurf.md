@@ -62,7 +62,7 @@ F5
 
 Esc
 
-> Stop loading.
+> Stop loading, or cancel the downloads.
 
 Alt-Left, Alt-Right
 
@@ -72,9 +72,48 @@ Page up, Page down
 
 > Scroll, as with the wheel of the mouse.
 
+F3, F4
+
+> Make the page smaller or larger.
+
+F2
+
+> Back to the normal size.
+
+Ctrl-D
+
+> Add the page to the bookmarks, or remove it.
+
+Ctrl-B
+
+> Show the bookmarks.
+
+Ctrl-S
+
+> Save the page or picture.
+
 Ctrl-Q
 
 > Quit.
+
+# DOWNLOADS
+
+**netsurf**
+saves files that it cannot show, such as archives.
+An existing file is never overwritten, the new one gets a number then.
+The line at the bottom shows the progress.
+
+# ENVIRONMENT
+
+`DOWNLOADS`
+
+> Directory for downloads.
+> Without it they go to the current one.
+
+`BOOKMARKS`
+
+> File with the bookmarks.
+> Drive A: forgets changes when the power goes off, so a file on another drive is better.
 
 # FILES
 
@@ -87,6 +126,14 @@ Ctrl-Q
 > Certificates of the authorities that
 > **netsurf**
 > trusts.
+
+*a:&#92;dos&#92;etc&#92;netsurf&#92;bookmarks.htm*
+
+> The bookmarks, a page with a link in every line.
+
+*a:&#92;dos&#92;netsurf&#92;fonts*
+
+> The fonts.
 
 *a:&#92;dos&#92;etc&#92;netsurf&#92;Choices*
 
@@ -104,12 +151,13 @@ Ctrl-Q
 
 	netsurf a:\
 
+	set BOOKMARKS=d:\bookmarks.htm
+
 # LIMITATIONS
 
 There is no JavaScript, so some pages stay empty or incomplete.
 Cookies and logins are forgotten when you quit.
-To download a file, use
-[wget](wget.md).
+Pages cannot bring their own fonts.
 
 HTTPS needs the random numbers of the Raspberry Pi, so it does not work in QEMU.
 To check certificates the date has to be right, see

@@ -126,6 +126,29 @@ char *unix_path_to_url(const char *path, const char *charset)
     return url;
 }
 
+// ---- Texts ----
+
+const char *unix_message(const char *text)
+{
+    static char utf8[1000];
+    size_t n = 0;
+    for (const unsigned char *s = (const unsigned char *)text; *s && n < sizeof utf8 - 4; s++) {
+        unsigned c = *s < 0x80 ? *s : cp437_to_unicode(*s);
+        if (c < 0x80) {
+            utf8[n++] = c;
+        } else if (c < 0x800) {
+            utf8[n++] = 0xC0 | c >> 6;
+            utf8[n++] = 0x80 | (c & 0x3F);
+        } else {
+            utf8[n++] = 0xE0 | c >> 12;
+            utf8[n++] = 0x80 | (c >> 6 & 0x3F);
+            utf8[n++] = 0x80 | (c & 0x3F);
+        }
+    }
+    utf8[n] = 0;
+    return utf8;
+}
+
 // ---- Files ----
 
 #define WITH_PATH(call, error)                          \

@@ -27,6 +27,15 @@ libs/png/png.a libs/jpeg/jpeg.a libs/webp/webp.a:
 	rm -f $@
 	$(AR) rcs $@ $^
 
+# ---- FreeType ----
+
+# These files read the others with #include
+FREETYPE_OBJS = $(addprefix libs/freetype/src/,base/ftbase.o base/ftdebug.o base/ftinit.o \
+                    base/ftsystem.o autofit/autofit.o sfnt/sfnt.o smooth/smooth.o truetype/truetype.o)
+FREETYPE_FLAGS = -Ilibs/freetype/config -Ilibs/freetype/include \
+                 '-DFT_CONFIG_MODULES_H=<modules.h>' '-DFT_CONFIG_OPTIONS_H=<options.h>'
+libs/freetype/%.o: CFLAGS += -DFT2_BUILD_LIBRARY $(FREETYPE_FLAGS) -w
+
 # ---- NetSurf ----
 
 NS = libs/netsurf
@@ -65,7 +74,8 @@ $(NS)/retrodos/%.o: CFLAGS += -I$(NS)/libnsfb/src
 $(NS)/libsvgtiny/%.o: CFLAGS += '-Dlroundf(x)=((long)roundf(x))'
 $(NS)/libdom/bindings/xml/%.o: CFLAGS += -I$(NS)/libdom/bindings/xml
 
-NS_FLAGS = $(addprefix -I$(NS)/,netsurf netsurf/include netsurf/content/handlers \
+# The text widgets fit their size to letters that are not made of fixed pixels
+NS_FLAGS = -DFB_USE_FREETYPE $(FREETYPE_FLAGS) $(addprefix -I$(NS)/,netsurf netsurf/include netsurf/content/handlers \
                netsurf/frontends generated) \
     -Dnsframebuffer -Dsmall -D_POSIX_C_SOURCE=200809L -DNETSURF_LOG_LEVEL=INFO \
     '-DNETSURF_UA_FORMAT_STRING="Mozilla/5.0 (%s) NetSurf/%d.%d"' \
@@ -73,6 +83,7 @@ NS_FLAGS = $(addprefix -I$(NS)/,netsurf netsurf/include netsurf/content/handlers
     '-DNETSURF_BUILTIN_LOG_FILTER=""' '-DNETSURF_BUILTIN_VERBOSE_FILTER=""' \
     '-DNETSURF_FB_RESPATH="/etc/netsurf:/netsurf"' '-DNETSURF_FB_FONTPATH="/netsurf"'
 $(NS)/netsurf/%.o $(NS)/generated/%.o tools/netsurf/%.o $(NS)/retrodos/plot.o \
+$(NS)/retrodos/bookmarks.o $(NS)/retrodos/download.o $(NS)/retrodos/font.o \
 $(NS)/retrodos/fetch_http.o $(NS)/retrodos/secure.o: CFLAGS += $(NS_FLAGS)
 # fetch_http.c takes the place of the part that uses curl
 $(NS)/netsurf/content/fetch.o: CFLAGS += -DWITH_CURL
@@ -85,15 +96,17 @@ $(NS)/netsurf/content/handlers/image/%.o: CFLAGS += -DWITH_PNG -DWITH_JPEG -DWIT
 $(NS)/netsurf/frontends/framebuffer/framebuffer.o: CFLAGS += \
     -Dfb_plotters=usual_fb_plotters
 $(NS)/netsurf/frontends/framebuffer/gui.o: CFLAGS += -Dmain=netsurf_main \
-    -Dbrowser_window_get_extents=netsurf_get_extents -Dnsurl_create=netsurf_address
+    -Dbrowser_window_get_extents=netsurf_get_extents -Dnsurl_create=netsurf_address \
+    -Dfbtk_set_text=netsurf_set_text -Dnetsurf_register=netsurf_tables \
+    -Dnsoption_init=netsurf_options
 
 # These functions first go to those with __wrap_ in front of their names, in
 # retrodos/unix.c and main.c
 NS_WRAP = fopen open stat access unlink remove mkdir rmdir opendir readdir \
           fbtk_keycode_to_ucs4 fbtk_redraw
 tools/netsurf/netsurf.elf: LINK_FLAGS = $(NS_WRAP:%=--wrap=%)
-tools/netsurf/netsurf.elf: $(NS_OBJS) libs/png/png.a libs/jpeg/jpeg.a libs/webp/webp.a
+tools/netsurf/netsurf.elf: $(NS_OBJS) $(FREETYPE_OBJS) libs/png/png.a libs/jpeg/jpeg.a libs/webp/webp.a
 
-NS_ALL = $(NS_OBJS) $(PNG_OBJS) $(JPEG_OBJS) $(WEBP_OBJS)
+NS_ALL = $(NS_OBJS) $(FREETYPE_OBJS) $(PNG_OBJS) $(JPEG_OBJS) $(WEBP_OBJS)
 CLEAN_FILES += $(NS_ALL) $(NS_ALL:.o=.d)
 -include $(NS_ALL:.o=.d)

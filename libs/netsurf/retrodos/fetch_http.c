@@ -21,8 +21,8 @@
 #include <nsutils/base64.h>
 
 #include "bdos.h"
-#include "cp437.h"
 #include "secure.h"
+#include "unix.h"
 
 #include "utils/corestrings.h"
 #include "utils/messages.h"
@@ -107,6 +107,7 @@ struct request {
     enum body body;
     int64_t  left, size, received;      // size: -1 = not known
     bool     packed, packed_end;
+    bool     page, file;                // text or picture to show, or to save
     z_stream inflate;
     uint64_t shown;                     // progress
 
@@ -152,28 +153,6 @@ static void add_header(struct text *t, const char *name, const char *value)
     // Nobody must be able to begin a line of their own
     add(t, value, strcspn(value, "\r\n"));
     add_text(t, "\r\n");
-}
-
-// Our messages are in CP437, NetSurf wants UTF-8
-static const char *message(const char *text)
-{
-    static char utf8[400];
-    size_t n = 0;
-    for (const unsigned char *s = (const unsigned char *)text; *s && n < sizeof utf8 - 4; s++) {
-        unsigned c = *s < 0x80 ? *s : cp437_to_unicode(*s);
-        if (c < 0x80) {
-            utf8[n++] = c;
-        } else if (c < 0x800) {
-            utf8[n++] = 0xC0 | c >> 6;
-            utf8[n++] = 0x80 | (c & 0x3F);
-        } else {
-            utf8[n++] = 0xE0 | c >> 12;
-            utf8[n++] = 0x80 | (c >> 6 & 0x3F);
-            utf8[n++] = 0x80 | (c & 0x3F);
-        }
-    }
-    utf8[n] = 0;
-    return utf8;
 }
 
 static const char *error_message(int error)
@@ -508,12 +487,12 @@ static int fail(struct request *r, int error)
     if (error == SECURE_CERTIFICATE) return finish(r, FETCH_CERT_ERR, 0);
     if (error == SECURE_REFUSED)     return finish(r, FETCH_SSL_ERR, 0);
     return finish(r, error == ERR_NO_ANSWER ? FETCH_TIMEDOUT : FETCH_ERROR,
-                  message(error_message(error)));
+                  unix_message(error_message(error)));
 }
 
 static int nonsense(struct request *r, const char *text)
 {
-    return finish(r, FETCH_ERROR, message(text));
+    return finish(r, FETCH_ERROR, unix_message(text));
 }
 
 static void show_certificates(struct request *r)
@@ -597,6 +576,10 @@ static bool read_header(struct request *r, const char *line)
         r->left = 0;
     } else if ((v = header(line, "Content-Encoding"))) {
         r->packed = in_list(v, "gzip") || in_list(v, "x-gzip") || in_list(v, "deflate");
+    } else if ((v = header(line, "Content-Type"))) {
+        r->page = strncasecmp(v, "text/", 5) == 0 || strncasecmp(v, "image/", 6) == 0;
+    } else if ((v = header(line, "Content-Disposition"))) {
+        r->file = strncasecmp(v, "attachment", 10) == 0;
     } else if ((v = header(line, "Connection"))) {
         if (in_list(v, "close")) r->keep = false;
     } else if ((v = header(line, "Location"))) {
@@ -687,7 +670,8 @@ static int read_headers(struct request *r)
             r->keep = minor >= 1;
             r->body = UNTIL_END;
             r->size = r->left = -1;
-            r->packed = false;
+            r->packed = r->file = false;
+            r->page = true;             // unless the server says something else
         }
         bool last = line[strspn(line, "\r\n")] == 0;
         if (r->status >= 200) {
@@ -866,7 +850,7 @@ static int step(struct request *r)
             if (!name) return 0;
             n = look_up(name);
             if (n == NET_WAITING) return 0;
-            if (n < 0) return finish(r, FETCH_ERROR, message(net_message(n)));
+            if (n < 0) return finish(r, FETCH_ERROR, unix_message(net_message(n)));
             r->address = 0;
             r->state = CONNECT;
             return 1;
@@ -898,7 +882,9 @@ static int step(struct request *r)
             n = receive(c);
             if (n == WAITING) return 0;
             if (n < 0 && !(n == ERR_BROKEN && r->body == UNTIL_END)) return fail(r, n);
-            // Too early perhaps, but NetSurf can show what is there
+            // Too early perhaps. Half a page is better than none, but not half a file
+            if (n <= 0 && r->body != UNTIL_END && (r->file || !r->page))
+                return fail(r, ERR_BROKEN);
             if (n <= 0) return finish(r, FETCH_FINISHED, 0);
             read_body(r);
             return 1;

@@ -67,6 +67,11 @@ zlib 1.4 (programs for archives, file.com, netsurf.com)
   Copyright (C) Jean-loup Gailly and Mark Adler
   zlib license: zlib.txt
 
+FreeType 2.15.0 (netsurf.com)
+  Copyright (C) 1996-2026 by David Turner, Robert Wilhelm, and Werner Lemberg
+  https://freetype.org
+  Used under the GNU GPL, version 2 or later: gpl-2.0.txt
+
 libpng 1.6.59 (netsurf.com)
   Copyright (c) Cosmin Truta, Glenn Randers-Pehrson and others
   libpng license: libpng.txt
@@ -95,6 +100,11 @@ file and libmagic 5.48 (file.com, magic.mgc)
 
 Fonts and data
 --------------
+
+DejaVu 2.37 (netsurf\fonts)
+  Copyright (c) 2003 by Bitstream, Inc., (c) 2006 by Tavmjong Bah
+  https://dejavu-fonts.github.io
+  Bitstream Vera license: dejavu.txt
 
 Spleen 8x16 (font of the text screen)
   Copyright (c) 2018-2026, Frederic Cambus

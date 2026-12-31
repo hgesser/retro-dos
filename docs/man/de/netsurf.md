@@ -61,7 +61,7 @@ F5
 
 Esc
 
-> Das Laden abbrechen.
+> Das Laden oder die Downloads abbrechen.
 
 Alt-Links, Alt-Rechts
 
@@ -71,9 +71,48 @@ Bild auf, Bild ab
 
 > Blättern, wie mit dem Rad der Maus.
 
+F3, F4
+
+> Die Seite kleiner oder größer machen.
+
+F2
+
+> Zurück zur normalen Größe.
+
+Strg-D
+
+> Ein Lesezeichen für die Seite setzen oder entfernen.
+
+Strg-B
+
+> Die Lesezeichen zeigen.
+
+Strg-S
+
+> Die Seite oder das Bild speichern.
+
 Strg-Q
 
 > Beenden.
+
+# DOWNLOADS
+
+**netsurf**
+speichert Dateien, die es nicht anzeigen kann, etwa Archive.
+Eine vorhandene Datei wird nie überschrieben, die neue bekommt dann eine Nummer.
+Die Zeile ganz unten zeigt den Fortschritt.
+
+# UMGEBUNG
+
+`DOWNLOADS`
+
+> Verzeichnis für Downloads.
+> Sonst kommen sie ins aktuelle.
+
+`BOOKMARKS`
+
+> Datei mit den Lesezeichen.
+> Laufwerk A: vergisst Änderungen beim Ausschalten, besser ist also eine Datei auf einem anderen.
 
 # DATEIEN
 
@@ -86,6 +125,14 @@ Strg-Q
 > Zertifikate der Stellen, denen
 > **netsurf**
 > vertraut.
+
+*a:&#92;dos&#92;etc&#92;netsurf&#92;bookmarks.htm*
+
+> Die Lesezeichen, eine Seite mit einem Link in jeder Zeile.
+
+*a:&#92;dos&#92;netsurf&#92;fonts*
+
+> Die Schriften.
 
 *a:&#92;dos&#92;etc&#92;netsurf&#92;Choices*
 
@@ -103,12 +150,13 @@ Strg-Q
 
 	netsurf a:\
 
+	set BOOKMARKS=d:\bookmarks.htm
+
 # GRENZEN
 
 JavaScript gibt es nicht, manche Seiten bleiben deshalb leer oder unvollständig.
 Cookies und Anmeldungen sind nach dem Beenden vergessen.
-Um eine Datei herunterzuladen, nimm
-[wget](wget.md).
+Eigene Schriften der Seiten kennt es nicht.
 
 HTTPS braucht die Zufallszahlen des Raspberry Pi und geht deshalb nicht in QEMU.
 Für die Prüfung der Zertifikate muss das Datum stimmen, siehe

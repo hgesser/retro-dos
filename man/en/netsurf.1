@@ -52,13 +52,37 @@ work there, too.
 .It F5
 Reload the page.
 .It \&Esc
-Stop loading.
+Stop loading, or cancel the downloads.
 .It Alt-Left, Alt-Right
 Back and forward.
 .It Page up, Page down
 Scroll, as with the wheel of the mouse.
+.It F3, F4
+Make the page smaller or larger.
+.It F2
+Back to the normal size.
+.It Ctrl-D
+Add the page to the bookmarks, or remove it.
+.It Ctrl-B
+Show the bookmarks.
+.It Ctrl-S
+Save the page or picture.
 .It Ctrl-Q
 Quit.
+.El
+.Sh DOWNLOADS
+.Nm
+saves files that it cannot show, such as archives.
+An existing file is never overwritten, the new one gets a number then.
+The line at the bottom shows the progress.
+.Sh ENVIRONMENT
+.Bl -tag -width "BOOKMARKS"
+.It Ev DOWNLOADS
+Directory for downloads.
+Without it they go to the current one.
+.It Ev BOOKMARKS
+File with the bookmarks.
+Drive A: forgets changes when the power goes off, so a file on another drive is better.
 .El
 .Sh FILES
 .Bl -tag -width "Ds"
@@ -68,6 +92,10 @@ Files of the browser, such as the start page.
 Certificates of the authorities that
 .Nm
 trusts.
+.It Pa a:\edos\eetc\enetsurf\ebookmarks.htm
+The bookmarks, a page with a link in every line.
+.It Pa a:\edos\enetsurf\efonts
+The fonts.
 .It Pa a:\edos\eetc\enetsurf\eChoices
 Settings, if you need any.
 .El
@@ -77,11 +105,11 @@ Settings, if you need any.
 .Dl netsurf page.htm
 .Dl netsurf photo.jpg
 .Dl netsurf a:\e
+.Dl set BOOKMARKS=d:\ebookmarks.htm
 .Sh LIMITATIONS
 There is no JavaScript, so some pages stay empty or incomplete.
 Cookies and logins are forgotten when you quit.
-To download a file, use
-.Xr wget 1 .
+Pages cannot bring their own fonts.
 .Pp
 HTTPS needs the random numbers of the Raspberry Pi, so it does not work in QEMU.
 To check certificates the date has to be right, see
