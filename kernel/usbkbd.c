@@ -209,22 +209,47 @@ static void handle(struct keyboard *k, const uint8_t *data)
 
 // ---- Layouts ----
 
+// Rules survive when a keyboard is removed. They are for a model, or for one keyboard:
+// then also remember where it was connected, as there may be two of the same model
 static const struct layout *usual = 0;          // for all keyboards without a rule
+#define RULES 16
 static struct rule {
     uint32_t id;                                // vendor and product, 0 = free
+    uint32_t place;                             // 0 = the whole model
     const struct layout *layout;
-} rules[8];
-
-static const struct layout *layout_for(uint32_t id)
-{
-    for (unsigned i = 0; i < sizeof rules / sizeof *rules; i++)
-        if (id && rules[i].id == id) return rules[i].layout;
-    return usual ? usual : layout_us;
-}
+} rules[RULES];
 
 static uint32_t id_of(const struct keyboard *k)
 {
     return k == &other ? OTHER_ID : k->device->id;
+}
+
+static uint32_t place_of(const struct usb_device *d)
+{
+    return d->root_port << 20 | d->route;
+}
+
+static struct rule *find_rule(uint32_t id, uint32_t place)
+{
+    for (int i = 0; i < RULES; i++)
+        if (rules[i].id == id && rules[i].place == place) return &rules[i];
+    return 0;
+}
+
+// Layout for a keyboard that was just connected
+static const struct layout *layout_for(uint32_t id, uint32_t place)
+{
+    const struct rule *r = find_rule(id, place);
+    if (!r) r = find_rule(id, 0);
+    // It may have moved to a different port. But if there is another one of this model,
+    // the rule could be meant for that one
+    int same = 0;
+    for (int i = 0; i < KEYBOARDS; i++)
+        same |= keyboards[i].device && keyboards[i].device->id == id;
+    for (int i = 0; !r && !same && i < RULES; i++)
+        if (rules[i].id == id) r = &rules[i];
+    if (r && r->id) return r->layout;
+    return usual ? usual : layout_us;
 }
 
 // Number n, from 0. 0 = there is none
@@ -247,7 +272,7 @@ int keyboard_info(uint32_t n, struct keyboard_info *info)
     const struct keyboard *k = n == KEYBOARD_NEW ? 0 : keyboard_number(n);
     if (!k && n != KEYBOARD_NEW) return ERR_NOT_FOUND;
     *info = (struct keyboard_info){ .american = k && k->american };
-    const char *name = layout_name(k ? k->layout : layout_for(0));
+    const char *name = layout_name(k ? k->layout : usual ? usual : layout_us);
     for (int i = 0; name[i]; i++) info->layout[i] = name[i];
     if (!k) return 0;
     info->vendor_id  = id_of(k) >> 16;
@@ -266,29 +291,30 @@ int keyboard_layout(const char *name, uint32_t which)
     const struct layout *l = layout_find(name);
     if (!l) return ERR_NAME;
 
-    if (which == 0) {                           // for all, so forget the rules
-        usual = l;
-        for (unsigned i = 0; i < sizeof rules / sizeof *rules; i++) rules[i].id = 0;
-    } else if (which <= 0xFFFF) {
-        struct keyboard *k = keyboard_number(which - 1);
-        if (!k) return ERR_NOT_FOUND;
-        use(k, l);
-        return 0;
+    struct keyboard *one = 0;
+    uint32_t id = which, place = 0;
+    if (which > 0 && which <= 0xFFFF) {
+        one = keyboard_number(which - 1);
+        if (!one) return ERR_NOT_FOUND;
+        id = id_of(one);
+        if (one != &other) place = place_of(one->device);
     } else {
-        struct rule *place = 0;
-        for (unsigned i = 0; i < sizeof rules / sizeof *rules; i++) {
-            if (rules[i].id == which) {
-                place = &rules[i];
-                break;
-            }
-            if (!rules[i].id && !place) place = &rules[i];
-        }
-        if (!place) return ERR_FULL;
-        *place = (struct rule){ which, l };
+        // For all, or for a model: forget the rules for single ones
+        for (int i = 0; i < RULES; i++)
+            if (which == 0 || rules[i].id == which) rules[i].id = 0;
+    }
+    if (which == 0) {
+        usual = l;
+    } else {
+        struct rule *r = find_rule(id, place);
+        for (int i = 0; !r && i < RULES; i++)
+            if (!rules[i].id) r = &rules[i];
+        if (!r) return ERR_FULL;
+        *r = (struct rule){ id, place, l };
     }
     struct keyboard *k;
     for (uint32_t n = 0; (k = keyboard_number(n)); n++)
-        if (which == 0 || id_of(k) == which) use(k, l);
+        if (one ? k == one : which == 0 || id_of(k) == which) use(k, l);
     return 0;
 }
 
@@ -296,7 +322,7 @@ void keyboard_present(void)
 {
     if (other_used) return;
     other_used = 1;
-    use(&other, layout_for(OTHER_ID));
+    use(&other, layout_for(OTHER_ID, 0));
 }
 
 // ---- USB ----
@@ -361,7 +387,7 @@ void keyboard_add(struct usb_device *d, uint32_t interface,
     while (keyboards[i].device) i++;    // one is free, see above
     keyboards[i] = (struct keyboard){ .device = d, .interface = interface,
                                       .max_packet = max_packet,
-                                      .layout = layout_for(d->id) };
+                                      .layout = layout_for(d->id, place_of(d)) };
     d->in.report = report;
     xhci_listen(d, &d->in, reports[i], REPORTS, REPORT_SIZE, max_packet);
     count++;

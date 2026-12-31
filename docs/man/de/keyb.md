@@ -50,7 +50,9 @@ Jede Tastatur hat ihre eigene Belegung.
 
 **keyb fr 2**
 
-> Nur Tastatur 2 aus der Liste, bis sie abgezogen wird.
+> Nur Tastatur 2 aus der Liste.
+> Sie behält diese Belegung bis zum Ausschalten, auch wenn du sie abziehst und
+> wieder einsteckst.
 
 **keyb fr 046d:c31c**
 
@@ -124,7 +126,8 @@ tun also nichts.
 Ein Terminal an der seriellen Schnittstelle hat seine eigene Belegung,
 **keyb**
 ändert sie nicht.
-Höchstens 8 Regeln mit Hersteller und Produkt sind möglich.
+Höchstens 16 Tastaturen und Modelle können eine eigene Belegung haben.
+Zwei Tastaturen des gleichen Modells behalten ihre nur am gleichen USB-Anschluss.
 
 # SIEHE AUCH
 

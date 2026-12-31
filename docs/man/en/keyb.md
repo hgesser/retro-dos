@@ -50,7 +50,8 @@ Every keyboard has a layout of its own.
 
 **keyb fr 2**
 
-> Only keyboard 2 in the list, until it is removed.
+> Only keyboard 2 in the list.
+> It keeps this layout when you remove it and connect it again, until the power goes off.
 
 **keyb fr 046d:c31c**
 
@@ -123,7 +124,8 @@ superscript 3, so these keys do nothing.
 A terminal on the serial port has its own layout,
 **keyb**
 does not change it.
-At most 8 rules with vendor and product are possible.
+At most 16 keyboards and models can have a layout of their own.
+Two keyboards of the same model keep theirs only at the same USB port.
 
 # SEE ALSO
 
