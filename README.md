@@ -115,7 +115,7 @@ page for every program and command, also [here on GitHub](docs/man/en/README.md)
 | `ntpdate` | sets the clock from a time server on the network |
 | `wget` | downloads a file from a web server, for example `wget https://example.org/file.zip` |
 | `ping` | tests whether a device answers, for example `ping 192.168.1.1` or `ping example.org`, options `-n` count and `-l` size |
-| `netsurf` | graphical web browser, so far only for local files: `netsurf page.htm`, see [below](#web-browser) |
+| `netsurf` | graphical web browser: `netsurf example.com`, `netsurf page.htm`, see [below](#web-browser) |
 | `paint` | draw with the mouse, for testing graphics and mouse |
 | `sniffer` | shows the packets on the network and writes files for Wireshark, for example `sniffer -run ping example.org`, see [here](tools/sniffer/README.md) |
 | `less` | shows a text file, forward and back and with search, also `dir \| less` |
@@ -170,16 +170,20 @@ A port of the browser [NetSurf](https://www.netsurf-browser.org/) is planned, in
 | 1 | graphics with all pixels of the monitor, mouse (`paint`) | works on the Pi 500 |
 | 2 | NetSurf shows a local page with CSS and tables | works on the Pi 500 |
 | 3 | images: PNG, JPEG, GIF, WebP, BMP, ICO, simple SVG | works on the Pi 500 |
-| 4 | pages from the network, links and forms | |
+| 4 | pages from the network with HTTP and HTTPS, links, forms, cookies | works in QEMU (HTTPS only in a test version), not tested on a Pi yet |
 | 5 | fonts, bookmarks, downloads | |
 
-`netsurf` alone opens a start page with links to test pages, `netsurf page.htm` a
-file, `netsurf photo.jpg` a picture, `netsurf a:\` a directory. In the address bar
-paths like `a:\page.htm` work, too.
+`netsurf example.com` opens a web page, `netsurf` alone a start page with links to test
+pages, `netsurf page.htm` a file, `netsurf photo.jpg` a picture, `netsurf a:\` a
+directory. All of this works in the address bar, too. Names without `http://` or
+`https://` get `https://`, but IP addresses, names without a dot and those with a port
+get `http://`.
 Keys: Ctrl-Q quits, Ctrl-L goes to the address bar, F5 reloads the page, Esc stops
 loading, Alt-Left and Alt-Right go back and forward. With `set LANG=de` it speaks
 German. It uses the whole screen, `-w 800 -h 600` makes it smaller.
-There is no JavaScript. Its other files are in `\dos\netsurf`, a file
+There is no JavaScript, so some pages stay empty or incomplete. Cookies and logins are
+forgotten when you quit. HTTPS needs the random numbers of the Pi, so it does not work in
+QEMU, and the right date to check certificates (`ntpdate`). Its other files are in `\dos\netsurf`, a file
 `\dos\etc\netsurf\Choices` can contain settings.
 
 ### Network

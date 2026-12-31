@@ -3,7 +3,9 @@
 // main.c: starts the browser NetSurf. The browser itself is in libs/netsurf, its files
 // are unchanged. NetSurf is under GPL 2 only, so the finished program is, too
 
+#include <ctype.h>
 #include <keyboard.h>
+#include <netname.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -37,16 +39,15 @@ static void usage(void)
 {
     printf("Web browser NetSurf\n\n"
            "netsurf [-w WIDTH -h HEIGHT] [FILE or ADDRESS]\n\n"
-           "Without -w and -h it uses the largest screen possible. At the moment only local\n"
-           "files: HTML, text, and pictures in PNG, JPEG, GIF, WebP, BMP, ICO and SVG.\n\n"
+           "Without -w and -h it uses the largest screen possible. It shows\n"
+           "HTML, text, and pictures in PNG, JPEG, GIF, WebP, BMP, ICO and SVG.\n\n"
            "Ctrl-Q: quit, Ctrl-L: address bar, F5: reload, Esc: stop,\n"
            "Alt-Left and Alt-Right: back and forward\n");
 }
 
 // ---- Addresses ----
 
-nserror __real_nsurl_create(const char *s, nsurl **url);
-int     __real_fbtk_keycode_to_ucs4(int code, fbtk_modifier_type modifiers);
+int __real_fbtk_keycode_to_ucs4(int code, fbtk_modifier_type modifiers);
 
 // The address bar of NetSurf stores one byte for every character, so umlauts arrive as
 // Latin-1. Returns 0 if s is UTF-8 already
@@ -75,13 +76,36 @@ static char *utf8_from_latin1(const char *s)
     return utf8;
 }
 
-// Also understand paths like a:\dir\page.htm, for example in the address bar
-nserror __wrap_nsurl_create(const char *s, nsurl **url)
+// Does it begin with "http:" or the like? The name of a server can have a colon, too,
+// but then a number follows
+static bool has_scheme(const char *s)
 {
-    char *utf8 = utf8_from_latin1(s);
+    size_t n = strspn(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-.");
+    return n > 0 && s[n] == ':' && !isdigit((unsigned char)s[n + 1]);
+}
+
+// Many servers only want https. Devices at home often do not have it: they have a number
+// or a name without a dot
+static char *with_scheme(const char *s)
+{
+    size_t n = strcspn(s, "/?#");
+    bool secure = memchr(s, '.', n) && !memchr(s, ':', n) && strspn(s, "0123456789.") < n;
+    size_t size = strlen(s) + sizeof "https://";
+    char *address = malloc(size);
+    if (address) snprintf(address, size, "%s://%s", secure ? "https" : "http", s);
+    return address;
+}
+
+// gui.c calls this one instead of nsurl_create, see build.mk. What the user types can also
+// be a path like a:\dir\page.htm or only the name of a server
+nserror netsurf_address(const char *s, nsurl **url)
+{
+    char *utf8 = utf8_from_latin1(s), *address = 0;
     if (utf8) s = utf8;
-    char *address = unix_is_dos_path(s) ? unix_path_to_url(s, "UTF-8") : 0;
-    nserror error = __real_nsurl_create(address ? address : s, url);
+    s += strspn(s, " ");
+    if (unix_is_dos_path(s)) address = unix_path_to_url(s, "UTF-8");
+    else if (*s && !has_scheme(s)) address = with_scheme(s);
+    nserror error = nsurl_create(address ? address : s, url);
     free(address);
     free(utf8);
     return error;
@@ -100,6 +124,21 @@ nserror netsurf_get_extents(struct browser_window *bw, bool scaled, int *width, 
         if (*height < fbtk_get_height(w->browser)) *height = fbtk_get_height(w->browser);
     }
     return error;
+}
+
+// ---- Drawing ----
+
+int __real_fbtk_redraw(fbtk_widget_t *widget);
+
+// NetSurf draws after every key, and with several moving pictures that takes a while. So
+// first take all the keys that are waiting, as long as the user still sees something
+int __wrap_fbtk_redraw(fbtk_widget_t *widget)
+{
+    static uint64_t last;
+    if (key_ready() && net_micros() - last < 100000) return 0;
+    int result = __real_fbtk_redraw(widget);
+    last = net_micros();
+    return result;
 }
 
 // ---- Kinds of files ----
@@ -214,6 +253,11 @@ int main(int argc, char **argv)
             if (arg[1] != '-' && i + 1 < argc) args[count++] = argv[++i];
         } else if (unix_is_dos_path(arg) || !strchr(arg, ':')) {
             if (stat(arg, &s) != 0) {
+                // No such file, but perhaps a server
+                if (strchr(arg, '.') && !strchr(arg, '\\')) {
+                    args[count++] = arg;
+                    continue;
+                }
                 printf("%s not found.\n", arg);
                 return 1;
             }

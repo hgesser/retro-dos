@@ -9,14 +9,27 @@
 .Sh SYNOPSIS
 .Nm
 .Op Fl w Ar width Fl h Ar height
-.Op Ar file
+.Op Ar address | file
 .Sh DESCRIPTION
 .Nm
 shows web pages with CSS, tables and pictures on the large screen.
-So far it can only open local files.
-Without a
-.Ar file
-it shows a start page.
+It loads them with HTTP and HTTPS, and knows links, forms, logins and cookies.
+Without an argument it shows a start page.
+.Pp
+An
+.Ar address
+without
+.Li http://
+or
+.Li https://
+gets
+.Li https:// ,
+but IP addresses, names without a dot and those with a port get
+.Li http:// .
+If the certificate of a server is not valid,
+.Nm
+shows a warning and asks whether to proceed.
+.Pp
 The
 .Ar file
 can also be a directory or a single picture.
@@ -51,17 +64,29 @@ Quit.
 .Bl -tag -width "Ds"
 .It Pa a:\edos\enetsurf
 Files of the browser, such as the start page.
+.It Pa a:\edos\eetc\essl\ecert.pem
+Certificates of the authorities that
+.Nm
+trusts.
 .It Pa a:\edos\eetc\enetsurf\eChoices
 Settings, if you need any.
 .El
 .Sh EXAMPLES
+.Dl netsurf example.com
+.Dl netsurf http://192.168.1.10:8080/
 .Dl netsurf page.htm
 .Dl netsurf photo.jpg
 .Dl netsurf a:\e
 .Sh LIMITATIONS
-There are no pages from the network and no JavaScript yet.
-To download a page, use
+There is no JavaScript, so some pages stay empty or incomplete.
+Cookies and logins are forgotten when you quit.
+To download a file, use
 .Xr wget 1 .
+.Pp
+HTTPS needs the random numbers of the Raspberry Pi, so it does not work in QEMU.
+To check certificates the date has to be right, see
+.Xr ntpdate 1 .
 .Sh SEE ALSO
+.Xr ntpdate 1 ,
 .Xr paint 1 ,
 .Xr wget 1

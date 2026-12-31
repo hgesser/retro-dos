@@ -10,16 +10,29 @@
 
 **netsurf**
 \[**-w**&nbsp;*width*&nbsp;**-h**&nbsp;*height*]
-\[*file*]
+\[*address*&nbsp;|&nbsp;*file*]
 
 # DESCRIPTION
 
 **netsurf**
 shows web pages with CSS, tables and pictures on the large screen.
-So far it can only open local files.
-Without a
-*file*
-it shows a start page.
+It loads them with HTTP and HTTPS, and knows links, forms, logins and cookies.
+Without an argument it shows a start page.
+
+An
+*address*
+without
+`http://`
+or
+`https://`
+gets
+`https://`,
+but IP addresses, names without a dot and those with a port get
+`http://`.
+If the certificate of a server is not valid,
+**netsurf**
+shows a warning and asks whether to proceed.
+
 The
 *file*
 can also be a directory or a single picture.
@@ -69,11 +82,21 @@ Ctrl-Q
 
 > Files of the browser, such as the start page.
 
+*a:&#92;dos&#92;etc&#92;ssl&#92;cert.pem*
+
+> Certificates of the authorities that
+> **netsurf**
+> trusts.
+
 *a:&#92;dos&#92;etc&#92;netsurf&#92;Choices*
 
 > Settings, if you need any.
 
 # EXAMPLES
+
+	netsurf example.com
+
+	netsurf http://192.168.1.10:8080/
 
 	netsurf page.htm
 
@@ -83,12 +106,18 @@ Ctrl-Q
 
 # LIMITATIONS
 
-There are no pages from the network and no JavaScript yet.
-To download a page, use
+There is no JavaScript, so some pages stay empty or incomplete.
+Cookies and logins are forgotten when you quit.
+To download a file, use
 [wget](wget.md).
+
+HTTPS needs the random numbers of the Raspberry Pi, so it does not work in QEMU.
+To check certificates the date has to be right, see
+[ntpdate](ntpdate.md).
 
 # SEE ALSO
 
+[ntpdate](ntpdate.md),
 [paint](paint.md),
 [wget](wget.md)
 

@@ -59,11 +59,11 @@ musl 1.1.21 (C library), mathematical functions and regular expressions
   Parts by Sun Microsystems, FreeBSD and Ville Laurikari (TRE)
   MIT license and others: musl.txt
 
-Mbed TLS 4.1.2 with TF-PSA-Crypto (wget.com)
+Mbed TLS 4.1.2 with TF-PSA-Crypto (wget.com, netsurf.com)
   Copyright The Mbed TLS Contributors. https://github.com/Mbed-TLS/mbedtls
   Used under the GNU GPL, version 2 or later: mbedtls.txt
 
-zlib 1.4 (programs for archives, file.com)
+zlib 1.4 (programs for archives, file.com, netsurf.com)
   Copyright (C) Jean-loup Gailly and Mark Adler
   zlib license: zlib.txt
 

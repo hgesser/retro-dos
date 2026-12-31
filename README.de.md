@@ -121,7 +121,7 @@ Zu jedem Programm und Befehl gibt es eine Seite, auch
 | `ntpdate` | stellt die Uhr nach einem Zeitserver im Netz |
 | `wget` | lädt eine Datei von einem Webserver, zum Beispiel `wget https://example.org/datei.zip` |
 | `ping` | prüft, ob ein Gerät antwortet, zum Beispiel `ping 192.168.1.1` oder `ping example.org`, Optionen `-n` Anzahl und `-l` Größe |
-| `netsurf` | grafischer Webbrowser, bisher nur für lokale Dateien: `netsurf seite.htm`, siehe [unten](#webbrowser) |
+| `netsurf` | grafischer Webbrowser: `netsurf example.com`, `netsurf seite.htm`, siehe [unten](#webbrowser) |
 | `paint` | mit der Maus malen, zum Testen von Grafik und Maus |
 | `sniffer` | zeigt die Pakete im Netzwerk und schreibt Dateien für Wireshark, zum Beispiel `sniffer -run ping example.org`, siehe [hier](tools/sniffer/README.md) |
 | `less` | zeigt eine Textdatei, vor und zurück und mit Suche, auch `dir \| less` |
@@ -179,16 +179,20 @@ Stufen:
 | 1 | Grafik mit allen Pixeln des Monitors, Maus (`paint`) | läuft auf dem Pi 500 |
 | 2 | NetSurf zeigt eine lokale Seite mit CSS und Tabellen | läuft auf dem Pi 500 |
 | 3 | Bilder: PNG, JPEG, GIF, WebP, BMP, ICO, einfache SVG | läuft auf dem Pi 500 |
-| 4 | Seiten aus dem Netz, Links und Formulare | |
+| 4 | Seiten aus dem Netz mit HTTP und HTTPS, Links, Formulare, Cookies | läuft in QEMU (HTTPS nur in einer Testversion), auf dem Pi noch nicht getestet |
 | 5 | Schriften, Lesezeichen, Downloads | |
 
-`netsurf` allein öffnet eine Startseite mit Links zu Testseiten,
-`netsurf seite.htm` eine Datei, `netsurf foto.jpg` ein Bild, `netsurf a:\` ein
-Verzeichnis. Auch in der Adresszeile
-gehen Pfade wie `a:\seite.htm`. Tasten: Strg-Q beendet, Strg-L springt in die
+`netsurf example.com` öffnet eine Webseite, `netsurf` allein eine Startseite mit Links zu
+Testseiten, `netsurf seite.htm` eine Datei, `netsurf foto.jpg` ein Bild, `netsurf a:\` ein
+Verzeichnis. All das geht auch in der Adresszeile. Namen ohne `http://` oder `https://`
+bekommen `https://`, IP-Adressen, Namen ohne Punkt und solche mit Port aber `http://`.
+Tasten: Strg-Q beendet, Strg-L springt in die
 Adresszeile, F5 lädt die Seite neu, Esc bricht das Laden ab, Alt-Links und Alt-Rechts
 blättern zurück und vorwärts. Mit `set LANG=de` spricht er Deutsch. Er benutzt den ganzen
-Bildschirm, `-w 800 -h 600` macht ihn kleiner. JavaScript gibt es nicht. Seine übrigen
+Bildschirm, `-w 800 -h 600` macht ihn kleiner. JavaScript gibt es nicht, manche
+Seiten bleiben deshalb leer oder unvollständig. Cookies und Anmeldungen sind nach dem
+Beenden vergessen. HTTPS braucht die Zufallszahlen des Pi, geht also nicht in QEMU, und
+für die Prüfung der Zertifikate das richtige Datum (`ntpdate`). Seine übrigen
 Dateien liegen in `\dos\netsurf`, Einstellungen können in `\dos\etc\netsurf\Choices`
 stehen.
 

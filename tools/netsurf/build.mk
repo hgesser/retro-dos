@@ -72,8 +72,11 @@ NS_FLAGS = $(addprefix -I$(NS)/,netsurf netsurf/include netsurf/content/handlers
     '-DNETSURF_HOMEPAGE="about:welcome"' \
     '-DNETSURF_BUILTIN_LOG_FILTER=""' '-DNETSURF_BUILTIN_VERBOSE_FILTER=""' \
     '-DNETSURF_FB_RESPATH="/etc/netsurf:/netsurf"' '-DNETSURF_FB_FONTPATH="/netsurf"'
-$(NS)/netsurf/%.o $(NS)/generated/%.o tools/netsurf/%.o $(NS)/retrodos/plot.o: \
-    CFLAGS += $(NS_FLAGS)
+$(NS)/netsurf/%.o $(NS)/generated/%.o tools/netsurf/%.o $(NS)/retrodos/plot.o \
+$(NS)/retrodos/fetch_http.o $(NS)/retrodos/secure.o: CFLAGS += $(NS_FLAGS)
+# fetch_http.c takes the place of the part that uses curl
+$(NS)/netsurf/content/fetch.o: CFLAGS += -DWITH_CURL
+$(NS)/retrodos/secure.o: CFLAGS += $(MBEDTLS_FLAGS)
 # The formats for pictures
 $(NS)/netsurf/content/handlers/image/%.o: CFLAGS += -DWITH_PNG -DWITH_JPEG -DWITH_GIF \
     -DWITH_BMP -DWITH_WEBP -DWITH_NS_SVG -Ilibs/png -Ilibs/jpeg -Ilibs/jpeg/src \
@@ -82,12 +85,12 @@ $(NS)/netsurf/content/handlers/image/%.o: CFLAGS += -DWITH_PNG -DWITH_JPEG -DWIT
 $(NS)/netsurf/frontends/framebuffer/framebuffer.o: CFLAGS += \
     -Dfb_plotters=usual_fb_plotters
 $(NS)/netsurf/frontends/framebuffer/gui.o: CFLAGS += -Dmain=netsurf_main \
-    -Dbrowser_window_get_extents=netsurf_get_extents
+    -Dbrowser_window_get_extents=netsurf_get_extents -Dnsurl_create=netsurf_address
 
 # These functions first go to those with __wrap_ in front of their names, in
 # retrodos/unix.c and main.c
-NS_WRAP = fopen open stat access unlink remove mkdir rmdir opendir readdir nsurl_create \
-          fbtk_keycode_to_ucs4
+NS_WRAP = fopen open stat access unlink remove mkdir rmdir opendir readdir \
+          fbtk_keycode_to_ucs4 fbtk_redraw
 tools/netsurf/netsurf.elf: LINK_FLAGS = $(NS_WRAP:%=--wrap=%)
 tools/netsurf/netsurf.elf: $(NS_OBJS) libs/png/png.a libs/jpeg/jpeg.a libs/webp/webp.a
 

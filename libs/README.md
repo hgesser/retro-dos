@@ -55,6 +55,8 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
   a few files in the libraries. For that it needs gperf, perl and libpng. All of it is
   in the repository, so `make` does not need them.
 - Left out are JavaScript, curl, and the user interfaces for other systems.
+  `retrodos/fetch_http.c` takes the place of curl: HTTP/1.1 with several connections at a
+  time. `retrodos/secure.c` adds TLS to it, with `mbedtls`.
 - `retrodos` comes from Retro-DOS: headers that are missing in our C library, the
   connection to screen, mouse and keyboard (`surface.c`), drawing of scaled pictures
   and filled paths (`plot.c`), a small reader for XML with the functions of expat that
@@ -66,6 +68,7 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
 - SVG is limited to simple drawings: libsvgtiny knows no filters, masks or styles in
   CSS, and ignores `x` and `y` of `<use>`.
 - NetSurf is under GPL 2 only. So nothing under GPL 3, like `mtcp`, may be linked to it.
+  Mbed TLS is used under GPL 2.
 
 ## png, jpeg, webp
 

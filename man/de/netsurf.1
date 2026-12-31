@@ -9,14 +9,27 @@
 .Sh ÜBERSICHT
 .Nm
 .Op Fl w Ar breite Fl h Ar höhe
-.Op Ar datei
+.Op Ar adresse | datei
 .Sh BESCHREIBUNG
 .Nm
 zeigt Webseiten mit CSS, Tabellen und Bildern auf dem großen Bildschirm.
-Bisher kann es nur lokale Dateien öffnen.
-Ohne
-.Ar datei
-zeigt es eine Startseite.
+Es lädt sie mit HTTP und HTTPS und kennt Links, Formulare, Anmeldungen und Cookies.
+Ohne Argument zeigt es eine Startseite.
+.Pp
+Eine
+.Ar adresse
+ohne
+.Li http://
+oder
+.Li https://
+bekommt
+.Li https:// ,
+IP-Adressen, Namen ohne Punkt und solche mit Port aber
+.Li http:// .
+Ist das Zertifikat eines Servers ungültig, zeigt
+.Nm
+eine Warnung und fragt, ob es weitergehen soll.
+.Pp
 Die
 .Ar datei
 kann auch ein Verzeichnis oder ein einzelnes Bild sein.
@@ -50,17 +63,29 @@ Beenden.
 .Bl -tag -width "Ds"
 .It Pa a:\edos\enetsurf
 Dateien des Browsers, etwa die Startseite.
+.It Pa a:\edos\eetc\essl\ecert.pem
+Zertifikate der Stellen, denen
+.Nm
+vertraut.
 .It Pa a:\edos\eetc\enetsurf\eChoices
 Einstellungen, wenn du welche brauchst.
 .El
 .Sh BEISPIELE
+.Dl netsurf example.com
+.Dl netsurf http://192.168.1.10:8080/
 .Dl netsurf seite.htm
 .Dl netsurf foto.jpg
 .Dl netsurf a:\e
 .Sh GRENZEN
-Seiten aus dem Netzwerk und JavaScript gibt es noch nicht.
-Um eine Seite herunterzuladen, nimm
+JavaScript gibt es nicht, manche Seiten bleiben deshalb leer oder unvollständig.
+Cookies und Anmeldungen sind nach dem Beenden vergessen.
+Um eine Datei herunterzuladen, nimm
 .Xr wget 1 .
+.Pp
+HTTPS braucht die Zufallszahlen des Raspberry Pi und geht deshalb nicht in QEMU.
+Für die Prüfung der Zertifikate muss das Datum stimmen, siehe
+.Xr ntpdate 1 .
 .Sh SIEHE AUCH
+.Xr ntpdate 1 ,
 .Xr paint 1 ,
 .Xr wget 1

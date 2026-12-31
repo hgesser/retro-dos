@@ -13,11 +13,11 @@
 #include "bdos.h"
 
 #define DNS_PORT    53
-#define DNS_SIZE    512             // longest message by UDP
+#define DNS_SIZE    NET_QUESTION    // longest message by UDP
 #define DNS_HEADER  12
 #define SERVERS     3               // as in Linux
 #define SEARCHES    6
-#define NAME_SIZE   256
+#define NAME_SIZE   NET_NAME
 #define TYPE_A      1               // IPv4 address
 #define CLASS_IN    1
 
@@ -239,79 +239,138 @@ static int read_answer(const uint8_t *answer, int size, int pos,
     return count ? count : complete ? ERR_NOT_FOUND : NET_FAILED;
 }
 
-static int ask(int socket, const uint8_t *server, const char *name,
-               unsigned timeout, uint8_t (*ip)[4], int max)
+// ---- Looking up ----
+
+// Names with a dot are probably complete, others need an ending first. A dot at the end
+// forbids to add one. Every name goes to all servers, twice
+
+static int endings(const struct net_query *q)
 {
-    uint8_t question[DNS_SIZE], answer[DNS_SIZE];
-    int size = build_question(question, name);
-    if (size == 0) return ERR_INVALID;
+    return q->name[strlen(q->name) - 1] == '.' ? 0 : config.searches;
+}
 
-    struct udp_packet p = { .socket = socket, .port = DNS_PORT, .size = size,
-                            .data = question };
-    memcpy(p.ip, server, 4);
-    int r = (int)bdos_call(0x10F, (uint64_t)&p);
-    if (r != 0) return r;
+static int servers(const struct net_query *q)
+{
+    return q->only_server ? 1 : config.servers;
+}
 
+static const uint8_t *server(const struct net_query *q)
+{
+    return q->only_server ? q->server : config.server[q->server_number];
+}
+
+static int send_question(struct net_query *q)
+{
+    char full[2 * NAME_SIZE];
+    int ending = strchr(q->name, '.') ? q->ending - 1 : q->ending;
+    if (servers(q) == 0) return NET_NO_SERVER;
+    if (ending >= 0 && ending < endings(q))     // -1 or behind the last = none
+        snprintf(full, sizeof full, "%s.%s", q->name, config.search[ending]);
+    else
+        snprintf(full, sizeof full, "%s", q->name);
+    q->size = build_question(q->question, full);
+    if (q->size == 0) return ERR_INVALID;
+
+    struct udp_packet p = { .socket = q->socket, .port = DNS_PORT, .size = q->size,
+                            .data = q->question };
+    memcpy(p.ip, server(q), 4);
+    q->start = net_micros();
+    return (int)bdos_call(0x10F, (uint64_t)&p);
+}
+
+// Wait for the answer of this server, but at most so many milliseconds
+static int receive_answer(struct net_query *q, unsigned wait)
+{
+    uint8_t answer[DNS_SIZE];
+    unsigned timeout = 2000 * (q->round + 1);
     uint64_t start = net_micros();
     for (;;) {
-        unsigned passed = (net_micros() - start) / 1000;
+        uint64_t now = net_micros();
+        unsigned passed = (now - q->start) / 1000, waited = (now - start) / 1000;
         if (passed >= timeout) return ERR_NO_ANSWER;
-        p.data = answer;
-        p.size = sizeof answer;
-        p.timeout = timeout - passed;
-        r = (int)bdos_call(0x110, (uint64_t)&p);
+        unsigned left = waited < wait ? wait - waited : 0;
+        struct udp_packet p = { .socket = q->socket, .size = sizeof answer, .data = answer };
+        p.timeout = left < timeout - passed ? left : timeout - passed;
+        int r = (int)bdos_call(0x110, (uint64_t)&p);
+        if (r == ERR_NO_ANSWER && p.timeout == left) return NET_WAITING;
         if (r != 0) return r;
-        if (memcmp(p.ip, server, 4) == 0 && p.port == DNS_PORT
-            && is_answer(answer, p.size, question, size))
-            return read_answer(answer, p.size, size, ip, max);
+        if (memcmp(p.ip, server(q), 4) == 0 && p.port == DNS_PORT
+            && is_answer(answer, p.size, q->question, q->size))
+            return read_answer(answer, p.size, q->size, q->ip, NET_ADDRESSES);
     }
 }
 
-static int ask_all(int socket, const char *name, uint8_t (*ip)[4], int max,
-                   const uint8_t *server)
+int net_query_step(struct net_query *q, unsigned wait)
 {
-    int count = server ? 1 : config.servers, result = ERR_NO_ANSWER;
-    if (count == 0) return NET_NO_SERVER;
-    for (unsigned timeout = 2000; timeout <= 4000; timeout += 2000)
-        for (int i = 0; i < count; i++) {
-            int r = ask(socket, server ? server : config.server[i], name,
-                        timeout, ip, max);
-            if (r != ERR_NO_ANSWER && r != NET_FAILED) return r;
-            if (r == NET_FAILED) result = r;
+    if (q->socket < 0) return q->result;
+    uint64_t start = net_micros();
+    for (;;) {
+        int r = q->size ? 0 : send_question(q);
+        if (r == 0) {
+            unsigned waited = (net_micros() - start) / 1000;
+            r = receive_answer(q, waited < wait ? wait - waited : 0);
         }
-    return result;
+        if (r == NET_WAITING) return r;
+        q->size = 0;
+        if (r == NET_FAILED || r == ERR_NO_ANSWER) {
+            // The next server, the next round
+            if (r == NET_FAILED) q->server_failed = 1;
+            if (++q->server_number < servers(q)) continue;
+            q->server_number = 0;
+            if (++q->round < 2) continue;
+            r = q->server_failed ? NET_FAILED : ERR_NO_ANSWER;
+        }
+        q->server_number = q->round = q->server_failed = 0;
+        if (r == NET_FAILED) q->failed = 1;
+        if ((r == NET_FAILED || r == ERR_NOT_FOUND) && ++q->ending <= endings(q)) continue;
+        q->result = r == ERR_NOT_FOUND && q->failed ? NET_FAILED : r;
+        net_query_end(q);
+        return q->result;
+    }
 }
 
-int net_lookup(const char *name, uint8_t (*ip)[4], int max, const uint8_t *server)
+void net_query_start(struct net_query *q, const char *name, const uint8_t *only_server)
 {
-    if (max < 1) return ERR_INVALID;
-    if (name[strspn(name, "0123456789.")] == 0)
-        return net_parse_ip(name, ip[0]) ? 1 : ERR_INVALID;
-
-    int r = server ? 0 : look_in_hosts(name, ip, max);
-    if (r > 0) return r;
-    read_config();
-    int socket = (int)bdos_call(0x10E, 0);
-    if (socket < 0) return socket;
-
-    // Names with a dot are probably complete, others need an ending first. A dot
-    // at the end forbids to add one
+    memset(q, 0, sizeof *q);
+    q->socket = -1;
+    q->result = ERR_INVALID;
     size_t length = strlen(name);
-    int dot = strchr(name, '.') != 0;
-    int endings = name[length - 1] == '.' ? 0 : config.searches;
-    int failed = 0;
-    r = ERR_NOT_FOUND;
-    for (int i = 0; i <= endings; i++) {
-        char full[2 * NAME_SIZE];
-        int ending = dot ? i - 1 : i;           // -1 or behind the last = none
-        if (ending >= 0 && ending < endings)
-            snprintf(full, sizeof full, "%s.%s", name, config.search[ending]);
-        else
-            snprintf(full, sizeof full, "%s", name);
-        r = ask_all(socket, full, ip, max, server);
-        if (r == NET_FAILED) failed = 1;
-        else if (r != ERR_NOT_FOUND) break;
+    if (length == 0 || length >= sizeof q->name) return;
+    strcpy(q->name, name);
+    if (name[strspn(name, "0123456789.")] == 0) {
+        if (net_parse_ip(name, q->ip[0])) q->result = 1;
+        return;
     }
-    bdos_call(0x111, socket);
-    return r == ERR_NOT_FOUND && failed ? NET_FAILED : r;
+    if (only_server) {
+        q->only_server = 1;
+        memcpy(q->server, only_server, 4);
+    } else {
+        int n = look_in_hosts(name, q->ip, NET_ADDRESSES);
+        if (n > 0) {
+            q->result = n;
+            return;
+        }
+    }
+    read_config();
+    q->socket = (int)bdos_call(0x10E, 0);
+    if (q->socket < 0) q->result = q->socket;
+}
+
+void net_query_end(struct net_query *q)
+{
+    if (q->socket >= 0) bdos_call(0x111, q->socket);
+    q->socket = -1;
+}
+
+int net_lookup(const char *name, uint8_t (*ip)[4], int max, const uint8_t *only_server)
+{
+    struct net_query q;
+    int r;
+    if (max < 1) return ERR_INVALID;
+    net_query_start(&q, name, only_server);
+    do r = net_query_step(&q, 1000);
+    while (r == NET_WAITING);
+    if (r > max) r = max;
+    if (r > 0) memcpy(ip, q.ip, r * 4);
+    return r;
 }

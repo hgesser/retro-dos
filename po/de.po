@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 03:19+0100\n"
+"POT-Creation-Date: 2026-12-31 15:10+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -139,6 +139,50 @@ msgstr "jnak"
 msgid "Program aborted"
 msgstr "Programm abgebrochen"
 
+#: libs/netsurf/retrodos/fetch_http.c tools/wget/stream.c
+msgid "the server does not answer"
+msgstr "der Server antwortet nicht"
+
+#: libs/netsurf/retrodos/fetch_http.c tools/wget/stream.c
+msgid "the server refuses the connection"
+msgstr "der Server lehnt die Verbindung ab"
+
+#: libs/netsurf/retrodos/fetch_http.c tools/wget/http.c tools/wget/stream.c
+msgid "the connection was interrupted"
+msgstr "die Verbindung wurde unterbrochen"
+
+#: libs/netsurf/retrodos/fetch_http.c tools/wget/http.c
+msgid "this is not a web server"
+msgstr "das ist kein Webserver"
+
+#: libs/netsurf/retrodos/fetch_http.c tools/wget/http.c
+msgid "the server sends a wrong size"
+msgstr "der Server schickt eine falsche Größe"
+
+#: libs/netsurf/retrodos/secure.c tools/wget/tls.c
+msgid "the certificate is not valid"
+msgstr "das Zertifikat ist ungültig"
+
+#: libs/netsurf/retrodos/secure.c tools/wget/tls.c
+msgid "the server refuses a secure connection"
+msgstr "der Server lehnt eine sichere Verbindung ab"
+
+#: libs/netsurf/retrodos/secure.c tools/wget/tls.c
+msgid "no encryption without random numbers from the hardware"
+msgstr "keine Verschlüsselung ohne Zufallszahlen von der Hardware"
+
+#: libs/netsurf/retrodos/secure.c
+msgid "no certificates in a:\\dos\\etc\\ssl\\cert.pem"
+msgstr "keine Zertifikate in a:\\dos\\etc\\ssl\\cert.pem"
+
+#: libs/netsurf/retrodos/secure.c tools/wget/tls.c
+msgid "the data was changed on the way"
+msgstr "die Daten wurden unterwegs verändert"
+
+#: libs/netsurf/retrodos/secure.c libs/pack/pack.c libs/pack/zip.c
+msgid "not enough memory"
+msgstr "zu wenig Speicher"
+
 #: libs/pack/bzip2.c
 #, c-format
 msgid "bzip2: internal error %d\n"
@@ -213,10 +257,6 @@ msgstr "Gepacktes gehört nicht auf den Bildschirm"
 #: libs/pack/pack.c
 msgid "data is damaged"
 msgstr "Daten sind beschädigt"
-
-#: libs/pack/pack.c libs/pack/zip.c
-msgid "not enough memory"
-msgstr "zu wenig Speicher"
 
 #: libs/pack/pack.c
 msgid "read error"
@@ -1183,22 +1223,10 @@ msgstr "nur Adressen mit http:// oder https:// sind möglich"
 msgid "the address is not valid"
 msgstr "die Adresse ist ungültig"
 
-#: tools/wget/http.c tools/wget/stream.c
-msgid "the connection was interrupted"
-msgstr "die Verbindung wurde unterbrochen"
-
-#: tools/wget/http.c
-msgid "this is not a web server"
-msgstr "das ist kein Webserver"
-
 #: tools/wget/http.c
 #, c-format
 msgid "wget: the server answers:%s\n"
 msgstr "wget: der Server antwortet:%s\n"
-
-#: tools/wget/http.c
-msgid "the server sends a wrong size"
-msgstr "der Server schickt eine falsche Größe"
 
 #: tools/wget/http.c
 msgid "the server uses an unknown encoding"
@@ -1218,14 +1246,6 @@ msgstr "Der Server schickt uns zu %s\n"
 msgid "the server sends us on again and again"
 msgstr "der Server schickt uns immer wieder weiter"
 
-#: tools/wget/stream.c
-msgid "the server does not answer"
-msgstr "der Server antwortet nicht"
-
-#: tools/wget/stream.c
-msgid "the server refuses the connection"
-msgstr "der Server lehnt die Verbindung ab"
-
 #: tools/wget/tls.c
 msgid "the certificate belongs to another server"
 msgstr "das Zertifikat gehört zu einem anderen Server"
@@ -1239,20 +1259,8 @@ msgid "the certificate does not come from an authority we trust"
 msgstr "das Zertifikat kommt von keiner Stelle, der wir vertrauen"
 
 #: tools/wget/tls.c
-msgid "the certificate is not valid"
-msgstr "das Zertifikat ist ungültig"
-
-#: tools/wget/tls.c
-msgid "the data was changed on the way"
-msgstr "die Daten wurden unterwegs verändert"
-
-#: tools/wget/tls.c
 msgid "the answer is not encrypted, is the port right?"
 msgstr "die Antwort ist nicht verschlüsselt, stimmt der Port?"
-
-#: tools/wget/tls.c
-msgid "the server refuses a secure connection"
-msgstr "der Server lehnt eine sichere Verbindung ab"
 
 #: tools/wget/tls.c
 #, c-format
@@ -1263,10 +1271,6 @@ msgstr "wget: keine sichere Verbindung möglich, Fehler %d\n"
 #, c-format
 msgid "wget: no certificates in %s\n"
 msgstr "wget: keine Zertifikate in %s\n"
-
-#: tools/wget/tls.c
-msgid "no encryption without random numbers from the hardware"
-msgstr "keine Verschlüsselung ohne Zufallszahlen von der Hardware"
 
 #: tools/wget/wget.c
 #, c-format
