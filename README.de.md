@@ -13,6 +13,22 @@ QEMU (`raspi4b`). Der Raspberry Pi 5 nutzt denselben Code wie der Pi 500, ist ab
 noch nicht getestet, siehe [unten](#raspberry-pi-5-und-500). Andere Modelle sind
 geplant.
 
+## Einfach auf dem Pi ausprobieren
+
+Du musst nichts selbst übersetzen. Das fertige Image enthält das ganze System und ist
+für den Raspberry Pi 4B, 400, 5 und 500 gedacht:
+
+1. **[retro-dos.img.zip herunterladen](https://github.com/hgesser/retro-dos/raw/main/dist/retro-dos.img.zip)**
+2. Mit dem [Raspberry Pi Imager](https://www.raspberrypi.com/software/) auf eine
+   SD-Karte oder einen USB-Stick schreiben: unter „OS“ das eigene Image wählen („Use
+   custom“) und dann die `.zip`-Datei. **Alles auf der Karte oder dem Stick geht
+   verloren.**
+3. In den Pi stecken, Monitor und USB-Tastatur anschließen und einschalten.
+
+Danach zeigt `man` alle Programme und Befehle, nach `set LANG=de` auf Deutsch. Mehr
+zum Image steht in [`dist`](dist/README.md) (englisch). Wer Retro-DOS selbst bauen
+will, liest bei [Übersetzen und starten](#übersetzen-und-starten) weiter.
+
 ## Aufbau
 
 Wie bei CP/M und MS-DOS gibt es drei Schichten:
@@ -259,8 +275,8 @@ geht in QEMU nicht, weil dort die Zufallszahlen der Hardware fehlen.
 
 ### Auf dem Pi
 
-Am einfachsten geht es mit dem fertigen Image in [`dist`](dist/README.md). Es
-enthält alles und startet auf allen Modellen. Wer Retro-DOS selbst baut, braucht
+Am einfachsten geht es mit dem fertigen Image, siehe
+[oben](#einfach-auf-dem-pi-ausprobieren). Wer Retro-DOS selbst baut, braucht
 auf einer FAT32-Partition:
 
 - `pi4_firmware/config.txt`, `kernel8.img` und `disk.img` aus diesem Projekt

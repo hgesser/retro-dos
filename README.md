@@ -12,6 +12,21 @@ It is tested on a **Raspberry Pi 400**, on a **Raspberry Pi 500** and in QEMU
 (`raspi4b`). The Raspberry Pi 5 uses the same code as the Pi 500, but has not been
 tested yet, see [below](#raspberry-pi-5-and-500). Other models are planned.
 
+## Just try it on a Pi
+
+You do not have to build anything. The finished image contains the whole system and is
+made for the Raspberry Pi 4B, 400, 5 and 500:
+
+1. **[Download retro-dos.img.zip](https://github.com/hgesser/retro-dos/raw/main/dist/retro-dos.img.zip)**
+2. Write it to an SD card or a USB stick with
+   [Raspberry Pi Imager](https://www.raspberrypi.com/software/): under "OS" choose
+   "Use custom" and then the `.zip` file. **Everything on the card or stick is lost.**
+3. Put it into the Pi, connect monitor and USB keyboard, and switch it on.
+
+Then `man` lists all programs and commands. More about the image is in
+[`dist`](dist/README.md). If you want to build Retro-DOS yourself, see
+[Building and running](#building-and-running).
+
 ## Structure
 
 As in CP/M and MS-DOS there are three layers:
@@ -249,8 +264,7 @@ numbers from the hardware.
 
 ### On the Pi
 
-The easiest way is the finished image in [`dist`](dist/README.md). It contains
-everything and starts on all models. If you build Retro-DOS yourself, these files go on a FAT32 partition:
+The easiest way is the finished image, see [above](#just-try-it-on-a-pi). If you build Retro-DOS yourself, these files go on a FAT32 partition:
 
 - `pi4_firmware/config.txt`, `kernel8.img` and `disk.img` from this project
 - only for the Pi 4B and 400: `start4.elf`, `fixup4.dat` and the `.dtb` file of
