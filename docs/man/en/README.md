@@ -56,6 +56,7 @@
 | [`shift`](shift.md) | move on the parameters of a batch file |
 | [`sniffer`](sniffer.md) | show the packets on the network |
 | [`sort`](sort.md) | sort lines of text |
+| [`ssh`](ssh.md) | work on another computer over an encrypted connection |
 | [`tar`](tar.md) | pack files into an archive and extract them |
 | [`time`](time.md) | show or set the time |
 | [`touch`](touch.md) | set the time of files or create empty ones |

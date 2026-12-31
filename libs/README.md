@@ -20,6 +20,7 @@ The rest comes from others, fetched on December 29 to 31, 2026:
 | `magic` | file and libmagic 5.48, https://astron.com/pub/file/ | 2-clause BSD, see `magic/COPYING` |
 | `mbedtls` | Mbed TLS 4.1.2 with TF-PSA-Crypto, https://github.com/Mbed-TLS/mbedtls | GPL 2 or later, or Apache 2.0, see `mbedtls/LICENSE` |
 | `freetype` | FreeType 2.15.0, https://freetype.org | GPL 2 or later, or FreeType license, see `freetype/LICENSE.TXT` |
+| `dropbear` | Dropbear 2026.95 with LibTomCrypt 1.18.2 and LibTomMath, https://matt.ucc.asn.au/dropbear/dropbear.html | MIT and similar, see `dropbear/LICENSE`; the libraries: see `LICENSE` in their directories |
 | `netsurf` | NetSurf 3.13 and ten libraries, https://www.netsurf-browser.org/ | NetSurf: GPL 2 only, see `netsurf/netsurf/COPYING`; libraries: MIT, see `COPYING` in their directories |
 | `png` | libpng 1.6.59, http://www.libpng.org/pub/png/libpng.html | libpng license, see `png/LICENSE` |
 | `jpeg` | libjpeg-turbo 3.2.2, https://libjpeg-turbo.org | IJG license and 3-clause BSD, see `jpeg/LICENSE.md` and `jpeg/README.ijg` |
@@ -43,6 +44,26 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
   replaced by a new one. Your own certificates can be added at the end.
 - For a new version of Mbed TLS replace the files, and add those the compiler
   misses. Security updates are announced at https://github.com/Mbed-TLS/mbedtls.
+
+## dropbear
+
+- The SSH client, `tools/ssh/main.c` starts it. `import.sh` copies what we need from the
+  unpacked `dropbear-2026.95.tar.bz2` (SHA-256
+  `931b8ed5e8f5493951af656bf0e52164e7cc49a073f8942fabb580472680ad36`), without changing
+  it, and creates `src/default_options_guard.h` like the Makefile of Dropbear.
+- `retrodos` comes from Retro-DOS. `localoptions.h` selects the parts, `config.h` is what
+  `configure` would write. `unix.h` and `unix.c` are the part of Unix that Dropbear
+  needs: sockets and `select()` on top of the BDOS, a terminal, and the directory
+  `~/.ssh`. To leave the files unchanged, the linker redirects some functions to ours
+  (`DB_WRAP` in `tools/ssh/build.mk`).
+- `retrodos/terminal.c` behaves like the console of Linux and knows UTF-8. It keeps its
+  own copy of the screen and only prints what is different, so that our console and a
+  terminal on the serial port need to know few sequences. `retrodos/keys.c` sends the
+  keys as Linux does.
+- The random numbers come from the hardware (`kernel/rng.c`, BDOS function 116h).
+  Without them there is no connection.
+- Security updates matter here. They are announced in the file `CHANGES` and at
+  https://matt.ucc.asn.au/dropbear/dropbear.html.
 
 ## netsurf
 

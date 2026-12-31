@@ -1,0 +1,152 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt SSH 1
+.Os Retro-DOS
+.Sh NAME
+.Nm ssh
+.Nd auf einem anderen Rechner arbeiten, verschlüsselt
+.Sh ÜBERSICHT
+.Nm
+.Op Fl qTty
+.Op Fl c Ar verfahren
+.Op Fl K Ar sekunden
+.Op Fl l Ar benutzer
+.Op Fl p Ar port
+.Oo Ar benutzer Ns @ Oc Ns Ar rechner
+.Op Ar befehl
+.Sh BESCHREIBUNG
+.Nm
+meldet dich auf einem anderen Rechner an, zum Beispiel mit Linux oder macOS, und
+zeigt dessen Kommandozeile.
+Alles ist verschlüsselt, auch das Passwort.
+.Ar rechner
+ist ein Name oder eine IP-Adresse.
+.Pp
+Was der andere Rechner ausgibt, hat einen schwarzen Hintergrund.
+Auch Programme, die den ganzen Bildschirm benutzen, funktionieren, zum Beispiel
+.Ql vim
+oder
+.Ql htop .
+Die Verbindung endet mit dem Befehl
+.Ql exit .
+.Pp
+Mit einem
+.Ar befehl
+führt
+.Nm
+nur diesen aus und zeigt seine Ausgabe.
+.Ss Der Schlüssel des Servers
+Jeder Server hat einen Schlüssel.
+Bei der ersten Verbindung zeigt
+.Nm
+dessen Fingerabdruck und fragt, ob er stimmt.
+Auf dem Server zeigt
+.Ql ssh-keygen -lf
+mit der Datei seines öffentlichen Schlüssels denselben Fingerabdruck, zum Beispiel mit
+.Pa /etc/ssh/ssh_host_ed25519_key.pub .
+Nach
+.Ql y
+merkt sich
+.Nm
+den Schlüssel.
+Hat der Server später einen anderen, lehnt
+.Nm
+die Verbindung ab: Entweder wurde der Server neu installiert, oder jemand dazwischen
+gibt sich als der Server aus.
+Im ersten Fall lösche die Zeile mit seinem Namen aus
+.Pa known_hosts .
+.Ss Tasten während der Verbindung
+Alle Tasten gehen an den anderen Rechner, auch Strg-C.
+Am Anfang einer Zeile haben diese eine Bedeutung für
+.Nm
+selbst:
+.Bl -tag -width "~~"
+.It Ic ~.
+Die Verbindung beenden, auch wenn der andere Rechner nicht mehr antwortet.
+.It Ic ~~
+Ein
+.Ql ~
+senden.
+.El
+.Sh OPTIONEN
+.Bl -tag -width "-c verfahren"
+.It Fl c Ar verfahren
+Eins dieser Verschlüsselungsverfahren benutzen, getrennt durch Kommas.
+.Ql -c help
+zeigt eine Liste.
+.It Fl K Ar sekunden
+Nach so vielen Sekunden Stille etwas senden, damit ein Router die Verbindung nicht
+vergisst.
+.It Fl l Ar benutzer
+Der Benutzername, statt
+.Ar benutzer Ns @ .
+.It Fl p Ar port
+Port des Servers, normalerweise 22.
+.It Fl q
+Die Begrüßung des Servers vor der Anmeldung nicht zeigen.
+.It Fl T
+Ohne Terminal arbeiten.
+.It Fl t
+Auch für einen
+.Ar befehl
+ein Terminal benutzen.
+Programme, die den ganzen Bildschirm benutzen, brauchen das.
+.It Fl y
+Den Schlüssel eines unbekannten Servers ohne Frage akzeptieren.
+.El
+.Pp
+.Nm
+ohne Parameter zeigt alle Optionen.
+.Sh UMGEBUNG
+.Bl -tag -width "HOME"
+.It Ev HOME
+Ist es gesetzt, liegen die Dateien wie unter Linux dort im Verzeichnis
+.Pa .ssh .
+.It Ev TERM
+Name des Terminals für den anderen Rechner, normalerweise
+.Ql linux .
+.It Ev USER
+Benutzername, wenn im Aufruf keiner steht.
+.El
+.Sh DATEIEN
+.Bl -tag -width Ds
+.It Pa a:\edos\eetc\essh\eknown_hosts
+Schlüssel der Server, die
+.Nm
+kennt.
+In Meldungen heißt die Datei
+.Pa ~/.ssh/known_hosts .
+.El
+.Sh RÜCKGABEWERT
+Der des
+.Ar befehl
+auf dem anderen Rechner, oder 1, wenn die Verbindung nicht geklappt hat.
+.Sh BEISPIELE
+.Dl ssh pi@192.168.1.10
+.Dl ssh -p 2222 anna@example.org
+.Dl ssh -t pi@raspberry htop
+.Dl ssh pi@raspberry uname -a
+.Pp
+Laufwerk A: vergisst Änderungen beim Ausschalten.
+Damit die Schlüssel der Server auf einem anderen Laufwerk bleiben, zum Beispiel in
+.Pa autoexec.bat :
+.Pp
+.Dl set HOME=d:\e
+.Sh GRENZEN
+Eine Anmeldung mit einem eigenen Schlüssel gibt es noch nicht, nur mit Passwort.
+Weiterleiten von Ports, Kopieren von Dateien und Arbeiten im Hintergrund
+.Pq Fl f
+sind nicht möglich.
+Zeichen, die im Zeichensatz des PC fehlen, erscheinen als ähnliche oder als
+.Ql \&? .
+Ohne Zufallszahlen von der Hardware, zum Beispiel in QEMU, arbeitet
+.Nm
+nicht, denn die Verschlüsselung wäre nicht sicher.
+.Pp
+.Nm
+ist der Client von Dropbear von Matt Johnston.
+.Sh SIEHE AUCH
+.Xr host 1 ,
+.Xr netcat 1 ,
+.Xr ping 1

@@ -56,6 +56,7 @@
 | [`shift`](shift.md) | die Parameter einer Batch-Datei weiterschieben |
 | [`sniffer`](sniffer.md) | die Pakete im Netzwerk zeigen |
 | [`sort`](sort.md) | Textzeilen sortieren |
+| [`ssh`](ssh.md) | auf einem anderen Rechner arbeiten, verschlüsselt |
 | [`tar`](tar.md) | Dateien in ein Archiv packen und wieder herausholen |
 | [`time`](time.md) | die Uhrzeit zeigen oder stellen |
 | [`touch`](touch.md) | die Zeit von Dateien setzen oder leere anlegen |

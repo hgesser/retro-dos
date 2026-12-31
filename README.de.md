@@ -121,6 +121,7 @@ Zu jedem Programm und Befehl gibt es eine Seite, auch
 | `ntpdate` | stellt die Uhr nach einem Zeitserver im Netz |
 | `wget` | lädt eine Datei von einem Webserver, zum Beispiel `wget https://example.org/datei.zip` |
 | `ping` | prüft, ob ein Gerät antwortet, zum Beispiel `ping 192.168.1.1` oder `ping example.org`, Optionen `-n` Anzahl und `-l` Größe |
+| `ssh` | auf einem anderen Rechner arbeiten, verschlüsselt: `ssh pi@192.168.1.10`, siehe [unten](#ssh) |
 | `netsurf` | grafischer Webbrowser: `netsurf example.com`, `netsurf seite.htm`, siehe [unten](#webbrowser) |
 | `paint` | mit der Maus malen, zum Testen von Grafik und Maus |
 | `sniffer` | zeigt die Pakete im Netzwerk und schreibt Dateien für Wireshark, zum Beispiel `sniffer -run ping example.org`, siehe [hier](tools/sniffer/README.md) |
@@ -259,6 +260,30 @@ ein selbst erstelltes Zertifikat, kommt es zusätzlich in `cert.pem`, oder du ni
 `--no-check-certificate`. Dann sind die Daten zwar verschlüsselt, aber niemand weiß,
 wer am anderen Ende sitzt.
 
+### SSH
+
+`ssh benutzer@rechner` öffnet eine verschlüsselte Verbindung zu einem Rechner mit Linux,
+macOS oder einem anderen System, auf dem ein SSH-Server läuft. Mehr kommt in Stufen:
+
+| Stufe | Inhalt | Stand |
+|---|---|---|
+| 1 | `ssh`: Anmeldung mit Passwort, Prüfung des Serverschlüssels, Terminal für Programme wie `vim` und `htop` | in QEMU getestet |
+| 2 | Anmeldung mit eigenem Schlüssel (`ssh-keygen`), Dateien kopieren (`scp`) | geplant |
+| 3 | ein zweiter Prozessorkern kümmert sich um das Netzwerk | geplant |
+| 4 | Server: von einem anderen Rechner aus in der laufenden Sitzung von Retro-DOS arbeiten | geplant |
+
+Bei der ersten Verbindung zeigt `ssh` den Fingerabdruck des Serverschlüssels, fragt, ob er
+stimmt, und merkt ihn sich in `\dos\etc\ssh\known_hosts`. Hat ein Server später einen
+anderen Schlüssel, lehnt `ssh` die Verbindung ab. Laufwerk A: vergisst diese Datei beim
+Ausschalten. Mit `HOME` liegt sie im Verzeichnis `.ssh` auf einem anderen Laufwerk, zum
+Beispiel in `autoexec.bat`:
+
+    set HOME=d:\
+
+Was der andere Rechner ausgibt, hat einen schwarzen Hintergrund. `~.` am Anfang einer Zeile
+beendet eine Verbindung, die nicht mehr antwortet. Die Verschlüsselung braucht
+Zufallszahlen von der Hardware, deshalb funktioniert `ssh` nicht in QEMU. Hilfe: `man ssh`.
+
 ## Übersetzen und starten
 
 Entwickelt wird auf macOS. Nötig sind `aarch64-elf-gcc` (benutzt wird Version
@@ -363,6 +388,7 @@ seriellen Anschlüsse. Die Ziffern 123 am Anfang sind seine ersten Lebenszeichen
 | Verschlüsselung: Mbed TLS 4.1.2 mit TF-PSA-Crypto von den Mbed-TLS-Entwicklern | [Mbed-TLS/mbedtls](https://github.com/Mbed-TLS/mbedtls) | GPL ab 2 oder Apache 2.0 | [`libs/mbedtls`](libs/README.md) |
 | Zertifikate der Stellen, denen Mozilla vertraut | [curl.se](https://curl.se/docs/caextract.html) | MPL 2.0 | [`etc/ssl`](etc/ssl/cert.pem) |
 | Reguläre Ausdrücke: TRE von Ville Laurikari, aus musl 1.1.21 | [musl.libc.org](https://musl.libc.org) | BSD, 2 Klauseln, und MIT | [`libc/regex`](libc/regex/README.md) |
+| SSH: Dropbear 2026.95 von Matt Johnston und anderen, mit LibTomCrypt und LibTomMath von Tom St Denis und anderen | [matt.ucc.asn.au/dropbear](https://matt.ucc.asn.au/dropbear/dropbear.html) | MIT und ähnliche, gemeinfrei | [`libs/dropbear`](libs/README.md) |
 | Webbrowser: NetSurf 3.13 von den NetSurf-Entwicklern | [netsurf-browser.org](https://www.netsurf-browser.org/) | nur GPL 2, seine Bibliotheken MIT | [`libs/netsurf`](libs/README.md) |
 | Bilder: libpng 1.6.59 von Cosmin Truta, Glenn Randers-Pehrson und anderen | [libpng.org](http://www.libpng.org/pub/png/libpng.html) | libpng-Lizenz | [`libs/png`](libs/README.md) |
 | Bilder: libjpeg-turbo 3.2.2 von der Independent JPEG Group, D. R. Commander und anderen | [libjpeg-turbo.org](https://libjpeg-turbo.org) | IJG-Lizenz, 3-Klausel-BSD | [`libs/jpeg`](libs/README.md) |
@@ -423,7 +449,7 @@ jeder späteren Version, siehe [`LICENSE`](LICENSE). Es gibt keinerlei Garantie.
 Das gilt für alles in diesem Repository außer den übernommenen Teilen. Diese
 behalten die Lizenzen aus der Tabelle oben. In ihren Ordnern (`tools/edit`,
 `tools/gwbasic`, `tools/nc`, `tools/netcat`, `tools/httpserv`, `tools/ircjr`,
-`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic`, `libs/png`, `libs/jpeg`, `libs/webp`, `libs/freetype` und den Bibliotheken in `libs/netsurf`) stehen auch unsere Änderungen und
+`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic`, `libs/png`, `libs/jpeg`, `libs/webp`, `libs/freetype`, `libs/dropbear` und den Bibliotheken in `libs/netsurf`) stehen auch unsere Änderungen und
 Ergänzungen unter der Lizenz des Ordners. Die Schriften, die Listen in `ids`
 und die Zertifikate in `etc/ssl` behalten ebenfalls ihre eigenen Lizenzen.
 `libs/mtcp` ist von uns, steht aber wie die Programme aus mTCP, die es benutzen,

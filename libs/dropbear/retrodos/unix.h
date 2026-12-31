@@ -1,0 +1,253 @@
+// Retro-DOS
+// SPDX-License-Identifier: GPL-2.0-or-later
+// unix.h: the part of Unix that Dropbear needs. The other headers here only have the
+// names it looks for. Some functions of our C library first go to those with __wrap_
+// in front of their names in unix.c, see tools/ssh/build.mk
+
+#pragma once
+#include <dir.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/types.h>
+#include <time.h>
+
+typedef unsigned uid_t, gid_t, socklen_t;
+typedef long suseconds_t;
+
+// ---- Errors ----
+
+#define EAGAIN      11
+#define EWOULDBLOCK EAGAIN
+#define EPIPE       32
+#define EROFS       30
+#define EINPROGRESS 115
+#define NET_ERRNO   1000            // 1000 - ERR_... of the network
+
+// ---- Files ----
+
+#define STDIN_FILENO  0
+#define STDOUT_FILENO 1
+#define STDERR_FILENO 2
+#define O_NONBLOCK 0
+#define O_NOFOLLOW 0
+#define O_NOCTTY   0
+#define F_GETFL 1
+#define F_SETFL 2
+#define F_SETFD 3
+#define FD_CLOEXEC 1
+#define S_IRWXU 0700
+#define S_IRUSR 0400
+#define S_IWUSR 0200
+
+#define mkdir(path, mode) mkdir(path)
+int     dup(int fd);
+int     pipe(int fds[2]);
+static inline int fcntl(int fd, int what, ...) { (void)fd, (void)what; return 0; }
+static inline int fsync(int fd) { (void)fd; return 0; }
+
+// ---- Time ----
+
+struct timeval { long tv_sec, tv_usec; };
+#define CLOCK_MONOTONIC 1
+int gettimeofday(struct timeval *t, void *zone);
+int clock_gettime(int clock, struct timespec *t);
+
+// ---- Waiting ----
+
+#define FD_SETSIZE 128
+typedef struct { uint64_t bits[FD_SETSIZE / 64]; } fd_set;
+#define FD_ZERO(set)      memset(set, 0, sizeof(fd_set))
+#define FD_SET(fd, set)   ((set)->bits[(fd) / 64] |= 1UL << (fd) % 64)
+#define FD_CLR(fd, set)   ((set)->bits[(fd) / 64] &= ~(1UL << (fd) % 64))
+#define FD_ISSET(fd, set) ((set)->bits[(fd) / 64] >> (fd) % 64 & 1)
+int select(int count, fd_set *in, fd_set *out, fd_set *error, struct timeval *timeout);
+
+// ---- Sockets ----
+
+#define AF_UNSPEC 0
+#define AF_UNIX   1
+#define AF_INET   2
+#define AF_INET6  10
+#define PF_UNSPEC AF_UNSPEC
+#define PF_UNIX   AF_UNIX
+#define SOCK_STREAM 1
+#define IPPROTO_IP  0
+#define IPPROTO_TCP 6
+#define IPPROTO_IPV6 41
+#define TCP_NODELAY 1
+#define SOL_SOCKET  1
+#define SO_REUSEADDR 2
+#define SO_ERROR    4
+#define SHUT_RD     0
+#define SHUT_WR     1
+#define SHUT_RDWR   2
+#define INADDR_ANY  0
+#define UIO_MAXIOV  16
+#define MAXHOSTNAMELEN 256
+
+typedef unsigned short sa_family_t;
+struct in_addr  { uint32_t s_addr; };
+struct in6_addr { uint8_t s6_addr[16]; };
+struct sockaddr { sa_family_t sa_family; char sa_data[14]; };
+struct sockaddr_in {
+    sa_family_t sin_family;
+    uint16_t sin_port;
+    struct in_addr sin_addr;
+};
+struct sockaddr_in6 {
+    sa_family_t sin6_family;
+    uint16_t sin6_port;
+    struct in6_addr sin6_addr;
+};
+struct sockaddr_un { sa_family_t sun_family; char sun_path[108]; };
+struct sockaddr_storage { sa_family_t ss_family; char data[126]; };
+struct iovec { void *iov_base; size_t iov_len; };
+
+static inline uint16_t htons(uint16_t n) { return n << 8 | n >> 8; }
+#define ntohs htons
+static inline uint32_t htonl(uint32_t n) { return __builtin_bswap32(n); }
+#define ntohl htonl
+
+int socket(int family, int type, int protocol);
+int connect(int fd, const struct sockaddr *address, socklen_t size);
+int getsockopt(int fd, int level, int name, void *value, socklen_t *size);
+static inline int setsockopt(int fd, int level, int name, const void *value, socklen_t size)
+{
+    (void)fd, (void)level, (void)name, (void)value, (void)size;
+    return 0;
+}
+// We never wait for others
+static inline int bind(int fd, const struct sockaddr *address, socklen_t size)
+{
+    (void)fd, (void)address, (void)size;
+    return -1;
+}
+static inline int listen(int fd, int count) { (void)fd, (void)count; return -1; }
+static inline int accept(int fd, struct sockaddr *address, socklen_t *size)
+{
+    (void)fd, (void)address, (void)size;
+    return -1;
+}
+static inline int getsockname(int fd, struct sockaddr *address, socklen_t *size)
+{
+    (void)fd, (void)address, (void)size;
+    return -1;
+}
+#define getpeername getsockname
+static inline int shutdown(int fd, int how) { (void)fd, (void)how; return 0; }
+
+// ---- Names ----
+
+#define AI_PASSIVE     1
+#define NI_NUMERICHOST 1
+#define NI_NUMERICSERV 2
+#define NI_MAXHOST     256
+#define NI_MAXSERV     32
+#define EAI_FAIL       4
+struct addrinfo {
+    int ai_flags, ai_family, ai_socktype, ai_protocol;
+    socklen_t ai_addrlen;
+    struct sockaddr *ai_addr;
+    char *ai_canonname;
+    struct addrinfo *ai_next;
+};
+int  getaddrinfo(const char *host, const char *port, const struct addrinfo *hints,
+                 struct addrinfo **result);
+void freeaddrinfo(struct addrinfo *a);
+const char *gai_strerror(int error);
+int  getnameinfo(const struct sockaddr *address, socklen_t size, char *host, socklen_t room,
+                 char *port, socklen_t port_room, int flags);
+
+// ---- Terminal ----
+
+typedef unsigned tcflag_t;
+typedef unsigned char cc_t;
+enum { VINTR, VQUIT, VERASE, VKILL, VEOF, VTIME, VMIN, VSTART, VSTOP, VSUSP, VEOL,
+       VREPRINT, VDISCARD, VWERASE, VLNEXT, VEOL2, NCCS };
+struct termios {
+    tcflag_t c_iflag, c_oflag, c_cflag, c_lflag;
+    cc_t c_cc[NCCS];
+};
+#define IGNPAR  0000004
+#define PARMRK  0000010
+#define INPCK   0000020
+#define ISTRIP  0000040
+#define INLCR   0000100
+#define IGNCR   0000200
+#define ICRNL   0000400
+#define IXON    0002000
+#define IXANY   0004000
+#define IXOFF   0010000
+#define IMAXBEL 0020000
+#define IUTF8   0040000
+#define OPOST   0000001
+#define ONLCR   0000004
+#define OCRNL   0000010
+#define ONOCR   0000020
+#define ONLRET  0000040
+#define CS7     0000040
+#define CS8     0000060
+#define PARENB  0000400
+#define PARODD  0001000
+#define ISIG    0000001
+#define ICANON  0000002
+#define ECHO    0000010
+#define ECHOE   0000020
+#define ECHOK   0000040
+#define ECHONL  0000100
+#define NOFLSH  0000200
+#define TOSTOP  0000400
+#define ECHOCTL 0001000
+#define ECHOKE  0004000
+#define PENDIN  0040000
+#define IEXTEN  0100000
+#define TCSADRAIN 1
+#define TIOCGWINSZ 1
+struct winsize { unsigned short ws_row, ws_col, ws_xpixel, ws_ypixel; };
+int tcgetattr(int fd, struct termios *t);
+int tcsetattr(int fd, int when, const struct termios *t);
+int ioctl(int fd, int what, ...);
+char *getpass(const char *prompt);          // valid until the next call
+
+// ---- Users ----
+
+struct passwd {
+    char *pw_name, *pw_passwd, *pw_dir, *pw_shell;
+    uid_t pw_uid;
+    gid_t pw_gid;
+};
+struct passwd *getpwuid(uid_t uid);
+static inline struct passwd *getpwnam(const char *name) { (void)name; return 0; }
+static inline uid_t getuid(void) { return 0; }
+static inline uid_t geteuid(void) { return 0; }
+static inline gid_t getgid(void) { return 0; }
+
+// ---- Processes and signals: there are none ----
+
+#define SIG_DFL ((void (*)(int))0)
+#define SIG_IGN ((void (*)(int))1)
+#define SIG_ERR ((void (*)(int))-1)
+enum { SIGHUP = 1, SIGINT, SIGQUIT, SIGILL, SIGTRAP, SIGABRT, SIGBUS, SIGFPE, SIGKILL,
+       SIGUSR1, SIGSEGV, SIGUSR2, SIGPIPE, SIGALRM, SIGTERM, SIGCHLD = 17, SIGTSTP = 20,
+       SIGWINCH = 28 };
+#define signal(number, handler) ((void)(handler), SIG_DFL)
+#define RLIMIT_CORE 4
+struct rlimit { unsigned long rlim_cur, rlim_max; };
+#define getrlimit(what, limit) 0
+#define setrlimit(what, limit) 0
+static inline pid_t getpid(void) { return 1; }
+static inline pid_t fork(void) { return -1; }
+static inline int kill(pid_t pid, int signal) { (void)pid, (void)signal; return -1; }
+static inline int daemon(int directory, int files) { (void)directory, (void)files; return -1; }
+static inline int dup2(int from, int to) { (void)from, (void)to; return -1; }
+static inline int execv(const char *name, char *const *args) { (void)name, (void)args; return -1; }
+
+enum { LOG_ERR = 3, LOG_WARNING, LOG_NOTICE, LOG_INFO, LOG_DEBUG, LOG_AUTH = 32 };
+
+// ---- Random numbers ----
+
+#define GRND_NONBLOCK 1
+ssize_t getrandom(void *data, size_t size, unsigned flags);

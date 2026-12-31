@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 16:16+0100\n"
+"POT-Creation-Date: 2026-12-31 17:20+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -139,6 +139,31 @@ msgstr "jnak"
 msgid "Program aborted"
 msgstr "Programm abgebrochen"
 
+#: libs/dropbear/retrodos/unix.c libs/netsurf/retrodos/fetch_http.c
+#: tools/wget/stream.c
+msgid "the server does not answer"
+msgstr "der Server antwortet nicht"
+
+#: libs/dropbear/retrodos/unix.c libs/netsurf/retrodos/fetch_http.c
+#: tools/wget/stream.c
+msgid "the server refuses the connection"
+msgstr "der Server lehnt die Verbindung ab"
+
+#: libs/dropbear/retrodos/unix.c libs/netsurf/retrodos/download.c
+#: libs/netsurf/retrodos/fetch_http.c tools/wget/http.c tools/wget/stream.c
+msgid "the connection was interrupted"
+msgstr "die Verbindung wurde unterbrochen"
+
+#: libs/dropbear/retrodos/unix.c
+#, c-format
+msgid "ssh: the password has to come from the keyboard\n"
+msgstr "ssh: Das Passwort muss von der Tastatur kommen\n"
+
+#: libs/dropbear/retrodos/unix.c libs/netsurf/retrodos/secure.c
+#: tools/wget/tls.c
+msgid "no encryption without random numbers from the hardware"
+msgstr "keine Verschlüsselung ohne Zufallszahlen von der Hardware"
+
 #: libs/netsurf/retrodos/bookmarks.c
 msgid "Bookmarks"
 msgstr "Lesezeichen"
@@ -182,11 +207,6 @@ msgstr "%s lässt sich nicht anlegen"
 msgid "the disk is full"
 msgstr "der Datenträger ist voll"
 
-#: libs/netsurf/retrodos/download.c libs/netsurf/retrodos/fetch_http.c
-#: tools/wget/http.c tools/wget/stream.c
-msgid "the connection was interrupted"
-msgstr "die Verbindung wurde unterbrochen"
-
 #: libs/netsurf/retrodos/download.c
 #, c-format
 msgid "%s saved, %llu bytes"
@@ -199,14 +219,6 @@ msgstr "abgebrochen"
 #: libs/netsurf/retrodos/download.c
 msgid "This page cannot be saved"
 msgstr "Diese Seite lässt sich nicht speichern"
-
-#: libs/netsurf/retrodos/fetch_http.c tools/wget/stream.c
-msgid "the server does not answer"
-msgstr "der Server antwortet nicht"
-
-#: libs/netsurf/retrodos/fetch_http.c tools/wget/stream.c
-msgid "the server refuses the connection"
-msgstr "der Server lehnt die Verbindung ab"
 
 #: libs/netsurf/retrodos/fetch_http.c tools/wget/http.c
 msgid "this is not a web server"
@@ -223,10 +235,6 @@ msgstr "das Zertifikat ist ungültig"
 #: libs/netsurf/retrodos/secure.c tools/wget/tls.c
 msgid "the server refuses a secure connection"
 msgstr "der Server lehnt eine sichere Verbindung ab"
-
-#: libs/netsurf/retrodos/secure.c tools/wget/tls.c
-msgid "no encryption without random numbers from the hardware"
-msgstr "keine Verschlüsselung ohne Zufallszahlen von der Hardware"
 
 #: libs/netsurf/retrodos/secure.c
 msgid "no certificates in a:\\dos\\etc\\ssl\\cert.pem"
@@ -1149,6 +1157,11 @@ msgstr "Aufruf: sort [/r] [/+n] [Datei]"
 #: tools/sort/sort.c
 msgid "sort: text is too large"
 msgstr "sort: Text ist zu groß"
+
+#: tools/ssh/main.c
+#, c-format
+msgid "ssh: with which user name? Write ssh USER@HOST, or set USER\n"
+msgstr "ssh: Mit welchem Benutzernamen? Schreib ssh BENUTZER@RECHNER oder setze USER\n"
 
 #: tools/tar/tar.c
 #, c-format

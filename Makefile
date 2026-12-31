@@ -196,7 +196,8 @@ po/%.mo: po/%.po
 
 # Take over new and changed texts from the source code into the .po files. After
 # that the new ones still have to be translated there
-PO_SOURCES = $(wildcard libc/*.c libs/pack/*.c libs/netsurf/retrodos/*.c tools/*.c) \
+PO_SOURCES = $(wildcard libc/*.c libs/pack/*.c libs/netsurf/retrodos/*.c \
+                        libs/dropbear/retrodos/*.c tools/*.c) \
              $(filter-out tools/edit/% tools/gwbasic/% tools/nc/% tools/netcat/% \
                           tools/httpserv/% tools/ircjr/% tools/netsurf/%,$(TOOL_SOURCES))
 po:

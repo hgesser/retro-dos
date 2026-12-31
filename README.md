@@ -114,6 +114,7 @@ page for every program and command, also [here on GitHub](docs/man/en/README.md)
 | `host` | shows the addresses of a name, for example `host example.org` |
 | `ntpdate` | sets the clock from a time server on the network |
 | `wget` | downloads a file from a web server, for example `wget https://example.org/file.zip` |
+| `ssh` | work on another computer, encrypted: `ssh pi@192.168.1.10`, see [below](#ssh) |
 | `ping` | tests whether a device answers, for example `ping 192.168.1.1` or `ping example.org`, options `-n` count and `-l` size |
 | `netsurf` | graphical web browser: `netsurf example.com`, `netsurf page.htm`, see [below](#web-browser) |
 | `paint` | draw with the mouse, for testing graphics and mouse |
@@ -246,6 +247,30 @@ right date, because certificates are only valid for some time. For a device with
 certificate of its own, add this to `cert.pem`, or use `--no-check-certificate`.
 Then the data is encrypted, but nobody knows who is at the other end.
 
+### SSH
+
+`ssh user@host` opens an encrypted connection to a computer with Linux, macOS or another
+system that has an SSH server. More comes in stages:
+
+| Stage | Content | State |
+|---|---|---|
+| 1 | `ssh`: log in with a password, check the key of the server, terminal for programs such as `vim` and `htop` | tested in QEMU |
+| 2 | log in with a key of your own (`ssh-keygen`), copy files (`scp`) | planned |
+| 3 | a second CPU core takes care of the network | planned |
+| 4 | server: work on Retro-DOS from another computer, in the running session | planned |
+
+At the first connection `ssh` shows the fingerprint of the server's key, asks whether it
+is right and remembers it in `\dos\etc\ssh\known_hosts`. If a server has another key
+later, `ssh` refuses the connection. Drive A: forgets this file when the power goes off.
+With `HOME` it is in the directory `.ssh` on another drive, for example in
+`autoexec.bat`:
+
+    set HOME=d:\
+
+What the other computer prints has a black background. `~.` at the beginning of a line
+ends a connection that does not answer any more. The encryption needs random numbers from
+the hardware, so `ssh` does not work in QEMU. Help: `man ssh`.
+
 ## Building and running
 
 Development takes place on macOS. You need `aarch64-elf-gcc` (version 16.2 is
@@ -347,6 +372,7 @@ four USB buses, because the RP1 has two controllers.
 | Encryption: Mbed TLS 4.1.2 with TF-PSA-Crypto by its contributors | [Mbed-TLS/mbedtls](https://github.com/Mbed-TLS/mbedtls) | GPL 2 or later, or Apache 2.0 | [`libs/mbedtls`](libs/README.md) |
 | Certificates of the authorities that Mozilla trusts | [curl.se](https://curl.se/docs/caextract.html) | MPL 2.0 | [`etc/ssl`](etc/ssl/cert.pem) |
 | Regular expressions: TRE by Ville Laurikari, from musl 1.1.21 | [musl.libc.org](https://musl.libc.org) | 2-clause BSD and MIT | [`libc/regex`](libc/regex/README.md) |
+| SSH: Dropbear 2026.95 by Matt Johnston and others, with LibTomCrypt and LibTomMath by Tom St Denis and others | [matt.ucc.asn.au/dropbear](https://matt.ucc.asn.au/dropbear/dropbear.html) | MIT and similar, public domain | [`libs/dropbear`](libs/README.md) |
 | Web browser: NetSurf 3.13 by the NetSurf developers | [netsurf-browser.org](https://www.netsurf-browser.org/) | GPL 2 only, its libraries MIT | [`libs/netsurf`](libs/README.md) |
 | Pictures: libpng 1.6.59 by Cosmin Truta, Glenn Randers-Pehrson and others | [libpng.org](http://www.libpng.org/pub/png/libpng.html) | libpng license | [`libs/png`](libs/README.md) |
 | Pictures: libjpeg-turbo 3.2.2 by the Independent JPEG Group, D. R. Commander and others | [libjpeg-turbo.org](https://libjpeg-turbo.org) | IJG license, 3-clause BSD | [`libs/jpeg`](libs/README.md) |
@@ -407,7 +433,7 @@ version, see [`LICENSE`](LICENSE). It comes without any warranty.
 This covers everything in this repository except the parts taken from others.
 They keep the licenses from the table above. In their directories (`tools/edit`,
 `tools/gwbasic`, `tools/nc`, `tools/netcat`, `tools/httpserv`, `tools/ircjr`,
-`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic`, `libs/png`, `libs/jpeg`, `libs/webp`, `libs/freetype` and the libraries in `libs/netsurf`) our changes and additions are under the
+`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic`, `libs/png`, `libs/jpeg`, `libs/webp`, `libs/freetype`, `libs/dropbear` and the libraries in `libs/netsurf`) our changes and additions are under the
 license of the directory as well. The fonts, the lists in `ids` and the
 certificates in `etc/ssl` also keep their own licenses. `libs/mtcp` is ours, but
 under GPL 3 or later like the programs from mTCP that use it.

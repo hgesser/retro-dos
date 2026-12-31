@@ -42,6 +42,12 @@ NetSurf 3.13 (netsurf.com, directory netsurf), web browser
   Contains libcss, libdom, libhubbub, libnsbmp, libnsfb, libnsgif, libnsutils,
   libparserutils, libsvgtiny and libwapcaplet of the same project, MIT license: netsurf-libraries.txt
 
+Dropbear 2026.95 (ssh.com), SSH client
+  Copyright (c) 2002-2020 Matt Johnston and others
+  https://matt.ucc.asn.au/dropbear/dropbear.html
+  MIT license and others: dropbear.txt
+  Contains LibTomCrypt and LibTomMath by Tom St Denis and others: libtom.txt
+
 netcat.com, httpserv.com, ircjr.com: from mTCP
   Copyright (C) Michael B. Brutman. https://github.com/mbbrutman/mTCP
   GNU GPL, version 3 or later: gpl-3.0.txt
