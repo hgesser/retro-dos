@@ -1,0 +1,16 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{ping}{prüfen, ob ein Gerät antwortet}
+\code{ping} schickt kleine Pakete an ein anderes Gerät und misst, wie lange die Antworten brauchen:
+\begin{screen}
+C:\>¦i‹ping -n 3 10.0.2.2›
+Antwort von 10.0.2.2: 32 Byte, 1,72 ms, TTL 255
+Antwort von 10.0.2.2: 32 Byte, 7,41 ms, TTL 255
+Antwort von 10.0.2.2: 32 Byte, 0,20 ms, TTL 255
+3 gesendet, 3 beantwortet
+Kürzeste Zeit 0,20 ms, längste 7,41 ms, Mittel 3,11 ms
+\end{screen}
+Statt der Adresse geht auch ein Name. Probiere bei Problemen erst den Router, dann einen Namen im Internet. So
+siehst du, ob es am eigenen Netzwerk liegt. Bleibt die Antwort aus, muss das Gerät nicht ausgeschaltet sein: Manche
+sind so eingestellt, dass sie auf \code{ping} nicht reagieren.
+\reference{ping}

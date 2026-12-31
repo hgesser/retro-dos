@@ -1,0 +1,20 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{sort}{sorting lines}
+\code{sort} prints the lines of a text in sorted order. The file itself stays as it is:
+\begin{screen}
+C:\>¦i‹sort list.txt›
+Apples 12
+Bread 2
+Milk 1
+Pears 3
+\end{screen}
+\cmd{/r} reverses the order. To keep the result, redirect it to \emph{another} file:
+\begin{screen}
+C:\>¦i‹sort list.txt > sorted.txt›
+\end{screen}
+With \cmd{/+} and a number, the comparison starts at this column. This is ideal for \cmd{dir}, because there the names begin in column 35:
+\begin{screen}
+C:\>¦i‹dir a:\dos | sort /+35›
+\end{screen}
+\reference{sort}

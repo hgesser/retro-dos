@@ -1,0 +1,33 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{nc}{Dateien in zwei Fenstern verwalten}
+\code{nc} ist ein Dateimanager im Stil des Norton Commander. Er zeigt zwei Verzeichnisse nebeneinander,
+und fast alles geht mit den Funktionstasten, deren Bedeutung in der untersten Zeile steht.
+\begin{screen}
+A:\>¦i‹nc a:\dos c:\›
+\end{screen}
+\screenshot{nc-de}{\code{nc} mit \code{a:\bs dos} links und C: rechts}
+
+\section{Dateien kopieren}
+\begin{enumerate}
+\item Wähle mit \key{Alt}+\key{F1} das Laufwerk für die linke und mit \key{Alt}+\key{F2} das für die
+  rechte Seite.
+\item Gehe mit den Pfeiltasten zu einer Datei. \key{Enter} öffnet Verzeichnisse, \code{..} ganz oben
+  führt zurück. \key{Tab} wechselt die Seite.
+\item Mehrere Dateien markierst du mit \key{Einfg}. \key{+} markiert alle, die zu einem Muster wie
+  \code{*.txt} passen.
+\item \key{F5} kopiert auf die andere Seite, \key{F6} verschiebt. Auch ganze Verzeichnisse gehen so.
+\end{enumerate}
+
+\section{Mehr als Kopieren}
+\key{F3} zeigt eine Datei, \key{F4} bearbeitet sie, \key{F7} legt ein Verzeichnis an, und \key{F8}
+löscht. \key{Alt}+\key{F7} sucht Dateien. Unter den Fenstern kannst du außerdem wie gewohnt Befehle
+eingeben. \key{Strg}+\key{O} blendet die Fenster aus, damit du die Ausgabe siehst.
+
+Versteckte Dateien erscheinen erst, wenn du sie mit \key{Umschalt}+\key{F9} in den Einstellungen
+einschaltest. Das hilft, wenn sich ein scheinbar leeres Verzeichnis nicht löschen lässt.
+
+\begin{note}
+Auf anderen Systemen ist \code{nc} oft ein Programm für das Netzwerk. Das heißt hier \prog{netcat}.
+\end{note}
+\reference{nc}

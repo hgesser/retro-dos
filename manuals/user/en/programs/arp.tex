@@ -1,0 +1,16 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{arp}{finding network adapters by address}
+Inside a network, devices reach each other by the fixed address of their network adapter. \code{arp} shows which ones \RD{} already knows:
+\begin{screen}
+C:\>¦i‹arp›
+10.0.2.3         52:55:0a:00:02:03
+10.0.2.2         52:55:0a:00:02:02
+\end{screen}
+With an IP address it asks for this one. Even devices that ignore \prog{ping} have to answer, so this is a good test whether an address is taken in your
+network:
+\begin{screen}
+C:\>¦i‹arp 192.168.1.1›
+\end{screen}
+\code{arp} does not find devices on the internet, behind the router.
+\reference{arp}

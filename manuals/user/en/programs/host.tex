@@ -1,0 +1,18 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{host}{translating names into addresses}
+Computers find each other by IP addresses, people prefer to remember names. \code{host} shows what belongs together:
+\begin{screen}
+C:\>¦i‹host example.org›
+example.org has the address 104.20.26.136
+example.org has the address 172.66.157.237
+\end{screen}
+
+\section{Names of Your Own}
+You can give names to the devices in your network yourself. This needs a line with the address and the names in the file \file{a:\dos\etc\hosts}:
+\begin{screen}
+192.168.1.20  nas nas.home
+\end{screen}
+After that all programs understand the name, for example \cmd{ping nas}. This file, too, is on drive A:, so make a permanent change as described in
+section~\ref{sec:permanent}. The DNS server comes from the router. You can enter another one in \file{resolv.conf} in the same directory.
+\reference{host}

@@ -1,0 +1,164 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Setting up the Network}\label{ch:network}
+\index{network}
+In most networks there is nothing to do: plug in the cable, switch on, done. This chapter explains what happens then, how to
+check the connection and which files you can change.
+
+\section{Connecting}
+\RD{} uses the network socket of the Raspberry Pi. Connect it to a router or switch. Wi-Fi is not available yet. The router
+tells the Pi everything it needs by \emph{DHCP}, and shortly after that \RD{} shows its address:
+\begin{screen}
+Network: address 10.0.2.15
+\end{screen}
+\prog{ipconfig} shows all settings. This example comes from an emulator. You will see other addresses, at home often some that
+begin with \code{192.168}:
+\begin{screen}
+C:\>¦i‹ipconfig›
+Network adapter 1: USB (QEMU)
+  Address      40:54:00:12:34:57
+  PHY          00000000 at address 0
+  Connection   12 Mbit/s, full duplex
+  IP address   10.0.2.15
+  Netmask      255.255.255.0
+  Router       10.0.2.2
+  DNS server   10.0.2.3
+  Packets      12 sent, 11 received, 0 damaged, 0 dropped
+\end{screen}
+
+\begin{tabular}{@{}lp{0.7\linewidth}@{}}
+\toprule
+Line & Meaning\\\midrule
+Connection & speed of the cable, or “none” if it is missing\\
+IP address & other devices reach your Pi by this number\\
+Netmask & which addresses belong to your own network\\
+Router & it passes on everything that goes to the internet\\
+DNS server & it translates names such as \code{example.org} into addresses\\
+\bottomrule
+\end{tabular}
+
+You cannot set the address of the Pi by hand. If it should always get the same one, set this up in the router. Many call it
+“static lease” or “DHCP reservation” and need the line \code{Address} from \code{ipconfig} for it.
+
+\section{Checking the Connection}\label{sec:nettest}
+Go from near to far: first the router, then an address on the internet, then a name.
+\begin{screen}
+C:\>¦i‹ping 192.168.1.1›
+C:\>¦i‹ping 9.9.9.9›
+C:\>¦i‹host example.org›
+\end{screen}
+The first step that fails shows where the problem is. Instead of \code{192.168.1.1}, use the address of your router from
+\code{ipconfig}. This batch file, \file{nettest.bat}, does it all at once:
+\begin{screen}
+@echo off
+if "%1"=="" goto help
+echo 1. Router
+ping -n 2 %1 > nul
+if errorlevel 1 goto router
+echo 2. Internet
+ping -n 2 9.9.9.9 > nul
+if errorlevel 1 goto internet
+echo 3. Names
+host example.org > nul
+if errorlevel 1 goto names
+echo Everything is fine.
+goto end
+:help
+echo Usage: nettest address-of-router
+goto end
+:router
+echo The router does not answer. Is the cable connected?
+goto end
+:internet
+echo The router answers, the internet does not.
+goto end
+:names
+echo Names do not work. Is the DNS server right?
+:end
+\end{screen}
+\begin{screen}
+C:\>¦i‹nettest 10.0.2.2›
+1. Router
+2. Internet
+3. Names
+Everything is fine.
+\end{screen}
+Section~\ref{sec:troublenet} explains what you can do about each of these errors.
+
+\section{The Files in \code{a:\bs dos\bs etc}}\label{sec:etc}
+As in Linux, settings are in small text files, which you can change with \prog{edit}. A \code{\#} starts a comment.
+
+\begin{tabular}{@{}lp{0.72\linewidth}@{}}
+\toprule
+File & Contents\\\midrule
+\file{hosts} & your own names for devices\\
+\file{resolv.conf} & DNS servers and endings for short names\\
+\file{ntp.conf} & time servers for \prog{ntpdate}\\
+\file{TZ} & the time zone\\
+\file{httpserv.conf} & settings for \prog{httpserv}\\
+\file{ircjr.conf} & settings for \prog{ircjr}\\
+\file{netsurf.conf} & settings for \prog{netsurf}\\
+\file{ssl\cert.pem} & certificates that \prog{wget} and \prog{netsurf} use to check servers\\
+\bottomrule
+\end{tabular}
+
+A change takes effect the next time you start a program. But it is lost with drive A: when you switch off.
+
+\subsection*{Names for Your Own Devices: \code{hosts}}
+Every line contains an address followed by one or more names:
+\begin{screen}
+192.168.1.20  nas nas.home
+\end{screen}
+After that all programs of \RD{} know the name. They look here first and only then ask a DNS server.
+\begin{screen}
+C:\>¦i‹host nas›
+nas has the address 192.168.1.20
+\end{screen}
+
+\subsection*{Another DNS Server: \code{resolv.conf}}
+Normally the router names the DNS server. If you enter one yourself, only yours is used. Up to three are possible:
+\begin{screen}
+nameserver 192.168.1.1
+nameserver 9.9.9.9
+search home
+\end{screen}
+The line \code{search} helps with short names: for \code{printer}, \RD{} then looks for \code{printer.home} first. With
+\cmd{host example.org 9.9.9.9} you ask a certain server once, without changing the file.
+
+\subsection*{Time: \code{ntp.conf} and \code{TZ}}
+\file{ntp.conf} lists the time servers, the first one that answers is used. If your network has one of its own, put it into the
+first line:
+\begin{screen}
+server 192.168.1.1
+pool pool.ntp.org
+\end{screen}
+Chapter~\ref{man:ntpdate} explains the time zone in \file{TZ}.
+
+\section{Keeping Your Settings}
+The easiest way is to keep your versions on drive C:, for example in \file{c:\etc}, and to have a batch file bring them to A:
+at every start. Copy a file and change it:
+\begin{screen}
+C:\>¦i‹md etc›
+C:\>¦i‹copy a:\dos\etc\hosts etc›
+C:\>¦i‹edit etc\hosts›
+\end{screen}
+Then add the matching line to \file{c:\start.bat}:
+\begin{screen}
+if exist c:\etc\hosts type c:\etc\hosts > a:\dos\etc\hosts
+\end{screen}
+Section~\ref{sec:startbat} shows how to set up \file{start.bat}. Or change the files directly in \file{disk.img}, see
+section~\ref{sec:permanent}.
+
+\section{What Is Encrypted?}
+Not every program protects what it transfers:
+
+\begin{tabular}{@{}lp{0.62\linewidth}@{}}
+\toprule
+Program & Transfer\\\midrule
+\prog{ssh}, \prog{scp} & always encrypted\\
+\prog{wget}, \prog{netsurf} & encrypted with \code{https://}, open with \code{http://}\\
+\prog{httpserv}, \prog{netcat}, \prog{ircjr} & open, others in the network can read it\\
+\bottomrule
+\end{tabular}
+
+\RD{} accepts connections from outside only while a program is waiting for them, for example \code{httpserv} or \code{netcat}.

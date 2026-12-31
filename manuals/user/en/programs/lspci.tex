@@ -1,0 +1,12 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{lspci}{listing devices on the PCI bus}
+Inside the Raspberry Pi some chips are connected to a PCI Express bus. On the Pi 4 and 400 this is the controller for USB, on the Pi 5 and 500 the chip RP1,
+which handles most of the ports. \code{lspci} lists them with their kind, vendor and name:
+\begin{screen}
+A:\>¦i‹lspci›
+A:\>¦i‹lspci -nn›
+\end{screen}
+With \cmd{-nn} you also see the numbers that developers use to look up a device. In everyday life you rarely need \code{lspci}. It is mainly useful for
+finding problems.
+\reference{lspci}

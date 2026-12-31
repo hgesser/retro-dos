@@ -1,0 +1,193 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{First Steps}
+\section{Starting for the First Time}
+Put the card or stick into the Pi while it is switched off, connect the monitor, the keyboard and, if possible, the network
+cable, and switch it on. The monitor must already be on. After a short time you see something like this:
+\begin{screen}
+Retro DOS 0.1
+Time from pool.ntp.org: 2026-12-31, 19:39:27 CET
+A:\>
+\end{screen}
+
+Most Raspberry Pis have no clock with a battery and do not know what time it is after switching on. So \RD{} asks a time server
+on the internet. If this does not work within 15 seconds, for example without a network cable, it asks you for the date and time.
+Press \key{Enter} to skip the questions.
+
+\code{A:\bs>} is the \emph{prompt}: \RD{} is waiting for a command. It also tells you where you are, on drive A: in the top
+directory \code{\bs}. Shortly after that, the address from the network may appear. This does no harm, just go on typing.
+
+\section{Keyboard and Language}\label{sec:language}
+After the start, the layout of the keyboard is American and the messages are English. If your keyboard comes from the United
+Kingdom, Germany or France, choose its layout with \cmd{keyb uk}, \cmd{keyb gr} or \cmd{keyb fr}:
+\begin{screen}
+A:\>¦i‹keyb uk›
+\end{screen}
+\begin{tip}
+Until then, some characters are on other keys. On a German keyboard the y is on the key \key{Z}, so press
+\key{K}\,\key{E}\,\key{Z}\,\key{B}.
+\end{tip}
+\RD{} also speaks German: \cmd{set LANG=de} switches to it, \cmd{set LANG=en} back to English. Date, numbers and the keys for yes and
+no follow the language. Both settings last until you switch off. Section~\ref{sec:permanent} shows how to make them permanent, and
+chapter~\ref{man:keyb} has more about layouts.
+
+\section{Entering Commands}
+The program that accepts your commands is called COMMAND.COM. You type a command and press \key{Enter}. Upper and lower case make no
+difference.
+\begin{screen}
+A:\>¦i‹dir›
+ Volume in drive A: is RETRODOS
+ Directory of A:\
+
+2026-12-31  18:19          <DIR>  dos
+2026-12-31  18:19            334  autoexec.bat
+        1 file(s)                    334 bytes
+        1 directory(ies)      39,579,648 bytes free
+\end{screen}
+\cmd{dir} shows the files of a directory. Here there is one directory, \file{dos}, and one file, \file{autoexec.bat}. Most commands
+accept \emph{parameters} after a space that say more precisely what you want: \cmd{dir a:\dos} shows another directory,
+\cmd{dir /w a:\dos} only the names in several columns.
+
+If you mistype something, nothing bad happens:
+\begin{screen}
+A:\>¦i‹dri›
+Unknown command: dri
+\end{screen}
+
+These keys save work:
+
+\begin{tabular}{@{}ll@{}}
+\toprule
+Key & Effect\\\midrule
+\key{↑} \key{↓} & bring back earlier commands, up to 32\\
+\key{←} \key{→} \key{Home} \key{End} & move the cursor in the line\\
+\key{Tab} & complete the name of a program or file\\
+\key{Esc} & clear the line\\
+\key{Ctrl}+\key{C} & cancel a running command\\
+\bottomrule
+\end{tabular}
+
+\key{Tab} is especially useful: type \code{type a} and press \key{Tab}, and \RD{} turns it into \code{type autoexec.bat}. If there are
+several matching names, each further \key{Tab} shows the next one.
+
+\section{Finding Help}
+\cmd{man} lists all programs and commands, \cmd{man dir} explains one of them. The arrow keys, \key{PgUp} and \key{PgDn} move through
+the text, \key{Q} takes you back. Chapter~\ref{man:man} describes the help in more detail.
+
+\section{Moving Through Directories}
+Directories, also called folders, contain files and further directories. In paths they are separated by a backslash:
+\file{a:\dos\etc\hosts} is the file \file{hosts} in the directory \file{etc}, which is in the directory \file{dos} on drive A:.
+
+\cmd{cd} changes the directory, and two dots stand for the one above:
+\begin{screen}
+A:\>¦i‹cd dos›
+A:\dos>¦i‹cd etc›
+A:\dos\etc>¦i‹cd ..›
+A:\dos>¦i‹cd \›
+A:\>
+\end{screen}
+A path without \code{\bs} at the beginning starts at the current directory, one with \code{\bs} at the top. Names with spaces need
+quotation marks: \cmd{cd "my files"}.
+
+\section{Drives}
+Every medium has a letter. To change to it, type the letter with a colon:
+\begin{screen}
+A:\>¦i‹c:›
+C:\>¦i‹dir letters›
+ Volume in drive C: is SDCARD
+ Directory of C:\letters
+
+2026-12-31  19:39          <DIR>  .
+2026-12-31  19:39          <DIR>  ..
+2026-12-31  19:39             40  anna.txt
+        1 file(s)                     40 bytes
+        2 directory(ies)     263,253,504 bytes free
+C:\>
+\end{screen}
+Every drive remembers its own current directory. So \cmd{cd c:\letters} only changes the one of C:. To work there, you also need
+\cmd{c:}.
+
+\prog{df} shows which drives there are and how large they are. With \cmd{-h} the sizes are easy to read:
+\begin{screen}
+A:\>¦i‹df -h›
+Medium                Size  Used  Free   Use%  Drv
+RAM disk               63M   25M   38M    40%  A:
+SD card, partition 1  252M  2.5K  252M     1%  C:
+\end{screen}
+
+\begin{tabular}{@{}ll@{}}
+\toprule
+Drive & Medium\\\midrule
+A: & RAM disk with the programs, in memory\\
+C: & SD card, even if there is none at the moment\\
+from D: on & USB sticks, card readers and further partitions\\
+\bottomrule
+\end{tabular}
+
+There is no B:. If you have started from a USB stick, it usually is D:.
+
+\section{Drive A: Forgets Everything}\label{sec:ramdisk}
+Drive A: is a \emph{RAM disk}. At startup, the Pi loads the file \file{disk.img} from the card into memory, and from then on A: only
+exists there. This makes it very fast, but has an important consequence:
+
+\begin{warning}
+Whatever you save or change on drive A: is gone after switching off. Your own files belong on C: or on a USB medium.
+\end{warning}
+
+On the other hand, you can safely try things out on A:. Even if you delete everything there, it is all back the next time you
+switch on. So first change the drive before you create something:
+\begin{screen}
+A:\>¦i‹c:›
+C:\>¦i‹md texts›
+C:\>¦i‹cd texts›
+C:\texts>¦i‹edit note.txt›
+\end{screen}
+
+\section{Working With Files}
+The most important commands to start with. Appendix~\ref{ch:commands} has all the details.
+
+\begin{tabular}{@{}ll@{}}
+\toprule
+Command & Effect\\\midrule
+\cmd{type note.txt} & show a text file, long ones better with \cmd{less note.txt}\\
+\cmd{edit note.txt} & write or change a text file\\
+\cmd{copy note.txt d:\} & copy\\
+\cmd{move note.txt c:\old} & move\\
+\cmd{ren note.txt idea.txt} & rename\\
+\cmd{del note.txt} & delete, there is no trash\\
+\cmd{md old}, \cmd{rd old} & create a directory, delete an empty one\\
+\bottomrule
+\end{tabular}
+
+In names, \code{*} stands for any number of characters and \code{?} for a single one. This way you handle several files at once:
+\begin{screen}
+A:\>¦i‹md c:\backup›
+A:\>¦i‹copy c:\letters\*.txt c:\backup›
+anna.txt
+        1 file(s) copied
+\end{screen}
+If you prefer working with two windows, use the file manager \prog{nc}.
+
+\screenshot{prompt-en}{The command line after \code{dir} and \code{df -h}}
+
+\section{Making Settings Permanent}\label{sec:permanent}
+At startup \RD{} runs the commands in \file{a:\autoexec.bat}. It already contains the lines for the language and the keyboard, but
+with \code{rem} in front, which switches them off. You have to change them in the file \file{disk.img} on the card, because drive A:
+itself forgets changes. This is done on another computer:
+\begin{enumerate}
+\item Switch off the Pi and put the card into the computer. Make a copy of \file{disk.img} in case something goes wrong.
+\item Mount \file{disk.img} as a drive. On macOS a double click is enough. On Linux use
+  \cmd{sudo mount -o loop,offset=1048576 disk.img /mnt}. Windows needs a program for this, for example OSFMount, which must not
+  open the image as read-only.
+\item Open \file{autoexec.bat} in a simple text editor and remove the \code{rem} in front of \code{keyb gr}. Replace \code{gr} by
+  your layout. For German messages, do the same with \code{set LANG=de}.
+\item Save, eject first the drive from \file{disk.img} and then the card.
+\end{enumerate}
+In the same way you can change the files in \file{\dos\etc}, for example the time zone in \file{TZ}, or add programs of your own.
+\begin{tip}
+Section~\ref{sec:startbat} shows how to change \file{disk.img} only once and then keep all settings in a file on drive C:.
+\end{tip}
+
+\section{Switching Off}
+There is no command to shut down. Wait until the prompt is back, then switch off. \RD{} does not hold back any data that would
+still have to be written.

@@ -1,0 +1,13 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{lsusb}{listing USB devices}
+\code{lsusb} shows what is connected by USB: keyboards, mice, sticks and hubs, each with its vendor and name. If a device does not react, you see here
+whether \RD{} has recognized it at all.
+
+With \cmd{-t} a tree appears. It shows which device is connected to which port, what it is and how fast the connection is:
+\begin{screen}
+A:\>¦i‹lsusb -t›
+\end{screen}
+This helps if a medium is slow: if a USB 3 stick only has 480 Mbit/s, it is plugged into a port or hub for USB~2. On the Pi 500 the tree shows four
+buses, because there are two controllers, each with one bus for USB~2 and one for USB~3.
+\reference{lsusb}

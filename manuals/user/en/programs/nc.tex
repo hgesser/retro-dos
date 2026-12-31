@@ -1,0 +1,30 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{nc}{managing files in two windows}
+\code{nc} is a file manager in the style of Norton Commander. It shows two directories side by side, and almost everything is done with the
+function keys. The bottom line tells what they do.
+\begin{screen}
+A:\>¦i‹nc a:\dos c:\›
+\end{screen}
+\screenshot{nc-en}{\code{nc} with \code{a:\bs dos} on the left and C: on the right}
+
+\section{Copying Files}
+\begin{enumerate}
+\item Choose the drive for the left side with \key{Alt}+\key{F1} and the one for the right side with \key{Alt}+\key{F2}.
+\item Go to a file with the arrow keys. \key{Enter} opens directories, \code{..} at the top leads back. \key{Tab} changes to the other
+  side.
+\item Select several files with \key{Ins}. \key{+} selects all that match a pattern such as \code{*.txt}.
+\item \key{F5} copies to the other side, \key{F6} moves. This also works with whole directories.
+\end{enumerate}
+
+\section{More Than Copying}
+\key{F3} shows a file, \key{F4} edits it, \key{F7} creates a directory, and \key{F8} deletes. \key{Alt}+\key{F7} searches for files. Below the
+windows you can also enter commands as usual. \key{Ctrl}+\key{O} hides the windows so that you see the output.
+
+Hidden files only appear if you switch them on in the settings with \key{Shift}+\key{F9}. This helps if a directory seems to be empty but
+cannot be deleted.
+
+\begin{note}
+On other systems \code{nc} often is a program for the network. Here this is \prog{netcat}.
+\end{note}
+\reference{nc}

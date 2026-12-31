@@ -1,0 +1,25 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{unzip}{unpacking ZIP archives}
+Have a look at an archive from somebody else before you unpack it:
+\begin{screen}
+C:\>¦i‹unzip -l letters.zip›
+       Size     Packed        Date   Time  Name
+          0          0  2026-12-31  19:39  letters\
+         40         42  2026-12-31  19:39  letters\anna.txt
+         40         42  2 entries
+\end{screen}
+If all names begin with the same directory, unpacking only creates this one. Otherwise use \cmd{-d} with a target, so that the files do not get
+mixed up with yours:
+\begin{screen}
+C:\>¦i‹unzip letters.zip -d copy›
+  copy\letters\anna.txt
+\end{screen}
+\code{unzip} does not overwrite existing files without asking:
+\begin{screen}
+letters\anna.txt already exists, overwrite (Y = yes, N = no, A = all, S = skip all)?
+\end{screen}
+\begin{tip}
+Include the ending \file{.zip} if there is a directory with the same name next to the archive.
+\end{tip}
+\reference{unzip}

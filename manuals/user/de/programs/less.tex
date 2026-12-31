@@ -1,0 +1,16 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{less}{Texte lesen}
+\code{less} zeigt eine Textdatei auf dem ganzen Bildschirm. Du kannst vor- und zurückblättern und
+suchen, aber nichts verändern.
+\begin{screen}
+C:\>¦i‹less brief.txt›
+\end{screen}
+Besonders praktisch ist es am Ende einer Pipe, wenn eine Ausgabe nicht auf den Bildschirm passt:
+\begin{screen}
+C:\>¦i‹dir a:\dos | less›
+C:\>¦i‹dmesg | less›
+\end{screen}
+\key{Leertaste} blättert weiter, \key{B} zurück, \key{Q} beendet. Um zu suchen, drückst du \key{/}, tippst
+ein Wort und drückst \key{Enter}. \key{N} springt zur nächsten Stelle, \key{Umschalt}+\key{N} zur vorigen.
+\reference{less}

@@ -1,0 +1,26 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{edit}{writing texts}
+\code{edit} is the text editor of FreeDOS. You need it for notes, batch files and the settings of \RD.
+\begin{screen}
+C:\>¦i‹edit note.txt›
+\end{screen}
+If the file does not exist yet, \code{edit} creates it when you save for the first time.
+\screenshot{edit}{\code{edit} with the menu \menu{File} opened}
+
+\section{Writing, Saving, Quitting}
+Just start typing. \key{Ctrl}+\key{S} saves, \key{Alt}+\key{X} quits. All functions are in the menus: \key{Alt} with the highlighted letter opens
+one, for example \key{Alt}+\key{F} the menu \menu{File}.
+
+To copy text, select it with \key{Shift} and the arrow keys. Then \key{Ctrl}+\key{X}, \key{Ctrl}+\key{C} and \key{Ctrl}+\key{V} work as on other
+systems. \key{Ctrl}+\key{F} searches, \key{F3} searches again. So here \key{Ctrl}+\key{C} does not cancel anything.
+
+\section{Several Files}
+\cmd{edit *.txt} opens all matching files, each in a window. \key{Alt}+\key{F6} changes to the next one. With \cmd{/r} you open files only for
+reading.
+
+\begin{note}
+\code{edit} stores special characters such as umlauts in code page~437, as usual in DOS. If you open the text on a modern system, you have to
+choose this character set there, otherwise you see different characters.
+\end{note}
+\reference{edit}

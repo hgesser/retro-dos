@@ -1,0 +1,37 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Glossary}\label{ch:glossary}
+\begin{description}[style=nextline, leftmargin=2.2em, itemsep=2pt]
+\item[Archive] A file that contains many others, usually compressed. See \prog{zip} and \prog{tar}.
+\item[autoexec.bat] Batch file on drive A: that runs at every start. See section~\ref{sec:permanent}.
+\item[Batch file] Text file with commands that run one after the other. See chapter~\ref{ch:batch}.
+\item[Certificate] Digital identity card of a server. \prog{wget} and \prog{netsurf} use it to check whom they are talking to.
+\item[Code page 437] Character set of the first IBM PC and of \RD. It contains accented letters and characters for frames.
+\item[COMMAND.COM] The program that shows the prompt and runs your commands. See chapter~\ref{man:command}.
+\item[Command line] Working with typed commands instead of windows and a mouse.
+\item[DHCP] The way in which a router tells a device its address and settings for the network.
+\item[Directory] Container for files and more directories, also called folder.
+\item[disk.img] File on the SD card that becomes drive A: at startup.
+\item[DNS] Service that translates names such as \code{example.org} into IP addresses. See \prog{host}.
+\item[Drive] A medium or a part of it that \RD{} addresses by a letter and a colon.
+\item[Errorlevel] Number by which a program tells whether it was successful. 0 means success. The quick references list it under
+  “Exit status”.
+\item[FAT32] The file system that \RD{} can read and write. See chapter~\ref{ch:media}.
+\item[Firmware] Programs that the Raspberry Pi runs before the operating system.
+\item[Image] File with the complete contents of a medium, byte by byte.
+\item[IP address] Number of a device in the network, for example \code{192.168.1.20}.
+\item[Kernel] The core of the operating system. It controls the devices and starts programs. \prog{dmesg} shows its messages.
+\item[Label] Line of a batch file that begins with a colon. Target for \prog{goto}.
+\item[Parameter] What follows a command, for example the name of a file. Those that change its behavior are also called options
+  and begin with \code{-} or \code{/}.
+\item[Partition] Separate area of a medium. Every FAT32 partition gets a drive of its own.
+\item[Path] Way to a file through the directories, for example \file{c:\letters\anna.txt}.
+\item[Pipe] Connection of two programs with \code{|}: the output of the first becomes the input of the second.
+\item[Port] Number that stands for a certain program on a device in the network. Web servers usually have 80 and 443.
+\item[Prompt] Characters at the beginning of the line, such as \code{A:\bs>}. \RD{} is waiting for a command.
+\item[RAM disk] Drive in memory. It is fast, but its contents are lost when you switch off. In \RD{} this is A:.
+\item[Redirection] With \code{>} the output of a program goes to a file, with \code{<} the input comes from one.
+\item[Router] Device that connects your network to the internet.
+\item[UTF-8] Character set of modern computers. It stores accented letters in a different way than code page~437.
+\item[Variable] Name with a value that programs and batch files can read. See \prog{set}.
+\end{description}

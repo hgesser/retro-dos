@@ -1,0 +1,22 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{httpserv}{Dateien im Netzwerk anbieten}
+\code{httpserv} macht aus deinem Pi einen Webserver. Alle Geräte im Netzwerk, auch Telefone, können die Dateien eines
+Verzeichnisses dann im Browser ansehen und herunterladen:
+\begin{screen}
+C:\>¦i‹httpserv -doc_root c:\www -dir_indexes›
+\end{screen}
+\screenshot{httpserv}{\code{httpserv} wartet auf Verbindungen}
+In der Zeile \code{Address} steht, was du im Browser des anderen Geräts eingibst. Mit \cmd{-dir_indexes} sieht man dort eine Liste
+der Dateien. Ohne diese Option zeigt der Server nur Verzeichnisse mit einer eigenen Seite namens \file{index.htm} oder
+\file{index.html}.
+
+Der Server läuft, bis du ihn mit \key{Strg}+\key{C} beendest. So lange kannst du nichts anderes tun.
+\begin{warning}
+Jeder im Netzwerk kann alles in diesem Verzeichnis lesen, und nichts ist verschlüsselt. Gib nie ein ganzes Laufwerk mit privaten
+Dateien frei, und mache den Server nicht aus dem Internet erreichbar.
+\end{warning}
+
+Benutzt du immer dieselben Einstellungen, trage sie in \file{a:\dos\etc\httpserv.conf} ein. Die Datei enthält Beispiele mit
+Erklärungen. Dort lassen sich auch ein Protokoll und Passwörter für einzelne Verzeichnisse einrichten.
+\reference{httpserv}

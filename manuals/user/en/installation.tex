@@ -1,0 +1,90 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Installation}
+You do not have to compile anything: a finished image contains the whole system. A program such as Raspberry Pi
+Imager writes it to an SD card or a USB stick.
+
+\section{What You Need}
+\begin{itemize}
+\item a \textbf{Raspberry Pi 4B, 400, 5 or 500}. Tests are done on the Pi 400 and the Pi 500. The Pi 4B and the
+  Pi 5 use the same code, but have not been tested yet
+\item an \textbf{SD card or a USB stick} with at least 256 MB. The Pi 400 and the Pi 500 start from a stick if
+  there is no SD card with a system
+\item a \textbf{monitor} with HDMI and a \textbf{USB keyboard}, the Pi 400 and 500 have one built in
+\item if you like, a \textbf{USB mouse} for \prog{netsurf} and \prog{paint} and a \textbf{network cable}. \RD{} does
+  not support Wi-Fi yet
+\end{itemize}
+
+\section{Downloading the Image}
+Download this file, its size is about 10 MB:
+
+\url{https://github.com/hgesser/retro-dos/raw/main/dist/retro-dos.img.zip}
+
+Raspberry Pi Imager can use the ZIP file directly. For other programs it is better to unpack it first. This gives you
+\file{retro-dos.img} with 256 MB.
+
+\begin{warning}
+Writing the image destroys \emph{everything} that was on the card or stick. Before you start, check carefully that you
+have chosen the right medium.
+\end{warning}
+
+\section{With Raspberry Pi Imager (macOS, Windows, Linux)}
+This is the easiest way, and it is the same on all systems. The Imager is available for free at
+\url{https://www.raspberrypi.com/software/}.
+\begin{enumerate}
+\item Start the Imager and choose your model under \menu{Device}.
+\item Under \menu{OS}, go to the very end of the list, choose \menu{Use custom} and then the file
+  \file{retro-dos.img.zip}.
+\item Plug in the card or stick and choose it under \menu{Storage}.
+\item If the Imager offers a \menu{Customisation}, skip it. User name, Wi-Fi and so on are only meant for Linux.
+\item Click on \menu{Write} and confirm that the medium will be erased. Afterwards the Imager checks that everything has
+  been written correctly.
+\end{enumerate}
+Depending on the version of the Imager the names may be slightly different.
+
+\section{With Other Programs}
+Any program is suitable that writes an image to a medium byte by byte, for example balenaEtcher, on Windows also Rufus or
+Win32 Disk Imager, and on Linux the program \emph{Disks} of GNOME. There, choose the unpacked file \file{retro-dos.img} and
+then the medium. It is not enough to copy the file to the card in the Explorer or Finder.
+
+\subsection*{In the Terminal of macOS}
+\cmd{diskutil list} shows all media. Find yours by its size and name, and put its number in place of the \code{N}:
+\begin{screen}
+¦i‹diskutil list external›
+¦i‹diskutil unmountDisk /dev/diskN›
+¦i‹sudo dd if=retro-dos.img of=/dev/rdiskN bs=4m›
+¦i‹diskutil eject /dev/diskN›
+\end{screen}
+
+\subsection*{In the Terminal of Linux}
+\cmd{lsblk} shows all media. Put yours in place of \code{sdX}, without the number of a partition. If partitions of it are
+mounted, unmount them first with \cmd{umount}.
+\begin{screen}
+¦i‹lsblk›
+¦i‹sudo dd if=retro-dos.img of=/dev/sdX bs=4M conv=fsync status=progress›
+\end{screen}
+\begin{warning}
+\cmd{dd} does not ask. A wrong letter or number erases another medium, perhaps the one with your system.
+\end{warning}
+
+\section{What Is on the Card Now}
+The medium contains one FAT32 partition with the name RETRO-DOS that other computers can read, too. The Raspberry Pi needs
+these files to start, so do not delete them:
+
+\begin{tabular}{@{}ll@{}}
+\toprule
+File & Purpose\\\midrule
+\file{config.txt} & settings for the Raspberry Pi\\
+\file{kernel8.img} & the kernel of \RD\\
+\file{disk.img} & contents of drive A: with all programs\\
+\file{start4.elf}, \file{fixup4.dat} & firmware for the Pi 4B and 400\\
+\file{bcm2711-*.dtb} & description of the hardware for this firmware\\
+\file{licenses} & licenses of all parts\\
+\bottomrule
+\end{tabular}
+
+The partition has 256 MB. The rest of a larger medium stays unused.
+
+\section{Installing a New Version}
+Write the new image to the card in the same way. Save your own files before, because they will be lost. So it is practical to
+keep them on a second medium right away, see chapter~\ref{ch:media}.

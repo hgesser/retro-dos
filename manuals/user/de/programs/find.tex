@@ -1,0 +1,22 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{find}{Text in Dateien suchen}
+\code{find} zeigt alle Zeilen, in denen ein bestimmter Text vorkommt. Mit \cmd{/n} nennt es auch ihre
+Nummern, mit \cmd{/i} spielt Groß- und Kleinschreibung keine Rolle:
+\begin{screen}
+C:\>¦i‹find /n "Milch" liste.txt›
+---------- liste.txt
+[3]Milch 1
+\end{screen}
+In einer Pipe filtert es die Ausgabe eines anderen Programms. So zählst du, wie viele Programme \RD{}
+mitbringt:
+\begin{screen}
+C:\>¦i‹dir a:\dos | find /c ".com"›
+40
+\end{screen}
+In Batch-Dateien ist der Rückgabewert nützlich: 0 bedeutet gefunden, 1 nicht gefunden.
+\begin{note}
+Anders als das gleichnamige Programm von Unix sucht \code{find} \emph{in} Dateien, nicht nach ihren Namen.
+Dateien findest du mit \key{Alt}+\key{F7} in \prog{nc}.
+\end{note}
+\reference{find}

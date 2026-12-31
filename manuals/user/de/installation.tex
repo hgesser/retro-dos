@@ -1,0 +1,96 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Installation}
+Du brauchst nichts zu übersetzen: Ein fertiges Image enthält das ganze System. Es kommt mit einem
+Programm wie dem Raspberry Pi Imager auf eine SD-Karte oder einen USB-Stick.
+
+\section{Was du brauchst}
+\begin{itemize}
+\item einen \textbf{Raspberry Pi 4B, 400, 5 oder 500}. Getestet wird auf dem Pi 400 und dem Pi 500.
+  Der Pi 4B und der Pi 5 benutzen denselben Code, sind aber noch nicht getestet
+\item eine \textbf{SD-Karte oder einen USB-Stick} mit mindestens 256 MB. Von einem Stick starten der
+  Pi 400 und der Pi 500, wenn keine SD-Karte mit einem System steckt
+\item einen \textbf{Monitor} an HDMI und eine \textbf{USB-Tastatur}, beim Pi 400 und 500 ist sie
+  eingebaut
+\item wenn du möchtest, eine \textbf{USB-Maus} für \prog{netsurf} und \prog{paint} und ein
+  \textbf{Netzwerkkabel}. WLAN unterstützt \RD{} noch nicht
+\end{itemize}
+
+\section{Das Image herunterladen}
+Lade diese Datei herunter, sie ist etwa 10 MB groß:
+
+\url{https://github.com/hgesser/retro-dos/raw/main/dist/retro-dos.img.zip}
+
+Der Raspberry Pi Imager kann die ZIP-Datei direkt benutzen. Für andere Programme packst du sie
+besser vorher aus und erhältst \file{retro-dos.img} mit 256 MB.
+
+\begin{warning}
+Beim Schreiben des Image geht \emph{alles} verloren, was auf der Karte oder dem Stick war. Prüfe
+vor dem Start genau, ob du den richtigen Datenträger gewählt hast.
+\end{warning}
+
+\section{Mit dem Raspberry Pi Imager (macOS, Windows, Linux)}
+Das ist der einfachste Weg, und er ist auf allen Systemen gleich. Den Imager gibt es kostenlos
+unter \url{https://www.raspberrypi.com/software/}.
+\begin{enumerate}
+\item Starte den Imager und wähle unter \menu{Device} dein Modell.
+\item Gehe unter \menu{OS} ganz ans Ende der Liste, wähle \menu{Use custom} und dann die Datei
+  \file{retro-dos.img.zip}.
+\item Stecke die Karte oder den Stick an und wähle ihn unter \menu{Storage}.
+\item Fragt der Imager nach Anpassungen (\menu{Customisation}), überspringe sie. Benutzername,
+  WLAN und so weiter sind nur für Linux gedacht.
+\item Klicke auf \menu{Write} und bestätige, dass der Datenträger gelöscht wird. Danach prüft der
+  Imager, ob alles richtig geschrieben ist.
+\end{enumerate}
+Je nach Version und Sprache des Imagers können die Namen etwas anders lauten.
+
+\section{Mit anderen Programmen}
+Jedes Programm, das ein Image Byte für Byte auf einen Datenträger schreibt, ist geeignet, zum
+Beispiel balenaEtcher, unter Windows auch Rufus oder Win32 Disk Imager und unter Linux das
+Programm \emph{Laufwerke} von GNOME. Wähle dort die ausgepackte Datei \file{retro-dos.img} und
+dann den Datenträger. Es genügt nicht, die Datei im Explorer oder Finder auf die Karte zu kopieren.
+
+\subsection*{Im Terminal von macOS}
+\cmd{diskutil list} zeigt alle Datenträger. Finde deinen an der Größe und am Namen und setze seine
+Nummer statt des \code{N} ein:
+\begin{screen}
+¦i‹diskutil list external›
+¦i‹diskutil unmountDisk /dev/diskN›
+¦i‹sudo dd if=retro-dos.img of=/dev/rdiskN bs=4m›
+¦i‹diskutil eject /dev/diskN›
+\end{screen}
+
+\subsection*{Im Terminal von Linux}
+\cmd{lsblk} zeigt alle Datenträger. Setze deinen statt \code{sdX} ein, ohne die Nummer einer
+Partition. Sind Partitionen davon eingehängt, hänge sie zuerst mit \cmd{umount} aus.
+\begin{screen}
+¦i‹lsblk›
+¦i‹sudo dd if=retro-dos.img of=/dev/sdX bs=4M conv=fsync status=progress›
+\end{screen}
+\begin{warning}
+\cmd{dd} fragt nicht nach. Ein falscher Buchstabe oder eine falsche Nummer löscht einen anderen
+Datenträger, vielleicht den mit deinem System.
+\end{warning}
+
+\section{Was jetzt auf der Karte ist}
+Auf dem Datenträger liegt eine FAT32-Partition mit dem Namen RETRO-DOS, die auch andere Computer
+lesen können. Diese Dateien braucht der Raspberry Pi zum Starten, lösche sie nicht:
+
+\begin{tabular}{@{}ll@{}}
+\toprule
+Datei & Aufgabe\\\midrule
+\file{config.txt} & Einstellungen für den Raspberry Pi\\
+\file{kernel8.img} & der Kernel von \RD\\
+\file{disk.img} & Inhalt von Laufwerk A: mit allen Programmen\\
+\file{start4.elf}, \file{fixup4.dat} & Firmware für den Pi 4B und 400\\
+\file{bcm2711-*.dtb} & Beschreibung der Hardware für diese Firmware\\
+\file{licenses} & Lizenzen aller Teile\\
+\bottomrule
+\end{tabular}
+
+Die Partition hat 256 MB. Der Rest eines größeren Datenträgers bleibt unbenutzt.
+
+\section{Eine neue Version installieren}
+Schreibe das neue Image genauso auf die Karte. Sichere vorher deine eigenen Dateien, denn sie gehen
+dabei verloren. Praktisch ist es deshalb, sie gleich auf einem zweiten Datenträger zu speichern,
+siehe Kapitel~\ref{ch:media}.

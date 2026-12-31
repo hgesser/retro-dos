@@ -1,0 +1,16 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{xz}{einzelne Dateien am kleinsten packen}
+\code{xz} hat dieselben Optionen wie \prog{gzip} und erreicht bei großen Dateien meistens das beste Ergebnis. Es
+braucht dafür am meisten Zeit und Speicher. Die Endung ist \file{.xz}.
+\begin{screen}
+C:\>¦i‹xz -v messwerte.txt›
+C:\>¦i‹xz -d messwerte.txt.xz›
+\end{screen}
+Beim Auspacken ist es schnell. Darum lohnt es sich vor allem für Dateien, die einmal gepackt und oft ausgepackt
+werden.
+\begin{tip}
+Bist du nicht sicher, ob eine gepackte Datei vollständig ist, prüft \cmd{xz -t} sie, ohne etwas zu schreiben. Das
+geht auch mit \code{gzip} und \code{bzip2}.
+\end{tip}
+\reference{xz}

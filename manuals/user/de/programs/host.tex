@@ -1,0 +1,20 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{host}{Namen in Adressen übersetzen}
+Computer finden sich über IP-Adressen, Menschen merken sich lieber Namen. \code{host} zeigt, was zusammengehört:
+\begin{screen}
+C:\>¦i‹host example.org›
+example.org hat die Adresse 172.66.157.237
+example.org hat die Adresse 104.20.26.136
+\end{screen}
+
+\section{Eigene Namen}
+Geräten in deinem Netzwerk kannst du selbst Namen geben. Dazu gehört in die Datei \file{a:\dos\etc\hosts} eine Zeile mit
+Adresse und Namen:
+\begin{screen}
+192.168.1.20  nas nas.home
+\end{screen}
+Danach verstehen alle Programme den Namen, zum Beispiel \cmd{ping nas}. Auch diese Datei liegt auf Laufwerk A:, eine
+dauerhafte Änderung machst du also wie in Abschnitt~\ref{sec:permanent}. Den DNS-Server gibt der Router vor. Einen
+anderen trägst du in \file{resolv.conf} im selben Verzeichnis ein.
+\reference{host}

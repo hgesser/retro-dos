@@ -1,0 +1,40 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{ssh}{auf anderen Rechnern arbeiten}
+Mit \code{ssh} meldest du dich auf einem anderen Rechner an, zum Beispiel einem mit Linux oder macOS, und benutzt dessen
+Kommandozeile. Alles, was über das Netzwerk geht, ist verschlüsselt.
+\begin{screen}
+C:\>¦i‹ssh pi@192.168.1.10›
+\end{screen}
+Vor dem \code{@} steht dein Benutzername auf dem anderen Rechner, dahinter sein Name oder seine Adresse. Auf dem anderen Rechner
+muss ein SSH-Server laufen. Bei Raspberry Pi OS schaltest du ihn in den Einstellungen ein, bei macOS unter \menu{Entfernte
+Anmeldung}.
+
+\section{Die erste Verbindung}
+Beim ersten Mal kennt \RD{} den Server nicht und zeigt den Fingerabdruck seines Schlüssels, gefolgt von einer Frage:
+\begin{screen}
+Host '192.168.1.10' is not in the trusted hosts file.
+...
+Do you want to continue connecting? (y/n)
+\end{screen}
+Vergleiche den Fingerabdruck, wenn du sicher sein willst, und antworte mit \key{Y}. Danach fragt \code{ssh} nach dem Passwort. Beim
+Tippen siehst du nichts, das ist Absicht.
+
+Lehnt \code{ssh} einen bekannten Server später ab, hat sich dessen Schlüssel geändert. Weißt du, dass er neu
+installiert wurde, vergisst \cmd{ssh-keygen -R 192.168.1.10} den alten. Weißt du es nicht, sei vorsichtig: Es kann sich auch
+jemand als dieser Server ausgeben.
+
+\section{Arbeiten und beenden}
+Die Ausgaben des anderen Rechners haben einen schwarzen Hintergrund. So siehst du immer, wo du gerade bist. Auch Programme wie
+\code{vim} oder \code{htop} funktionieren, und \key{Strg}+\key{C} geht an den anderen Rechner. \cmd{exit} beendet die Verbindung.
+Reagiert sie nicht mehr, drücke \key{Enter} und tippe dann \code{\textasciitilde.} (Tilde und Punkt).
+
+Für einen einzelnen Befehl hängst du ihn einfach an: \cmd{ssh pi@192.168.1.10 uptime}.
+
+\section{Bekannte Server behalten}
+Laufwerk A: vergisst die Schlüssel der Server beim Ausschalten. Setze deshalb in \file{autoexec.bat} die Variable \code{HOME} auf ein
+anderes Laufwerk. Die Dateien liegen dann dort im Verzeichnis \file{.ssh}:
+\begin{screen}
+set HOME=c:\
+\end{screen}
+\reference{ssh}

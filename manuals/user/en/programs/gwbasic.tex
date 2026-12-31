@@ -1,0 +1,30 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{gwbasic}{programming in BASIC}
+GW-BASIC was part of almost every early PC with MS-DOS. Old programs from books and magazines often run here without changes, and the language is still
+suitable for learning.
+
+\section{The First Program}
+\begin{screen}
+C:\>¦i‹gwbasic›
+\end{screen}
+Lines with a number belong to the program, \code{gwbasic} runs all others immediately:
+\screenshot{gwprompt}{A small program and its result}
+\cmd{RUN} or \key{F2} starts the program, \cmd{LIST} shows it. To change a line, go to it on the screen with the arrow keys, change it and press \key{Enter}. A
+line with the same number replaces the old one, a number without text deletes it. \key{Ctrl}+\key{C} stops a running program, \cmd{SYSTEM} ends BASIC.
+
+\section{Loading and Saving}
+\cmd{SAVE "SQUARES"} saves the program as \file{SQUARES.BAS} in the current directory, \cmd{LOAD "SQUARES"} brings it back. So start \code{gwbasic} from C: or
+another drive that does not forget.
+
+\section{Examples and Graphics}
+There are four examples on drive A:, some of them with graphics:
+\begin{screen}
+A:\>¦i‹gwbasic a:\dos\grafik›
+A:\>¦i‹gwbasic a:\dos\kurven›
+A:\>¦i‹gwbasic a:\dos\raten›
+A:\>¦i‹gwbasic a:\dos\sinus›
+\end{screen}
+\screenshot[0.6]{grafik}{The example \code{grafik.bas} with \code{SCREEN 1}}
+\code{SCREEN 1} has 320 x 200 pixels in four colors, \code{SCREEN 2} 640 x 200 in two. Commands for sound such as \code{PLAY} and \code{BEEP} stay silent.
+\reference{gwbasic}

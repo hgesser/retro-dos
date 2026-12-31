@@ -1,0 +1,29 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{edit}{Texte schreiben}
+\code{edit} ist der Texteditor von FreeDOS. Du brauchst ihn für Notizen, Batch-Dateien und die
+Einstellungen von \RD.
+\begin{screen}
+C:\>¦i‹edit notiz.txt›
+\end{screen}
+Gibt es die Datei noch nicht, legt \code{edit} sie beim ersten Speichern an.
+\screenshot{edit}{\code{edit} mit geöffnetem Menü \menu{File}}
+
+\section{Schreiben, speichern, beenden}
+Tippe einfach los. \key{Strg}+\key{S} speichert, \key{Alt}+\key{X} beendet. Alle Funktionen stehen in den
+Menüs: \key{Alt} mit dem hervorgehobenen Buchstaben öffnet eins, zum Beispiel \key{Alt}+\key{F} das Menü
+\menu{File}. Die Menüs sind immer englisch.
+
+Zum Kopieren markierst du Text mit \key{Umschalt} und den Pfeiltasten. Danach funktionieren
+\key{Strg}+\key{X}, \key{Strg}+\key{C} und \key{Strg}+\key{V} wie auf anderen Systemen.
+\key{Strg}+\key{F} sucht, \key{F3} sucht weiter. \key{Strg}+\key{C} bricht hier also nichts ab.
+
+\section{Mehrere Dateien}
+\cmd{edit *.txt} öffnet alle passenden Dateien, jede in einem Fenster. \key{Alt}+\key{F6} wechselt zum
+nächsten. Mit \cmd{/r} öffnest du Dateien nur zum Lesen.
+
+\begin{note}
+\code{edit} speichert Umlaute im Zeichensatz~437, wie es unter DOS üblich ist. Öffnest du den Text auf
+einem modernen System, musst du dort diesen Zeichensatz wählen, sonst siehst du andere Zeichen.
+\end{note}
+\reference{edit}

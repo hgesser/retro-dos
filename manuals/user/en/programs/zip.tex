@@ -1,0 +1,16 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{zip}{packing archives}
+A ZIP archive contains many files and directories in a single, smaller file. Almost every computer can open it without additional programs. So it
+is the right format for passing on files or backing them up.
+\begin{screen}
+C:\>¦i‹zip -r letters letters›
+  letters
+  letters\anna.txt (-5%)
+\end{screen}
+The first name is that of the archive, \code{zip} adds \file{.zip} itself. After that comes what to put into it. Directories need \cmd{-r}. The
+percentage tells how much space was saved. For very small files it is negative, for long texts well above 50.
+
+If you call the same command again later, \code{zip} replaces changed files and adds new ones. \cmd{-d} removes files from the archive again. To
+unpack it, use \prog{unzip}.
+\reference{zip}

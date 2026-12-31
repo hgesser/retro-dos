@@ -1,0 +1,15 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{ping}{checking whether a device answers}
+\code{ping} sends small packets to another device and measures how long the answers take:
+\begin{screen}
+C:\>¦i‹ping -n 3 10.0.2.2›
+Answer from 10.0.2.2: 32 bytes, 5.26 ms, TTL 255
+Answer from 10.0.2.2: 32 bytes, 11.73 ms, TTL 255
+Answer from 10.0.2.2: 32 bytes, 12.08 ms, TTL 255
+3 sent, 3 answered
+Shortest 5.26 ms, longest 12.08 ms, average 9.69 ms
+\end{screen}
+Instead of the address you can use a name. If there are problems, first try the router, then a name on the internet. This tells you whether your own
+network is the cause. If there is no answer, the device is not necessarily switched off: some are set up not to react to \code{ping}.
+\reference{ping}

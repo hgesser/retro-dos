@@ -1,0 +1,25 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{wget}{Dateien herunterladen}
+\code{wget} lädt eine Datei von einem Webserver und speichert sie im aktuellen Verzeichnis. Wechsle vorher auf ein
+Laufwerk, das nichts vergisst:
+\begin{screen}
+A:\>¦i‹c:›
+C:\>¦i‹wget http://example.org›
+Speichere als index.html
+577 Byte, 7 KB/s
+\end{screen}
+Eine vorhandene Datei schützt \code{wget}. Mit \cmd{-O} bestimmst du den Namen selbst und erlaubst zugleich das
+Überschreiben:
+\begin{screen}
+C:\>¦i‹wget http://example.org›
+wget: index.html gibt es schon, mit -O überschreiben
+C:\>¦i‹wget -O seite.htm http://example.org›
+\end{screen}
+Mit \cmd{-O -} landet der Inhalt auf dem Bildschirm oder in einer Pipe.
+
+\section{Verschlüsselte Verbindungen}
+Bei Adressen mit \code{https://} prüft \code{wget}, ob es wirklich mit dem richtigen Server spricht. Scheitert das, ist oft nur
+die Uhr falsch, dann hilft \prog{ntpdate}. Geräte im eigenen Netzwerk haben manchmal ein selbst erstelltes Zertifikat.
+Nur dafür ist \cmd{--no-check-certificate} gedacht.
+\reference{wget}

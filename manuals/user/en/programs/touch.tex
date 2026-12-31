@@ -1,0 +1,16 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{touch}{setting the time of files}
+\code{touch} sets the date and time of a file to now. If the file does not exist, an empty one is created:
+\begin{screen}
+C:\>¦i‹touch new.txt›
+C:\>¦i‹dir new.txt›
+ Volume in drive C: is SDCARD
+ Directory of C:\
+
+2026-12-31  19:42              0  new.txt
+        1 file(s)                      0 bytes
+        0 directory(ies)     263,245,312 bytes free
+\end{screen}
+With \cmd{-c} it does not create new files. For the time to be right, the clock must be right, see \prog{ntpdate}.
+\reference{touch}

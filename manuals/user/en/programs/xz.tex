@@ -1,0 +1,15 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{xz}{packing single files the smallest}
+\code{xz} has the same options as \prog{gzip} and usually gets the best result with large files. It needs the most time and memory for this. The ending is
+\file{.xz}.
+\begin{screen}
+C:\>¦i‹xz -v data.txt›
+C:\>¦i‹xz -d data.txt.xz›
+\end{screen}
+Unpacking is fast. So it is most worthwhile for files that are packed once and unpacked often.
+\begin{tip}
+If you are not sure whether a packed file is complete, \cmd{xz -t} checks it without writing anything. This also works with \code{gzip} and
+\code{bzip2}.
+\end{tip}
+\reference{xz}

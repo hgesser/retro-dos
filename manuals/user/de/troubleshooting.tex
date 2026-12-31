@@ -1,0 +1,86 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Fehlersuche}\label{ch:trouble}
+\index{Fehlersuche}
+Dieser Anhang hilft bei den häufigsten Problemen. Fast immer lohnt sich zuerst ein Blick auf die Warnungen des Kernels:
+\begin{screen}
+A:\>¦i‹dmesg -l warn,crit›
+\end{screen}
+Erscheint nichts, hat er nichts Auffälliges bemerkt.
+
+\section{Der Pi startet nicht}
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[Der Bildschirm bleibt schwarz] Der Monitor muss schon an sein, wenn du den Pi einschaltest. Schalte also beides
+  aus, dann zuerst den Monitor ein und danach den Pi. Hat er zwei HDMI-Anschlüsse, probiere auch den anderen.
+\item[Immer noch nichts] Sieh an einem anderen Computer nach, was auf der Karte ist. Dort müssen \file{config.txt},
+  \file{kernel8.img} und \file{disk.img} direkt im obersten Verzeichnis liegen, für den Pi 4B und 400 auch
+  \file{start4.elf}. Liegt dort nur eine Datei \file{retro-dos.img}, wurde sie kopiert statt geschrieben, siehe Kapitel~1.
+\item[Ein anderes System startet] Vom USB-Stick startet der Pi nur, wenn keine SD-Karte mit einem System steckt.
+  Nimm die Karte heraus.
+\item[Ein älteres Modell] \RD{} läuft nur auf dem Raspberry Pi 4B, 400, 5 und 500.
+\end{description}
+
+\section{Tastatur und Anzeige}
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[Die Tastatur reagiert nicht] Stecke sie ab und wieder ein, dann an einen anderen Anschluss und ohne Hub. Läuft
+  gerade ein Programm, bricht \key{Strg}+\key{C} es meistens ab.
+\item[Falsche Zeichen, y und z vertauscht] Es gilt die amerikanische Belegung. \cmd{keyb gr} stellt auf Deutsch um, siehe
+  Kapitel~\ref{man:keyb}. Mit \key{Strg}+\key{Alt}+\key{F2} kehrst du zurück, falls du versehentlich
+  \key{Strg}+\key{Alt}+\key{F1} gedrückt hast.
+\item[Umlaute sehen seltsam aus] Der Text kommt von einem anderen Computer und benutzt UTF-8 statt des
+  Zeichensatzes~437. Browser und \prog{ssh} kommen damit zurecht, \prog{type}, \prog{less} und \prog{edit} nicht.
+\item[Meldungen sind wieder englisch] Die Sprache gilt nur bis zum Ausschalten. Abschnitt~\ref{sec:startbat} zeigt, wie sie
+  bleibt.
+\end{description}
+
+\section{Laufwerke und Dateien}
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[Ein Stick bekommt keinen Buchstaben] Warte am Prompt zwei Sekunden, dann sieh mit \prog{lsusb} nach, ob das Gerät
+  da ist, und mit \cmd{dmesg -f usb,drives}, was \RD{} dazu meldet. Steht dort \code{file system exFAT} oder ein anderer
+  Name, ist er nicht in FAT32 formatiert. Kapitel~\ref{ch:media} erklärt alle Meldungen.
+\item[Dateien sind nach dem Einschalten weg] Sie lagen auf Laufwerk A:, das alles vergisst, siehe
+  Abschnitt~\ref{sec:ramdisk}. Speichere auf C: oder einem USB-Datenträger.
+\item[Kein Platz mehr] \cmd{df -h} zeigt, welches Laufwerk voll ist. Auf A: passen nur 64 MB. Auch Pipes brauchen
+  dort Platz, mit \cmd{set TEMP=c:\temp} weichen sie aus.
+\item[„Ungültiges Laufwerk“] Der Datenträger steckt nicht mehr, oder sein Buchstabe hat sich geändert. \cmd{df}
+  zeigt die aktuellen.
+\end{description}
+
+\section{Programme}
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[„Unbekannter Befehl“] Prüfe die Schreibweise. Fehlen plötzlich alle Programme, ist die Variable \code{PATH}
+  verändert. Dann hilft \cmd{path a:\dos}.
+\item[Ein Programm hört nicht auf] \key{Strg}+\key{C} bricht es ab. Hilft das nicht, bleibt nur Ausschalten. Was nicht
+  gespeichert war, ist dann verloren.
+\item[Es erscheint \code{*** Exception}] Das Programm ist abgestürzt. Kommt danach der Prompt wieder, kannst du
+  weiterarbeiten. Wenn nicht, schalte aus und wieder ein.
+\item[Es erscheint \code{Program ended, code}] COMMAND.COM wurde beendet, zum Beispiel mit \prog{exit}, und startet
+  gerade neu. Dabei läuft \file{autoexec.bat} nicht noch einmal, Einstellungen wie die Sprache sind also weg. Mit
+  \cmd{a:\autoexec} holst du sie zurück.
+\item[Ein altes DOS-Programm läuft nicht] Grafik, Ton, Maus und residente Programme unterstützt \prog{x86} nicht.
+  Verlangt ein Programm eine andere Version von DOS, hilft oft \cmd{set DOSVER=5.0}.
+\end{description}
+
+\section{Netzwerk}\label{sec:troublenet}
+Beginne mit \prog{ipconfig} und dem Test aus Abschnitt~\ref{sec:nettest}.
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[Beim Start wirst du nach Datum und Uhrzeit gefragt] Das Netzwerk war nicht rechtzeitig bereit. Prüfe das Kabel, dann
+  hole es mit \cmd{ntpdate} nach.
+\item[Verbindung: keine] Kabel oder Gegenseite. Probiere ein anderes Kabel und einen anderen Anschluss am Router.
+\item[IP-Adresse: keine] Der Router hat keine Adresse vergeben. Warte etwas, dann schalte den Pi neu ein und prüfe, ob
+  DHCP im Router eingeschaltet ist.
+\item[Der Router antwortet, das Internet nicht] Prüfe an einem anderen Gerät, ob das Internet geht.
+\item[„der DNS-Server antwortet nicht“] Trage in \file{resolv.conf} einen anderen ein, siehe Abschnitt~\ref{sec:etc}.
+\item[„diesen Namen gibt es nicht“] Prüfe die Schreibweise.
+\item[„das Zertifikat gilt heute nicht“] Die Uhr geht falsch. Stelle sie mit \cmd{ntpdate}.
+\item[Eine Webseite bleibt leer] Sie braucht wahrscheinlich JavaScript, das \prog{netsurf} nicht kennt.
+\end{description}
+
+\section{Ein Problem melden}
+Findest du keine Lösung, kannst du das Problem auf \url{https://github.com/hgesser/retro-dos/issues} beschreiben. Nützlich sind
+das Modell des Raspberry Pi, die Schritte bis zum Fehler, der genaue Wortlaut der Meldung und das Protokoll des Kernels:
+\begin{screen}
+A:\>¦i‹dmesg -x > d:\meldungen.txt›
+\end{screen}
+Lies die Datei vorher durch. Sie enthält die Namen und Nummern deiner Geräte, und was du dort veröffentlichst, kann jeder
+sehen.

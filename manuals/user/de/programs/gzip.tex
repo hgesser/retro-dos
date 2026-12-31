@@ -1,0 +1,19 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{gzip}{einzelne Dateien schnell packen}
+\code{gzip} macht aus einer Datei eine kleinere mit der Endung \file{.gz}. Anders als bei \prog{zip} ist das
+kein Archiv, sondern immer genau eine Datei, und sie \emph{ersetzt} das Original. Mit \cmd{-k} bleibt es
+erhalten:
+\begin{screen}
+C:\>¦i‹gzip -kv big.txt›
+big.txt: 2681 -> 725 Bytes, 73,0% gespart
+\end{screen}
+\cmd{gzip -d big.txt.gz} packt wieder aus. In einer Pipe packt es die Ausgabe eines anderen Programms:
+\begin{screen}
+C:\>¦i‹dir a:\dos | gzip > liste.gz›
+C:\>¦i‹gzip -dc liste.gz | more›
+\end{screen}
+Bilder, Musik und Archive sind schon gepackt, bei ihnen lohnt es sich nicht. \code{gzip} ist das schnellste der
+drei Programme \code{gzip}, \prog{bzip2} und \prog{xz} und wird überall verstanden. Alle drei haben dieselben
+Optionen.
+\reference{gzip}

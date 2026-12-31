@@ -1,0 +1,18 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{man}{the built-in help}
+There is a manual page about every program and every built-in command. \cmd{man} alone lists them all, with a name it shows the page about it:
+\begin{screen}
+A:\>¦i‹man sort›
+\end{screen}
+\screenshot{man-en}{The manual page about \code{sort}}
+All pages have the same structure. In the \emph{synopsis}, the parts in square brackets are those you can leave out. Placeholders, which you
+replace by names of your own, have a different color.
+
+If you only know what it is about, search the list:
+\begin{screen}
+A:\>¦i‹man | find "ZIP"›
+\end{screen}
+After \cmd{set LANG=de} the pages are German, otherwise English. Inside a page, press \key{/} to search for a word and \key{N} to go to the next
+place.
+\reference{man}

@@ -1,0 +1,57 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{command}{die Kommandozeile}
+COMMAND.COM ist das Programm, das deine Befehle entgegennimmt. Es startet zusammen mit \RD, du musst
+es also fast nie selbst aufrufen. Kapitel~2 zeigt die Grundlagen, hier geht es um das, was darüber
+hinausgeht: Umleitungen, Pipes, Variablen und Batch-Dateien.
+
+\section{Wie ein Programm gefunden wird}
+Tippst du \cmd{sort}, prüft COMMAND.COM zuerst, ob das ein eingebauter Befehl ist (siehe
+Anhang~\ref{ch:commands}). Wenn nicht, sucht es im aktuellen Verzeichnis und dann in denen von
+\prog{path} nach \file{sort.com}, \file{sort.exe} und \file{sort.bat}, in dieser Reihenfolge. Eigene
+Programme im Verzeichnis \file{c:\tools} findet es von überall, wenn du dieses ergänzt:
+\begin{screen}
+C:\>¦i‹path a:\dos;c:\tools›
+\end{screen}
+Auch Programme für MS-DOS startest du einfach mit ihrem Namen, um den Rest kümmert sich \prog{x86}.
+
+\section{Umleitungen und Pipes}
+Was ein Programm ausgibt, kann statt auf dem Bildschirm in einer Datei landen. \code{>} ersetzt eine
+vorhandene Datei, \code{>>} hängt an sie an:
+\begin{screen}
+C:\>¦i‹echo Birnen 3 > liste.txt›
+C:\>¦i‹echo Äpfel 12 >> liste.txt›
+C:\>¦i‹dir a:\dos > programme.txt›
+\end{screen}
+Umgekehrt liest \cmd{sort < liste.txt} seine Eingabe aus einer Datei. Eine \emph{Pipe}, der
+senkrechte Strich, verbindet zwei Programme: Die Ausgabe des ersten wird zur Eingabe des zweiten.
+Das geht auch mit mehr als zwei:
+\begin{screen}
+C:\>¦i‹dir a:\dos | sort /+35 | find "ss"›
+31.12.2026  18:19         55.032  less.com
+31.12.2026  18:19        317.376  ssh-keygen.com
+31.12.2026  18:19        311.984  ssh.com
+\end{screen}
+In \RD{} läuft immer nur ein Programm. Das erste arbeitet deshalb bis zum Ende, bevor das nächste
+beginnt. Dazwischen stehen die Daten in einer Datei auf Laufwerk A: oder im Verzeichnis, das die
+Variable \code{TEMP} nennt.
+
+\section{Variablen}
+Variablen sind Namen mit einem Wert, die COMMAND.COM an alle Programme weitergibt. \prog{set} zeigt
+und ändert sie:
+\begin{screen}
+C:\>¦i‹set›
+COMSPEC=A:\DOS\COMMAND.COM
+PATH=a:\dos
+PROMPT=$p$g
+LANG=de
+C:\>¦i‹set DOWNLOADS=c:\downloads›
+\end{screen}
+In Batch-Dateien setzt \code{\%DOWNLOADS\%} den Wert ein. An der Kommandozeile selbst geht das nicht.
+
+\section{Batch-Dateien}
+Eine Textdatei mit der Endung \file{.bat} enthält Befehle, die COMMAND.COM nacheinander ausführt. Ihr Name
+wird damit zu einem neuen Befehl. Bedingungen, Schleifen und größere Beispiele zeigt Kapitel~\ref{ch:batch}.
+Die wichtigste Batch-Datei ist \file{a:\autoexec.bat}, sie läuft bei jedem Start, siehe
+Abschnitt~\ref{sec:permanent}.
+\reference{command}

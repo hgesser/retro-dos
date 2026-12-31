@@ -1,0 +1,24 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{netcat}{sending and receiving data directly}
+\code{netcat} connects two computers, and neither of them has to be a server with users and passwords. One is waiting, the other one connects to it.
+
+\section{Transferring a File}
+First start the receiver. The number is a \emph{port} that you choose freely between 1024 and 65535:
+\begin{screen}
+C:\>¦i‹netcat -listen 5555 -bin > file.zip›
+\end{screen}
+Then send from the other computer with \RD, using the IP address of the receiver from \prog{ipconfig}:
+\begin{screen}
+C:\>¦i‹netcat -target 192.168.1.20 5555 -bin < file.zip›
+\end{screen}
+\cmd{-bin} is necessary for everything that is not text. On macOS and Linux the program is called \code{nc}. There, \cmd{nc -l 5555 > file.zip} receives,
+and \cmd{nc 192.168.1.20 5555 < file.zip} sends, on Linux with the additional option \cmd{-N}.
+
+\section{Talking to a Server}
+Without a redirection every line that you type is sent, and you see every answer. This is a way to try out simple services by hand.
+\key{Ctrl}+\key{Z} ends the input, \key{Ctrl}+\key{C} the program.
+\begin{note}
+\code{netcat} does not encrypt anything. Use \prog{scp} for confidential files.
+\end{note}
+\reference{netcat}

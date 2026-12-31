@@ -1,0 +1,180 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Batch Files}\label{ch:batch}
+\index{batch file}
+Write commands that you need again and again into a text file with the extension \file{.bat}, and its name becomes a new
+command. This chapter starts with a single line and ends with a backup of your data and settings that are back after every
+start.
+
+\section{Your First Batch File}
+Create a directory for your batch files on drive C: and open a new file there:
+\begin{screen}
+A:\>¦i‹c:›
+C:\>¦i‹md tools›
+C:\>¦i‹edit tools\space.bat›
+\end{screen}
+Type these two lines and save:
+\begin{screen}
+@echo off
+df -h
+\end{screen}
+With \cmd{path a:\dos;c:\tools}, \RD{} finds the file from everywhere. From now on \cmd{space} shows how full your drives
+are. Without \cmd{@echo off}, each command itself would appear before its output. This is useful when you are looking for a
+mistake.
+
+\begin{tip}
+Do not use names for your batch files that already exist. Built-in commands always come first, and in the same directory
+\file{.com} and \file{.exe} win over \file{.bat}.
+\end{tip}
+
+\section{Parameters}
+What you type after the name is available in the batch file as \code{\%1}, \code{\%2} and so on up to \code{\%9}. \code{\%0}
+is the name of the batch file. The name of a variable goes between two percent signs, and \code{\%\%} gives a single percent
+sign. This is \file{show.bat}:
+\begin{screen}
+@echo off
+echo First: %1
+echo Second: %2
+echo Path: %PATH%, 100 %%
+\end{screen}
+\begin{screen}
+C:\>¦i‹show x "a b"›
+First: x
+Second: "a b"
+Path: a:\dos, 100 %
+\end{screen}
+Quotation marks hold together what is meant to be one parameter, and they stay a part of it.
+
+\section{Conditions}
+\prog{if} runs the rest of the line only if a condition is true. \code{not} reverses it. There are three kinds:
+
+\begin{tabular}{@{}lp{0.55\linewidth}@{}}
+\toprule
+Condition & It is true if\\\midrule
+\cmd{if "%1"==""} & both texts are equal, so here if the first parameter is missing. Upper and lower case matter\\
+\cmd{if exist letter.txt} & the file exists. \code{*} and \code{?} are allowed\\
+\cmd{if errorlevel 1} & the last program has returned 1 or a larger number\\
+\bottomrule
+\end{tabular}
+
+The best way to check whether a directory exists is \cmd{if exist c:\backup\*.*}. It is also true if the directory is empty.
+
+\subsection*{Did It Work?}
+Programs return a number at the end. 0 means that everything is fine. The quick reference of each program explains the others
+under “Exit status”.
+\begin{screen}
+wget -O c:\new.zip http://192.168.1.10/new.zip
+if errorlevel 1 echo The download has failed.
+\end{screen}
+Two things are easily overlooked:
+\begin{itemize}
+\item \cmd{if errorlevel 1} is also true for 2 and 3. To tell them apart, ask for the largest number first.
+\item Built-in commands such as \prog{copy} and \prog{del} do not return anything. After them, the number of the last program
+  is still valid. Use \cmd{if exist} there to check whether the file has arrived.
+\end{itemize}
+
+\section{Jumping and Repeating}
+A line that begins with a colon is a \emph{label}. \prog{goto} continues there. \prog{shift} moves the parameters forward by
+one place: \code{\%2} becomes \code{\%1}. Together this makes a loop over any number of parameters. \file{all.bat} shows
+several text files one after the other:
+\begin{screen}
+@echo off
+:next
+if "%1"=="" goto done
+echo --- %1
+type %1
+shift
+goto next
+:done
+\end{screen}
+\begin{screen}
+C:\>¦i‹all list.txt letters\anna.txt›
+\end{screen}
+If there is no such label, \RD{} says “Label not found” and ends the batch file.
+
+\section{Calling Other Batch Files}
+With \prog{call}, a batch file starts another one and then continues with its next line:
+\begin{screen}
+call show one two
+echo This is where it goes on.
+\end{screen}
+Without \code{call}, \RD{} does not come back, and the last line never runs. You do not need \code{call} for programs.
+
+\section{Example: Backing up Directories}\label{sec:backup}
+\file{backup.bat} packs any number of directories from drive C: into archives on another drive:
+\begin{screen}
+@echo off
+rem Packs directories from C: into archives on another drive
+if "%2"=="" goto help
+set TARGET=%1\backup
+if not exist %TARGET%\*.* md %TARGET%
+if not exist %TARGET%\*.* goto drive
+:next
+echo Saving %2 ...
+zip -r %TARGET%\%2.zip c:\%2 > nul
+if errorlevel 1 goto error
+shift
+if not "%2"=="" goto next
+echo Done.
+goto end
+:help
+echo Usage: backup drive: directory ...
+goto end
+:drive
+echo I cannot write to %1.
+goto end
+:error
+echo That did not work.
+:end
+set TARGET=
+\end{screen}
+\begin{screen}
+C:\>¦i‹backup d: letters texts›
+Saving letters ...
+Saving texts ...
+Done.
+\end{screen}
+\begin{itemize}
+\item The second check with \cmd{if not exist} notices whether \prog{md} was successful, so a missing stick does not go
+  unnoticed.
+\item \cmd{> nul} throws away the output of \prog{zip}. Error messages still appear.
+\item \cmd{set TARGET=} deletes the variable at the end. Otherwise it would stay until you switch off.
+\item This batch file cannot handle names with spaces.
+\end{itemize}
+
+\section{Example: Your Own Settings at Every Start}\label{sec:startbat}
+\index{start.bat@\code{start.bat}}
+At startup \RD{} runs \file{a:\autoexec.bat}, but drive A: forgets every change. So you have to change it in \file{disk.img},
+as described in section~\ref{sec:permanent}. To do this only once, add this line there after the line \code{ver}:
+\begin{screen}
+if exist c:\start.bat call c:\start.bat
+\end{screen}
+Everything else then goes into \file{c:\start.bat}, which you can easily change with \prog{edit}:
+\begin{screen}
+keyb uk
+path a:\dos;c:\tools
+set DOWNLOADS=c:\downloads
+set BOOKMARKS=c:\bookmarks.htm
+if exist c:\etc\hosts type c:\etc\hosts > a:\dos\etc\hosts
+if exist c:\etc\TZ type c:\etc\TZ > a:\dos\etc\TZ
+\end{screen}
+The last two lines fetch settings for the network from C:, see chapter~\ref{ch:network}. They use \prog{type} with a
+redirection instead of \prog{copy}, because \code{copy} asks before it overwrites a file, and then the startup would stop.
+
+If you start from a USB stick, use the letter that it gets instead of C:, usually D:.
+\begin{note}
+The image of a new version contains the original \file{autoexec.bat} again. Save \file{start.bat} first and add the line again
+afterwards.
+\end{note}
+
+\section{If Something Goes Wrong}
+\begin{itemize}
+\item \key{Ctrl}+\key{C} cancels a command. Then \RD{} asks whether to end the batch file, too.
+\item Put \code{rem} in front of \cmd{@echo off} to see every command with all values filled in.
+\item \prog{pause} waits until you press a key, so you can read a message at leisure.
+\item Accented letters from an editor on a Mac, Windows or Linux usually look wrong. Write such texts with \prog{edit} on the
+  Pi or do without these letters.
+\item A line can have up to 254 characters, the rest is cut off.
+\item There is no \code{for}, \code{else} or \code{choice} as in other systems. A loop with \prog{shift} and two lines with
+  \cmd{if} and \cmd{if not} replace the first two.
+\end{itemize}

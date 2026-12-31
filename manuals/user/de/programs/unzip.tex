@@ -1,0 +1,25 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{unzip}{ZIP-Archive auspacken}
+Sieh dir ein fremdes Archiv zuerst an, bevor du es auspackst:
+\begin{screen}
+C:\>¦i‹unzip -l briefe.zip›
+      Größe    Gepackt       Datum   Zeit  Name
+          0          0  31.12.2026  19:39  Briefe\
+         43         45  31.12.2026  19:39  Briefe\anna.txt
+         43         45  2 Einträge
+\end{screen}
+Beginnen alle Namen mit demselben Verzeichnis, entsteht beim Auspacken nur dieses. Sonst gib mit \cmd{-d}
+ein Ziel an, damit sich die Dateien nicht mit deinen vermischen:
+\begin{screen}
+C:\>¦i‹unzip briefe.zip -d kopie›
+  kopie\Briefe\anna.txt
+\end{screen}
+Vorhandene Dateien überschreibt \code{unzip} nicht ohne Frage:
+\begin{screen}
+Briefe\anna.txt gibt es schon, überschreiben (J = ja, N = nein, A = alle, K = keine)?
+\end{screen}
+\begin{tip}
+Gib die Endung \file{.zip} mit an, wenn neben dem Archiv ein Verzeichnis mit demselben Namen liegt.
+\end{tip}
+\reference{unzip}

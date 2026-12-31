@@ -1,0 +1,21 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{ntpdate}{die Uhr stellen}
+\code{ntpdate} fragt einen Zeitserver und stellt Datum und Uhrzeit. \file{autoexec.bat} ruft es bei jedem Start auf, weil
+der Raspberry Pi die Zeit beim Ausschalten meistens vergisst. Hast du das Kabel erst später eingesteckt, hole es nach:
+\begin{screen}
+C:\>¦i‹ntpdate›
+Zeit von pool.ntp.org: 31.12.2026, 19:42:01 CET
+\end{screen}
+Eine richtige Uhr ist nicht nur für die Zeiten deiner Dateien wichtig: \prog{wget} und \prog{netsurf} lehnen
+verschlüsselte Verbindungen ab, wenn das Datum nicht zu den Zertifikaten passt.
+
+\section{Zeitzone}
+Eingestellt ist die Zeit in Deutschland. Für ein anderes Land änderst du die Datei \file{a:\dos\etc\TZ} oder setzt die Variable
+\code{TZ}, zum Beispiel für Großbritannien:
+\begin{screen}
+C:\>¦i‹set TZ=GMT0BST,M3.5.0/1,M10.5.0›
+C:\>¦i‹ntpdate›
+\end{screen}
+Zwischen Sommer- und Winterzeit wechselt die Uhr nicht von selbst, sondern erst beim nächsten \code{ntpdate}.
+\reference{ntpdate}

@@ -1,0 +1,24 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{keyb}{the keyboard layout}
+A USB keyboard only reports the position of the key that was pressed, but not what is printed on it. So \code{keyb} tells \RD{} which layout it has:
+\begin{screen}
+A:\>¦i‹keyb uk›
+\end{screen}
+There is \cmd{us} for the United States, \cmd{uk} for the United Kingdom, \cmd{gr} for Germany and \cmd{fr} for France. With \code{keyb} in
+\file{autoexec.bat} the layout is set at every start, see section~\ref{sec:permanent}.
+
+\section{Several Keyboards}
+Every keyboard can have its own layout. \cmd{keyb} without parameters lists them. With the number from this list you only change one of them:
+\begin{screen}
+A:\>¦i‹keyb uk›
+A:\>¦i‹keyb fr 2›
+\end{screen}
+The number is not suitable for \file{autoexec.bat} because it can change. Use the vendor and product there, which are also in the list:
+\cmd{keyb fr 046d:c31c}. The line for all keyboards must come first.
+
+\section{Special Characters}
+\key{AltGr} gives you the third character of a key, for example \code{\bs}, \code{@} and \code{|} on the German keyboard. \key{Ctrl}+\key{Alt} has the same
+effect. Accents such as \code{\^{}} only appear with the next letter. If you do not get along with a layout, \key{Ctrl}+\key{Alt}+\key{F1} switches to the
+American one for the time being, and \key{Ctrl}+\key{Alt}+\key{F2} back.
+\reference{keyb}

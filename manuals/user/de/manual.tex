@@ -1,0 +1,71 @@
+% Retro-DOS
+% SPDX-License-Identifier: GPL-2.0-or-later
+% manual.tex: Benutzerhandbuch, deutsche Fassung
+\documentclass[german]{retrodos}
+\renewcommand{\booktitle}{Benutzerhandbuch}
+\renewcommand{\bookabout}{Installation, erste Schritte und alle Programme}
+\begin{document}
+\frontmatter
+\maketitlepages
+\tableofcontents
+\input{preface}
+\mainmatter
+\part{Einstieg}
+\input{installation}
+\input{first-steps}
+\input{media}
+\part{Kommandozeile und Hilfe}
+\input{programs/command}
+\input{batch}
+\input{programs/man}
+\part{Dateien und Texte}
+\input{programs/nc}
+\input{programs/edit}
+\input{programs/less}
+\input{programs/more}
+\input{programs/find}
+\input{programs/sort}
+\input{programs/touch}
+\input{programs/file}
+\part{Archive}
+\input{programs/zip}
+\input{programs/unzip}
+\input{programs/tar}
+\input{programs/gzip}
+\input{programs/bzip2}
+\input{programs/xz}
+\part{System und Geräte}
+\input{programs/df}
+\input{programs/keyb}
+\input{programs/lsusb}
+\input{programs/lspci}
+\input{programs/dmesg}
+\part{Netzwerk und Internet}
+\input{network}
+\input{programs/ipconfig}
+\input{programs/ping}
+\input{programs/host}
+\input{programs/arp}
+\input{programs/ntpdate}
+\input{programs/wget}
+\input{programs/netsurf}
+\input{programs/ssh}
+\input{programs/ssh-keygen}
+\input{programs/scp}
+\input{programs/httpserv}
+\input{programs/netcat}
+\input{programs/ircjr}
+\input{programs/sniffer}
+\part{Grafik, BASIC und MS-DOS}
+\input{programs/paint}
+\input{programs/gwbasic}
+\input{programs/x86}
+\appendix
+\part{Anhang}
+\input{troubleshooting}
+\input{commands}
+\input{examples}
+\input{glossary}
+\backmatter
+\printindex
+\end{document}

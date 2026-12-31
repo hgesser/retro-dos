@@ -1,0 +1,20 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{dmesg}{messages of the kernel}
+The kernel records what it found at startup and which devices have come and gone since then. Only the most important messages appear on the screen,
+\code{dmesg} shows all of them:
+\begin{screen}
+A:\>¦i‹dmesg -f drives›
+[    0.149582] drives: C: SD card, partition 1, 251 MB, SDCARD
+\end{screen}
+At the beginning is the time in seconds since switching on, then the part of the kernel and the message.
+
+If something does not work, first look for warnings and errors:
+\begin{screen}
+A:\>¦i‹dmesg -l warn,crit›
+\end{screen}
+If you want to report a problem, write all messages to a file on a medium that you can read on another computer:
+\begin{screen}
+A:\>¦i‹dmesg -x > d:\messages.txt›
+\end{screen}
+\reference{dmesg}

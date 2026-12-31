@@ -1,0 +1,19 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{scp}{Dateien sicher übertragen}
+\code{scp} kopiert Dateien über eine verschlüsselte Verbindung von oder zu einem anderen Rechner. Es arbeitet wie \cmd{copy}, nur
+dass eine Seite mit Benutzer, Rechner und Doppelpunkt beginnt:
+\begin{screen}
+C:\>¦i‹scp brief.txt pi@192.168.1.10:›
+C:\>¦i‹scp pi@192.168.1.10:bild.png c:\bilder›
+C:\>¦i‹scp -r pi@192.168.1.10:fotos c:\fotos›
+\end{screen}
+Der erste Befehl kopiert den Brief in das Home-Verzeichnis auf dem anderen Rechner. Der Doppelpunkt am Ende ist wichtig. Der zweite
+holt eine Datei ab, der dritte ein ganzes Verzeichnis, das es auf C: noch nicht geben darf.
+
+Anmeldung und Fingerabdruck sind wie bei \prog{ssh}. Kopierst du oft, erspart dir ein eigener Schlüssel die Passwörter, siehe
+\prog{ssh-keygen}.
+\begin{warning}
+\code{scp} überschreibt vorhandene Dateien ohne Frage.
+\end{warning}
+\reference{scp}

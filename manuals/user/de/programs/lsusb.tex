@@ -1,0 +1,15 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{lsusb}{USB-Geräte auflisten}
+\code{lsusb} zeigt, was über USB angeschlossen ist: Tastaturen, Mäuse, Sticks und Hubs, jeweils mit Hersteller und
+Namen. Reagiert ein Gerät nicht, siehst du hier, ob \RD{} es überhaupt erkannt hat.
+
+Mit \cmd{-t} erscheint ein Baum. Er zeigt, welches Gerät an welchem Anschluss hängt, was es ist und wie schnell die
+Verbindung ist:
+\begin{screen}
+A:\>¦i‹lsusb -t›
+\end{screen}
+Das hilft, wenn ein Datenträger langsam ist: Steht bei einem USB-3-Stick nur 480 Mbit/s, steckt er an einem
+Anschluss oder Hub für USB~2. Am Pi 500 zeigt der Baum vier Busse, weil dort zwei Controller mit je einem Bus für
+USB~2 und USB~3 arbeiten.
+\reference{lsusb}

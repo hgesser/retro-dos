@@ -1,0 +1,20 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{find}{searching for text in files}
+\code{find} shows all lines that contain a certain text. With \cmd{/n} it also tells their numbers, with \cmd{/i} upper and lower case make no
+difference:
+\begin{screen}
+C:\>¦i‹find /n "Milk" list.txt›
+---------- list.txt
+[3]Milk 1
+\end{screen}
+In a pipe it filters the output of another program. This is how you count the programs that come with \RD:
+\begin{screen}
+C:\>¦i‹dir a:\dos | find /c ".com"›
+40
+\end{screen}
+In batch files the exit status is useful: 0 means found, 1 not found.
+\begin{note}
+Unlike the program of the same name in Unix, \code{find} searches \emph{in} files, not for their names. \key{Alt}+\key{F7} in \prog{nc} finds files.
+\end{note}
+\reference{find}

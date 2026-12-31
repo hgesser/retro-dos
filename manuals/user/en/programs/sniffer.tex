@@ -1,0 +1,26 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{sniffer}{watching the network}
+\code{sniffer} shows the single packets that your Pi sends and receives. This is a way to learn how networks work, and to find out why something fails.
+
+Because \RD{} only runs one program at a time, \code{sniffer} starts the other one itself. Here you see what \prog{host} does in the background:
+\begin{screen}
+C:\>¦i‹sniffer dns -run host example.org›
+example.org has the address 172.66.157.237
+example.org has the address 104.20.26.136
+19:42:21.072 UDP  10.0.2.15:63903 > 10.0.2.3:53 29 DNS example.org A?
+19:42:21.079 UDP  10.0.2.3:53 > 10.0.2.15:63903 61 DNS example.org A =
+             172.66.157.237, 104.20.26.136
+Packets: 2
+\end{screen}
+Each line contains the time, the protocol, the sender and receiver with their ports and the number of bytes. \code{dns} is a filter. Without it all packets
+appear, and \cmd{tcp not port 80} combines several conditions. \cmd{-run} with the command must be at the end.
+
+For a closer look, write the packets to a file and open it with Wireshark on another computer:
+\begin{screen}
+C:\>¦i‹sniffer -w c:\web.pcap tcp -run wget http://example.org›
+\end{screen}
+\begin{note}
+Such files contain everything that was transferred without encryption, also passwords. Do not pass them on carelessly.
+\end{note}
+\reference{sniffer}

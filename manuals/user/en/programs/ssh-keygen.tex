@@ -1,0 +1,27 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{ssh-keygen}{logging in without a password}
+Instead of a password you can use a key for \prog{ssh} and \prog{scp}. It has two parts: the private one stays with you, the public one goes to the server.
+
+\begin{enumerate}
+\item Define where the keys are kept. On A: they would be lost after switching off:
+\begin{screen}
+C:\>¦i‹set HOME=c:\›
+\end{screen}
+\item Create the key:
+\begin{screen}
+C:\>¦i‹ssh-keygen›
+\end{screen}
+\item Bring the public part to the server. You need your password for the last time. All of this belongs in one line:
+\begin{screen}
+type c:\.ssh\id_ed25519.pub | ssh pi@192.168.1.10
+     "mkdir -p .ssh; cat >> .ssh/authorized_keys"
+\end{screen}
+\item From now on \cmd{ssh pi@192.168.1.10} works without a password.
+\end{enumerate}
+
+\begin{warning}
+Whoever has the file \file{id_ed25519} can get into your servers, because no password protects it. If you lose the card or stick, delete the line
+of this key from \file{.ssh/authorized_keys} on every server.
+\end{warning}
+\reference{ssh-keygen}

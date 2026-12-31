@@ -1,0 +1,18 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{df}{Laufwerke und freier Platz}
+\code{df} (disk free) beantwortet drei Fragen auf einmal: Welche Laufwerke gibt es, wie groß sind sie, und wie
+viel ist noch frei?
+\begin{screen}
+A:\>¦i‹df -h›
+Datenträger            Größe  Benutzt  Frei  Verw%  Lw.
+RAM-Disk                 63M      25M   38M    40%  A:
+SD-Karte, Partition 1   252M     2,5K  252M     1%  C:
+\end{screen}
+Ohne \cmd{-h} stehen die Größen in Blöcken zu 1024 Byte, was sich besser zum Rechnen eignet. Mit einem Laufwerk
+oder einer Datei zeigt \code{df} nur eine Zeile: \cmd{df -h c:}.
+
+Vor der Ausgabe sieht \code{df} nach, ob gerade etwas eingesteckt oder abgezogen wurde. Es ist also der
+schnellste Weg, den Buchstaben eines neuen USB-Sticks zu erfahren. Wie die Buchstaben vergeben werden, steht in
+Kapitel~\ref{ch:media}.
+\reference{df}

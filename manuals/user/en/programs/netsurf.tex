@@ -1,0 +1,29 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{netsurf}{surfing the web}
+\code{netsurf} is a graphical web browser with pictures, tables, forms and cookies. It is best used with a mouse.
+\begin{screen}
+C:\>¦i‹netsurf›
+C:\>¦i‹netsurf example.com›
+\end{screen}
+Without an address it shows a start page that also explains the keys.
+\screenshot{netsurf-en}{The start page of \code{netsurf}}
+
+\section{Addresses and Searching}
+\key{Ctrl}+\key{L} jumps to the address bar. It accepts addresses such as \code{example.com}, files such as \file{c:\page.htm} and simply words, which
+\code{netsurf} looks up with DuckDuckGo. On the command line, put a question mark in front of the words: \cmd{netsurf ? ms-dos commands}.
+
+\key{F3} and \key{F4} make the page smaller and larger, \key{Alt} with \key{←} and \key{→} goes back and forward. \key{Ctrl}+\key{Q} ends the browser.
+
+\section{Bookmarks and Downloads}
+\key{Ctrl}+\key{D} sets a bookmark, \key{Ctrl}+\key{B} shows them all. What the browser cannot display is saved as a file. To keep both after switching off, define
+where they go, preferably in \file{autoexec.bat}:
+\begin{screen}
+set BOOKMARKS=c:\bookmarks.htm
+set DOWNLOADS=c:\downloads
+\end{screen}
+
+\section{What Does Not Work}
+\code{netsurf} has no JavaScript. So many large web sites stay empty or incomplete, simpler ones work well. If the browser warns about a certificate, first
+check with \cmd{date} whether the date is right.
+\reference{netsurf}

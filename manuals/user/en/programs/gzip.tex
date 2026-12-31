@@ -1,0 +1,17 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{gzip}{packing single files quickly}
+\code{gzip} turns a file into a smaller one with the ending \file{.gz}. Unlike with \prog{zip}, this is not an archive but always exactly one file, and it
+\emph{replaces} the original. \cmd{-k} keeps it:
+\begin{screen}
+C:\>¦i‹gzip -kv big.txt›
+big.txt: 2671 -> 718 bytes, 73.2% saved
+\end{screen}
+\cmd{gzip -d big.txt.gz} unpacks it again. In a pipe it packs the output of another program:
+\begin{screen}
+C:\>¦i‹dir a:\dos | gzip > list.gz›
+C:\>¦i‹gzip -dc list.gz | more›
+\end{screen}
+Pictures, music and archives are already packed, so it is not worthwhile for them. \code{gzip} is the fastest of the three programs \code{gzip},
+\prog{bzip2} and \prog{xz} and is understood everywhere. All three have the same options.
+\reference{gzip}

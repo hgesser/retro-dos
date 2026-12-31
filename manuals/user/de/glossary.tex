@@ -1,0 +1,39 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Glossar}\label{ch:glossary}
+\begin{description}[style=nextline, leftmargin=2.2em, itemsep=2pt]
+\item[Archiv] Eine Datei, die viele andere enthält, meistens gepackt. Siehe \prog{zip} und \prog{tar}.
+\item[autoexec.bat] Batch-Datei auf Laufwerk A:, die bei jedem Start läuft. Siehe Abschnitt~\ref{sec:permanent}.
+\item[Batch-Datei] Textdatei mit Befehlen, die nacheinander ausgeführt werden. Siehe Kapitel~\ref{ch:batch}.
+\item[COMMAND.COM] Das Programm, das den Prompt zeigt und deine Befehle ausführt. Siehe Kapitel~\ref{man:command}.
+\item[DHCP] Verfahren, mit dem der Router einem Gerät Adresse und Einstellungen für das Netzwerk mitteilt.
+\item[disk.img] Datei auf der SD-Karte, aus der beim Start Laufwerk A: entsteht.
+\item[DNS] Dienst, der Namen wie \code{example.org} in IP-Adressen übersetzt. Siehe \prog{host}.
+\item[Errorlevel] Zahl, mit der ein Programm meldet, ob es erfolgreich war. 0 heißt Erfolg. In den Kurzreferenzen steht
+  sie unter „Rückgabewert“.
+\item[FAT32] Das Dateisystem, das \RD{} lesen und schreiben kann. Siehe Kapitel~\ref{ch:media}.
+\item[Firmware] Programme, die der Raspberry Pi vor dem Betriebssystem ausführt.
+\item[Image] Datei mit dem kompletten Inhalt eines Datenträgers, Byte für Byte.
+\item[IP-Adresse] Nummer eines Geräts im Netzwerk, zum Beispiel \code{192.168.1.20}.
+\item[Kernel] Der Kern des Betriebssystems. Er steuert die Geräte und startet Programme. Seine Meldungen zeigt \prog{dmesg}.
+\item[Kommandozeile] Bedienung durch getippte Befehle statt mit Fenstern und Maus.
+\item[Laufwerk] Ein Datenträger oder ein Teil davon, den \RD{} mit einem Buchstaben und Doppelpunkt anspricht.
+\item[Marke] Zeile einer Batch-Datei, die mit einem Doppelpunkt beginnt. Ziel für \prog{goto}.
+\item[Parameter] Angaben hinter einem Befehl, etwa der Name einer Datei. Solche, die sein Verhalten ändern, heißen auch
+  Optionen und beginnen mit \code{-} oder \code{/}.
+\item[Partition] Abgeteilter Bereich eines Datenträgers. Jede FAT32-Partition bekommt ein eigenes Laufwerk.
+\item[Pfad] Weg zu einer Datei durch die Verzeichnisse, zum Beispiel \file{c:\briefe\anna.txt}.
+\item[Pipe] Verbindung zweier Programme mit \code{|}: Die Ausgabe des ersten wird zur Eingabe des zweiten.
+\item[Port] Nummer, die auf einem Gerät im Netzwerk ein bestimmtes Programm bezeichnet. Webserver benutzen meistens 80
+  und 443.
+\item[Prompt] Zeichen am Anfang der Zeile, etwa \code{A:\bs>}. \RD{} wartet auf einen Befehl.
+\item[RAM-Disk] Laufwerk im Arbeitsspeicher. Es ist schnell, aber sein Inhalt geht beim Ausschalten verloren. In \RD{} ist
+  das A:.
+\item[Router] Gerät, das dein Netzwerk mit dem Internet verbindet.
+\item[Umleitung] Mit \code{>} landet die Ausgabe eines Programms in einer Datei, mit \code{<} kommt die Eingabe aus einer.
+\item[UTF-8] Zeichensatz moderner Computer. Umlaute sind darin anders gespeichert als im Zeichensatz~437.
+\item[Variable] Name mit einem Wert, den Programme und Batch-Dateien lesen können. Siehe \prog{set}.
+\item[Verzeichnis] Behälter für Dateien und weitere Verzeichnisse, auch Ordner genannt.
+\item[Zeichensatz 437] Zeichensatz des ersten IBM PC und von \RD. Er enthält Umlaute und Zeichen für Rahmen.
+\item[Zertifikat] Digitaler Ausweis eines Servers. Damit prüfen \prog{wget} und \prog{netsurf}, mit wem sie sprechen.
+\end{description}

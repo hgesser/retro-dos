@@ -1,0 +1,23 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{wget}{downloading files}
+\code{wget} loads a file from a web server and stores it in the current directory. Before that, change to a drive that does not forget:
+\begin{screen}
+A:\>¦i‹c:›
+C:\>¦i‹wget http://example.org›
+Saving as index.html
+577 bytes, 49 KB/s
+\end{screen}
+\code{wget} protects an existing file. With \cmd{-O} you choose the name yourself and also allow overwriting:
+\begin{screen}
+C:\>¦i‹wget http://example.org›
+wget: index.html already exists, use -O to overwrite it
+C:\>¦i‹wget -O page.htm http://example.org›
+\end{screen}
+With \cmd{-O -} the contents go to the screen or into a pipe.
+
+\section{Encrypted Connections}
+For addresses with \code{https://}, \code{wget} checks whether it is really talking to the right server. If this fails, often just the clock is wrong, and
+\prog{ntpdate} helps. Devices in your own network sometimes have a certificate they created themselves. Only for these there is
+\cmd{--no-check-certificate}.
+\reference{wget}

@@ -1,0 +1,38 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{ssh}{working on other computers}
+With \code{ssh} you log in to another computer, for example one with Linux or macOS, and use its command line. Everything that goes over the network is
+encrypted.
+\begin{screen}
+C:\>¦i‹ssh pi@192.168.1.10›
+\end{screen}
+Before the \code{@} is your user name on the other computer, after it the name or address of that computer. An SSH server must be running there. In Raspberry Pi
+OS you switch it on in the settings, in macOS under \menu{Remote Login}.
+
+\section{The First Connection}
+The first time, \RD{} does not know the server and shows the fingerprint of its key, followed by a question:
+\begin{screen}
+Host '192.168.1.10' is not in the trusted hosts file.
+...
+Do you want to continue connecting? (y/n)
+\end{screen}
+Compare the fingerprint if you want to be sure, and answer with \key{Y}. After that \code{ssh} asks for the password. You see nothing while typing it, this is
+intended.
+
+If \code{ssh} rejects a known server later, its key has changed. If you know that it was installed again, \cmd{ssh-keygen -R 192.168.1.10} forgets the old
+one. If you do not know, be careful: somebody else may be pretending to be this server.
+
+\section{Working and Leaving}
+The output of the other computer has a black background, so you always see where you are. Programs such as \code{vim} or \code{htop} work, too, and
+\key{Ctrl}+\key{C} goes to the other computer. \cmd{exit} ends the connection. If it does not react any more, press \key{Enter} and then type
+\code{\textasciitilde.} (tilde and dot).
+
+For a single command, simply append it: \cmd{ssh pi@192.168.1.10 uptime}.
+
+\section{Keeping Known Servers}
+Drive A: forgets the keys of the servers when you switch off. So set the variable \code{HOME} to another drive in \file{autoexec.bat}. The files are then in
+the directory \file{.ssh} there:
+\begin{screen}
+set HOME=c:\
+\end{screen}
+\reference{ssh}

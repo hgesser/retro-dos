@@ -1,0 +1,15 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{less}{reading texts}
+\code{less} shows a text file on the whole screen. You can go forward and back and search, but not change anything.
+\begin{screen}
+C:\>¦i‹less letter.txt›
+\end{screen}
+It is especially useful at the end of a pipe, when an output does not fit on the screen:
+\begin{screen}
+C:\>¦i‹dir a:\dos | less›
+C:\>¦i‹dmesg | less›
+\end{screen}
+\key{Space} goes to the next page, \key{B} back, \key{Q} quits. To search, press \key{/}, type a word and press \key{Enter}. \key{N} jumps to the next
+place, \key{Shift}+\key{N} to the previous one.
+\reference{less}

@@ -1,0 +1,168 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Das Netzwerk einrichten}\label{ch:network}
+\index{Netzwerk}
+In den meisten Netzwerken ist nichts zu tun: Kabel einstecken, einschalten, fertig. Dieses Kapitel erklärt, was dabei
+passiert, wie du die Verbindung prüfst und welche Dateien du ändern kannst.
+
+\section{Anschließen}
+\RD{} benutzt die Netzwerkbuchse des Raspberry Pi. Verbinde sie mit einem Router oder Switch. WLAN gibt es noch nicht.
+Der Router teilt dem Pi über \emph{DHCP} alles Nötige mit, und kurz danach meldet \RD{} seine Adresse:
+\begin{screen}
+Network: address 10.0.2.15
+\end{screen}
+Alle Einstellungen zeigt \prog{ipconfig}. Das Beispiel stammt aus einem Emulator. Bei dir stehen andere Adressen, zu
+Hause oft solche mit \code{192.168} am Anfang:
+\begin{screen}
+C:\>¦i‹ipconfig›
+Netzwerkadapter 1: USB (QEMU)
+  Adresse      40:54:00:12:34:57
+  PHY          00000000 an Adresse 0
+  Verbindung   12 MBit/s, Vollduplex
+  IP-Adresse   10.0.2.15
+  Netzmaske    255.255.255.0
+  Router       10.0.2.2
+  DNS-Server   10.0.2.3
+  Pakete       12 gesendet, 11 empfangen, 0 beschädigt, 0 verworfen
+\end{screen}
+
+\begin{tabular}{@{}lp{0.7\linewidth}@{}}
+\toprule
+Zeile & Bedeutung\\\midrule
+Verbindung & Geschwindigkeit des Kabels, oder „keine“, wenn es fehlt\\
+IP-Adresse & unter dieser Nummer erreichen andere Geräte deinen Pi\\
+Netzmaske & welche Adressen zum eigenen Netzwerk gehören\\
+Router & er leitet alles weiter, was ins Internet geht\\
+DNS-Server & er übersetzt Namen wie \code{example.org} in Adressen\\
+\bottomrule
+\end{tabular}
+
+Von Hand lässt sich die Adresse des Pi nicht einstellen. Soll er immer dieselbe bekommen, richte das im Router ein.
+Viele nennen das „feste Zuordnung“ oder „DHCP-Reservierung“ und brauchen dafür die Zeile \code{Adresse} aus
+\code{ipconfig}.
+
+\section{Die Verbindung prüfen}\label{sec:nettest}
+Gehe vom Nahen zum Fernen: erst der Router, dann eine Adresse im Internet, dann ein Name.
+\begin{screen}
+C:\>¦i‹ping 192.168.1.1›
+C:\>¦i‹ping 9.9.9.9›
+C:\>¦i‹host example.org›
+\end{screen}
+Der erste Schritt, der scheitert, zeigt, wo das Problem liegt. Statt \code{192.168.1.1} nimmst du die Adresse deines
+Routers aus \code{ipconfig}. Diese Batch-Datei, \file{netztest.bat}, erledigt alles auf einmal:
+\begin{screen}
+@echo off
+if "%1"=="" goto hilfe
+echo 1. Router
+ping -n 2 %1 > nul
+if errorlevel 1 goto router
+echo 2. Internet
+ping -n 2 9.9.9.9 > nul
+if errorlevel 1 goto internet
+echo 3. Namen
+host example.org > nul
+if errorlevel 1 goto namen
+echo Alles in Ordnung.
+goto ende
+:hilfe
+echo Aufruf: netztest adresse-des-routers
+goto ende
+:router
+echo Der Router antwortet nicht. Steckt das Kabel?
+goto ende
+:internet
+echo Der Router antwortet, das Internet nicht.
+goto ende
+:namen
+echo Namen gehen nicht. Stimmt der DNS-Server?
+:ende
+\end{screen}
+\begin{screen}
+C:\>¦i‹netztest 10.0.2.2›
+1. Router
+2. Internet
+3. Namen
+Alles in Ordnung.
+\end{screen}
+Was du bei den einzelnen Fehlern tun kannst, steht in Abschnitt~\ref{sec:troublenet}.
+
+\section{Die Dateien in \code{a:\bs dos\bs etc}}\label{sec:etc}
+Einstellungen stehen wie unter Linux in kleinen Textdateien, die du mit \prog{edit} ändern kannst. Ein \code{\#}
+leitet einen Kommentar ein.
+
+\begin{tabular}{@{}lp{0.72\linewidth}@{}}
+\toprule
+Datei & Inhalt\\\midrule
+\file{hosts} & eigene Namen für Geräte\\
+\file{resolv.conf} & DNS-Server und Endungen für kurze Namen\\
+\file{ntp.conf} & Zeitserver für \prog{ntpdate}\\
+\file{TZ} & die Zeitzone\\
+\file{httpserv.conf} & Einstellungen für \prog{httpserv}\\
+\file{ircjr.conf} & Einstellungen für \prog{ircjr}\\
+\file{netsurf.conf} & Einstellungen für \prog{netsurf}\\
+\file{ssl\cert.pem} & Zertifikate, mit denen \prog{wget} und \prog{netsurf} Server prüfen\\
+\bottomrule
+\end{tabular}
+
+Eine Änderung gilt, sobald du ein Programm das nächste Mal startest. Sie geht aber mit Laufwerk A: beim Ausschalten
+verloren.
+
+\subsection*{Namen für eigene Geräte: \code{hosts}}
+In jeder Zeile stehen eine Adresse und dahinter ein oder mehrere Namen:
+\begin{screen}
+192.168.1.20  nas nas.home
+\end{screen}
+Danach kennen alle Programme von \RD{} den Namen. Sie sehen hier zuerst nach und fragen erst dann einen DNS-Server.
+\begin{screen}
+C:\>¦i‹host nas›
+nas hat die Adresse 192.168.1.20
+\end{screen}
+
+\subsection*{Ein anderer DNS-Server: \code{resolv.conf}}
+Normalerweise nennt der Router den DNS-Server. Trägst du selbst einen ein, gilt nur noch deiner. Bis zu drei sind
+möglich:
+\begin{screen}
+nameserver 192.168.1.1
+nameserver 9.9.9.9
+search home
+\end{screen}
+Die Zeile \code{search} hilft bei kurzen Namen: Bei \code{drucker} sucht \RD{} dann zuerst nach \code{drucker.home}. Mit
+\cmd{host example.org 9.9.9.9} fragst du einmalig einen bestimmten Server, ohne die Datei zu ändern.
+
+\subsection*{Uhrzeit: \code{ntp.conf} und \code{TZ}}
+\file{ntp.conf} nennt die Zeitserver, der erste mit einer Antwort gewinnt. Gibt es in deinem Netzwerk einen eigenen,
+schreibe ihn in die erste Zeile:
+\begin{screen}
+server 192.168.1.1
+pool pool.ntp.org
+\end{screen}
+Die Zeitzone in \file{TZ} erklärt Kapitel~\ref{man:ntpdate}.
+
+\section{Einstellungen behalten}
+Am einfachsten liegen deine Fassungen auf Laufwerk C:, zum Beispiel in \file{c:\etc}, und eine Batch-Datei bringt sie
+bei jedem Start nach A:. Kopiere dazu eine Datei und ändere sie:
+\begin{screen}
+C:\>¦i‹md etc›
+C:\>¦i‹copy a:\dos\etc\hosts etc›
+C:\>¦i‹edit etc\hosts›
+\end{screen}
+Dann ergänze die passende Zeile in \file{c:\start.bat}:
+\begin{screen}
+if exist c:\etc\hosts type c:\etc\hosts > a:\dos\etc\hosts
+\end{screen}
+Wie \file{start.bat} eingerichtet wird, zeigt Abschnitt~\ref{sec:startbat}. Alternativ änderst du die Dateien direkt in
+\file{disk.img}, siehe Abschnitt~\ref{sec:permanent}.
+
+\section{Was ist verschlüsselt?}
+Nicht jedes Programm schützt, was es überträgt:
+
+\begin{tabular}{@{}lp{0.62\linewidth}@{}}
+\toprule
+Programm & Übertragung\\\midrule
+\prog{ssh}, \prog{scp} & immer verschlüsselt\\
+\prog{wget}, \prog{netsurf} & verschlüsselt bei \code{https://}, offen bei \code{http://}\\
+\prog{httpserv}, \prog{netcat}, \prog{ircjr} & offen, andere im Netzwerk können mitlesen\\
+\bottomrule
+\end{tabular}
+
+Verbindungen von außen nimmt \RD{} nur an, solange ein Programm darauf wartet, zum Beispiel \code{httpserv} oder \code{netcat}.

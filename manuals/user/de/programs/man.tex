@@ -1,0 +1,21 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{man}{die eingebaute Hilfe}
+Zu jedem Programm und jedem eingebauten Befehl gibt es eine Hilfeseite. \cmd{man} allein listet alle auf,
+mit einem Namen zeigt es die Seite dazu:
+\begin{screen}
+A:\>¦i‹man sort›
+\end{screen}
+\screenshot{man-de}{Die Hilfeseite zu \code{sort}}
+Die Seiten haben immer denselben Aufbau. In der \emph{Übersicht} stehen in eckigen Klammern die Teile,
+die du weglassen kannst. Farbig sind die Platzhalter, die du durch eigene Namen ersetzt.
+
+Weißt du nur, worum es geht, durchsuche die Liste:
+\begin{screen}
+A:\>¦i‹man | find "ZIP"›
+     unzip         Dateien aus einem ZIP-Archiv holen
+     zip           Dateien in ein ZIP-Archiv packen
+\end{screen}
+Nach \cmd{set LANG=de} sind die Seiten deutsch, sonst englisch. Innerhalb einer Seite suchst du mit
+\key{/} nach einem Wort und springst mit \key{N} zur nächsten Stelle.
+\reference{man}

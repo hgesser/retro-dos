@@ -1,0 +1,32 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{gwbasic}{Programmieren in BASIC}
+GW-BASIC gehörte zu fast jedem frühen PC mit MS-DOS. Alte Programme aus Büchern und Zeitschriften laufen hier oft unverändert, und
+zum Lernen ist die Sprache noch immer geeignet.
+
+\section{Das erste Programm}
+\begin{screen}
+C:\>¦i‹gwbasic›
+\end{screen}
+Zeilen mit einer Nummer gehören zum Programm, alle anderen führt \code{gwbasic} sofort aus:
+\screenshot{gwprompt}{Ein kleines Programm und sein Ergebnis}
+\cmd{RUN} oder \key{F2} startet das Programm, \cmd{LIST} zeigt es. Um eine Zeile zu ändern, gehst du mit den Pfeiltasten auf dem Bildschirm
+zu ihr, änderst sie und drückst \key{Enter}. Eine Zeile mit derselben Nummer ersetzt die alte, eine Nummer ohne Text löscht
+sie. \key{Strg}+\key{C} hält ein laufendes Programm an, \cmd{SYSTEM} beendet BASIC.
+
+\section{Laden und speichern}
+\cmd{SAVE "QUADRAT"} speichert das Programm als \file{QUADRAT.BAS} im aktuellen Verzeichnis, \cmd{LOAD "QUADRAT"} holt es zurück. Starte
+\code{gwbasic} also von C: oder einem anderen Laufwerk aus, das nichts vergisst.
+
+\section{Beispiele und Grafik}
+Auf Laufwerk A: gibt es vier Beispiele, unter anderem mit Grafik:
+\begin{screen}
+A:\>¦i‹gwbasic a:\dos\grafik›
+A:\>¦i‹gwbasic a:\dos\kurven›
+A:\>¦i‹gwbasic a:\dos\raten›
+A:\>¦i‹gwbasic a:\dos\sinus›
+\end{screen}
+\screenshot[0.6]{grafik}{Das Beispiel \code{grafik.bas} mit \code{SCREEN 1}}
+\code{SCREEN 1} hat 320 x 200 Punkte in vier Farben, \code{SCREEN 2} 640 x 200 in zwei. Befehle für Töne wie \code{PLAY} und \code{BEEP}
+bleiben stumm.
+\reference{gwbasic}

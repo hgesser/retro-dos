@@ -1,0 +1,29 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{ircjr}{chatting with IRC}
+IRC is a chat that is older than the web and still in use. It consists of channels about certain topics, their names begin with \code{\#}. You only need a
+server, a channel and a name for yourself:
+\begin{screen}
+C:\>¦i‹ircjr -nick Anna irc.libera.chat #retro›
+\end{screen}
+Everybody in the channel can read what you type. Lines with a slash at the beginning are commands:
+
+\begin{tabular}{@{}ll@{}}
+\toprule
+Command & Effect\\\midrule
+\cmd{/join #name} & enter a channel\\
+\cmd{/part #name} & leave a channel\\
+\cmd{/query name} & open a window for a private conversation\\
+\cmd{/msg name text} & send a single private message\\
+\cmd{/me text} & tell what you are doing\\
+\cmd{/nick name} & change your name\\
+\cmd{/quit} & quit\\
+\bottomrule
+\end{tabular}
+
+Every channel has a window of its own. \key{Alt} with a digit switches between them, \key{Alt}+\key{0} shows that of the server. You can define your name and other
+settings in \file{a:\dos\etc\ircjr.conf}, then \cmd{ircjr irc.libera.chat} is enough.
+\begin{warning}
+The connection is not encrypted. Others in the network can read everything, also passwords.
+\end{warning}
+\reference{ircjr}

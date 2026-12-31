@@ -1,0 +1,18 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{scp}{transferring files securely}
+\code{scp} copies files from or to another computer over an encrypted connection. It works like \cmd{copy}, except that one side begins with the user, the
+computer and a colon:
+\begin{screen}
+C:\>¦i‹scp letter.txt pi@192.168.1.10:›
+C:\>¦i‹scp pi@192.168.1.10:picture.png c:\pictures›
+C:\>¦i‹scp -r pi@192.168.1.10:photos c:\photos›
+\end{screen}
+The first command copies the letter to the home directory on the other computer. The colon at the end is important. The second one fetches a file, the third
+one a whole directory, which must not exist on C: yet.
+
+Login and fingerprint are as with \prog{ssh}. If you copy often, a key of your own saves you the passwords, see \prog{ssh-keygen}.
+\begin{warning}
+\code{scp} overwrites existing files without asking.
+\end{warning}
+\reference{scp}

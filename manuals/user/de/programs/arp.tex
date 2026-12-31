@@ -1,0 +1,17 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{arp}{Netzwerkadapter zu Adressen finden}
+Innerhalb eines Netzwerks erreichen sich Geräte über die feste Adresse ihres Netzwerkadapters. \code{arp} zeigt, welche
+\RD{} schon kennt:
+\begin{screen}
+C:\>¦i‹arp›
+10.0.2.3         52:55:0a:00:02:03
+10.0.2.2         52:55:0a:00:02:02
+\end{screen}
+Mit einer IP-Adresse fragt es gezielt nach. Weil auch Geräte antworten müssen, die \prog{ping} ignorieren, ist das ein
+guter Test, ob in deinem Netzwerk eine Adresse vergeben ist:
+\begin{screen}
+C:\>¦i‹arp 192.168.1.1›
+\end{screen}
+Geräte im Internet, also hinter dem Router, findet \code{arp} nicht.
+\reference{arp}

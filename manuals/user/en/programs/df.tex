@@ -1,0 +1,16 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{df}{drives and free space}
+\code{df} (disk free) answers three questions at once: which drives are there, how large are they, and how much is still free?
+\begin{screen}
+A:\>¦i‹df -h›
+Medium                Size  Used  Free   Use%  Drv
+RAM disk               63M   25M   38M    40%  A:
+SD card, partition 1  252M  2.5K  252M     1%  C:
+\end{screen}
+Without \cmd{-h} the sizes are in blocks of 1024 bytes, which is better for calculating. With a drive or a file, \code{df} only shows one line:
+\cmd{df -h c:}.
+
+Before it prints anything, \code{df} checks whether something was just plugged in or out. So it is the quickest way to find out the letter of a new USB
+stick. Chapter~\ref{ch:media} explains how letters are assigned.
+\reference{df}

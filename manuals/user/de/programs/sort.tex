@@ -1,0 +1,22 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{sort}{Zeilen sortieren}
+\code{sort} gibt die Zeilen eines Textes sortiert aus. Die Datei selbst bleibt, wie sie ist:
+\begin{screen}
+C:\>¦i‹sort liste.txt›
+Äpfel 12
+Birnen 3
+Brot 2
+Milch 1
+\end{screen}
+Umlaute stehen bei ihren Grundbuchstaben, wie im Wörterbuch. \cmd{/r} kehrt die Reihenfolge um. Um das
+Ergebnis zu behalten, leitest du es in eine \emph{andere} Datei um:
+\begin{screen}
+C:\>¦i‹sort liste.txt > sortiert.txt›
+\end{screen}
+Mit \cmd{/+} und einer Zahl beginnt der Vergleich erst in dieser Spalte. Das ist ideal für \cmd{dir}, denn
+dort stehen die Namen ab Spalte 35:
+\begin{screen}
+C:\>¦i‹dir a:\dos | sort /+35›
+\end{screen}
+\reference{sort}

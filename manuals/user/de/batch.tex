@@ -1,0 +1,185 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Batch-Dateien}\label{ch:batch}
+\index{Batch-Datei}
+Befehle, die du immer wieder brauchst, schreibst du in eine Textdatei mit der Endung \file{.bat}. Ihr Name wird damit
+zu einem neuen Befehl. Dieses Kapitel beginnt mit einer einzigen Zeile und endet mit einer Datensicherung und
+Einstellungen, die nach jedem Start wieder da sind.
+
+\section{Die erste Batch-Datei}
+Lege auf Laufwerk C: ein Verzeichnis für deine Batch-Dateien an und öffne dort eine neue Datei:
+\begin{screen}
+A:\>¦i‹c:›
+C:\>¦i‹md tools›
+C:\>¦i‹edit tools\platz.bat›
+\end{screen}
+Schreibe diese zwei Zeilen und speichere:
+\begin{screen}
+@echo off
+df -h
+\end{screen}
+Mit \cmd{path a:\dos;c:\tools} findet \RD{} die Datei von überall. Ab jetzt zeigt \cmd{platz}, wie voll deine
+Laufwerke sind. Ohne \cmd{@echo off} erschiene vor der Ausgabe jeder Zeile auch der Befehl selbst. Das ist nützlich,
+wenn du einen Fehler suchst.
+
+\begin{tip}
+Gib deinen Batch-Dateien keine Namen, die es schon gibt. Eingebaute Befehle haben immer Vorrang, und im selben
+Verzeichnis gewinnen \file{.com} und \file{.exe} gegen \file{.bat}.
+\end{tip}
+
+\section{Parameter}
+Was du hinter den Namen schreibst, steht in der Batch-Datei als \code{\%1}, \code{\%2} und so weiter bis \code{\%9}
+bereit. \code{\%0} ist der Name der Batch-Datei. Zwischen zwei Prozentzeichen steht der Name einer Variablen, und
+\code{\%\%} ergibt ein einzelnes Prozentzeichen. Das ist \file{zeige.bat}:
+\begin{screen}
+@echo off
+echo Erster: %1
+echo Zweiter: %2
+echo Sprache: %LANG%, 100 %%
+\end{screen}
+\begin{screen}
+C:\>¦i‹zeige x "a b"›
+Erster: x
+Zweiter: "a b"
+Sprache: de, 100 %
+\end{screen}
+Anführungszeichen halten zusammen, was ein Parameter sein soll, und bleiben ein Teil davon.
+
+\section{Bedingungen}
+\prog{if} führt den Rest der Zeile nur aus, wenn eine Bedingung stimmt. \code{not} kehrt sie um. Es gibt drei Arten:
+
+\begin{tabular}{@{}lp{0.55\linewidth}@{}}
+\toprule
+Bedingung & Sie stimmt, wenn\\\midrule
+\cmd{if "%1"==""} & beide Texte gleich sind, hier also der erste Parameter fehlt. Groß- und Kleinschreibung zählt\\
+\cmd{if exist brief.txt} & es die Datei gibt. \code{*} und \code{?} sind erlaubt\\
+\cmd{if errorlevel 1} & das letzte Programm 1 oder eine größere Zahl gemeldet hat\\
+\bottomrule
+\end{tabular}
+
+Ob es ein Verzeichnis gibt, prüfst du am besten mit \cmd{if exist c:\sicher\*.*}. Das stimmt auch, wenn das
+Verzeichnis leer ist.
+
+\subsection*{Hat es geklappt?}
+Programme melden am Ende eine Zahl. 0 bedeutet, dass alles in Ordnung ist. Was die anderen bedeuten, steht in der
+Kurzreferenz jedes Programms unter „Rückgabewert“.
+\begin{screen}
+wget -O c:\neu.zip http://192.168.1.10/neu.zip
+if errorlevel 1 echo Der Download hat nicht geklappt.
+\end{screen}
+Zwei Dinge überraschen dabei leicht:
+\begin{itemize}
+\item \cmd{if errorlevel 1} stimmt auch bei 2 und 3. Willst du sie unterscheiden, frage zuerst nach der größten Zahl.
+\item Eingebaute Befehle wie \prog{copy} und \prog{del} melden nichts. Danach gilt noch die Zahl des letzten
+  Programms. Prüfe dort lieber mit \cmd{if exist}, ob die Datei da ist.
+\end{itemize}
+
+\section{Springen und wiederholen}
+Eine Zeile, die mit einem Doppelpunkt beginnt, ist eine \emph{Marke}. \prog{goto} macht dort weiter. \prog{shift}
+schiebt die Parameter um einen Platz nach vorn: Aus \code{\%2} wird \code{\%1}. Zusammen ergibt das eine Schleife über
+beliebig viele Parameter. \file{alle.bat} zeigt mehrere Textdateien nacheinander:
+\begin{screen}
+@echo off
+:weiter
+if "%1"=="" goto fertig
+echo --- %1
+type %1
+shift
+goto weiter
+:fertig
+\end{screen}
+\begin{screen}
+C:\>¦i‹alle liste.txt briefe\anna.txt›
+\end{screen}
+Gibt es die Marke nicht, meldet \RD{} „Marke nicht gefunden“ und beendet die Batch-Datei.
+
+\section{Andere Batch-Dateien aufrufen}
+Mit \prog{call} startet eine Batch-Datei eine andere und macht danach mit der nächsten Zeile weiter:
+\begin{screen}
+call zeige eins zwei
+echo Hier geht es weiter.
+\end{screen}
+Ohne \code{call} kehrt \RD{} nicht zurück, und die letzte Zeile wird nie ausgeführt. Für Programme brauchst du
+\code{call} nicht.
+
+\section{Beispiel: Verzeichnisse sichern}\label{sec:backup}
+\file{backup.bat} packt beliebig viele Verzeichnisse von Laufwerk C: in Archive auf einem anderen Laufwerk:
+\begin{screen}
+@echo off
+rem Packt Verzeichnisse von C: in Archive auf einem anderen Laufwerk
+if "%2"=="" goto hilfe
+set ZIEL=%1\backup
+if not exist %ZIEL%\*.* md %ZIEL%
+if not exist %ZIEL%\*.* goto laufwerk
+:weiter
+echo Sichere %2 ...
+zip -r %ZIEL%\%2.zip c:\%2 > nul
+if errorlevel 1 goto fehler
+shift
+if not "%2"=="" goto weiter
+echo Fertig.
+goto ende
+:hilfe
+echo Aufruf: backup laufwerk: verzeichnis ...
+goto ende
+:laufwerk
+echo Auf %1 kann ich nicht schreiben.
+goto ende
+:fehler
+echo Das hat nicht geklappt.
+:ende
+set ZIEL=
+\end{screen}
+\begin{screen}
+C:\>¦i‹backup d: briefe texte›
+Sichere briefe ...
+Sichere texte ...
+Fertig.
+\end{screen}
+\begin{itemize}
+\item Die zweite Prüfung mit \cmd{if not exist} merkt, ob \prog{md} erfolgreich war. So fällt auf, wenn der Stick
+  fehlt.
+\item \cmd{> nul} wirft die Ausgabe von \prog{zip} weg. Fehlermeldungen erscheinen trotzdem.
+\item \cmd{set ZIEL=} löscht die Variable am Ende. Sonst gälte sie bis zum Ausschalten weiter.
+\item Namen mit Leerzeichen kann diese Batch-Datei nicht verarbeiten.
+\end{itemize}
+
+\section{Beispiel: eigene Einstellungen bei jedem Start}\label{sec:startbat}
+\index{start.bat@\code{start.bat}}
+Beim Start führt \RD{} \file{a:\autoexec.bat} aus, aber Laufwerk A: vergisst jede Änderung. Du musst sie also in
+\file{disk.img} ändern, wie in Abschnitt~\ref{sec:permanent} beschrieben. Damit das nur einmal nötig ist, ergänze dort
+nach der Zeile \code{ver} diese eine:
+\begin{screen}
+if exist c:\start.bat call c:\start.bat
+\end{screen}
+Alles Weitere steht dann in \file{c:\start.bat}, und das änderst du bequem mit \prog{edit}:
+\begin{screen}
+set LANG=de
+keyb gr
+path a:\dos;c:\tools
+set DOWNLOADS=c:\downloads
+set BOOKMARKS=c:\bookmarks.htm
+if exist c:\etc\hosts type c:\etc\hosts > a:\dos\etc\hosts
+if exist c:\etc\TZ type c:\etc\TZ > a:\dos\etc\TZ
+\end{screen}
+Die letzten beiden Zeilen holen Einstellungen für das Netzwerk von C:, mehr dazu in Kapitel~\ref{ch:network}. Sie
+benutzen \prog{type} mit einer Umleitung statt \prog{copy}, weil \code{copy} vor dem Überschreiben nachfragt und der
+Start dann stehen bliebe.
+
+Startest du von einem USB-Stick, nimm statt C: den Buchstaben, den er dabei bekommt, meistens D:.
+\begin{note}
+Das Image einer neuen Version enthält wieder die ursprüngliche \file{autoexec.bat}. Sichere \file{start.bat} vorher, und
+trage die Zeile danach neu ein.
+\end{note}
+
+\section{Wenn etwas nicht klappt}
+\begin{itemize}
+\item \key{Strg}+\key{C} bricht einen Befehl ab. Danach fragt \RD, ob auch die Batch-Datei enden soll.
+\item Setze \code{rem} vor \cmd{@echo off}, dann siehst du jeden Befehl mit eingesetzten Werten.
+\item \prog{pause} hält an, bis du eine Taste drückst. So kannst du eine Meldung in Ruhe lesen.
+\item Umlaute aus einem Editor auf dem Mac, unter Windows oder Linux erscheinen meistens falsch. Schreibe solche Texte
+  mit \prog{edit} auf dem Pi oder lass die Umlaute weg.
+\item Eine Zeile darf höchstens 254 Zeichen haben, der Rest wird abgeschnitten.
+\item \code{for}, \code{else} und \code{choice} aus anderen Systemen gibt es nicht. Eine Schleife mit \prog{shift} und
+  zwei Zeilen mit \cmd{if} und \cmd{if not} ersetzen die ersten beiden.
+\end{itemize}

@@ -1,0 +1,24 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{tar}{archives from the Unix world}
+\code{tar} has the same purpose as \prog{zip}, but it is the usual format on Linux and macOS. Source code on the internet often has endings such as
+\file{.tar.gz}, \file{.tar.bz2} or \file{.tar.xz}. When unpacking, \code{tar} recognizes itself how they are packed.
+
+The first letter says what to do: \cmd{c} creates an archive, \cmd{t} shows the contents, \cmd{x} extracts them. Then comes \cmd{f} with the name of
+the archive, and \cmd{v} names every file.
+\begin{screen}
+C:\>¦i‹tar cvf letters.tgz letters›
+letters
+letters\anna.txt
+C:\>¦i‹tar tvf letters.tgz›
+<DIR>           0  2026-12-31 19:39  letters
+               40  2026-12-31 19:39  letters\anna.txt
+C:\>¦i‹md copy›
+C:\>¦i‹tar xvf letters.tgz -C copy›
+letters
+letters\anna.txt
+\end{screen}
+\begin{warning}
+When unpacking, \code{tar} overwrites existing files without asking. With \cmd{k} it keeps them.
+\end{warning}
+\reference{tar}

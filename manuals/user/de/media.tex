@@ -1,0 +1,135 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Arbeiten mit Datenträgern}\label{ch:media}
+\RD{} liest und schreibt SD-Karten, USB-Sticks, USB-Festplatten und Kartenleser. Dieses Kapitel zeigt, welche
+Datenträger geeignet sind, wie sie zu ihren Buchstaben kommen und was beim Ein- und Ausstecken
+passiert.
+
+\section{Nur FAT32}
+\RD{} kennt genau ein Dateisystem: \textbf{FAT32}, mit langen Dateinamen. Praktisch jeder Computer
+kann es lesen und schreiben, deshalb eignet es sich gut zum Austauschen von Dateien. Andere werden
+erkannt, aber nicht benutzt:
+
+\begin{tabular}{@{}lll@{}}
+\toprule
+Dateisystem & Wo es vorkommt & Mit \RD\\\midrule
+FAT32 & SD-Karten bis 32 GB, viele USB-Sticks & ja\\
+exFAT & SD-Karten ab 64 GB, große USB-Sticks & nein\\
+NTFS & Festplatten von Windows & nein\\
+APFS, HFS+ & Datenträger von macOS & nein\\
+ext4 & Linux, auch Raspberry Pi OS & nein\\
+FAT12, FAT16 & Disketten, sehr alte Karten & nein\\
+\bottomrule
+\end{tabular}
+
+Eine Datei kann in FAT32 höchstens 4 GB groß sein.
+
+\section{Einen Datenträger vorbereiten}
+\RD{} kann Datenträger nicht selbst formatieren. Ist ein Stick nicht in FAT32 formatiert, erledige
+das an einem anderen Computer. \textbf{Dabei geht sein Inhalt verloren.}
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[macOS] Im \emph{Festplattendienstprogramm} den Stick auswählen und auf \menu{Löschen} klicken,
+  als Format \menu{MS-DOS (FAT)} wählen.
+\item[Windows] Im Explorer mit der rechten Maustaste auf den Stick klicken, \menu{Formatieren} und
+  \menu{FAT32} wählen. Bei mehr als 32 GB fehlt diese Auswahl oft. Dann hilft eine kleinere
+  Partition oder ein Programm wie Rufus.
+\item[Linux] Im Programm \emph{Laufwerke} formatieren oder im Terminal \cmd{mkfs.vfat -F 32} mit dem
+  Namen der Partition benutzen.
+\end{description}
+Der Datenträger kann Partitionen nach MBR oder GPT haben oder gar keine. \RD{} kommt mit allem
+zurecht.
+
+\section{Welcher Buchstabe?}
+\begin{itemize}
+\item \textbf{A:} ist immer die RAM-Disk, siehe Abschnitt~\ref{sec:ramdisk}.
+\item \textbf{C:} ist immer für die SD-Karte reserviert. Steckt keine, gibt es kein C:, und andere
+  Laufwerke rücken nicht nach.
+\item Ab \textbf{D:} folgen USB-Datenträger. Jeder bekommt den ersten freien Buchstaben.
+\item Hat ein Datenträger mehrere FAT32-Partitionen, bekommt jede einen eigenen Buchstaben. Zuerst ist
+  von jedem neuen Datenträger die erste Partition an der Reihe, erst danach folgen alle weiteren.
+\item Partitionen, die nur zum Starten eines Computers dienen (EFI), lässt \RD{} aus.
+\end{itemize}
+So sieht das mit einer SD-Karte und einem Stick aus:
+\begin{screen}
+A:\>¦i‹df -h›
+Datenträger                Größe  Benutzt  Frei  Verw%  Lw.
+RAM-Disk                     63M      25M   38M    40%  A:
+SD-Karte, Partition 1       252M      78M  174M    31%  C:
+USB-Gerät 3, Partition 1     29G     1,2G   28G     5%  D:
+\end{screen}
+Die Nummer hinter „USB-Gerät“ ist dieselbe wie bei \prog{lsusb}. Daran erkennst du, welcher Stick
+welcher ist. Noch einfacher geht es, wenn du deinen Sticks beim Formatieren einen Namen gibst: Den
+zeigt \cmd{dir} in der ersten Zeile.
+
+\section{Einstecken}
+Du kannst Datenträger jederzeit einstecken, auch über einen Hub. Wartet \RD{} am Prompt, bemerkt es
+sie nach ein bis zwei Sekunden von selbst und meldet das neue Laufwerk:
+\begin{screen}
+drives: D: USB device 3, partition 1, 28.8 GB, URLAUB
+\end{screen}
+Hinter dem Buchstaben stehen das Gerät, die Partition, die Größe und der Name. Diese Meldungen kommen
+vom Kernel und sind immer englisch. Läuft gerade ein Programm, erscheint die Meldung erst danach.
+\prog{df} und \prog{lsusb} sehen vor ihrer Ausgabe selbst nach neuen Geräten.
+
+Erscheint statt eines Buchstabens eine dieser Meldungen, kann \RD{} mit dem Datenträger nichts
+anfangen:
+
+\begin{tabular}{@{}p{0.47\linewidth}p{0.47\linewidth}@{}}
+\toprule
+Meldung & Bedeutung\\\midrule
+\code{file system exFAT} (oder ein anderes) & kein FAT32, siehe oben\\
+\code{FAT32, but damaged} & das Dateisystem ist beschädigt. An einem anderen Computer prüfen oder neu
+  formatieren\\
+\code{cannot be read} & der Datenträger antwortet nicht richtig. Neu einstecken, dann einen anderen
+  Anschluss versuchen\\
+\code{no drive letter left} & alle Buchstaben bis Z: sind vergeben\\
+\bottomrule
+\end{tabular}
+
+Alte Meldungen, auch die vom Start, zeigt \cmd{dmesg -f drives}.
+
+\section{Abziehen}
+Einen Befehl zum Auswerfen gibt es nicht, und er ist nicht nötig: \RD{} schreibt sofort und hebt
+nichts für später auf. Es gilt nur eine Regel:
+
+\begin{warning}
+Ziehe einen Datenträger erst ab, wenn kein Programm mehr darauf schreibt, also wenn der Prompt wieder
+da ist. In \prog{edit} oder \prog{gwbasic} speicherst du vorher. Sonst fehlen Daten, und das Dateisystem
+kann beschädigt werden.
+\end{warning}
+
+Kurz nach dem Abziehen meldet \RD:
+\begin{screen}
+drives: D: removed
+\end{screen}
+Der Buchstabe ist damit wieder frei. Ist D: gerade das aktuelle Laufwerk, wechsle mit \cmd{a:} oder
+\cmd{c:} zu einem anderen. Der Versuch, ein fehlendes Laufwerk zu benutzen, ist harmlos:
+\begin{screen}
+C:\>¦i‹d:›
+Ungültiges Laufwerk
+\end{screen}
+
+Steckst du den Stick wieder ein, bekommt er den ersten freien Buchstaben. Meistens ist das derselbe
+wie vorher. Hast du aber zwei Sticks abgezogen und in anderer Reihenfolge wieder eingesteckt, sind
+ihre Buchstaben vertauscht. Sieh im Zweifel mit \cmd{df} oder \cmd{dir d:\} nach, bevor du etwas löschst.
+
+\section{Die SD-Karte wechseln}
+Auch die SD-Karte darfst du im Betrieb wechseln, selbst die, von der \RD{} gestartet ist: Das System
+und alle Programme sind längst im Arbeitsspeicher. C: gehört dann zur neuen Karte. Zum nächsten
+Einschalten brauchst du wieder die mit \RD.
+
+\section{Dateien sichern}
+Eine Kopie auf einem zweiten Datenträger schützt vor Pannen. \cmd{copy} kopiert nur einzelne Dateien,
+ganze Verzeichnisse packst du in ein Archiv:
+\begin{screen}
+C:\>¦i‹zip -r d:\briefe.zip briefe›
+  Briefe
+  Briefe\anna.txt (-4%)
+\end{screen}
+Zurück geht es mit \cmd{unzip d:\briefe.zip}, siehe Kapitel~\ref{man:zip} und~\ref{man:unzip}. Ohne
+Archiv kopiert der Dateimanager \prog{nc} Verzeichnisse von einem Laufwerk auf das andere.
+
+\begin{tip}
+Mit \cmd{set TEMP=c:\temp} legen Pipes ihre Zwischendateien auf der SD-Karte statt auf A: ab. Das ist
+nur bei sehr großen Datenmengen nötig, und das Verzeichnis muss es schon geben.
+\end{tip}

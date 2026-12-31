@@ -1,0 +1,49 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{command}{the command line}
+COMMAND.COM is the program that accepts your commands. It starts together with \RD, so you hardly ever have to call it yourself.
+Chapter~2 shows the basics. This one is about what goes beyond them: redirections, pipes, variables and batch files.
+
+\section{How a Program Is Found}
+When you type \cmd{sort}, COMMAND.COM first checks whether this is a built-in command (see appendix~\ref{ch:commands}). If not, it looks
+in the current directory and then in those of \prog{path} for \file{sort.com}, \file{sort.exe} and \file{sort.bat}, in this order. It finds
+programs of your own in the directory \file{c:\tools} from everywhere if you add it:
+\begin{screen}
+C:\>¦i‹path a:\dos;c:\tools›
+\end{screen}
+You start programs for MS-DOS simply with their name, too. \prog{x86} takes care of the rest.
+
+\section{Redirections and Pipes}
+What a program prints can go to a file instead of the screen. \code{>} replaces an existing file, \code{>>} appends to it:
+\begin{screen}
+C:\>¦i‹echo Pears 3 > list.txt›
+C:\>¦i‹echo Apples 12 >> list.txt›
+C:\>¦i‹dir a:\dos > programs.txt›
+\end{screen}
+The other way round, \cmd{sort < list.txt} reads its input from a file. A \emph{pipe}, the vertical bar, connects two programs: the output of
+the first one becomes the input of the second one. This also works with more than two:
+\begin{screen}
+C:\>¦i‹dir a:\dos | sort /+35 | find "ss"›
+2026-12-31  18:19         55,032  less.com
+2026-12-31  18:19        317,376  ssh-keygen.com
+2026-12-31  18:19        311,984  ssh.com
+\end{screen}
+\RD{} only runs one program at a time. So the first one works until it is finished before the next one begins. In between, the data is in a
+file on drive A: or in the directory that the variable \code{TEMP} names.
+
+\section{Variables}
+Variables are names with a value that COMMAND.COM passes on to all programs. \prog{set} shows and changes them:
+\begin{screen}
+C:\>¦i‹set›
+COMSPEC=A:\DOS\COMMAND.COM
+PATH=a:\dos
+PROMPT=$p$g
+C:\>¦i‹set DOWNLOADS=c:\downloads›
+\end{screen}
+In batch files, \code{\%DOWNLOADS\%} inserts the value. This does not work on the command line itself.
+
+\section{Batch Files}
+A text file with the extension \file{.bat} contains commands that COMMAND.COM runs one after the other. Its name becomes a new
+command. Chapter~\ref{ch:batch} shows conditions, loops and larger examples. The most important batch file is
+\file{a:\autoexec.bat}. It runs at every start, see section~\ref{sec:permanent}.
+\reference{command}

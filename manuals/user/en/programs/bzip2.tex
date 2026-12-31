@@ -1,0 +1,12 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{bzip2}{packing single files smaller}
+\code{bzip2} works exactly like \prog{gzip}, but usually packs texts better and takes longer to do so. The ending is \file{.bz2}.
+\begin{screen}
+C:\>¦i‹bzip2 -kv big.txt›
+big.txt: 2671 -> 696 bytes, 74.0% saved
+C:\>¦i‹bzip2 -d big.txt.bz2›
+\end{screen}
+With small files such as this one the difference is minor, with large ones it becomes clear. Today you find this format mostly in older archives with the
+ending \file{.tar.bz2}. \prog{tar} unpacks them directly.
+\reference{bzip2}

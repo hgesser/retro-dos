@@ -1,0 +1,14 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{ipconfig}{the network connection}
+If a network cable is connected, \RD{} gets all settings from the router at startup (DHCP). So you do not have to set up anything. \code{ipconfig} shows
+the result:
+\begin{screen}
+A:\>¦i‹ipconfig›
+\end{screen}
+You see the speed of the connection, the IP address of your Pi, the router and the DNS server, which translates names into addresses. You need the IP
+address for \prog{httpserv} and \prog{netcat}, for example.
+
+Chapter~\ref{ch:network} explains every line and contains a test in case something does not work. Section~\ref{sec:troublenet} helps
+to find the cause.
+\reference{ipconfig}

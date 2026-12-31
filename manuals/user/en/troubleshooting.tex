@@ -1,0 +1,79 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Troubleshooting}\label{ch:trouble}
+\index{troubleshooting}
+This appendix helps with the most common problems. It is almost always worth looking at the warnings of the kernel first:
+\begin{screen}
+A:\>¦i‹dmesg -l warn,crit›
+\end{screen}
+If nothing appears, it has not noticed anything unusual.
+
+\section{The Pi Does Not Start}
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[The screen stays black] The monitor must already be on when you switch on the Pi. So switch both off, then switch on the
+  monitor first and the Pi second. If the Pi has two HDMI sockets, try the other one, too.
+\item[Still nothing] Check on another computer what is on the card. \file{config.txt}, \file{kernel8.img} and
+  \file{disk.img} must be directly in the top directory, for the Pi 4B and 400 also \file{start4.elf}. If there is only a file
+  \file{retro-dos.img}, it was copied instead of written, see chapter~1.
+\item[Another system starts] The Pi only starts from the USB stick if there is no SD card with a system. Take out the card.
+\item[An older model] \RD{} only runs on the Raspberry Pi 4B, 400, 5 and 500.
+\end{description}
+
+\section{Keyboard and Display}
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[The keyboard does not respond] Unplug it and plug it in again, then try another socket and do without a hub. If a program
+  is running, \key{Ctrl}+\key{C} usually cancels it.
+\item[Wrong characters] The US layout is in use. \cmd{keyb uk} switches to the British one, chapter~\ref{man:keyb} lists the
+  others. \key{Ctrl}+\key{Alt}+\key{F2} takes you back if you have pressed \key{Ctrl}+\key{Alt}+\key{F1} by accident.
+\item[Accented letters look strange] The text comes from another computer and uses UTF-8 instead of code page~437. The browser
+  and \prog{ssh} can handle that, \prog{type}, \prog{less} and \prog{edit} cannot.
+\item[Settings are gone] They are only valid until you switch off. Section~\ref{sec:startbat} shows how to keep them.
+\end{description}
+
+\section{Drives and Files}
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[A stick does not get a letter] Wait two seconds at the prompt, then use \prog{lsusb} to see whether the device is there,
+  and \cmd{dmesg -f usb,drives} to see what \RD{} says about it. If you find \code{file system exFAT} or another name, it is not
+  formatted with FAT32. Chapter~\ref{ch:media} explains all messages.
+\item[Files are gone after switching on] They were on drive A:, which forgets everything, see section~\ref{sec:ramdisk}. Save
+  on C: or on a USB medium.
+\item[No space left] \cmd{df -h} shows which drive is full. A: only holds 64 MB. Pipes need space there, too. With
+  \cmd{set TEMP=c:\temp} they go elsewhere.
+\item[“Invalid drive”] The medium is no longer connected, or its letter has changed. \cmd{df} shows the current ones.
+\end{description}
+
+\section{Programs}
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[“Unknown command”] Check the spelling. If all programs are suddenly missing, the variable \code{PATH} was changed. Then
+  \cmd{path a:\dos} helps.
+\item[A program does not stop] \key{Ctrl}+\key{C} cancels it. If this does not help, you can only switch off. Everything that
+  was not saved is lost then.
+\item[\code{*** Exception} appears] The program has crashed. If the prompt comes back, you can go on working. If not, switch off
+  and on again.
+\item[\code{Program ended, code} appears] COMMAND.COM has ended, for example because of \prog{exit}, and is starting again.
+  \file{autoexec.bat} does not run a second time, so settings such as the path are gone. \cmd{a:\autoexec} brings them back.
+\item[An old DOS program does not work] \prog{x86} does not support graphics, sound, the mouse and resident programs. If a
+  program demands another version of DOS, \cmd{set DOSVER=5.0} often helps.
+\end{description}
+
+\section{Network}\label{sec:troublenet}
+Start with \prog{ipconfig} and the test from section~\ref{sec:nettest}.
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[At startup you are asked for the date and time] The network was not ready in time. Check the cable, then run \cmd{ntpdate}.
+\item[Connection: none] The cable or the other end. Try another cable and another socket of the router.
+\item[IP address: none] The router has not assigned an address. Wait a moment, then restart the Pi and check whether DHCP is switched
+  on in the router.
+\item[The router answers, the internet does not] Check on another device whether the internet works.
+\item[“the DNS server does not answer”] Enter another one in \file{resolv.conf}, see section~\ref{sec:etc}.
+\item[“there is no such name”] Check the spelling.
+\item[“the certificate is not valid today”] The clock is wrong. Set it with \cmd{ntpdate}.
+\item[A web page stays empty] It probably needs JavaScript, which \prog{netsurf} does not know.
+\end{description}
+
+\section{Reporting a Problem}
+If you cannot find a solution, describe the problem at \url{https://github.com/hgesser/retro-dos/issues}. Helpful are the model of
+your Raspberry Pi, the steps that lead to the error, the exact words of the message and the messages of the kernel:
+\begin{screen}
+A:\>¦i‹dmesg -x > d:\messages.txt›
+\end{screen}
+Read the file first. It contains the names and numbers of your devices, and everybody can see what you publish there.

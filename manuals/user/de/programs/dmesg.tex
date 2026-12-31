@@ -1,0 +1,22 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{dmesg}{Meldungen des Kernels}
+Der Kernel hält fest, was er beim Start gefunden hat und welche Geräte seitdem kamen und gingen. Auf dem Bildschirm
+erscheint davon nur das Wichtigste, \code{dmesg} zeigt alles:
+\begin{screen}
+A:\>¦i‹dmesg -f drives›
+[    0.149582] drives: C: SD card, partition 1, 251 MB, SDCARD
+\end{screen}
+Vorn steht die Zeit in Sekunden seit dem Einschalten, dann der Teil des Kernels und die Meldung. Sie sind immer
+englisch.
+
+Funktioniert etwas nicht, sieh zuerst nach Warnungen und Fehlern:
+\begin{screen}
+A:\>¦i‹dmesg -l warn,crit›
+\end{screen}
+Möchtest du ein Problem melden, schreibe alle Meldungen in eine Datei auf einem Datenträger, den du an einem anderen
+Computer lesen kannst:
+\begin{screen}
+A:\>¦i‹dmesg -x > d:\meldungen.txt›
+\end{screen}
+\reference{dmesg}

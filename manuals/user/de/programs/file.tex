@@ -1,0 +1,13 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{file}{erkennen, was in einer Datei steckt}
+Eine Endung wie \file{.txt} sagt nicht sicher, was eine Datei enthält. \code{file} sieht sich stattdessen
+ihren Anfang an:
+\begin{screen}
+C:\>¦i‹file big.txt.gz a:\dos\sort.com›
+big.txt.gz:      gzip compressed data, was "big.txt", ...
+a:\dos\sort.com: Retro-DOS program for AArch64, format 1, ...
+\end{screen}
+Das hilft bei Downloads ohne Endung und bei alten Dateien. Nebenbei siehst du so auch, ob ein Programm für
+\RD{} oder für MS-DOS gemacht ist. Die Meldungen sind immer englisch.
+\reference{file}

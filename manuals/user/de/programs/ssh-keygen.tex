@@ -1,0 +1,28 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{ssh-keygen}{anmelden ohne Passwort}
+Statt mit einem Passwort kannst du dich bei \prog{ssh} und \prog{scp} mit einem Schlüssel anmelden. Er besteht aus zwei
+Teilen: Der private bleibt bei dir, der öffentliche kommt auf den Server.
+
+\begin{enumerate}
+\item Lege fest, wo die Schlüssel liegen. Auf A: wären sie nach dem Ausschalten verloren:
+\begin{screen}
+C:\>¦i‹set HOME=c:\›
+\end{screen}
+\item Erzeuge den Schlüssel:
+\begin{screen}
+C:\>¦i‹ssh-keygen›
+\end{screen}
+\item Bringe den öffentlichen Teil auf den Server. Dabei brauchst du dein Passwort zum letzten Mal. Alles gehört in eine Zeile:
+\begin{screen}
+type c:\.ssh\id_ed25519.pub | ssh pi@192.168.1.10
+     "mkdir -p .ssh; cat >> .ssh/authorized_keys"
+\end{screen}
+\item Ab jetzt klappt \cmd{ssh pi@192.168.1.10} ohne Passwort.
+\end{enumerate}
+
+\begin{warning}
+Wer die Datei \file{id_ed25519} hat, kommt damit auf deine Server, denn sie ist nicht durch ein Passwort geschützt. Verlierst du die
+Karte oder den Stick, lösche auf jedem Server die passende Zeile aus \file{.ssh/authorized_keys}.
+\end{warning}
+\reference{ssh-keygen}

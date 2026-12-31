@@ -1,0 +1,18 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{zip}{Archive packen}
+Ein ZIP-Archiv enthält viele Dateien und Verzeichnisse in einer einzigen, kleineren Datei. Fast jeder
+Computer kann es ohne weitere Programme öffnen. Deshalb ist es das richtige Format, um Dateien
+weiterzugeben oder zu sichern.
+\begin{screen}
+C:\>¦i‹zip -r briefe briefe›
+  Briefe
+  Briefe\anna.txt (-4%)
+\end{screen}
+Der erste Name ist der des Archivs, \file{.zip} ergänzt \code{zip} selbst. Danach folgt, was hinein soll. Für
+Verzeichnisse brauchst du \cmd{-r}. Die Prozentzahl sagt, wie viel Platz gespart ist. Bei sehr kleinen
+Dateien ist sie negativ, bei langen Texten deutlich über 50.
+
+Rufst du denselben Befehl später noch einmal auf, ersetzt \code{zip} geänderte Dateien und ergänzt neue. Mit
+\cmd{-d} entfernst du Dateien wieder aus dem Archiv. Ausgepackt wird mit \prog{unzip}.
+\reference{zip}

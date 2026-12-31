@@ -1,0 +1,29 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{keyb}{die Tastaturbelegung}
+Eine USB-Tastatur meldet nur, die wievielte Taste gedrückt ist, aber nicht, was darauf steht. \code{keyb} sagt
+\RD{} deshalb, welche Belegung sie hat:
+\begin{screen}
+A:\>¦i‹keyb gr›
+\end{screen}
+Es gibt \cmd{us} für die USA, \cmd{uk} für Großbritannien, \cmd{gr} für Deutschland und \cmd{fr} für Frankreich.
+Zusammen mit \code{keyb} in \file{autoexec.bat} gilt die Belegung bei jedem Start, siehe
+Abschnitt~\ref{sec:permanent}.
+
+\section{Mehrere Tastaturen}
+Jede Tastatur kann ihre eigene Belegung haben. \cmd{keyb} ohne Parameter listet sie auf. Mit der Nummer aus
+dieser Liste änderst du nur eine:
+\begin{screen}
+A:\>¦i‹keyb gr›
+A:\>¦i‹keyb fr 2›
+\end{screen}
+Für \file{autoexec.bat} eignet sich die Nummer nicht, weil sie sich ändern kann. Benutze dort Hersteller und
+Produkt, die ebenfalls in der Liste stehen: \cmd{keyb fr 046d:c31c}. Die Zeile für alle Tastaturen muss zuerst
+kommen.
+
+\section{Sonderzeichen}
+\key{AltGr} liefert das dritte Zeichen einer Taste, auf der deutschen Tastatur zum Beispiel \code{\bs},
+\code{@} und \code{|}. \key{Strg}+\key{Alt} wirkt genauso. Akzente wie \code{\^{}} erscheinen erst mit dem nächsten
+Buchstaben. Kommst du mit einer Belegung nicht zurecht, schaltet \key{Strg}+\key{Alt}+\key{F1} vorübergehend auf die
+amerikanische um und \key{Strg}+\key{Alt}+\key{F2} zurück.
+\reference{keyb}

@@ -1,0 +1,211 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Erste Schritte}
+\section{Der erste Start}
+Stecke die Karte oder den Stick in den ausgeschalteten Pi, schließe Monitor, Tastatur und wenn
+möglich das Netzwerkkabel an und schalte ein. Der Monitor muss dabei schon an sein. Nach kurzer
+Zeit siehst du ungefähr das:
+\begin{screen}
+Retro DOS 0.1
+Time from pool.ntp.org: 2026-12-31, 19:39:27 CET
+A:\>
+\end{screen}
+
+Der Raspberry Pi hat meistens keine Uhr mit Batterie und weiß nach dem Einschalten nicht, wie spät
+es ist. Deshalb fragt \RD{} einen Zeitserver im Internet. Klappt das innerhalb von 15 Sekunden
+nicht, zum Beispiel ohne Netzwerkkabel, fragt es dich nach Datum und Uhrzeit. Mit \key{Enter}
+überspringst du die Fragen.
+
+\code{A:\bs>} ist der \emph{Prompt}: \RD{} wartet auf einen Befehl. Er sagt auch, wo du bist,
+nämlich auf Laufwerk A: im obersten Verzeichnis \code{\bs}. Es kann sein, dass kurz danach noch die
+Adresse aus dem Netzwerk erscheint. Das stört nicht, tippe einfach weiter.
+
+\section{Tastatur und Sprache}\label{sec:language}
+Nach dem Start gilt die amerikanische Tastaturbelegung, und die Meldungen sind englisch. Beides
+ändern zwei Befehle:
+\begin{screen}
+A:\>¦i‹keyb gr›
+A:\>¦i‹set LANG=de›
+\end{screen}
+\begin{tip}
+Auf einer deutschen Tastatur liegt das y vor diesem Befehl noch auf der Taste \key{Z}. Drücke also
+\key{K}\,\key{E}\,\key{Z}\,\key{B}. Das Gleichheitszeichen ist erst nach \cmd{keyb gr} da, wo du es
+erwartest.
+\end{tip}
+Danach sind auch Datum, Zahlen und die Tasten für Ja und Nein deutsch. Einige Programme sprechen
+immer Englisch, zum Beispiel \prog{edit}, \prog{gwbasic} und \prog{file}. Beide Einstellungen gelten
+bis zum Ausschalten, Abschnitt~\ref{sec:permanent} zeigt, wie sie dauerhaft werden. Mehr über
+Belegungen steht in Kapitel~\ref{man:keyb}.
+
+\section{Befehle eingeben}
+Das Programm, das deine Befehle entgegennimmt, heißt COMMAND.COM. Du tippst einen Befehl und
+drückst \key{Enter}. Groß- und Kleinschreibung spielt keine Rolle.
+\begin{screen}
+A:\>¦i‹dir›
+ Datenträger in Laufwerk A: ist RETRODOS
+ Verzeichnis von A:\
+
+31.12.2026  18:19          <DIR>  dos
+31.12.2026  18:19            334  autoexec.bat
+        1 Datei(en)                  334 Byte
+        1 Verzeichnis(se)     39.579.648 Byte frei
+\end{screen}
+\cmd{dir} zeigt die Dateien eines Verzeichnisses. Hier gibt es ein Verzeichnis, \file{dos}, und eine
+Datei, \file{autoexec.bat}. Die meisten Befehle lassen sich durch \emph{Parameter} genauer
+beschreiben, die nach einem Leerzeichen folgen: \cmd{dir a:\dos} zeigt ein anderes Verzeichnis,
+\cmd{dir /w a:\dos} nur die Namen in mehreren Spalten.
+
+Vertippst du dich, passiert nichts Schlimmes:
+\begin{screen}
+A:\>¦i‹dri›
+Unbekannter Befehl: dri
+\end{screen}
+
+Diese Tasten sparen Arbeit:
+
+\begin{tabular}{@{}ll@{}}
+\toprule
+Taste & Wirkung\\\midrule
+\key{↑} \key{↓} & frühere Befehle zurückholen, bis zu 32\\
+\key{←} \key{→} \key{Pos1} \key{Ende} & den Cursor in der Zeile bewegen\\
+\key{Tab} & den Namen eines Programms oder einer Datei ergänzen\\
+\key{Esc} & die Zeile löschen\\
+\key{Strg}+\key{C} & einen laufenden Befehl abbrechen\\
+\bottomrule
+\end{tabular}
+
+\key{Tab} lohnt sich besonders: Tippe \code{type a} und drücke \key{Tab}, und \RD{} macht daraus
+\code{type autoexec.bat}. Gibt es mehrere passende Namen, zeigt jedes weitere \key{Tab} den nächsten.
+
+\section{Hilfe finden}
+\cmd{man} listet alle Programme und Befehle auf, \cmd{man dir} erklärt einen davon. Mit den
+Pfeiltasten und \key{Bild auf}, \key{Bild ab} blätterst du, mit \key{Q} kommst du zurück.
+Kapitel~\ref{man:man} beschreibt die Hilfe genauer.
+
+\section{Durch Verzeichnisse gehen}
+Verzeichnisse, auch Ordner genannt, enthalten Dateien und weitere Verzeichnisse. In Pfaden trennt
+sie ein umgekehrter Schrägstrich: \file{a:\dos\etc\hosts} ist die Datei \file{hosts} im Verzeichnis
+\file{etc}, das im Verzeichnis \file{dos} auf Laufwerk A: liegt.
+
+\cmd{cd} wechselt das Verzeichnis, und zwei Punkte stehen für das darüber:
+\begin{screen}
+A:\>¦i‹cd dos›
+A:\dos>¦i‹cd etc›
+A:\dos\etc>¦i‹cd ..›
+A:\dos>¦i‹cd \›
+A:\>
+\end{screen}
+Ein Pfad ohne \code{\bs} am Anfang gilt ab dem aktuellen Verzeichnis, einer mit \code{\bs} ab dem
+obersten. Namen mit Leerzeichen gehören in Anführungszeichen: \cmd{cd "meine dateien"}.
+
+\section{Laufwerke}
+Jeder Datenträger hat einen Buchstaben. Um ihn zu wechseln, tippst du den Buchstaben mit einem
+Doppelpunkt:
+\begin{screen}
+A:\>¦i‹c:›
+C:\>¦i‹dir briefe›
+ Datenträger in Laufwerk C: ist SDCARD
+ Verzeichnis von C:\Briefe
+
+31.12.2026  19:39          <DIR>  .
+31.12.2026  19:39          <DIR>  ..
+31.12.2026  19:39             43  anna.txt
+        1 Datei(en)                   43 Byte
+        2 Verzeichnis(se)    263.253.504 Byte frei
+C:\>
+\end{screen}
+Jedes Laufwerk merkt sich sein eigenes aktuelles Verzeichnis. \cmd{cd c:\briefe} ändert deshalb nur
+das auf C:. Um dort zu arbeiten, brauchst du zusätzlich \cmd{c:}.
+
+Welche Laufwerke es gibt und wie groß sie sind, zeigt \prog{df}. Mit \cmd{-h} sind die Größen gut
+lesbar:
+\begin{screen}
+A:\>¦i‹df -h›
+Datenträger            Größe  Benutzt  Frei  Verw%  Lw.
+RAM-Disk                 63M      25M   38M    40%  A:
+SD-Karte, Partition 1   252M     2,5K  252M     1%  C:
+\end{screen}
+
+\begin{tabular}{@{}ll@{}}
+\toprule
+Laufwerk & Datenträger\\\midrule
+A: & RAM-Disk mit den Programmen, im Arbeitsspeicher\\
+C: & SD-Karte, auch wenn gerade keine steckt\\
+ab D: & USB-Sticks, Kartenleser und weitere Partitionen\\
+\bottomrule
+\end{tabular}
+
+B: gibt es nicht. Hast du von einem USB-Stick gestartet, ist er meistens D:.
+
+\section{Laufwerk A: vergisst alles}\label{sec:ramdisk}
+Laufwerk A: ist eine \emph{RAM-Disk}. Beim Start lädt der Pi die Datei \file{disk.img} von der Karte
+in den Arbeitsspeicher, und ab dann ist A: nur noch dort. Das macht es sehr schnell, hat aber
+eine wichtige Folge:
+
+\begin{warning}
+Alles, was du auf Laufwerk A: speicherst oder änderst, ist nach dem Ausschalten weg. Eigene Dateien
+gehören auf C: oder auf einen USB-Datenträger.
+\end{warning}
+
+Dafür kannst du auf A: gefahrlos herumprobieren. Selbst wenn du dort alles löschst, ist nach dem
+nächsten Einschalten alles wieder da. Wechsle also zuerst das Laufwerk, bevor du etwas anlegst:
+\begin{screen}
+A:\>¦i‹c:›
+C:\>¦i‹md texte›
+C:\>¦i‹cd texte›
+C:\texte>¦i‹edit notiz.txt›
+\end{screen}
+
+\section{Mit Dateien arbeiten}
+Die wichtigsten Befehle für den Anfang. Alle Einzelheiten stehen in Anhang~\ref{ch:commands}.
+
+\begin{tabular}{@{}ll@{}}
+\toprule
+Befehl & Wirkung\\\midrule
+\cmd{type notiz.txt} & eine Textdatei zeigen, lange besser mit \cmd{less notiz.txt}\\
+\cmd{edit notiz.txt} & eine Textdatei schreiben oder ändern\\
+\cmd{copy notiz.txt d:\} & kopieren\\
+\cmd{move notiz.txt c:\alt} & verschieben\\
+\cmd{ren notiz.txt idee.txt} & umbenennen\\
+\cmd{del notiz.txt} & löschen, ohne Papierkorb\\
+\cmd{md alt}, \cmd{rd alt} & ein Verzeichnis anlegen, ein leeres löschen\\
+\bottomrule
+\end{tabular}
+
+In Namen steht \code{*} für beliebig viele Zeichen und \code{?} für ein einzelnes. Damit bearbeitest
+du mehrere Dateien auf einmal:
+\begin{screen}
+A:\>¦i‹md c:\sicher›
+A:\>¦i‹copy c:\briefe\*.txt c:\sicher›
+anna.txt
+        1 Datei(en) kopiert
+\end{screen}
+Wer lieber mit zwei Fenstern arbeitet, benutzt den Dateimanager \prog{nc}.
+
+\screenshot{prompt-de}{Die Kommandozeile nach \code{dir} und \code{df -h}}
+
+\section{Einstellungen dauerhaft machen}\label{sec:permanent}
+Beim Start führt \RD{} die Befehle in \file{a:\autoexec.bat} aus. Sie enthält schon die Zeilen für
+Sprache und Tastatur, aber mit \code{rem} davor, das sie abschaltet. Ändern musst du sie in der Datei
+\file{disk.img} auf der Karte, denn Laufwerk A: selbst vergisst Änderungen. Das geht an
+einem anderen Computer:
+\begin{enumerate}
+\item Schalte den Pi aus und stecke die Karte in den Computer. Mache eine Kopie von
+  \file{disk.img}, falls etwas schiefgeht.
+\item Binde \file{disk.img} als Laufwerk ein. Unter macOS genügt ein Doppelklick. Unter Linux geht es
+  mit \cmd{sudo mount -o loop,offset=1048576 disk.img /mnt}. Windows braucht ein Programm
+  dafür, zum Beispiel OSFMount, und darf das Image nicht schreibgeschützt öffnen.
+\item Öffne \file{autoexec.bat} mit einem einfachen Texteditor und entferne das \code{rem} vor
+  \code{set LANG=de} und \code{keyb gr}.
+\item Speichere, wirf zuerst das Laufwerk aus \file{disk.img} aus und dann die Karte.
+\end{enumerate}
+Genauso kannst du die Dateien in \file{\dos\etc} ändern, zum Beispiel die Zeitzone in \file{TZ}, oder
+eigene Programme ergänzen.
+\begin{tip}
+Abschnitt~\ref{sec:startbat} zeigt, wie du \file{disk.img} nur einmal ändern musst und danach alles in einer Datei auf
+Laufwerk C: einstellst.
+\end{tip}
+
+\section{Ausschalten}
+Einen Befehl zum Herunterfahren gibt es nicht. Warte, bis der Prompt wieder da ist, und schalte
+dann aus. \RD{} behält keine Daten zurück, die noch geschrieben werden müssten.

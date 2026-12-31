@@ -1,0 +1,21 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{ntpdate}{setting the clock}
+\code{ntpdate} asks a time server and sets the date and time. \file{autoexec.bat} calls it at every start, because the Raspberry Pi usually forgets the time
+when it is switched off. If you connected the cable later, call it yourself:
+\begin{screen}
+C:\>¦i‹ntpdate›
+Time from pool.ntp.org: 2026-12-31, 19:42:00 CET
+\end{screen}
+A correct clock is not only important for the times of your files: \prog{wget} and \prog{netsurf} reject encrypted connections if the date does not match
+the certificates.
+
+\section{Time Zone}
+At first the time zone is that of Germany. For another country, change the file \file{a:\dos\etc\TZ} or set the variable \code{TZ}, for example for the
+United Kingdom:
+\begin{screen}
+C:\>¦i‹set TZ=GMT0BST,M3.5.0/1,M10.5.0›
+C:\>¦i‹ntpdate›
+\end{screen}
+The clock does not switch between summer and winter time by itself, but only with the next \code{ntpdate}.
+\reference{ntpdate}

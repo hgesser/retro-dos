@@ -1,0 +1,28 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{x86}{programs for MS-DOS}
+The processor of the Raspberry Pi does not understand old PC programs. \code{x86} runs them anyway by carrying out their instructions one by one. Most of the time you do
+not notice: type the name of the program, and \RD{} starts \code{x86} by itself.
+\begin{screen}
+C:\>¦i‹old›
+Hello from 1985!
+\end{screen}
+
+The programs work with the same drives and files as all others. They only see long names in their short form, such as \file{LONGNA~1.TXT}. \cmd{dir /x} shows these.
+
+\section{What Works and What Does Not}
+Programs in text mode have good chances: compilers, packers, many editors and the tools of FreeDOS. Those with a DOS extender run, too, and find up to 64 MB of
+memory. Not possible so far:
+\begin{itemize}
+\item graphics, sound and mouse, so most games
+\item resident programs that stay in memory
+\item programs that require a coprocessor or memory through XMS or EMS
+\end{itemize}
+
+\section{The Version of MS-DOS}
+\code{x86} claims to be MS-DOS 6.22. If a program demands another version, set it before:
+\begin{screen}
+C:\>¦i‹set DOSVER=5.0›
+\end{screen}
+\key{Ctrl}+\key{C} ends a program as long as it does not use this key itself.
+\reference{x86}

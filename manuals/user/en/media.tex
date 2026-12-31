@@ -1,0 +1,120 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Working With Storage Media}\label{ch:media}
+\RD{} reads and writes SD cards, USB sticks, USB hard disks and card readers. This chapter shows which media are suitable, how they
+get their letters and what happens when you plug them in and out.
+
+\section{Only FAT32}
+\RD{} knows exactly one file system: \textbf{FAT32}, with long file names. Practically every computer can read and write it, so it is
+well suited for exchanging files. Others are recognized, but not used:
+
+\begin{tabular}{@{}lll@{}}
+\toprule
+File system & Where it is used & With \RD\\\midrule
+FAT32 & SD cards up to 32 GB, many USB sticks & yes\\
+exFAT & SD cards from 64 GB on, large USB sticks & no\\
+NTFS & hard disks of Windows & no\\
+APFS, HFS+ & media of macOS & no\\
+ext4 & Linux, also Raspberry Pi OS & no\\
+FAT12, FAT16 & floppy disks, very old cards & no\\
+\bottomrule
+\end{tabular}
+
+In FAT32 a file can have at most 4 GB.
+
+\section{Preparing a Medium}
+\RD{} cannot format media itself. If a stick does not have FAT32, format it on another computer.
+\textbf{This destroys its contents.}
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[macOS] In \emph{Disk Utility}, select the stick and click on \menu{Erase}, then choose \menu{MS-DOS (FAT)} as the format.
+\item[Windows] In the Explorer, click on the stick with the right mouse button and choose \menu{Format} and \menu{FAT32}. With more
+  than 32 GB this choice is often missing. Then a smaller partition helps, or a program such as Rufus.
+\item[Linux] Format it in the program \emph{Disks}, or in the terminal use \cmd{mkfs.vfat -F 32} with the name of the partition.
+\end{description}
+The medium can have partitions of the type MBR or GPT or none at all. \RD{} can handle all of them.
+
+\section{Which Letter?}
+\begin{itemize}
+\item \textbf{A:} always is the RAM disk, see section~\ref{sec:ramdisk}.
+\item \textbf{C:} is always reserved for the SD card. If there is none, there is no C:, and other drives do not move up.
+\item USB media follow from \textbf{D:} on. Each of them gets the first free letter.
+\item If a medium has several FAT32 partitions, each one gets a letter of its own. First comes the first partition of every new
+  medium, and only then all the others.
+\item \RD{} leaves out partitions that only serve to start a computer (EFI).
+\end{itemize}
+With an SD card and a stick it looks like this:
+\begin{screen}
+A:\>¦i‹df -h›
+Medium                     Size  Used  Free   Use%  Drv
+RAM disk                    63M   25M   38M    40%  A:
+SD card, partition 1       252M   78M  174M    31%  C:
+USB device 3, partition 1   29G  1.2G   28G     5%  D:
+\end{screen}
+The number after “USB device” is the same as in \prog{lsusb}. It tells you which stick is which. It is even easier if you give your
+sticks a name when formatting them: \cmd{dir} shows it in the first line.
+
+\section{Plugging In}
+You can plug in media at any time, also through a hub. While \RD{} is waiting at the prompt, it notices them after one or two seconds
+and reports the new drive:
+\begin{screen}
+drives: D: USB device 3, partition 1, 28.8 GB, HOLIDAY
+\end{screen}
+After the letter come the device, the partition, the size and the name. While a program is running, the message has to wait until it
+has ended. \prog{df} and \prog{lsusb} look for new devices themselves before they show anything.
+
+If one of these messages appears instead of a letter, \RD{} cannot use the medium:
+
+\begin{tabular}{@{}p{0.47\linewidth}p{0.47\linewidth}@{}}
+\toprule
+Message & Meaning\\\midrule
+\code{file system exFAT} (or another one) & not FAT32, see above\\
+\code{FAT32, but damaged} & the file system is damaged. Check it on another computer or format it again\\
+\code{cannot be read} & the medium does not answer correctly. Plug it in again, then try another port\\
+\code{no drive letter left} & all letters up to Z: are taken\\
+\bottomrule
+\end{tabular}
+
+\cmd{dmesg -f drives} shows old messages, also those from startup.
+
+\section{Unplugging}
+There is no command to eject a medium, and none is needed: \RD{} writes immediately and does not keep anything for later. There is only
+one rule:
+
+\begin{warning}
+Do not unplug a medium before all programs have finished writing to it, so wait until the prompt is back. In \prog{edit} or
+\prog{gwbasic}, save first. Otherwise data is missing, and the file system can be damaged.
+\end{warning}
+
+Shortly after unplugging, \RD{} reports:
+\begin{screen}
+drives: D: removed
+\end{screen}
+Now the letter is free again. If D: is the current drive, change to another one with \cmd{a:} or \cmd{c:}. It does no harm to try to use
+a drive that is missing:
+\begin{screen}
+C:\>¦i‹d:›
+Invalid drive
+\end{screen}
+
+When you plug in the stick again, it gets the first free letter. Usually this is the same as before. But if you have unplugged two
+sticks and plugged them in again in a different order, their letters are swapped. If in doubt, check with \cmd{df} or \cmd{dir d:\}
+before you delete something.
+
+\section{Changing the SD Card}
+You may also change the SD card while the system is running, even the one \RD{} was started from: the system and all programs have long
+been in memory. C: then belongs to the new card. The next time you switch on, you need the one with \RD{} again.
+
+\section{Backing Up Files}
+A copy on a second medium protects you from mishaps. \cmd{copy} only copies single files. Whole directories are packed into an archive:
+\begin{screen}
+C:\>¦i‹zip -r d:\letters.zip letters›
+  letters
+  letters\anna.txt (-5%)
+\end{screen}
+\cmd{unzip d:\letters.zip} brings them back, see chapters~\ref{man:zip} and~\ref{man:unzip}. Without an archive, the file manager
+\prog{nc} copies directories from one drive to the other.
+
+\begin{tip}
+After \cmd{set TEMP=c:\temp}, pipes put their temporary files on the SD card instead of A:. This is only necessary for very large
+amounts of data, and the directory must already exist.
+\end{tip}

@@ -1,0 +1,11 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{file}{finding out what is in a file}
+An ending such as \file{.txt} does not tell for sure what a file contains. \code{file} looks at its beginning instead:
+\begin{screen}
+C:\>¦i‹file big.txt.gz a:\dos\sort.com›
+big.txt.gz:      gzip compressed data, was "big.txt", ...
+a:\dos\sort.com: Retro-DOS program for AArch64, format 1, ...
+\end{screen}
+This helps with downloads without an ending and with old files. It also tells you whether a program was made for \RD{} or for MS-DOS.
+\reference{file}
