@@ -1,0 +1,67 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt SORT 1
+.Os Retro-DOS
+.Sh NAME
+.Nm sort
+.Nd Textzeilen sortieren
+.Sh ÜBERSICHT
+.Nm
+.Op Cm /r
+.Op Cm /+ Ns Ar n
+.Op Ar datei
+.Sh BESCHREIBUNG
+.Nm
+liest alle Zeilen der
+.Ar datei ,
+sortiert sie und gibt sie aus.
+Ohne
+.Ar datei
+liest es seine Eingabe, arbeitet also auch hinter einer Pipe.
+Die Datei selbst ändert sich nicht.
+.Pp
+Groß- und Kleinschreibung spielt keine Rolle, und Umlaute stehen bei ihren
+Grundbuchstaben.
+Zahlen werden wie Text sortiert,
+.Ql 10
+kommt also vor
+.Ql 9 .
+Gleiche Zeilen behalten ihre Reihenfolge.
+.Sh OPTIONEN
+.Bl -tag -width "/+nn"
+.It Cm /r
+Umgekehrt sortieren.
+.It Cm /+ Ns Ar n
+Die Zeilen erst ab Spalte
+.Ar n
+vergleichen.
+Die erste Spalte ist 1.
+.El
+.Sh RÜCKGABEWERT
+Batch-Dateien können diese Werte mit
+.Ql if errorlevel
+prüfen:
+.Pp
+.Bl -tag -width "0" -compact
+.It 0
+Alles wurde sortiert.
+.It 2
+Die Datei lässt sich nicht öffnen, der Text ist zu groß oder eine Option ist
+falsch.
+.El
+.Sh BEISPIELE
+Eine Liste sortieren und das Ergebnis speichern:
+.Pp
+.Dl sort liste.txt > sortiert.txt
+.Pp
+Ein Verzeichnis nach Namen sortiert zeigen.
+Die Namen beginnen in Spalte 35:
+.Pp
+.Dl dir | sort /+35
+.Sh GRENZEN
+Der Text darf bis zu 1 MB groß sein und 32.768 Zeilen haben.
+.Sh SIEHE AUCH
+.Xr dir 1 ,
+.Xr find 1 ,
+.Xr more 1

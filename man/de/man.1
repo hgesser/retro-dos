@@ -1,0 +1,57 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt MAN 1
+.Os Retro-DOS
+.Sh NAME
+.Nm man
+.Nd die Hilfeseite zu einem Programm zeigen
+.Sh ÜBERSICHT
+.Nm
+.Op Ar name
+.Sh BESCHREIBUNG
+.Nm
+zeigt die Seite über das Programm oder den Befehl
+.Ar name .
+Ohne
+.Ar name
+listet es alle Seiten auf.
+.Pp
+Die Variable
+.Ev LANG
+bestimmt die Sprache, zum Beispiel
+.Ql set LANG=de
+für Deutsch.
+Gibt es eine Seite in dieser Sprache nicht, erscheint die englische.
+.Pp
+Geht die Ausgabe in eine Datei oder in eine Pipe, schreibt
+.Nm
+reinen Text ohne Farben.
+.Sh TASTEN
+.Bl -tag -width "Leertaste, Bild ab"
+.It Auf, Ab
+Eine Zeile zurück oder vor.
+Enter wirkt wie Ab.
+.It Leertaste, Bild ab
+Nächste Seite.
+.It b, Bild auf
+Vorige Seite.
+.It Pos1, Ende
+Anfang oder Ende des Textes.
+.It /
+Einen Text suchen, Groß- und Kleinschreibung spielt keine Rolle.
+.It n, N
+Nächste oder vorige Stelle mit diesem Text.
+.It q, Esc
+Beenden.
+.El
+.Sh DATEIEN
+.Bl -tag -width Ds
+.It Pa a:\edos\eman\een , a:\edos\eman\ede
+Die fertigen Seiten auf Englisch und Deutsch.
+.El
+.Sh BEISPIELE
+.Dl man dir
+.Dl man wget > wget.txt
+.Sh SIEHE AUCH
+.Xr more 1

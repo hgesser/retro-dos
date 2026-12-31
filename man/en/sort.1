@@ -1,0 +1,65 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt SORT 1
+.Os Retro-DOS
+.Sh NAME
+.Nm sort
+.Nd sort lines of text
+.Sh SYNOPSIS
+.Nm
+.Op Cm /r
+.Op Cm /+ Ns Ar n
+.Op Ar file
+.Sh DESCRIPTION
+.Nm
+reads all lines of the
+.Ar file ,
+sorts them and prints them.
+Without a
+.Ar file
+it reads its input, so it also works behind a pipe.
+The file itself does not change.
+.Pp
+Upper and lower case make no difference, and umlauts are next to their base
+letters.
+Numbers are sorted like text, so
+.Ql 10
+comes before
+.Ql 9 .
+Equal lines keep their order.
+.Sh OPTIONS
+.Bl -tag -width "/+nn"
+.It Cm /r
+Reverse the order.
+.It Cm /+ Ns Ar n
+Compare the lines only from column
+.Ar n
+on.
+The first column is 1.
+.El
+.Sh EXIT STATUS
+Batch files can check these values with
+.Ql if errorlevel :
+.Pp
+.Bl -tag -width "0" -compact
+.It 0
+Everything was sorted.
+.It 2
+The file cannot be opened, the text is too large or an option is wrong.
+.El
+.Sh EXAMPLES
+Sort a list and save the result:
+.Pp
+.Dl sort list.txt > sorted.txt
+.Pp
+Show a directory sorted by name.
+The names begin in column 35:
+.Pp
+.Dl dir | sort /+35
+.Sh LIMITATIONS
+The text may have up to 1 MB and 32,768 lines.
+.Sh SEE ALSO
+.Xr dir 1 ,
+.Xr find 1 ,
+.Xr more 1

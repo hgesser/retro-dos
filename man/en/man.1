@@ -1,0 +1,57 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt MAN 1
+.Os Retro-DOS
+.Sh NAME
+.Nm man
+.Nd show the manual page of a program
+.Sh SYNOPSIS
+.Nm
+.Op Ar name
+.Sh DESCRIPTION
+.Nm
+shows the page about the program or command
+.Ar name .
+Without a
+.Ar name
+it lists all pages.
+.Pp
+The variable
+.Ev LANG
+selects the language, for example
+.Ql set LANG=de
+for German.
+If a page does not exist in this language, the English one appears.
+.Pp
+If the output goes to a file or into a pipe,
+.Nm
+writes plain text without colors.
+.Sh KEYS
+.Bl -tag -width "Space, Page down"
+.It Up, Down
+One line back or forward.
+Enter works like Down.
+.It Space, Page down
+Next page.
+.It b, Page up
+Previous page.
+.It Home, End
+Beginning or end of the text.
+.It /
+Search for a text, upper and lower case make no difference.
+.It n, N
+Next or previous place with this text.
+.It q, Esc
+Quit.
+.El
+.Sh FILES
+.Bl -tag -width Ds
+.It Pa a:\edos\eman\een , a:\edos\eman\ede
+The finished pages in English and German.
+.El
+.Sh EXAMPLES
+.Dl man dir
+.Dl man wget > wget.txt
+.Sh SEE ALSO
+.Xr more 1

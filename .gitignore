@@ -17,3 +17,4 @@ tools/edit/help/fixhelp
 Documentation/*
 ids/disk/
 *.dmg
+man/disk/

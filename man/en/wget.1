@@ -1,0 +1,91 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt WGET 1
+.Os Retro-DOS
+.Sh NAME
+.Nm wget
+.Nd download a file from a web server
+.Sh SYNOPSIS
+.Nm
+.Op Fl q
+.Op Fl O Ar file
+.Op Fl -no-check-certificate
+.Ar address
+.Sh DESCRIPTION
+.Nm
+fetches the file at the
+.Ar address
+and saves it in the current directory.
+The address begins with
+.Ql http://
+or
+.Ql https:// ,
+without either
+.Nm
+uses http.
+A different port follows the name of the server after a colon.
+.Pp
+The file gets the last part of the address as its name, or
+.Pa index.html
+if there is none.
+.Nm
+does not overwrite an existing file unless you name it with
+.Fl O .
+If the server names another address,
+.Nm
+continues there.
+.Pp
+With https the data is encrypted, and
+.Nm
+makes sure that it talks to the right server.
+This needs the right date, because certificates are only valid for some time.
+.Sh OPTIONS
+The options come before the address.
+.Bl -tag -width "-O file"
+.It Fl q
+Show nothing except errors.
+.It Fl O Ar file
+Save under this name and overwrite an existing file.
+With
+.Ql -
+the content goes to the output, for example into a pipe.
+.It Fl -no-check-certificate
+Accept any server with https.
+The data is encrypted, but nobody knows who is at the other end.
+.El
+.Sh FILES
+.Bl -tag -width Ds
+.It Pa a:\edos\eetc\essl\ecert.pem
+Certificates of the authorities that
+.Nm
+trusts.
+Certificates of your own can be added at the end.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 0
+The file is complete.
+.It 1
+The download failed, or the file already exists.
+.It 2
+An option is wrong or the address is missing.
+.El
+.Sh EXAMPLES
+Download a file to drive C:
+.Pp
+.Dl c:
+.Dl wget https://example.org/file.zip
+.Pp
+Read a page without saving it:
+.Pp
+.Dl wget -O - http://example.org | more
+.Sh LIMITATIONS
+A file on a drive can have at most 4 GB.
+Interrupted downloads start from the beginning.
+Passwords and proxy servers are not supported.
+.Sh SEE ALSO
+.Xr host 1 ,
+.Xr netsurf 1 ,
+.Xr ntpdate 1 ,
+.Xr ping 1

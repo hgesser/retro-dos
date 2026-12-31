@@ -1,0 +1,71 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt DIR 1
+.Os Retro-DOS
+.Sh NAME
+.Nm dir
+.Nd Dateien eines Verzeichnisses auflisten
+.Sh ÜBERSICHT
+.Nm
+.Op Cm /w
+.Op Cm /x
+.Op Ar pfad
+.Sh BESCHREIBUNG
+.Nm
+ist ein Befehl von COMMAND.COM.
+Er zeigt Datum, Uhrzeit, Größe und Namen aller Dateien eines Verzeichnisses und
+am Ende ihre Anzahl und den freien Platz des Laufwerks.
+Bei Verzeichnissen steht
+.Ql <DIR>
+statt der Größe.
+.Pp
+Der
+.Ar pfad
+kann ein Laufwerk, ein Verzeichnis oder ein Dateiname sein.
+Ohne ihn zeigt
+.Nm
+das aktuelle Verzeichnis.
+In einem Dateinamen steht
+.Ql *
+für beliebig viele Zeichen und
+.Ql \&?
+für ein einzelnes.
+Ein Name ohne Punkt findet auch Dateien mit einer Endung:
+.Ql dir hallo
+zeigt
+.Pa hallo.com
+und
+.Pa hallo.txt .
+Namen mit Leerzeichen gehören in Anführungszeichen.
+.Pp
+Die Dateien erscheinen in der Reihenfolge, in der sie gespeichert sind, also
+nicht sortiert.
+Versteckte Dateien werden nicht gezeigt.
+Auf dem Bildschirm haben Verzeichnisse, Programme und Batch-Dateien eigene
+Farben.
+.Sh OPTIONEN
+.Bl -tag -width "/w"
+.It Cm /w
+Nur die Namen zeigen, in mehreren Spalten.
+Verzeichnisse stehen in eckigen Klammern.
+.It Cm /x
+Zu jeder Datei auch den kurzen Namen zeigen, etwa
+.Pa LANGER~1.TXT .
+Programme für MS-DOS sehen nur diese Namen.
+.El
+.Sh BEISPIELE
+Alle Textdateien auf Laufwerk C: zeigen:
+.Pp
+.Dl dir c:\e*.txt
+.Pp
+Die Programme von Retro-DOS seitenweise zeigen:
+.Pp
+.Dl dir a:\edos | more
+.Pp
+Die Liste eines Verzeichnisses in einer Datei speichern:
+.Pp
+.Dl dir \(dqc:\emeine dateien\(dq > liste.txt
+.Sh SIEHE AUCH
+.Xr more 1 ,
+.Xr sort 1

@@ -1,0 +1,94 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt WGET 1
+.Os Retro-DOS
+.Sh NAME
+.Nm wget
+.Nd eine Datei von einem Webserver laden
+.Sh ÜBERSICHT
+.Nm
+.Op Fl q
+.Op Fl O Ar datei
+.Op Fl -no-check-certificate
+.Ar adresse
+.Sh BESCHREIBUNG
+.Nm
+lädt die Datei unter der
+.Ar adresse
+und speichert sie im aktuellen Verzeichnis.
+Die Adresse beginnt mit
+.Ql http://
+oder
+.Ql https:// ,
+fehlt beides, benutzt
+.Nm
+http.
+Ein anderer Port steht nach einem Doppelpunkt hinter dem Namen des Servers.
+.Pp
+Die Datei heißt wie der letzte Teil der Adresse, oder
+.Pa index.html ,
+wenn dort nichts steht.
+Eine vorhandene Datei überschreibt
+.Nm
+nur, wenn du sie mit
+.Fl O
+angibst.
+Nennt der Server eine andere Adresse, macht
+.Nm
+dort weiter.
+.Pp
+Mit https sind die Daten verschlüsselt, und
+.Nm
+prüft, ob es mit dem richtigen Server spricht.
+Dafür muss das Datum stimmen, denn Zertifikate gelten nur für eine bestimmte
+Zeit.
+.Sh OPTIONEN
+Die Optionen stehen vor der Adresse.
+.Bl -tag -width "-O datei"
+.It Fl q
+Nur Fehler anzeigen.
+.It Fl O Ar datei
+Unter diesem Namen speichern und eine vorhandene Datei überschreiben.
+Bei
+.Ql -
+geht der Inhalt in die Ausgabe, zum Beispiel in eine Pipe.
+.It Fl -no-check-certificate
+Bei https jeden Server akzeptieren.
+Die Daten sind verschlüsselt, aber niemand weiß, wer am anderen Ende sitzt.
+.El
+.Sh DATEIEN
+.Bl -tag -width Ds
+.It Pa a:\edos\eetc\essl\ecert.pem
+Zertifikate der Stellen, denen
+.Nm
+vertraut.
+Eigene Zertifikate kannst du am Ende ergänzen.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Die Datei ist vollständig.
+.It 1
+Der Download ist fehlgeschlagen, oder die Datei gibt es schon.
+.It 2
+Eine Option ist falsch oder die Adresse fehlt.
+.El
+.Sh BEISPIELE
+Eine Datei auf Laufwerk C: laden:
+.Pp
+.Dl c:
+.Dl wget https://example.org/datei.zip
+.Pp
+Eine Seite lesen, ohne sie zu speichern:
+.Pp
+.Dl wget -O - http://example.org | more
+.Sh GRENZEN
+Eine Datei auf einem Laufwerk kann höchstens 4 GB groß sein.
+Abgebrochene Downloads beginnen wieder von vorn.
+Passwörter und Proxy-Server werden nicht unterstützt.
+.Sh SIEHE AUCH
+.Xr host 1 ,
+.Xr netsurf 1 ,
+.Xr ntpdate 1 ,
+.Xr ping 1

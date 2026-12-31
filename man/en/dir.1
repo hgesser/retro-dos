@@ -1,0 +1,69 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt DIR 1
+.Os Retro-DOS
+.Sh NAME
+.Nm dir
+.Nd list the files in a directory
+.Sh SYNOPSIS
+.Nm
+.Op Cm /w
+.Op Cm /x
+.Op Ar path
+.Sh DESCRIPTION
+.Nm
+is a command of COMMAND.COM.
+It shows date, time, size and name of all files in a directory, and at the end
+their number and the free space of the drive.
+Directories have
+.Ql <DIR>
+instead of a size.
+.Pp
+The
+.Ar path
+can be a drive, a directory or a file name.
+Without it,
+.Nm
+shows the current directory.
+In a file name,
+.Ql *
+stands for any number of characters and
+.Ql \&?
+for a single one.
+A name without a dot also finds files with an extension:
+.Ql dir hello
+shows
+.Pa hello.com
+and
+.Pa hello.txt .
+Put names with spaces in quotation marks.
+.Pp
+The files come in the order in which they are stored, not sorted.
+Hidden files are not shown.
+On the screen, directories, programs and batch files have their own colors.
+.Sh OPTIONS
+.Bl -tag -width "/w"
+.It Cm /w
+Show only the names, in several columns.
+Directories are in brackets.
+.It Cm /x
+Also show the short name of each file, like
+.Pa LONGNA~1.TXT .
+MS-DOS programs only see these names.
+.El
+.Sh EXAMPLES
+Show all text files on drive C:
+.Pp
+.Dl dir c:\e*.txt
+.Pp
+Show the programs of Retro-DOS page by page:
+.Pp
+.Dl dir a:\edos | more
+.Pp
+Save the list of a directory to a file:
+.Pp
+.Dl dir \(dqc:\emy files\(dq > list.txt
+.Sh SEE ALSO
+.Xr more 1 ,
+.Xr sort 1
