@@ -51,6 +51,7 @@ uint32_t console_unicode(uint8_t c);    // the most similar character for a term
 // Show or hide the cursor while waiting for a key
 void console_cursor(int on);
 int  console_column(void);      // 0 to 79, 80 = line is full
+int  console_cursor_hidden(void);   // 1 = the program has turned it off
 
 // Copy all 80 x 30 cells: characters in the lower 8 bits, the color above.
 // Returns the position of the cursor, row * 256 + column

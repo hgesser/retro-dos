@@ -62,6 +62,14 @@ int socket(int family, int type, int protocol)
     return -1;
 }
 
+int socket_accepted(int tcp)
+{
+    int fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    sockets[fd - FIRST_SOCKET].tcp = tcp;
+    sockets[fd - FIRST_SOCKET].connected = 1;
+    return fd;
+}
+
 int connect(int fd, const struct sockaddr *address, socklen_t size)
 {
     (void)size;
@@ -91,6 +99,18 @@ static struct tcp_info look(int fd)
         t.error = ERR_NO_ANSWER;
     if (t.error) sockets[i].error = t.error;
     return t;
+}
+
+int getpeername(int fd, struct sockaddr *address, socklen_t *size)
+{
+    struct sockaddr_in *a = (struct sockaddr_in *)address;
+    if (!is_socket(fd)) return -1;
+    struct tcp_info t = look(fd);
+    a->sin_family = AF_INET;
+    a->sin_port = htons(t.port);
+    memcpy(&a->sin_addr, t.ip, 4);
+    *size = sizeof *a;
+    return 0;
 }
 
 int getsockopt(int fd, int level, int name, void *value, socklen_t *size)
@@ -304,6 +324,13 @@ static ssize_t write_text(int fd, const char *data, size_t size)
 
 // ---- Files and sockets ----
 
+const struct special_file *special_file;
+
+static int is_special(int fd)
+{
+    return special_file && fd == special_file->number;
+}
+
 ssize_t __real_read(int fd, void *data, size_t size);
 ssize_t __real_write(int fd, const void *data, size_t size);
 int     __real_close(int fd);
@@ -321,6 +348,7 @@ ssize_t __wrap_read(int fd, void *data, size_t size)
     fd = process_file(fd);
     if (is_pipe(fd)) return pipe_read(fd, data, size);
     if (is_socket(fd)) return socket_read(fd, data, size);
+    if (is_special(fd)) return special_file->read(data, size);
     if (fd >= FIRST_SOCKET) {
         errno = EAGAIN;
         return -1;
@@ -340,6 +368,7 @@ ssize_t __wrap_write(int fd, const void *data, size_t size)
     fd = process_file(fd);
     if (is_pipe(fd)) return pipe_write(fd, data, size);
     if (is_socket(fd)) return socket_write(fd, data, size);
+    if (is_special(fd)) return special_file->write(data, size);
     if (fd >= FIRST_SOCKET) return size;
     if ((fd != 1 && fd != 2) || !isatty(fd)) return __real_write(fd, data, size);
     if (!terminal) return write_text(fd, data, size);
@@ -377,6 +406,13 @@ static int input_ready(void)
     return terminal_has_answer() || keys_waiting();
 }
 
+static void pause_program(void)
+{
+    uint64_t start = net_micros();
+    keys_waiting();                     // ends the program if it shall stop
+    while (net_micros() - start < 1000) asm volatile("yield");
+}
+
 int select(int count, fd_set *in, fd_set *out, fd_set *error, struct timeval *timeout)
 {
     (void)error;
@@ -405,6 +441,9 @@ int select(int count, fd_set *in, fd_set *out, fd_set *error, struct timeval *ti
                 struct tcp_info t = look(fd);
                 r = r && (t.received || t.finished || t.error);
                 w = w && ((t.connected && t.room) || t.error);
+            } else if (is_special(fd)) {
+                r = r && special_file->ready(0);
+                w = w && special_file->ready(1);
             } else if (fd == 0) {
                 r = r && (keys || !isatty(0) || terminal_has_answer()) && input_ready();
             } else if (file >= FIRST_SOCKET) {
@@ -419,6 +458,7 @@ int select(int count, fd_set *in, fd_set *out, fd_set *error, struct timeval *ti
         if (ready) return ready;
         if (timeout && net_micros() - start >= wait) return 0;
         process_wait();
+        if (special_file) pause_program();
     }
 }
 
@@ -458,7 +498,8 @@ ssize_t getrandom(void *data, size_t size, unsigned flags)
 {
     (void)flags;
     if (bdos_call2(0x116, (uint64_t)data, size) != 0) {
-        fprintf(stderr, "ssh: %s\n", _("no encryption without random numbers from the hardware"));
+        fprintf(stderr, "%s%s\n", special_file ? "" : "ssh: ",
+                _("no encryption without random numbers from the hardware"));
         exit(1);
     }
     return size;
@@ -541,6 +582,22 @@ int __wrap_mkdir(const char *path)
 {
     char buf[FILENAME_MAX];
     return __real_mkdir(find_path(buf, sizeof buf, path));
+}
+
+struct passwd *getpwnam(const char *name)
+{
+    static struct passwd p;
+    static char copy[256];
+    snprintf(copy, sizeof copy, "%s", name);
+    p.pw_name = copy;
+    p.pw_dir = getenv("HOME");
+    p.pw_passwd = p.pw_shell = "";
+    return &p;
+}
+
+char *getusershell(void)
+{
+    return "/bin/sh";                   // what Dropbear expects
 }
 
 struct passwd *getpwuid(uid_t uid)

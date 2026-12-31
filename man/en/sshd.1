@@ -1,0 +1,138 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt SSHD 1
+.Os Retro-DOS
+.Sh NAME
+.Nm sshd
+.Nd work in the running session from another computer
+.Sh SYNOPSIS
+.Cm service 22
+.Nm
+.Nm
+.Sh DESCRIPTION
+With
+.Nm
+you can use Retro-DOS from another computer, with the usual
+.Ql ssh
+of Linux, macOS or Windows.
+The connection is encrypted.
+Everybody sees the same: what is on the screen of the Pi appears in the window, too, and
+keys work on both sides.
+The program in front goes on when the connection ends.
+.Pp
+.Nm
+is a service, see
+.Xr service 1 .
+Without
+.Nm service
+it prepares everything:
+it creates the key of this computer if there is none yet, shows the fingerprint, and
+tells which file needs the keys of the visitors.
+.Ss Log in
+Only keys are accepted, no passwords.
+The public key of each visitor belongs in its own line of the file
+.Pa authorized_keys .
+The user name does not matter.
+.Pp
+Everybody who logs in can do whatever you can do at the keyboard.
+So only add keys that you trust, and do not open the port to the internet without need.
+.Pp
+At the first connection the other computer shows a fingerprint.
+It has to be the same as the one that
+.Nm
+shows here.
+.Ss Leave
+Press Enter, then
+.Ql ~
+and
+.Ql \&. ,
+or close the window.
+.Ql service 22 off
+ends the server and also the connection.
+.Ss Window
+The screen has 80 columns and 30 lines.
+In a smaller window you see the part around the cursor.
+Graphics, for example of
+.Xr netsurf 1 ,
+are only visible on the screen of the Pi.
+If the connection is slow, some steps in between are left out.
+.Sh ENVIRONMENT
+.Bl -tag -width "HOME"
+.It Ev HOME
+The files are in the directory
+.Pa .ssh
+there, otherwise in
+.Pa a:\edos\eetc\essh .
+Drive A: forgets them when the power goes off.
+So set
+.Ev HOME
+to another drive before you call
+.Nm service .
+.El
+.Sh FILES
+.Bl -tag -width Ds
+.It Pa d:\e.ssh\eauthorized_keys
+Public keys that may log in, in the format of OpenSSH.
+Options in front of a key work as far as they make sense here: with
+.Ql no-pty
+or
+.Ql command=
+nobody can log in.
+.It Pa d:\e.ssh\essh_host_ed25519_key
+The private key of this computer.
+Never give it to anybody.
+If it is deleted,
+.Nm
+creates another one, and the other computers warn that the key has changed.
+.El
+.Sh EXIT STATUS
+0, after an error 1, with wrong options 2.
+.Sh EXAMPLES
+Prepare everything on drive D:, and fetch the public key of a Mac where
+.Dq Remote Login
+is turned on:
+.Pp
+.Dl set HOME=d:\e
+.Dl sshd
+.Dl scp anna@192.168.1.5:.ssh/id_ed25519.pub d:\e.ssh\eauthorized_keys
+.Dl service 22 sshd
+.Pp
+Then on the Mac, with the address that
+.Xr ipconfig 1
+shows:
+.Pp
+.Dl ssh pi@192.168.1.20
+.Pp
+To have the server always, write the lines with
+.Ql set
+and
+.Ql service
+into
+.Pa autoexec.bat .
+.Sh LIMITATIONS
+There can be one visitor at a time.
+Meanwhile the programs of other services have to wait, for example a web server.
+If the other computer disappears without a farewell, this is noticed after 45 seconds.
+.Pp
+Single commands such as
+.Ql ssh pi@192.168.1.20 dir ,
+copying files with
+.Ql scp
+from the other computer, and passing on ports are not possible.
+.Pp
+The random numbers for the encryption come from the hardware.
+So
+.Nm
+does not work in QEMU.
+.Sh SEE ALSO
+.Xr dmesg 1 ,
+.Xr ipconfig 1 ,
+.Xr scp 1 ,
+.Xr service 1 ,
+.Xr ssh 1 ,
+.Xr ssh-keygen 1
+.Sh AUTHORS
+.An -nosplit
+The server comes from Dropbear by
+.An Matt Johnston .

@@ -62,6 +62,7 @@
 | [`sort`](sort.md) | Textzeilen sortieren |
 | [`ssh-keygen`](ssh-keygen.md) | einen Schlüssel erzeugen, um sich ohne Passwort anzumelden |
 | [`ssh`](ssh.md) | auf einem anderen Rechner arbeiten, verschlüsselt |
+| [`sshd`](sshd.md) | die laufende Sitzung von außen bedienen |
 | [`tar`](tar.md) | Dateien in ein Archiv packen und wieder herausholen |
 | [`time`](time.md) | die Uhrzeit zeigen oder stellen |
 | [`touch`](touch.md) | die Zeit von Dateien setzen oder leere anlegen |

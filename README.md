@@ -120,6 +120,7 @@ page for every program and command, also [here on GitHub](docs/man/en/README.md)
 | `ssh` | work on another computer, encrypted: `ssh pi@192.168.1.10`, see [below](#ssh) |
 | `scp` | copy files from and to another computer, encrypted: `scp letter.txt pi@raspberry:`, `scp pi@raspberry:file d:\` |
 | `ssh-keygen` | creates a key to log in without a password |
+| `sshd` | lets you work in the running session from another computer: `service 22 sshd`, see [below](#ssh) |
 | `ping` | tests whether a device answers, for example `ping 192.168.1.1` or `ping example.org`, options `-n` count and `-l` size |
 | `netsurf` | graphical web browser: `netsurf example.com`, `netsurf page.htm`, see [below](#web-browser) |
 | `paint` | draw with the mouse, for testing graphics and mouse |
@@ -262,7 +263,7 @@ system that has an SSH server. More comes in stages:
 | 1 | `ssh`: log in with a password, check the key of the server, terminal for programs such as `vim` and `htop` | works on the Pi |
 | 2 | log in with a key of your own (`ssh-keygen`), copy files (`scp`) | works on the Pi |
 | 3 | a second CPU core for servers: the command `service` starts a program there when somebody connects, for example `httpserv` | works on the Pi |
-| 4 | server: work on Retro-DOS from another computer, in the running session | planned |
+| 4 | server: work on Retro-DOS from another computer, in the running session (`sshd`) | tested in QEMU |
 
 At the first connection `ssh` shows the fingerprint of the server's key, asks whether it
 is right and remembers it in `\dos\etc\ssh\known_hosts`. If a server has another key
@@ -281,6 +282,18 @@ What the other computer prints has a black background. `~.` at the beginning of 
 ends a connection that does not answer any more. The encryption needs random numbers from
 the hardware, so `ssh` does not work in QEMU. Help: `man ssh`,
 `man scp`, `man ssh-keygen`.
+
+`sshd` is the other direction: with `ssh pi@ADDRESS` from another computer you see the
+screen of the Pi and work in the session that is running there. Only keys can log in, no
+passwords. `sshd` shows the key of the Pi and tells where the public keys of the others
+belong, then the service can start:
+
+    set HOME=d:\
+    sshd
+    scp user@host:.ssh/id_ed25519.pub d:\.ssh\authorized_keys
+    service 22 sshd
+
+Enter, then `~.` leaves the session. Help: `man sshd`.
 
 ## Building and running
 

@@ -11,6 +11,7 @@
 #include "ecdsa.h"
 #include "gened25519.h"
 #include "genrsa.h"
+#include "../../libs/dropbear/retrodos/keyfile.h"
 #include "keyimport.h"
 #include "signkey.h"
 #include <libintl.h>
@@ -36,20 +37,6 @@ static int usage(void)
              "ssh-keygen -R host         forget the key of a server\n\n"
              "Types: ed25519 (usual), ecdsa, rsa\n"));
     return 2;
-}
-
-// The path as DOS writes it, valid until the end
-static char *dos_name(const char *file)
-{
-    char *home = expand_homedir_path(file), *name = m_malloc(FILENAME_MAX);
-    size_t n = 0;
-    for (const char *s = unix_path(home); *s && n < FILENAME_MAX - 1; s++) {
-        char c = *s == '/' ? '\\' : *s;
-        if (c != '\\' || n == 0 || name[n - 1] != '\\') name[n++] = c;
-    }
-    name[n] = 0;
-    m_free(home);
-    return name;
 }
 
 static int failed(const char *file, const char *why)
@@ -93,34 +80,6 @@ static int write_public(FILE *f, sign_key *key, const char *comment)
     buf_free(b);
     return fprintf(f, "%s %s%s%s\n", signkey_name_from_type(key->type, 0), (char *)text,
                    *comment ? " " : "", comment) > 0;
-}
-
-static void show_fingerprint(const unsigned char *data, unsigned size, const char *name)
-{
-    char *print = sign_key_fingerprint(data, size);
-    printf("%s %s\n", print, name);
-    m_free(print);
-}
-
-static void show_key(sign_key *key)
-{
-    buffer *b = buf_new(MAX_PUBKEY_SIZE);
-    buf_put_pub_key(b, key, key->type);
-    buf_setpos(b, 4);
-    show_fingerprint(buf_getptr(b, b->len - 4), b->len - 4,
-                     signkey_name_from_type(key->type, 0));
-    buf_free(b);
-}
-
-// The directory of a file has to exist. An error shows when the file is written
-static void make_directory(const char *file)
-{
-    char *path = m_strdup(file), *end = strrchr(path, '\\');
-    if (end && end != path) {
-        *end = 0;
-        mkdir(path, S_IRWXU);
-    }
-    m_free(path);
 }
 
 static int confirm(const char *file)

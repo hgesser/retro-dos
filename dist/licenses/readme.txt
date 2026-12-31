@@ -42,7 +42,7 @@ NetSurf 3.13 (netsurf.com, directory netsurf), web browser
   Contains libcss, libdom, libhubbub, libnsbmp, libnsfb, libnsgif, libnsutils,
   libparserutils, libsvgtiny and libwapcaplet of the same project, MIT license: netsurf-libraries.txt
 
-Dropbear 2026.95 (ssh.com, scp.com, ssh-keygen.com), SSH client
+Dropbear 2026.95 (ssh.com, scp.com, ssh-keygen.com, sshd.com), SSH client and server
   Copyright (c) 2002-2020 Matt Johnston and others
   https://matt.ucc.asn.au/dropbear/dropbear.html
   MIT license and others: dropbear.txt

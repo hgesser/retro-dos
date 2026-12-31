@@ -2,11 +2,11 @@
 # Retro-DOS
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
-# import.sh: take over the SSH client Dropbear from the unpacked source archive:
+# import.sh: take over Dropbear, an SSH client and server, from the unpacked source archive:
 #
 #     bash libs/dropbear/import.sh DIRECTORY/dropbear-2026.95
 #
-# Copies what the client needs, unchanged. Everything of our own is in retrodos/
+# Copies what we need, unchanged. Everything of our own is in retrodos/
 
 set -eo pipefail
 from=$(cd "$1" && pwd)
@@ -24,7 +24,7 @@ cp "$from/libtommath/LICENSE" libtommath/
 # ---- Dropbear ----
 
 # The lists COMMONOBJS, CLISVROBJS and CLIOBJS in its Makefile, then what ssh-keygen and
-# scp need
+# scp need, and SVROBJS without what needs processes and passwords
 sources="dbutil buffer dbhelpers dss bignum signkey rsa dbrandom queue atomicio compat
     fake-rfc2553 ltc_prng ecc ecdsa sk-ecdsa crypto_desc curve25519 ed25519 sk-ed25519
     dbmalloc dbctype
@@ -34,7 +34,9 @@ sources="dbutil buffer dbhelpers dss bignum signkey rsa dbrandom queue atomicio 
     sntrup761 mlkem768
     cli-main cli-auth cli-authpasswd cli-kex cli-session cli-runopts cli-chansession
     cli-authpubkey cli-tcpfwd cli-channel cli-authinteract cli-agentfwd cli-readconf
-    keyimport signkey_ossh gened25519 genrsa scp scpmisc progressmeter"
+    keyimport signkey_ossh gened25519 genrsa scp scpmisc progressmeter
+    svr-auth svr-authpubkey svr-authpubkeyoptions svr-forward svr-kex svr-runopts
+    svr-service svr-session"
 for s in $sources; do cp "$from/src/$s.c" src/; done
 cp "$from"/src/*.h src/
 rm -f src/config.h src/localoptions.h src/default_options_guard.h

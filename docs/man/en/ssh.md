@@ -215,6 +215,7 @@ is the client of Dropbear by Matt Johnston.
 [netcat](netcat.md),
 [ping](ping.md),
 [scp](scp.md),
-ssh-keygen
+ssh-keygen,
+[sshd](sshd.md)
 
 Retro-DOS - December 31, 2026

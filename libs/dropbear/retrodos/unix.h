@@ -7,6 +7,7 @@
 #pragma once
 #undef ENV_SIZE                     // Dropbear has something else with this name
 #include <dir.h>
+#include <errno.h>
 #include <io.h>
 #include <setjmp.h>
 #include <stddef.h>
@@ -25,6 +26,7 @@ typedef unsigned long u_long;
 // ---- Errors ----
 
 #define ENOTDIR     20
+#define ENOSYS      38
 #define EAGAIN      11
 #define EWOULDBLOCK EAGAIN
 #define EPIPE       32
@@ -68,6 +70,10 @@ const char *unix_path(const char *path);    // ~/.ssh is another directory witho
 int gettimeofday(struct timeval *t, void *zone);
 int clock_gettime(int clock, struct timespec *t);
 int nanosleep(const struct timespec *t, struct timespec *rest);
+static inline unsigned sleep(unsigned seconds)
+{
+    return nanosleep(&(struct timespec){ .tv_sec = seconds }, 0);
+}
 unsigned alarm(unsigned seconds);
 #define timerisset(t) ((t)->tv_sec || (t)->tv_usec)
 #define timercmp(a, b, how) ((a)->tv_sec == (b)->tv_sec ? (a)->tv_usec how (b)->tv_usec \
@@ -82,6 +88,16 @@ typedef struct { uint64_t bits[FD_SETSIZE / 64]; } fd_set;
 #define FD_CLR(fd, set)   ((set)->bits[(fd) / 64] &= ~(1UL << (fd) % 64))
 #define FD_ISSET(fd, set) ((set)->bits[(fd) / 64] >> (fd) % 64 & 1)
 int select(int count, fd_set *in, fd_set *out, fd_set *error, struct timeval *timeout);
+
+// One more file, for the server: the session, see server.c. While there is one, select()
+// does not ask the kernel all the time, because the other core needs it, too
+struct special_file {
+    int number;
+    ssize_t (*read)(void *data, size_t size);
+    ssize_t (*write)(const void *data, size_t size);
+    int (*ready)(int write);
+};
+extern const struct special_file *special_file;
 
 // ---- Sockets ----
 
@@ -131,6 +147,8 @@ static inline uint32_t htonl(uint32_t n) { return __builtin_bswap32(n); }
 
 int socket(int family, int type, int protocol);
 int connect(int fd, const struct sockaddr *address, socklen_t size);
+int socket_accepted(int tcp);           // a connection from function 118h as a file
+int getpeername(int fd, struct sockaddr *address, socklen_t *size);
 int getsockopt(int fd, int level, int name, void *value, socklen_t *size);
 static inline int setsockopt(int fd, int level, int name, const void *value, socklen_t size)
 {
@@ -154,7 +172,6 @@ static inline int getsockname(int fd, struct sockaddr *address, socklen_t *size)
     (void)fd, (void)address, (void)size;
     return -1;
 }
-#define getpeername getsockname
 static inline int shutdown(int fd, int how) { (void)fd, (void)how; return 0; }
 
 // ---- Names ----
@@ -238,10 +255,22 @@ struct passwd {
     gid_t pw_gid;
 };
 struct passwd *getpwuid(uid_t uid);
-static inline struct passwd *getpwnam(const char *name) { (void)name; return 0; }
+struct passwd *getpwnam(const char *name);  // everybody exists, only the key counts
+char *getusershell(void);
+static inline void setusershell(void) { }
+static inline void endusershell(void) { }
 static inline uid_t getuid(void) { return 0; }
 static inline uid_t geteuid(void) { return 0; }
 static inline gid_t getgid(void) { return 0; }
+static inline int setuid(uid_t uid) { (void)uid; return 0; }
+static inline int setgid(gid_t gid) { (void)gid; return 0; }
+static inline int initgroups(const char *name, gid_t gid) { (void)name, (void)gid; return 0; }
+static inline int getgroups(int count, gid_t *groups)
+{
+    (void)count, (void)groups;
+    errno = ENOSYS;                     // Dropbear asks whether there is only one user
+    return -1;
+}
 
 // ---- Processes and signals: there is only scp, which starts ssh, see process.h ----
 
@@ -286,4 +315,21 @@ ssize_t getrandom(void *data, size_t size, unsigned flags);
 
 #ifdef DBMULTI_scp
 #include "scp.h"
+#else
+
+// ---- Rights of files ----
+
+// The server wants to know who could change authorized_keys. Nothing here has an owner. If
+// a file is missing, that shows when it is opened
+#include <sys/stat.h>
+#define S_IWGRP 0020
+#define S_IWOTH 0002
+#define st_uid  st_size * 0
+static inline int unix_stat(const char *path, struct stat *s)
+{
+    (void)path;
+    memset(s, 0, sizeof *s);
+    return 0;
+}
+#define stat(path, s) unix_stat(path, s)
 #endif

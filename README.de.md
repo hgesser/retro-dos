@@ -127,6 +127,7 @@ Zu jedem Programm und Befehl gibt es eine Seite, auch
 | `ssh` | auf einem anderen Rechner arbeiten, verschlüsselt: `ssh pi@192.168.1.10`, siehe [unten](#ssh) |
 | `scp` | Dateien von und zu einem anderen Rechner kopieren, verschlüsselt: `scp brief.txt pi@raspberry:`, `scp pi@raspberry:datei d:\` |
 | `ssh-keygen` | erzeugt einen Schlüssel, um sich ohne Passwort anzumelden |
+| `sshd` | lässt dich von einem anderen Rechner aus in der laufenden Sitzung arbeiten: `service 22 sshd`, siehe [unten](#ssh) |
 | `netsurf` | grafischer Webbrowser: `netsurf example.com`, `netsurf seite.htm`, siehe [unten](#webbrowser) |
 | `paint` | mit der Maus malen, zum Testen von Grafik und Maus |
 | `sniffer` | zeigt die Pakete im Netzwerk und schreibt Dateien für Wireshark, zum Beispiel `sniffer -run ping example.org`, siehe [hier](tools/sniffer/README.md) |
@@ -275,7 +276,7 @@ macOS oder einem anderen System, auf dem ein SSH-Server läuft. Mehr kommt in St
 | 1 | `ssh`: Anmeldung mit Passwort, Prüfung des Serverschlüssels, Terminal für Programme wie `vim` und `htop` | läuft auf dem Pi |
 | 2 | Anmeldung mit eigenem Schlüssel (`ssh-keygen`), Dateien kopieren (`scp`) | läuft auf dem Pi |
 | 3 | ein zweiter Prozessorkern für Server: Der Befehl `service` startet dort ein Programm, wenn sich jemand verbindet, zum Beispiel `httpserv` | läuft auf dem Pi |
-| 4 | Server: von einem anderen Rechner aus in der laufenden Sitzung von Retro-DOS arbeiten | geplant |
+| 4 | Server: von einem anderen Rechner aus in der laufenden Sitzung von Retro-DOS arbeiten (`sshd`) | in QEMU getestet |
 
 Bei der ersten Verbindung zeigt `ssh` den Fingerabdruck des Serverschlüssels, fragt, ob er
 stimmt, und merkt ihn sich in `\dos\etc\ssh\known_hosts`. Hat ein Server später einen
@@ -294,6 +295,18 @@ Was der andere Rechner ausgibt, hat einen schwarzen Hintergrund. `~.` am Anfang 
 beendet eine Verbindung, die nicht mehr antwortet. Die Verschlüsselung braucht
 Zufallszahlen von der Hardware, deshalb funktioniert `ssh` nicht in QEMU. Hilfe: `man ssh`,
 `man scp`, `man ssh-keygen`.
+
+`sshd` ist die Gegenrichtung: Mit `ssh pi@ADRESSE` siehst du von einem anderen Rechner aus
+den Bildschirm des Pi und arbeitest in der Sitzung, die dort läuft. Anmelden geht nur mit
+Schlüssel, nicht mit Passwort. `sshd` zeigt den Schlüssel des Pi und sagt, wohin die
+öffentlichen Schlüssel der anderen gehören, dann kann der Dienst starten:
+
+    set HOME=d:\
+    sshd
+    scp benutzer@rechner:.ssh/id_ed25519.pub d:\.ssh\authorized_keys
+    service 22 sshd
+
+Enter, dann `~.` verlässt die Sitzung. Hilfe: `man sshd`.
 
 ## Übersetzen und starten
 

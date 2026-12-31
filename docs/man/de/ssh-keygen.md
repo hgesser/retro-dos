@@ -125,6 +125,7 @@ Schlüssel mit Passwort von einem anderen Rechner funktionieren hier nicht.
 # SIEHE AUCH
 
 [scp](scp.md),
-[ssh](ssh.md)
+[ssh](ssh.md),
+[sshd](sshd.md)
 
 Retro-DOS - 31. Dezember 2026

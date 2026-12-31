@@ -22,7 +22,9 @@
 verbindet einen
 *port*
 mit einem Server, zum Beispiel mit
-[httpserv](httpserv.md).
+[httpserv](httpserv.md)
+oder
+[sshd](sshd.md).
 Wenn sich jemand mit diesem Port verbindet, startet der Kernel das
 *programm*
 mit seinen
@@ -54,7 +56,7 @@ Sollen sie immer da sein, schreib die Befehle in die
 *port*
 
 > Nummer des Ports, 1 bis 65535.
-> Webserver haben üblicherweise 80.
+> Webserver haben üblicherweise 80, SSH-Server 22.
 
 *programm*
 
@@ -85,6 +87,8 @@ Sollen sie immer da sein, schreib die Befehle in die
 
 	service 80 off
 
+	service 22 sshd
+
 # EINSCHRÄNKUNGEN
 
 Es kann immer nur das Programm eines Dienstes laufen.
@@ -104,6 +108,7 @@ sondern nur durch Ausschalten.
 
 [dmesg](dmesg.md),
 [httpserv](httpserv.md),
-[ipconfig](ipconfig.md)
+[ipconfig](ipconfig.md),
+[sshd](sshd.md)
 
 Retro-DOS - 31. Dezember 2026

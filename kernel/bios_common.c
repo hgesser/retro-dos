@@ -9,6 +9,7 @@
 #include "mailbox.h"
 #include "sd.h"
 #include "serial.h"
+#include "share.h"
 #include "timer.h"
 #include "usbkbd.h"
 
@@ -63,7 +64,7 @@ void common_symbol(uint8_t c)
 
 int common_conready(void)
 {
-    if (keyboard_ready() || serial_ready()) return 1;
+    if (keyboard_ready() || share_ready() || serial_ready()) return 1;
     blink_cursor();
     return 0;
 }
@@ -73,6 +74,7 @@ char common_conin(void)
     while (!common_conready())
         ;                       // no key: wait
     if (keyboard_ready()) return keyboard_read();
+    if (share_ready()) return share_read();
     return serial_read();
 }
 

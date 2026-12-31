@@ -559,6 +559,11 @@ int console_read(uint16_t *cells)
     return row << 8 | col;
 }
 
+int console_cursor_hidden(void)
+{
+    return cursor_hidden;
+}
+
 int console_column(void)
 {
     return wrap ? COLUMNS : col;

@@ -22,6 +22,7 @@ struct dirent *scp_readdir(DIR *d);
 int utimes(const char *path, const struct timeval times[2]);        // access, change
 
 #define open(path, flags, ...) scp_open(path, flags)
+#undef  stat
 #define stat(path, s)          scp_stat(path, s)
 #define fstat(fd, s)           scp_fstat(fd, s)
 #define access(path, mode)     scp_access(path, mode)

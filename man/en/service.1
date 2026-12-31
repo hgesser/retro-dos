@@ -19,7 +19,9 @@
 connects a
 .Ar port
 with a server, for example with
-.Xr httpserv 1 .
+.Xr httpserv 1
+or
+.Xr sshd 1 .
 When somebody connects to this port, the kernel starts the
 .Ar program
 with its
@@ -49,7 +51,7 @@ To have them always, write the commands into
 .Bl -tag -width "program"
 .It Ar port
 Number of the port, 1 to 65535.
-Web servers usually have 80.
+Web servers usually have 80, SSH servers 22.
 .It Ar program
 The server, found in the same way as at the prompt.
 .It Cm off
@@ -68,6 +70,7 @@ An option is wrong.
 .Sh EXAMPLES
 .Dl service 80 httpserv -doc_root d:\ewww
 .Dl service 80 off
+.Dl service 22 sshd
 .Sh LIMITATIONS
 Only the program of one service can run at a time.
 Whoever connects to another one waits for up to ten seconds, then the connection is
@@ -83,4 +86,5 @@ A program that hangs without calling the system cannot be ended, only by switchi
 .Sh SEE ALSO
 .Xr dmesg 1 ,
 .Xr httpserv 1 ,
-.Xr ipconfig 1
+.Xr ipconfig 1 ,
+.Xr sshd 1

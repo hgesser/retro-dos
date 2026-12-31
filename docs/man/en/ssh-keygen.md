@@ -126,6 +126,7 @@ Keys with one from another computer do not work here.
 # SEE ALSO
 
 [scp](scp.md),
-[ssh](ssh.md)
+[ssh](ssh.md),
+[sshd](sshd.md)
 
 Retro-DOS - December 31, 2026

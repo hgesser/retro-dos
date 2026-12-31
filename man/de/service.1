@@ -21,7 +21,9 @@
 verbindet einen
 .Ar port
 mit einem Server, zum Beispiel mit
-.Xr httpserv 1 .
+.Xr httpserv 1
+oder
+.Xr sshd 1 .
 Wenn sich jemand mit diesem Port verbindet, startet der Kernel das
 .Ar programm
 mit seinen
@@ -51,7 +53,7 @@ Sollen sie immer da sein, schreib die Befehle in die
 .Bl -tag -width "programm"
 .It Ar port
 Nummer des Ports, 1 bis 65535.
-Webserver haben üblicherweise 80.
+Webserver haben üblicherweise 80, SSH-Server 22.
 .It Ar programm
 Der Server, er wird genauso gesucht wie an der Eingabeaufforderung.
 .It Cm off
@@ -70,6 +72,7 @@ Eine Option ist falsch.
 .Sh BEISPIELE
 .Dl service 80 httpserv -doc_root d:\ewww
 .Dl service 80 off
+.Dl service 22 sshd
 .Sh EINSCHRÄNKUNGEN
 Es kann immer nur das Programm eines Dienstes laufen.
 Wer sich mit einem anderen verbindet, wartet bis zu zehn Sekunden, dann wird die
@@ -86,4 +89,5 @@ sondern nur durch Ausschalten.
 .Sh SIEHE AUCH
 .Xr dmesg 1 ,
 .Xr httpserv 1 ,
-.Xr ipconfig 1
+.Xr ipconfig 1 ,
+.Xr sshd 1

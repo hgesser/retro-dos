@@ -241,3 +241,19 @@ struct service_info {
     char     args[SERVICE_ARGS];
 };
 // Function 128h: for which port has this program been started? 0 = it is no service
+
+// The session on core 0, for a program on the second core that shows it to somebody else.
+// Function 129h tells what the screen shows: x0 = pointer
+struct session_screen {
+    uint16_t cells[30 * 80];    // as with function 102h
+    uint32_t unicode[256];      // the most similar character for a terminal. Programs can
+                                // change the images of characters
+    uint32_t cursor;            // row * 256 + column
+    uint32_t hidden;            // 1 = the cursor is off
+    uint32_t graphics;          // 1 = a program draws, the text cannot be seen
+    uint32_t reserved;
+};
+// Function 12Ah types characters as if they came from the keyboard: x0 = pointer, x1 =
+// count. They are the same ones that a terminal on the serial port sends, but in CP437.
+// ERR_TOO_MANY = not that many fit. With x1 = 0 it returns how many do. ERR_ACCESS = only
+// the second core can do this
