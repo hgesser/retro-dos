@@ -168,7 +168,7 @@ A port of the browser [NetSurf](https://www.netsurf-browser.org/) is planned, in
 |---|---|---|
 | 1 | graphics with all pixels of the monitor, mouse (`paint`) | works on the Pi 500 |
 | 2 | NetSurf shows a local page with CSS and tables | works on the Pi 500 |
-| 3 | images: PNG, JPEG, GIF, WebP, BMP, ICO, simple SVG | works in QEMU, not tested on a Pi yet |
+| 3 | images: PNG, JPEG, GIF, WebP, BMP, ICO, simple SVG | works on the Pi 500 |
 | 4 | pages from the network, links and forms | |
 | 5 | fonts, bookmarks, downloads | |
 

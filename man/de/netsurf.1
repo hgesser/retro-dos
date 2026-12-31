@@ -12,14 +12,15 @@
 .Op Ar datei
 .Sh BESCHREIBUNG
 .Nm
-zeigt Webseiten mit CSS und Tabellen auf dem großen Bildschirm.
+zeigt Webseiten mit CSS, Tabellen und Bildern auf dem großen Bildschirm.
 Bisher kann es nur lokale Dateien öffnen.
 Ohne
 .Ar datei
 zeigt es eine Startseite.
 Die
 .Ar datei
-kann auch ein Verzeichnis sein.
+kann auch ein Verzeichnis oder ein einzelnes Bild sein.
+Es kennt PNG, JPEG, GIF, WebP, BMP, ICO und einfache Zeichnungen in SVG.
 .Sh OPTIONEN
 .Bl -tag -width "-w breite -h höhe"
 .It Fl w Ar breite Fl h Ar höhe
@@ -54,9 +55,10 @@ Einstellungen, wenn du welche brauchst.
 .El
 .Sh BEISPIELE
 .Dl netsurf seite.htm
+.Dl netsurf foto.jpg
 .Dl netsurf a:\e
 .Sh GRENZEN
-Seiten aus dem Netzwerk, Bilder und JavaScript gibt es noch nicht.
+Seiten aus dem Netzwerk und JavaScript gibt es noch nicht.
 Um eine Seite herunterzuladen, nimm
 .Xr wget 1 .
 .Sh SIEHE AUCH

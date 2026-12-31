@@ -176,7 +176,7 @@ Stufen:
 |---|---|---|
 | 1 | Grafik mit allen Pixeln des Monitors, Maus (`paint`) | läuft auf dem Pi 500 |
 | 2 | NetSurf zeigt eine lokale Seite mit CSS und Tabellen | läuft auf dem Pi 500 |
-| 3 | Bilder: PNG, JPEG, GIF, WebP, BMP, ICO, einfache SVG | läuft in QEMU, auf dem Pi noch nicht getestet |
+| 3 | Bilder: PNG, JPEG, GIF, WebP, BMP, ICO, einfache SVG | läuft auf dem Pi 500 |
 | 4 | Seiten aus dem Netz, Links und Formulare | |
 | 5 | Schriften, Lesezeichen, Downloads | |
 

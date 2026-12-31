@@ -15,14 +15,15 @@
 # DESCRIPTION
 
 **netsurf**
-shows web pages with CSS and tables on the large screen.
+shows web pages with CSS, tables and pictures on the large screen.
 So far it can only open local files.
 Without a
 *file*
 it shows a start page.
 The
 *file*
-can also be a directory.
+can also be a directory or a single picture.
+It knows PNG, JPEG, GIF, WebP, BMP, ICO and simple drawings in SVG.
 
 # OPTIONS
 
@@ -76,11 +77,13 @@ Ctrl-Q
 
 	netsurf page.htm
 
+	netsurf photo.jpg
+
 	netsurf a:\
 
 # LIMITATIONS
 
-There are no pages from the network, no pictures and no JavaScript yet.
+There are no pages from the network and no JavaScript yet.
 To download a page, use
 [wget](wget.md).
 

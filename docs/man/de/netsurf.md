@@ -15,14 +15,15 @@
 # BESCHREIBUNG
 
 **netsurf**
-zeigt Webseiten mit CSS und Tabellen auf dem großen Bildschirm.
+zeigt Webseiten mit CSS, Tabellen und Bildern auf dem großen Bildschirm.
 Bisher kann es nur lokale Dateien öffnen.
 Ohne
 *datei*
 zeigt es eine Startseite.
 Die
 *datei*
-kann auch ein Verzeichnis sein.
+kann auch ein Verzeichnis oder ein einzelnes Bild sein.
+Es kennt PNG, JPEG, GIF, WebP, BMP, ICO und einfache Zeichnungen in SVG.
 
 # OPTIONEN
 
@@ -75,11 +76,13 @@ Strg-Q
 
 	netsurf seite.htm
 
+	netsurf foto.jpg
+
 	netsurf a:\
 
 # GRENZEN
 
-Seiten aus dem Netzwerk, Bilder und JavaScript gibt es noch nicht.
+Seiten aus dem Netzwerk und JavaScript gibt es noch nicht.
 Um eine Seite herunterzuladen, nimm
 [wget](wget.md).
 
