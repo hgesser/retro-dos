@@ -1,3 +1,4 @@
+/* Changed for Retro-DOS in December 2026, see README.md */
 /* ------------- popdown.c ----------- */
 
 #include "dfpcomp.h"
@@ -268,7 +269,7 @@ static BOOL KeyboardMsg(WINDOW wnd, PARAM p1, PARAM p2)
             while (pd->SelectionTitle != NULL)    {
                 char *cp = strchr(pd->SelectionTitle,
                                 SHORTCUTCHAR);
-                int sc = tolower(*(cp+1));
+                int sc = cp ? tolower(*(cp+1)) : 0;    /* separators have none */
                 if ((cp && sc == c) ||
                     (a && sc == a) ||
                     (pd->Accelerator == c))

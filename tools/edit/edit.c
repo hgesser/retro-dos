@@ -421,7 +421,7 @@ static void SelectFile(WINDOW wnd)
 
         while (wnd1 != NULL)
             {
-	    if (stricmp(FileName, wnd1->extension) == 0)
+	    if (wnd1->extension != NULL && stricmp(FileName, wnd1->extension) == 0)
                 {
 		SendMessage(wnd1, SETFOCUS, TRUE, 0);
 		SendMessage(wnd1, RESTORE, 0, 0);
@@ -1048,7 +1048,8 @@ static void FixTabMenu(void)
 		cp = strchr(cp, '(');
 		if (cp != NULL) {
 			*(cp+1) = (cfg.Tabs>1) ? (cfg.Tabs + '0') : '-';
-			if (GetClass(inFocus) == POPDOWNMENU)
+			/* at the start no window has the focus yet */
+			if (inFocus != NULL && GetClass(inFocus) == POPDOWNMENU)
 				SendMessage(inFocus, PAINT, 0, 0);
 		}
 	}

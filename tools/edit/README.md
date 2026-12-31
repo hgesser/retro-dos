@@ -22,6 +22,9 @@ Changed files have a note at the beginning, most changes are inside
 - The help file is read with fixed number sizes, because `int` used to have
   16 bits.
 - An access before the start of the text in `editbox.c` is fixed.
+- Accesses through empty pointers are fixed in `edit.c`, `msgbox.c` and `popdown.c`,
+  and one before the start of a table in `search.c`. In DOS they went unnoticed, but
+  on the Raspberry Pi 5 and 500 nothing is at address 0, so the program ended there.
 - There is no mouse, no sound and no switching of the number of lines.
 
 ## Files

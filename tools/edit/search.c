@@ -132,7 +132,8 @@ again:
                 wnd->wleft = wnd->CurrCol;
             }
 
-            wnd->wtop = min(max(wnd->CurrLine - 7, 0), wnd->wlines - ClientHeight(wnd));
+            /* never negative, the text can be shorter than the window */
+            wnd->wtop = max(min(wnd->CurrLine - 7, wnd->wlines - ClientHeight(wnd)), 0);
             wnd->WndRow = wnd->CurrLine - wnd->wtop;
 
             SendMessage(wnd, PAINT, 0, 0);
