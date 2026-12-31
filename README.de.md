@@ -92,6 +92,11 @@ Die Meldungen sind englisch. Nach `set LANG=de` sind sie deutsch, und auch Datum
 Zahlen und die Tasten für Ja und Nein richten sich danach. Damit das so bleibt,
 in `autoexec.bat` das `rem` vor dieser Zeile entfernen.
 
+COMMAND.COM sucht `autoexec.bat` beim Start auf C:, dann auf D: und so weiter und führt
+die erste aus, die es findet, sonst die auf A:. Laufwerk A: vergisst Änderungen, deine
+eigene gehört also auf ein anderes: `copy a:\autoexec.bat d:\`, dann
+`edit d:\autoexec.bat`. Welche gelaufen ist, zeigt `dmesg -f system`.
+
 COMMAND.COM, `nc` und unsere eigenen Programme können beide Sprachen. Meldungen
 beim Start, `edit`, `gwbasic` und `file` sind immer englisch. Der Kernel zeigt
 seine Meldungen, bevor eine Sprache eingestellt ist.

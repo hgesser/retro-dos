@@ -29,7 +29,7 @@ zeigt er die Einstellung, mit einem einzelnen Semikolon löscht er sie.
 Die Einstellung steht in der Variablen
 `PATH`.
 Damit sie bleibt, schreibe den Befehl in
-*a:&#92;autoexec.bat*.
+*autoexec.bat*.
 
 # BEISPIELE
 

@@ -21,7 +21,10 @@ oder
 [gwbasic](gwbasic.md).
 In einer Batch-Datei endet sie zusammen mit COMMAND.COM.
 
-Hat kein anderes Programm COMMAND.COM gestartet, startet Retro-DOS es neu.
+Das erste COMMAND.COM, das Retro-DOS selbst startet, lässt sich nicht verlassen.
+Dort beendet
+**exit**
+nur eine Batch-Datei, und alle Variablen bleiben erhalten.
 
 # SIEHE AUCH
 

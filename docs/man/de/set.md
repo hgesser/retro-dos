@@ -70,7 +70,7 @@ Diese haben in Retro-DOS eine Bedeutung:
 > den Programmen meldet.
 
 Soll eine Variable bei jedem Start gelten, schreibe den Befehl in
-*a:&#92;autoexec.bat*.
+*autoexec.bat*.
 
 # BEISPIELE
 

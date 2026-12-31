@@ -40,8 +40,8 @@ A:\>¦i‹dir›
  Directory of A:\
 
 2026-12-31  18:19          <DIR>  dos
-2026-12-31  18:19            334  autoexec.bat
-        1 file(s)                    334 bytes
+2026-12-31  18:19            477  autoexec.bat
+        1 file(s)                    477 bytes
         1 directory(ies)      39,579,648 bytes free
 \end{screen}
 \cmd{dir} shows the files of a directory. Here there is one directory, \file{dos}, and one file, \file{autoexec.bat}. Most commands
@@ -171,22 +171,33 @@ If you prefer working with two windows, use the file manager \prog{nc}.
 \screenshot{prompt-en}{The command line after \code{dir} and \code{df -h}}
 
 \section{Making Settings Permanent}\label{sec:permanent}
-At startup \RD{} runs the commands in \file{a:\autoexec.bat}. It already contains the lines for the language and the keyboard, but
-with \code{rem} in front, which switches them off. You have to change them in the file \file{disk.img} on the card, because drive A:
-itself forgets changes. This is done on another computer:
+At startup \RD{} runs the commands in a file named \file{autoexec.bat}. It looks for this file first on C:, then on D: and so on, and
+takes the first one that it finds. Only if there is none, it takes the one on drive A:, and A: forgets changes. So create your own one on
+the card:
+\begin{screen}
+A:\>¦i‹copy autoexec.bat c:\›
+        1 file(s) copied
+A:\>¦i‹edit c:\autoexec.bat›
+\end{screen}
+It already contains the lines for the language and the keyboard, but with \code{rem} in front, which switches them off. Remove it in front
+of \code{keyb gr} and replace \code{gr} by your layout. For German messages, do the same with \code{set LANG=de}. Save, then switch the
+Pi off and on again. If you start from a USB stick, use the letter that it gets instead of C:, usually D:. \cmd{dmesg -f system} shows
+which file was used at startup.
+\begin{tip}
+Section~\ref{sec:startbat} shows what else belongs in this file.
+\end{tip}
+
+\subsection*{Changing Files on Drive A:}\label{sec:diskimg}
+At every start, drive A: is created again from the file \file{disk.img} on the card. To change something there permanently, for example to add
+programs of your own, use another computer:
 \begin{enumerate}
 \item Switch off the Pi and put the card into the computer. Make a copy of \file{disk.img} in case something goes wrong.
 \item Mount \file{disk.img} as a drive. On macOS a double click is enough. On Linux use
   \cmd{sudo mount -o loop,offset=1048576 disk.img /mnt}. Windows needs a program for this, for example OSFMount, which must not
   open the image as read-only.
-\item Open \file{autoexec.bat} in a simple text editor and remove the \code{rem} in front of \code{keyb gr}. Replace \code{gr} by
-  your layout. For German messages, do the same with \code{set LANG=de}.
-\item Save, eject first the drive from \file{disk.img} and then the card.
+\item Change the files, for example the time zone in \file{\dos\etc\TZ}.
+\item Eject first the drive from \file{disk.img} and then the card.
 \end{enumerate}
-In the same way you can change the files in \file{\dos\etc}, for example the time zone in \file{TZ}, or add programs of your own.
-\begin{tip}
-Section~\ref{sec:startbat} shows how to change \file{disk.img} only once and then keep all settings in a file on drive C:.
-\end{tip}
 
 \section{Switching Off}
 There is no command to shut down. Wait until the prompt is back, then switch off. \RD{} does not hold back any data that would

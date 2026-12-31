@@ -8,11 +8,16 @@
 .Nd the command interpreter of Retro-DOS
 .Sh SYNOPSIS
 .Nm
-.Op Cm /c Ar command
+.Op Cm /c Ar command | Cm /p Op Cm /d
 .Sh DESCRIPTION
 COMMAND.COM reads commands from the keyboard or from a batch file and runs them.
 It starts together with Retro-DOS and first runs
-.Pa a:\eautoexec.bat .
+.Pa autoexec.bat .
+It looks for this file in the root directories of all drives, beginning with C:, and
+takes the first one that it finds.
+Only if there is none, it takes the one on A:, which forgets changes.
+.Xr dmesg 1
+shows which one it was.
 .Pp
 Some commands are part of COMMAND.COM:
 .Xr call 1 ,
@@ -100,6 +105,16 @@ Run only this command and then quit.
 Here
 .Ql %NAME%
 works, too.
+.It Cm /p
+Run
+.Pa autoexec.bat
+and stay forever,
+.Xr exit 1
+does not end this COMMAND.COM.
+Retro-DOS starts the first one in this way.
+.It Cm /p /d
+The same without
+.Pa autoexec.bat .
 .El
 .Sh KEYS
 .Bl -tag -width "Backspace, Del"
@@ -124,14 +139,19 @@ Clear the line.
 Cancel a command or program.
 .El
 .Sh FILES
-.Bl -tag -width "a:\eautoexec.bat"
+.Bl -tag -width "c:\eautoexec.bat"
+.It Pa c:\eautoexec.bat
+Commands that run at startup, also on D: and so on.
 .It Pa a:\eautoexec.bat
-Commands that run at startup.
+The same if no other drive has this file.
 .El
 .Sh EXAMPLES
 .Dl dir a:\edos \&| sort > list.txt
 .Dl command /c dir c:\e
+.Dl copy a:\eautoexec.bat d:\e
 .Sh SEE ALSO
+.Xr dmesg 1 ,
+.Xr exit 1 ,
 .Xr if 1 ,
 .Xr man 1 ,
 .Xr path 1 ,

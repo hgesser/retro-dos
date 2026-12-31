@@ -601,6 +601,10 @@ void bdos(struct frame *f)
         case 0x12A:         // type these characters: x0 = pointer, x1 = count
             f->x[0] = (uint64_t)share_type((const char *)f->x[0], f->x[1]);
             break;
+        case 0x12B:         // write a message for dmesg: x0 = subsystem, x1 = text
+            log_text(LOG_NOTICE, (const char *)f->x[0], (const char *)f->x[1]);
+            f->x[0] = 0;
+            break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;
     }

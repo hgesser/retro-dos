@@ -69,7 +69,7 @@ These have a meaning in Retro-DOS:
 > reports to programs.
 
 To set a variable at every start, write the command to
-*a:&#92;autoexec.bat*.
+*autoexec.bat*.
 
 # EXAMPLES
 

@@ -46,8 +46,8 @@ A:\>¦i‹dir›
  Verzeichnis von A:\
 
 31.12.2026  18:19          <DIR>  dos
-31.12.2026  18:19            334  autoexec.bat
-        1 Datei(en)                  334 Byte
+31.12.2026  18:19            477  autoexec.bat
+        1 Datei(en)                  477 Byte
         1 Verzeichnis(se)     39.579.648 Byte frei
 \end{screen}
 \cmd{dir} zeigt die Dateien eines Verzeichnisses. Hier gibt es ein Verzeichnis, \file{dos}, und eine
@@ -185,26 +185,34 @@ Wer lieber mit zwei Fenstern arbeitet, benutzt den Dateimanager \prog{nc}.
 \screenshot{prompt-de}{Die Kommandozeile nach \code{dir} und \code{df -h}}
 
 \section{Einstellungen dauerhaft machen}\label{sec:permanent}
-Beim Start führt \RD{} die Befehle in \file{a:\autoexec.bat} aus. Sie enthält schon die Zeilen für
-Sprache und Tastatur, aber mit \code{rem} davor, das sie abschaltet. Ändern musst du sie in der Datei
-\file{disk.img} auf der Karte, denn Laufwerk A: selbst vergisst Änderungen. Das geht an
-einem anderen Computer:
+Beim Start führt \RD{} die Befehle in einer Datei namens \file{autoexec.bat} aus. Es sucht sie zuerst auf C:, dann auf
+D: und so weiter und nimmt die erste, die es findet. Nur wenn es keine gibt, nimmt es die auf Laufwerk A:, und A:
+vergisst Änderungen. Lege dir also auf der Karte eine eigene an:
+\begin{screen}
+A:\>¦i‹copy autoexec.bat c:\›
+        1 Datei(en) kopiert
+A:\>¦i‹edit c:\autoexec.bat›
+\end{screen}
+Sie enthält schon die Zeilen für Sprache und Tastatur, aber mit \code{rem} davor, das sie abschaltet. Entferne es vor
+\code{set LANG=de} und \code{keyb gr}, speichere, und schalte den Pi aus und wieder ein. Startest du von einem USB-Stick,
+nimm statt C: den Buchstaben, den er dabei bekommt, meistens D:. Welche Datei beim Start an der Reihe war, zeigt
+\cmd{dmesg -f system}.
+\begin{tip}
+Abschnitt~\ref{sec:startbat} zeigt, was sonst noch in diese Datei gehört.
+\end{tip}
+
+\subsection*{Dateien auf Laufwerk A: ändern}\label{sec:diskimg}
+Laufwerk A: entsteht bei jedem Start neu aus der Datei \file{disk.img} auf der Karte. Willst du dort etwas dauerhaft
+ändern, zum Beispiel eigene Programme ergänzen, geht das an einem anderen Computer:
 \begin{enumerate}
 \item Schalte den Pi aus und stecke die Karte in den Computer. Mache eine Kopie von
   \file{disk.img}, falls etwas schiefgeht.
 \item Binde \file{disk.img} als Laufwerk ein. Unter macOS genügt ein Doppelklick. Unter Linux geht es
   mit \cmd{sudo mount -o loop,offset=1048576 disk.img /mnt}. Windows braucht ein Programm
   dafür, zum Beispiel OSFMount, und darf das Image nicht schreibgeschützt öffnen.
-\item Öffne \file{autoexec.bat} mit einem einfachen Texteditor und entferne das \code{rem} vor
-  \code{set LANG=de} und \code{keyb gr}.
-\item Speichere, wirf zuerst das Laufwerk aus \file{disk.img} aus und dann die Karte.
+\item Ändere die Dateien, zum Beispiel die Zeitzone in \file{\dos\etc\TZ}.
+\item Wirf zuerst das Laufwerk aus \file{disk.img} aus und dann die Karte.
 \end{enumerate}
-Genauso kannst du die Dateien in \file{\dos\etc} ändern, zum Beispiel die Zeitzone in \file{TZ}, oder
-eigene Programme ergänzen.
-\begin{tip}
-Abschnitt~\ref{sec:startbat} zeigt, wie du \file{disk.img} nur einmal ändern musst und danach alles in einer Datei auf
-Laufwerk C: einstellst.
-\end{tip}
 
 \section{Ausschalten}
 Einen Befehl zum Herunterfahren gibt es nicht. Warte, bis der Prompt wieder da ist, und schalte

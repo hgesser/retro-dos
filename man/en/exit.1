@@ -17,6 +17,9 @@ or
 .Xr gwbasic 1 .
 In a batch file it ends the batch file together with COMMAND.COM.
 .Pp
-If no other program started COMMAND.COM, Retro-DOS starts it again.
+The first COMMAND.COM, which Retro-DOS starts itself, cannot be left.
+There
+.Nm
+only ends a batch file, and all variables stay as they are.
 .Sh SEE ALSO
 .Xr command 1

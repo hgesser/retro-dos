@@ -142,12 +142,12 @@ C:\>¦i‹md etc›
 C:\>¦i‹copy a:\dos\etc\hosts etc›
 C:\>¦i‹edit etc\hosts›
 \end{screen}
-Then add the matching line to \file{c:\start.bat}:
+Then add the matching line to \file{c:\autoexec.bat}:
 \begin{screen}
 if exist c:\etc\hosts type c:\etc\hosts > a:\dos\etc\hosts
 \end{screen}
-Section~\ref{sec:startbat} shows how to set up \file{start.bat}. Or change the files directly in \file{disk.img}, see
-section~\ref{sec:permanent}.
+Section~\ref{sec:startbat} shows how to create this file. Or change the files directly in \file{disk.img}, see
+page~\pageref{sec:diskimg}.
 
 \section{What Is Encrypted?}
 Not every program protects what it transfers:

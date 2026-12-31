@@ -111,10 +111,12 @@ void main (void) {
     kernel_lock();                  // programs run without it
     cores_start();
 
-    const char *args = "/p";        // autoexec.bat only the first time
+    // COMMAND.COM stays forever, so it only gets here again after a crash. Then without
+    // autoexec.bat, which may be the reason
+    const char *args = "/p";
     for (;;) {
         exec("a:\\dos\\command.com", args, 0);
-        args = "";
+        args = "/p /d";
         print("\r\nProgram ended, code "); print_hex(exec_code()); print("\r\n");
     }
 }

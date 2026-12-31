@@ -145,31 +145,30 @@ Fertig.
 \end{itemize}
 
 \section{Beispiel: eigene Einstellungen bei jedem Start}\label{sec:startbat}
-\index{start.bat@\code{start.bat}}
-Beim Start führt \RD{} \file{a:\autoexec.bat} aus, aber Laufwerk A: vergisst jede Änderung. Du musst sie also in
-\file{disk.img} ändern, wie in Abschnitt~\ref{sec:permanent} beschrieben. Damit das nur einmal nötig ist, ergänze dort
-nach der Zeile \code{ver} diese eine:
+\index{autoexec.bat@\code{autoexec.bat}}
+Abschnitt~\ref{sec:permanent} beschreibt, wie du eine eigene \file{autoexec.bat} auf Laufwerk C: anlegst. \RD{} führt dann
+nur diese aus und nicht mehr die auf A:. Mit weiteren Einstellungen sieht sie zum Beispiel so aus:
 \begin{screen}
-if exist c:\start.bat call c:\start.bat
-\end{screen}
-Alles Weitere steht dann in \file{c:\start.bat}, und das änderst du bequem mit \prog{edit}:
-\begin{screen}
+@echo off
 set LANG=de
 keyb gr
 path a:\dos;c:\tools
+prompt $p$g
+ver
 set DOWNLOADS=c:\downloads
 set BOOKMARKS=c:\bookmarks.htm
 if exist c:\etc\hosts type c:\etc\hosts > a:\dos\etc\hosts
 if exist c:\etc\TZ type c:\etc\TZ > a:\dos\etc\TZ
+ntpdate -w 15
+if errorlevel 1 date
+if errorlevel 1 time
 \end{screen}
-Die letzten beiden Zeilen holen Einstellungen für das Netzwerk von C:, mehr dazu in Kapitel~\ref{ch:network}. Sie
+Die Zeilen mit \file{c:\etc} holen Einstellungen für das Netzwerk von C:, mehr dazu in Kapitel~\ref{ch:network}. Sie
 benutzen \prog{type} mit einer Umleitung statt \prog{copy}, weil \code{copy} vor dem Überschreiben nachfragt und der
-Start dann stehen bliebe.
-
-Startest du von einem USB-Stick, nimm statt C: den Buchstaben, den er dabei bekommt, meistens D:.
+Start dann stehen bliebe. Die letzten drei stellen die Uhr, siehe \prog{ntpdate}.
 \begin{note}
-Das Image einer neuen Version enthält wieder die ursprüngliche \file{autoexec.bat}. Sichere \file{start.bat} vorher, und
-trage die Zeile danach neu ein.
+Sichere \file{c:\autoexec.bat}, bevor du das Image einer neuen Version auf die Karte schreibst, denn das löscht die ganze Karte.
+Hält ein Fehler in der Datei den Start auf, brich mit \key{Strg}+\key{C} ab.
 \end{note}
 
 \section{Wenn etwas nicht klappt}

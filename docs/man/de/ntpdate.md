@@ -38,7 +38,7 @@ ist die Zeit in Deutschland mit Sommerzeit,
 `UTC0`
 ist die Weltzeit.
 
-*a:&#92;autoexec.bat*
+*autoexec.bat*
 ruft
 **ntpdate**
 beim Start auf.

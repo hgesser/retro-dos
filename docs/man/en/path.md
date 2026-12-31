@@ -29,7 +29,7 @@ it shows the current setting, and with a single semicolon it deletes it.
 The setting is in the variable
 `PATH`.
 To keep it, write the command to
-*a:&#92;autoexec.bat*.
+*autoexec.bat*.
 
 # EXAMPLES
 

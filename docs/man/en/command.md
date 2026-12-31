@@ -9,13 +9,18 @@
 # SYNOPSIS
 
 **command**
-\[**/c**&nbsp;*command*]
+\[**/c**&nbsp;*command*&nbsp;|&nbsp;**/p**&nbsp;\[**/d**]]
 
 # DESCRIPTION
 
 COMMAND.COM reads commands from the keyboard or from a batch file and runs them.
 It starts together with Retro-DOS and first runs
-*a:&#92;autoexec.bat*.
+*autoexec.bat*.
+It looks for this file in the root directories of all drives, beginning with C:, and
+takes the first one that it finds.
+Only if there is none, it takes the one on A:, which forgets changes.
+[dmesg](dmesg.md)
+shows which one it was.
 
 Some commands are part of COMMAND.COM:
 [call](call.md),
@@ -118,6 +123,20 @@ These are replaced before a line is executed:
 > `%NAME%`
 > works, too.
 
+**/p**
+
+> Run
+> *autoexec.bat*
+> and stay forever,
+> [exit](exit.md)
+> does not end this COMMAND.COM.
+> Retro-DOS starts the first one in this way.
+
+**/p /d**
+
+> The same without
+> *autoexec.bat*.
+
 # KEYS
 
 Left, Right
@@ -155,9 +174,13 @@ Ctrl-C
 
 # FILES
 
+*c:&#92;autoexec.bat*
+
+> Commands that run at startup, also on D: and so on.
+
 *a:&#92;autoexec.bat*
 
-> Commands that run at startup.
+> The same if no other drive has this file.
 
 # EXAMPLES
 
@@ -165,8 +188,12 @@ Ctrl-C
 
 	command /c dir c:\
 
+	copy a:\autoexec.bat d:\
+
 # SEE ALSO
 
+[dmesg](dmesg.md),
+[exit](exit.md),
 [if](if.md),
 [man](man.md),
 [path](path.md),

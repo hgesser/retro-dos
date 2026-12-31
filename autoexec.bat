@@ -1,5 +1,6 @@
 @echo off
-rem Retro-DOS: runs at startup
+rem Retro-DOS: runs at startup, unless there is an autoexec.bat on C: or a later drive.
+rem Drive A: forgets changes, so copy this file to another drive and change it there
 rem Messages in German: remove "rem" from the next line
 rem set LANG=de
 rem Layout of USB keyboards: us, uk, gr or fr, see "man keyb"

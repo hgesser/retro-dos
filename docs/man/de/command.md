@@ -9,15 +9,20 @@
 # ÜBERSICHT
 
 **command**
-\[**/c** *befehl*]
+\[**/c** *befehl* | **/p** \[**/d**]]
 
 # BESCHREIBUNG
 
 COMMAND.COM liest Befehle von der Tastatur oder aus einer Batch-Datei und führt
 sie aus.
 Es startet zusammen mit Retro-DOS und führt zuerst
-*a:&#92;autoexec.bat*
+*autoexec.bat*
 aus.
+Es sucht diese Datei im Hauptverzeichnis aller Laufwerke, beginnend mit C:, und nimmt
+die erste, die es findet.
+Nur wenn es keine gibt, nimmt es die von A:, das Änderungen vergisst.
+[dmesg](dmesg.md)
+zeigt, welche es war.
 
 Einige Befehle sind Teil von COMMAND.COM:
 [call](call.md),
@@ -119,6 +124,19 @@ Vor dem Ausführen einer Zeile wird das ersetzt:
 > Auch hier geht
 > `%NAME%`.
 
+**/p**
+
+> *autoexec.bat*
+> ausführen und für immer bleiben,
+> [exit](exit.md)
+> beendet dieses COMMAND.COM nicht.
+> So startet Retro-DOS das erste.
+
+**/p /d**
+
+> Dasselbe ohne
+> *autoexec.bat*.
+
 # TASTEN
 
 Links, Rechts
@@ -156,9 +174,13 @@ Strg-C
 
 # DATEIEN
 
+*c:&#92;autoexec.bat*
+
+> Befehle, die beim Start ausgeführt werden, auch auf D: und so weiter.
+
 *a:&#92;autoexec.bat*
 
-> Befehle, die beim Start ausgeführt werden.
+> Dasselbe, wenn kein anderes Laufwerk diese Datei hat.
 
 # BEISPIELE
 
@@ -166,8 +188,12 @@ Strg-C
 
 	command /c dir c:\
 
+	copy a:\autoexec.bat d:\
+
 # SIEHE AUCH
 
+[dmesg](dmesg.md),
+[exit](exit.md),
 [if](if.md),
 [man](man.md),
 [path](path.md),

@@ -143,28 +143,29 @@ Done.
 \end{itemize}
 
 \section{Example: Your Own Settings at Every Start}\label{sec:startbat}
-\index{start.bat@\code{start.bat}}
-At startup \RD{} runs \file{a:\autoexec.bat}, but drive A: forgets every change. So you have to change it in \file{disk.img},
-as described in section~\ref{sec:permanent}. To do this only once, add this line there after the line \code{ver}:
+\index{autoexec.bat@\code{autoexec.bat}}
+Section~\ref{sec:permanent} describes how to create your own \file{autoexec.bat} on drive C:. \RD{} then only runs this one and no longer
+the one on A:. With more settings it can look like this:
 \begin{screen}
-if exist c:\start.bat call c:\start.bat
-\end{screen}
-Everything else then goes into \file{c:\start.bat}, which you can easily change with \prog{edit}:
-\begin{screen}
+@echo off
 keyb uk
 path a:\dos;c:\tools
+prompt $p$g
+ver
 set DOWNLOADS=c:\downloads
 set BOOKMARKS=c:\bookmarks.htm
 if exist c:\etc\hosts type c:\etc\hosts > a:\dos\etc\hosts
 if exist c:\etc\TZ type c:\etc\TZ > a:\dos\etc\TZ
+ntpdate -w 15
+if errorlevel 1 date
+if errorlevel 1 time
 \end{screen}
-The last two lines fetch settings for the network from C:, see chapter~\ref{ch:network}. They use \prog{type} with a
-redirection instead of \prog{copy}, because \code{copy} asks before it overwrites a file, and then the startup would stop.
-
-If you start from a USB stick, use the letter that it gets instead of C:, usually D:.
+The lines with \file{c:\etc} fetch settings for the network from C:, see chapter~\ref{ch:network}. They use \prog{type} with a
+redirection instead of \prog{copy}, because \code{copy} asks before it overwrites a file, and then the startup would stop. The last three
+set the clock, see \prog{ntpdate}.
 \begin{note}
-The image of a new version contains the original \file{autoexec.bat} again. Save \file{start.bat} first and add the line again
-afterwards.
+Save \file{c:\autoexec.bat} before you write the image of a new version to the card, because this erases the whole card. If a mistake in
+the file stops the startup, cancel it with \key{Ctrl}+\key{C}.
 \end{note}
 
 \section{If Something Goes Wrong}

@@ -50,8 +50,9 @@ If nothing appears, it has not noticed anything unusual.
   was not saved is lost then.
 \item[\code{*** Exception} appears] The program has crashed. If the prompt comes back, you can go on working. If not, switch off
   and on again.
-\item[\code{Program ended, code} appears] COMMAND.COM has ended, for example because of \prog{exit}, and is starting again.
-  \file{autoexec.bat} does not run a second time, so settings such as the path are gone. \cmd{a:\autoexec} brings them back.
+\item[\code{Program ended, code} appears] COMMAND.COM has crashed and is starting again.
+  \file{autoexec.bat} does not run a second time, so settings such as the path are gone. \cmd{c:\autoexec} or \cmd{a:\autoexec}
+  brings them back.
 \item[An old DOS program does not work] \prog{x86} does not support graphics, sound, the mouse and resident programs. If a
   program demands another version of DOS, \cmd{set DOSVER=5.0} often helps.
 \end{description}

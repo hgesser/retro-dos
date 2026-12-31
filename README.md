@@ -87,6 +87,11 @@ Messages are in English. After `set LANG=de` they are in German, and dates,
 numbers and the keys for yes and no follow, too. To make this permanent, remove
 the `rem` in front of that line in `autoexec.bat`.
 
+At startup COMMAND.COM looks for `autoexec.bat` on C:, then on D: and so on, and runs
+the first one that it finds, otherwise the one on A:. Drive A: forgets changes, so keep
+your own one on another drive: `copy a:\autoexec.bat d:\`, then `edit d:\autoexec.bat`.
+`dmesg -f system` shows which one ran.
+
 COMMAND.COM, `nc` and our own programs know both languages. Boot messages, `edit`,
 `gwbasic` and `file` are always in English. The kernel shows its messages before
 any language is set.

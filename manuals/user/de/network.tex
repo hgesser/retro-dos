@@ -146,12 +146,12 @@ C:\>¦i‹md etc›
 C:\>¦i‹copy a:\dos\etc\hosts etc›
 C:\>¦i‹edit etc\hosts›
 \end{screen}
-Dann ergänze die passende Zeile in \file{c:\start.bat}:
+Dann ergänze die passende Zeile in \file{c:\autoexec.bat}:
 \begin{screen}
 if exist c:\etc\hosts type c:\etc\hosts > a:\dos\etc\hosts
 \end{screen}
-Wie \file{start.bat} eingerichtet wird, zeigt Abschnitt~\ref{sec:startbat}. Alternativ änderst du die Dateien direkt in
-\file{disk.img}, siehe Abschnitt~\ref{sec:permanent}.
+Wie du diese Datei anlegst, zeigt Abschnitt~\ref{sec:startbat}. Alternativ änderst du die Dateien direkt in
+\file{disk.img}, siehe Seite~\pageref{sec:diskimg}.
 
 \section{Was ist verschlüsselt?}
 Nicht jedes Programm schützt, was es überträgt:

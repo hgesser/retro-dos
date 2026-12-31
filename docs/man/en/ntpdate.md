@@ -38,7 +38,7 @@ is the time in Germany with summer time,
 `UTC0`
 is the world time.
 
-*a:&#92;autoexec.bat*
+*autoexec.bat*
 calls
 **ntpdate**
 at startup.

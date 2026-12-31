@@ -61,7 +61,7 @@ Jede Tastatur hat ihre eigene Belegung.
 > Die Nummern stehen in der Liste und bei
 > [lsusb](lsusb.md).
 > Das ist der richtige Weg für
-> *a:&#92;autoexec.bat*.
+> *autoexec.bat*.
 
 Eine Belegung für alle Tastaturen ersetzt die anderen, muss also zuerst kommen.
 Auch der Empfänger einer Funkmaus kann in der Liste stehen, weil er auch mit
@@ -113,7 +113,7 @@ Mit der Leertaste oder einem zweiten ^ erscheint der Akzent selbst.
 # BEISPIELE
 
 Deutsche Tastaturen, aber eine französische von einem bestimmten Typ, in
-*a:&#92;autoexec.bat*:
+*autoexec.bat*:
 
 	keyb gr
 

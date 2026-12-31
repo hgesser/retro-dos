@@ -59,7 +59,7 @@ Every keyboard has a layout of its own.
 > The list shows these numbers, and so does
 > [lsusb](lsusb.md).
 > This is the right way for
-> *a:&#92;autoexec.bat*.
+> *autoexec.bat*.
 
 A layout for all keyboards replaces the others, so it has to come first.
 The receiver of a wireless mouse can be in the list, too, because it could also
@@ -111,7 +111,7 @@ With Space or a second ^ the accent itself appears.
 # EXAMPLES
 
 German keyboards, but a French one of a certain type, in
-*a:&#92;autoexec.bat*:
+*autoexec.bat*:
 
 	keyb gr
 

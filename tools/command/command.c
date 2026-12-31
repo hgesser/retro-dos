@@ -1423,7 +1423,7 @@ static int if_command(const char *args)
     return result != not ? run_line(rest) : 0;
 }
 
-// run a line, 1 = end COMMAND.COM
+// run a line, 1 = exit was in it
 static int execute(const char *line)
 {
     char cmd[LINE_SIZE];
@@ -1679,8 +1679,46 @@ static int run_line(const char *line)
     return end;
 }
 
-// Command interpreter: only knows the BDOS, not the BIOS. Started with /p, it
-// first runs a:\autoexec.bat, with /c only the command that follows
+// ---- Start ----
+
+// Run the first autoexec.bat from C: on. Drive A: forgets changes, so its own one only
+// counts if there is no other
+static void start_autoexec(void)
+{
+    char name[] = "C:\\autoexec.bat", text[40];
+
+    for (;;) {
+        int64_t attr = bdos_call(0x43, (uint64_t)name);
+        if (attr >= 0 && !(attr & FILE_DIR)) break;
+        if (name[0] == 'A') return;
+        name[0] = name[0] == 'Z' ? 'A' : name[0] + 1;
+    }
+    copy(text, "running ");
+    copy(text + length(text), name);
+    bdos_call2(0x12B, (uint64_t)"system", (uint64_t)text);
+    start_batch(name, "autoexec", "");
+}
+
+// Is this the option /x at the beginning of the parameters?
+static int option(const char *args, char letter)
+{
+    return args[0] == '/' && upper(args[1]) == letter && (args[2] == ' ' || args[2] == 0);
+}
+
+// exit in a COMMAND.COM that has to stay: only the batch files end
+static void stay(void)
+{
+    if (batch_count > 0) {
+        batch_count = 1;                // also all that wait because of call
+        end_batch();
+    } else {
+        out_line(_("This is the first COMMAND.COM, there is nothing to go back to"));
+    }
+}
+
+// Command interpreter: only knows the BDOS, not the BIOS. With /c it only runs the
+// command that follows. With /p it stays forever and first runs autoexec.bat, but not
+// with "/p /d"
 uint64_t dos_main(const char *args, const char *own_env)
 {
     uint8_t buf[2 + LINE_SIZE];
@@ -1692,12 +1730,12 @@ uint64_t dos_main(const char *args, const char *own_env)
     if (!get_env("PATH")) set_env("PATH", "A:\\DOS");
     if (!get_env("COMSPEC")) set_env("COMSPEC", "A:\\DOS\\COMMAND.COM");
 
-    if (equal(args, "/p")
-        && (int64_t)bdos_call(0x43, (uint64_t)"a:\\autoexec.bat") >= 0)
-        start_batch("a:\\autoexec.bat", "autoexec", "");
-
-    int once = args[0] == '/' && upper(args[1]) == 'C'
-               && (args[2] == ' ' || args[2] == 0);
+    int permanent = option(args, 'P'), once = option(args, 'C');
+    if (permanent) {
+        const char *rest = args + 2;
+        while (*rest == ' ') rest++;
+        if (!option(rest, 'D')) start_autoexec();
+    }
     if (once) {
         const char *line = args + 2;
         while (*line == ' ') line++;
@@ -1743,6 +1781,9 @@ uint64_t dos_main(const char *args, const char *own_env)
                 return 0;               // "command < file" is done
             line = (const char *)&buf[2];
         }
-        if (run_line(line)) return 0;
+        if (run_line(line)) {
+            if (!permanent) return 0;
+            stay();
+        }
     }
 }

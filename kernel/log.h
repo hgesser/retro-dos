@@ -23,6 +23,9 @@ struct log_entry {
     char     text[232];         // without a line end
 };
 
+// Function 12Bh writes a message with LOG_NOTICE: x0 = subsystem, x1 = text without a
+// line end
+
 // ---- Only in the kernel ----
 
 // Between these two, print() and the others in bios.h write into the message. The

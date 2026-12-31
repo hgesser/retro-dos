@@ -8,13 +8,18 @@
 .Nd der Kommandointerpreter von Retro-DOS
 .Sh ÜBERSICHT
 .Nm
-.Op Cm /c Ar befehl
+.Op Cm /c Ar befehl | Cm /p Op Cm /d
 .Sh BESCHREIBUNG
 COMMAND.COM liest Befehle von der Tastatur oder aus einer Batch-Datei und führt
 sie aus.
 Es startet zusammen mit Retro-DOS und führt zuerst
-.Pa a:\eautoexec.bat
+.Pa autoexec.bat
 aus.
+Es sucht diese Datei im Hauptverzeichnis aller Laufwerke, beginnend mit C:, und nimmt
+die erste, die es findet.
+Nur wenn es keine gibt, nimmt es die von A:, das Änderungen vergisst.
+.Xr dmesg 1
+zeigt, welche es war.
 .Pp
 Einige Befehle sind Teil von COMMAND.COM:
 .Xr call 1 ,
@@ -101,6 +106,15 @@ Ein einzelnes Prozentzeichen.
 Nur diesen Befehl ausführen und dann beenden.
 Auch hier geht
 .Ql %NAME% .
+.It Cm /p
+.Pa autoexec.bat
+ausführen und für immer bleiben,
+.Xr exit 1
+beendet dieses COMMAND.COM nicht.
+So startet Retro-DOS das erste.
+.It Cm /p /d
+Dasselbe ohne
+.Pa autoexec.bat .
 .El
 .Sh TASTEN
 .Bl -tag -width "Rückschritt, Entf"
@@ -125,14 +139,19 @@ Die Zeile löschen.
 Einen Befehl oder ein Programm abbrechen.
 .El
 .Sh DATEIEN
-.Bl -tag -width "a:\eautoexec.bat"
+.Bl -tag -width "c:\eautoexec.bat"
+.It Pa c:\eautoexec.bat
+Befehle, die beim Start ausgeführt werden, auch auf D: und so weiter.
 .It Pa a:\eautoexec.bat
-Befehle, die beim Start ausgeführt werden.
+Dasselbe, wenn kein anderes Laufwerk diese Datei hat.
 .El
 .Sh BEISPIELE
 .Dl dir a:\edos \&| sort > liste.txt
 .Dl command /c dir c:\e
+.Dl copy a:\eautoexec.bat d:\e
 .Sh SIEHE AUCH
+.Xr dmesg 1 ,
+.Xr exit 1 ,
 .Xr if 1 ,
 .Xr man 1 ,
 .Xr path 1 ,
