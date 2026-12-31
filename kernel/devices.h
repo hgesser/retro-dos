@@ -189,3 +189,18 @@ struct drive_place {
     uint32_t slot;              // slot of a card reader, 0 = none
     uint32_t partition;         // 0 = medium without partitions
 };
+
+// The second core of the processor. A program there has no screen and no keyboard. What it
+// prints becomes messages of the kernel, see log.h.
+// Function 123h starts one and does not wait: x0 = name, x1 = parameters, x2 = environment,
+// 0 = that of the caller. ERR_ACCESS = another one is still running, ERR_NOT_FOUND =
+// no such file or no second core.
+// Function 124h tells about it: x0 = number of the core, always 1 so far, x1 = pointer.
+// Function 125h asks it to end, x0 = number of the core. That has the same effect as
+// Ctrl-C, so it only ends when it calls a function of the BDOS
+struct core_info {
+    uint32_t running;           // 1 = a program is running or about to start
+    uint32_t reserved;
+    int64_t  code;              // exit code of the last one, or ERR_... if it did not start
+    char     program[260];      // with its path, also of the last one
+};

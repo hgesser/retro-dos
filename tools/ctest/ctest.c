@@ -3,10 +3,13 @@
 // ctest.c: tests the C library and shows what the program receives. An ordinary
 // C program with main(argc, argv)
 
+#include <bdos.h>
 #include <ctype.h>
+#include <dir.h>
 #include <errno.h>
 #include <io.h>
 #include <math.h>
+#include <netname.h>
 #include <nls.h>
 #include <process.h>
 #include <setjmp.h>
@@ -375,8 +378,103 @@ static void test_languages(void)
     setenv("LANG", before, 1);
 }
 
+// ---- Two cores ----
+
+#define ROUNDS 40
+
+// Work with memory, files, directories and numbers with a decimal point, and look whether
+// everything stays as it was. Two programs do this at the same time, each with its own
+// file and directory. Returns the number of errors
+static int work(int who)
+{
+    char dir[16], name[16], path[80];
+    int errors = 0;
+    sprintf(dir, "ctest%d.dir", who);
+    sprintf(name, "ctest%d.tmp", who);
+    mkdir(dir);
+    if (chdir(dir) != 0) return 1000;
+    for (int round = 0; round < ROUNDS; round++) {
+        size_t size = 3000 + 777 * ((round + who) % 9);
+        uint8_t *a = malloc(size), *b = malloc(size);
+        double sum = 0;
+        if (!a || !b) return 1000;
+        for (size_t i = 0; i < size; i++) a[i] = i * 7 + round * 13 + who * 101;
+        for (int i = 1; i < 20000; i++) sum += 1.0 / i * who;
+        errors += fabs(sum - who * 10.480678217) > 0.0001;
+
+        FILE *f = fopen(name, "wb");
+        if (!f || fwrite(a, 1, size, f) != size) errors++;
+        if (f) errors += fclose(f) != 0;
+        f = fopen(name, "rb");
+        if (!f || fread(b, 1, size, f) != size || memcmp(a, b, size) != 0) errors++;
+        if (f) fclose(f);
+        if (!getcwd(path, sizeof path) || !strstr(path, dir)) errors++;
+        errors += remove(name) != 0;
+        free(a);
+        free(b);
+    }
+    chdir("..");
+    errors += rmdir(dir) != 0;
+    return errors;
+}
+
+static uint64_t calculate(void)         // returns microseconds
+{
+    static volatile uint32_t result;
+    uint64_t start = net_micros();
+    uint32_t x = 1;
+    for (int i = 0; i < 50000000; i++) x = x * 1664525 + 1013904223;
+    result = x;
+    (void)result;
+    return net_micros() - start;
+}
+
+static void test_cores(const char *program)
+{
+    struct core_info info;
+    if ((int64_t)bdos_call2(0x124, 1, (uint64_t)&info) != 0) {
+        check(0, "second core");
+        return;
+    }
+    if (info.running) {
+        printf("The second core is busy, no test\n");
+        return;
+    }
+    printf("Testing with two cores ...\n");
+    uint64_t alone = calculate();
+    int64_t result = bdos_call3(0x123, (uint64_t)program, (uint64_t)"/core", 0);
+    check(result == 0, "start a program on the second core");
+    if (result != 0) return;
+    check((int64_t)bdos_call3(0x123, (uint64_t)program, (uint64_t)"/core", 0) == ERR_ACCESS,
+          "only one program there");
+    uint64_t together = calculate();
+    check(work(1) == 0, "files and memory on the first core");
+    do bdos_call2(0x124, 1, (uint64_t)&info);
+    while (info.running);
+    check(info.code == 0, "files and memory on the second core");
+    printf("Calculating alone: %d ms, while the other core works: %d ms\n",
+           (int)(alone / 1000), (int)(together / 1000));
+
+    bdos_call3(0x123, (uint64_t)program, (uint64_t)"/wait", 0);
+    bdos_call(0x125, 1);
+    do bdos_call2(0x124, 1, (uint64_t)&info);
+    while (info.running);
+    check(info.code == EXIT_BREAK, "end a program on the second core");
+}
+
 int main(int argc, char **argv)
 {
+    if (argc > 1 && strcmp(argv[1], "/core") == 0) {        // see test_cores()
+        int errors = 0;
+        for (int i = 0; i < 3; i++) {
+            calculate();
+            errors += work(2);
+        }
+        printf("%d errors on the second core\n", errors);
+        return errors != 0;
+    }
+    if (argc > 1 && strcmp(argv[1], "/wait") == 0)
+        for (;;) bdos_call(0x0B, 0);
     if (argc > 1 && stricmp(argv[1], "/i") == 0) {  // read input
         char line[100];
         printf("What is your name? ");
@@ -398,6 +496,7 @@ int main(int argc, char **argv)
     test_files();
     test_time();
     test_languages();
+    test_cores(argv[0]);
     printf("%d checks, %d errors\n", tests, failures);
     return failures != 0;
 }

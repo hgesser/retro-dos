@@ -10,7 +10,7 @@
 _start:
 	mrs x0, mpidr_el1
 	and x0, x0, #0xFFFF   // the Pi 4 numbers its cores in bits 0-7, the Pi 5 in
-	cbnz x0, sleep        // bits 8-15. Use only one core
+	cbnz x0, sleep        // bits 8-15. One core boots, core 1 follows at core_entry
 
     // First sign of life on the Pi 5, see early_port below: 1 = started, 2 = in
     // EL1, 3 = variables cleared. x19 = serial port, 0 = none
@@ -55,6 +55,7 @@ el1_start:
     // Set the vector table
     ldr x0, =vectors
     msr vbar_el1, x0
+    msr tpidr_el1, xzr      // the number of this core, see core.h
     isb
 
     mov w0, #'2'
@@ -83,6 +84,70 @@ clear_bss_end:
 sleep:
     wfe
     b sleep
+
+// ---- Core 1 ----
+
+// The firmware starts it here, in EL2 on all models. On the Pi 4 that happens before the
+// MMU is on, so wait for core_prepare(). Until our MMU is on, too, there is no cache
+.global core_entry
+core_entry:
+    ldr x20, =core_start
+1:  ldr x0, [x20, #24]      // ready
+    cbnz x0, 2f
+    wfe
+    b 1b
+2:  dsb sy
+
+    ldr x0, =0x30D01800     // as above for core 0
+    msr sctlr_el1, x0
+    mrs x0, CurrentEL
+    cmp x0, #(2 << 2)
+    b.ne core_el1
+    mov x0, #(1 << 31)
+    msr hcr_el2, x0
+    isb
+    msr cntvoff_el2, xzr
+    mov x0, #0x33FF
+    msr cptr_el2, x0
+    mov x0, #0x3C5
+    msr spsr_el2, x0
+    adr x0, core_el1
+    msr elr_el2, x0
+    eret
+
+core_el1:
+    ic  iallu
+    dsb nsh
+    isb
+    mov x0, #(3 << 20)
+    msr cpacr_el1, x0
+    mov x0, #2
+    msr cntkctl_el1, x0
+    ldr x0, =vectors
+    msr vbar_el1, x0
+    mov x0, #1
+    msr tpidr_el1, x0
+
+    // The tables and the caches are in use already, only switch them on here, too
+    ldp x0, x1, [x20]
+    ldr x2, [x20, #16]
+    msr mair_el1, x0
+    msr tcr_el1, x1
+    msr ttbr0_el1, x2
+    isb
+    tlbi vmalle1
+    dsb nsh
+    isb
+    mrs x0, sctlr_el1
+    mov x1, #5              // MMU and data cache
+    orr x0, x0, x1
+    msr sctlr_el1, x0
+    isb
+
+    ldr x0, =core_stack + 0x20000
+    mov sp, x0
+    bl  core_main
+    b   sleep
 
 // ---- Early messages on the Pi 5 ----
 

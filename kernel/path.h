@@ -34,9 +34,11 @@ int path_find(const char *path, struct location *l, struct fat_entry *f);
 
 // Is dir the directory top or inside it?
 int path_inside(const struct volume *v, uint32_t dir, uint32_t top);
-// Is dir the current directory of a drive or does it contain it?
+// Is dir the current directory of a drive, for any core, or does it contain it?
 int path_in_use(const struct volume *v, uint32_t dir);
 
+// Core n gets the current directories of this core
+void path_inherit(unsigned n);
 int path_change(const char *path);              // set current directory
 int path_current(int drive, char *buf);         // and get it
 int path_full(const char *path, char *buf);     // "x" -> "A:\games\x"

@@ -7,6 +7,7 @@
 #include "bios.h"
 #include "bios_common.h"
 #include "console.h"
+#include "core.h"
 #include "genet.h"
 #include "log.h"
 #include "mailbox.h"
@@ -309,7 +310,18 @@ static void memory_init(void)
     mmu_map(memory_end, 0x40000000, MMU_SCREEN);
     mmu_map(0xFC000000, 0x100000000, MMU_DEVICE);
     mmu_map(PCIE_WINDOW, PCIE_WINDOW + 0x40000000, MMU_DEVICE);
+
+    // The other cores sleep in the firmware until their number n has an address at
+    // D8h + 8 * n (cpu-release-addr in the device tree). Later the MMU protects this
+    // area. So get core 1 now, it waits at core_entry
+    asm volatile("str %0, [%1]; dsb sy; sev" : : "r"(core_entry), "r"(0xD8UL + 8 * 1)
+                 : "memory");
     mmu_start(0);
+}
+
+static int pi4_start_core(unsigned n)
+{
+    return n == 1 ? 0 : ERR_NOT_FOUND;  // it is on its way already
 }
 
 // After boot the firmware runs the processor slowly, at 600 MHz on the Pi 4,
@@ -419,5 +431,6 @@ const struct bios bios_pi4 = {
     .read_text = console_read,
     .symbol = common_symbol,
     .set_glyphs = console_set_glyphs,
-    .get_glyphs = console_get_glyphs
+    .get_glyphs = console_get_glyphs,
+    .start_core = pi4_start_core
 };

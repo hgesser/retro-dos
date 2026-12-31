@@ -46,6 +46,8 @@ struct bios {
     // Images of the characters, see console.h
     void (*set_glyphs)(unsigned first, unsigned count, const uint8_t *glyphs);
     void (*get_glyphs)(uint8_t *glyphs);
+    // Let another core begin at core_entry, 0 = OK, see core.h
+    int  (*start_core)(unsigned n);
 };
 
 // The BIOS of this model, bios_select() chooses it. That has to happen before
@@ -56,6 +58,8 @@ void bios_select(void);
 
 // Read a register that may not exist: 1 = read, 0 = not there
 int probe_read(uintptr_t address, uint32_t *value);
+// Call a function of the firmware in EL3 (SMC), ERR_NOT_FOUND = there is none
+int64_t firmware_call(uint64_t function, uint64_t x, uint64_t y, uint64_t z);
 
 // Output of the kernel, also into the messages for dmesg, see log.h. While a
 // program is running, it would disturb the screen. So with print_later(1) we collect

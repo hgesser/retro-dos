@@ -23,6 +23,8 @@ und die Variable
 `PATH`
 so, wie ein Programm sie bekommt, und prüft dann Funktionen der C-Bibliothek:
 Zahlen, Texte, Speicher, Dateien, Zeit und Sprachen.
+Danach startet es sich ein zweites Mal auf dem zweiten Kern des Prozessors, und beide
+arbeiten gleichzeitig mit Dateien und Speicher.
 Am Ende nennt es die Zahl der Prüfungen und Fehler.
 
 # OPTIONEN

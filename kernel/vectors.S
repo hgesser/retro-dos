@@ -90,7 +90,9 @@ run_user:
     stp x23, x24, [sp, #48]
     stp x25, x26, [sp, #64]
     stp x27, x28, [sp, #80]
-    ldr x6, =kernel_sp
+    ldr x6, =kernel_sp          // every core has its own
+    mrs x5, tpidr_el1
+    add x6, x6, x5, lsl #3
     ldr x4, [x6]                // old stack position
     mrs x5, sp_el0              // stack of the waiting program
     stp x4, x5, [sp, #96]
@@ -141,6 +143,8 @@ program_return:
 .global exit_user
 exit_user:
     ldr x2, =kernel_sp
+    mrs x4, tpidr_el1
+    add x2, x2, x4, lsl #3
     ldr x3, [x2]
     mov sp, x3
     ldp q0,  q1, [sp, #0]
@@ -178,4 +182,4 @@ exit_user:
 .section .bss
 .balign 8
 kernel_sp:
-    .skip 8
+    .skip 2 * 8             // CORES, see core.h

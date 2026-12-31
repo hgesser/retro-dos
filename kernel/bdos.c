@@ -8,6 +8,7 @@
 #include "file.h"
 #include "clock.h"
 #include "console.h"
+#include "core.h"
 #include "drives.h"
 #include "log.h"
 #include "memory.h"
@@ -158,9 +159,16 @@ static void idle(void)
     if (micros() - last_check >= CHECK_INTERVAL) check_devices();
 }
 
+// Shall the program end? Programs on another core have no keyboard, see core.c
+static int break_wanted(void)
+{
+    return core_number() == 0 ? break_seen : core_stopped();
+}
+
 static void poll_keys(void)
 {
     net_poll();
+    if (core_number() != 0) return;
     while (key_count < sizeof keys && bios.conready()) {
         char c = bios.conin();
         last_check = micros();
@@ -178,8 +186,8 @@ static void poll_keys(void)
 static void check_break(void)
 {
     poll_keys();
-    if (break_seen && !*exec_handles_break()) {
-        print_str("^C\r\n");
+    if (break_wanted() && !*exec_handles_break()) {
+        if (core_number() == 0) print_str("^C\r\n");
         exit_user(EXIT_BREAK);
     }
 }
@@ -187,7 +195,8 @@ static void check_break(void)
 void keep_waiting(void)
 {
     check_break();
-    idle();
+    if (core_number() == 0) idle();
+    kernel_yield();
 }
 
 int key_or_message(void)
@@ -197,6 +206,7 @@ int key_or_message(void)
         if (key_count > 0 || break_seen) return 1;
         if (print_waiting()) return 0;
         idle();
+        kernel_yield();
     }
 }
 
@@ -205,6 +215,7 @@ char read_key(void)
     check_break();
     while (key_count == 0 && !break_seen) {
         idle();
+        kernel_yield();
         check_break();
     }
     if (break_seen) return CTRL_C;
@@ -222,6 +233,7 @@ char next_sequence_key(void)
     do {
         poll_keys();
         if (key_count > 0) return read_key();
+        kernel_yield();
     } while (micros() - start < 50000 && !break_seen);
     return 0;
 }
@@ -265,8 +277,19 @@ static int input_line(uint8_t *buf)
     return 0;
 }
 
+// The screen and the mouse belong to the programs on core 0
+static int needs_screen(uint64_t function)
+{
+    return function == 0x100 || function == 0x101 || function == 0x107
+           || function == 0x109 || (function >= 0x11D && function <= 0x11F);
+}
+
 void bdos(struct frame *f)
 {
+    if (core_number() != 0 && needs_screen(f->x[8])) {
+        f->x[0] = (uint64_t)ERR_ACCESS;
+        return;
+    }
     switch (f->x[8]) {
         case 0x01:          // read a character, with echo
             f->x[0] = (uint8_t)input_char(1);
@@ -288,15 +311,15 @@ void bdos(struct frame *f)
             break;
         case 0x0B:          // is a character waiting? 1 = yes
             check_break();
-            f->x[0] = key_count > 0 || break_seen
+            f->x[0] = key_count > 0 || break_wanted()
                       || !file_is_console(HANDLE_IN);
             if (f->x[0] == 0) idle();
             break;
         case 0x33:          // Ctrl-C, see BREAK_...
             if (f->x[0] == BREAK_HANDLE) *exec_handles_break() = 1;
-            if (f->x[0] == BREAK_CLEAR)  break_seen = 0;
+            if (f->x[0] == BREAK_CLEAR && core_number() == 0) break_seen = 0;
             check_break();
-            f->x[0] = break_seen;
+            f->x[0] = break_wanted();
             break;
         case 0x0E:          // set current drive, 0 = A:
             f->x[0] = (uint64_t)set_current_drive((int)f->x[0]);
@@ -425,7 +448,7 @@ void bdos(struct frame *f)
             break;
         // Devices and drives, see devices.h
         case 0x103:         // check now whether anything has changed
-            check_devices();
+            if (core_number() == 0) check_devices();
             f->x[0] = 0;
             break;
         case 0x104:         // PCI device: x0 = number from 0, x1 = pointer.
@@ -541,6 +564,19 @@ void bdos(struct frame *f)
         case 0x122:         // set a layout: x0 = name, x1 = for which keyboards
             f->x[0] = (uint64_t)keyboard_layout((const char *)f->x[0],
                                                 (uint32_t)f->x[1]);
+            break;
+        case 0x123:         // start a program on core 1 and do not wait for it: x0 = name,
+                            // x1 = parameters, x2 = environment or 0
+            f->x[0] = (uint64_t)core_run((const char *)f->x[0],
+                                         (const char *)f->x[1],
+                                         (const char *)f->x[2]);
+            break;
+        case 0x124:         // what does it do? x0 = number of the core, x1 = pointer
+            f->x[0] = (uint64_t)core_info((uint32_t)f->x[0],
+                                          (struct core_info *)f->x[1]);
+            break;
+        case 0x125:         // end the program there: x0 = number of the core
+            f->x[0] = (uint64_t)core_stop((uint32_t)f->x[0]);
             break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;

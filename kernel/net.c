@@ -300,6 +300,7 @@ int net_arp(struct arp_entry *entry)
 static struct raw_pcb *ping_pcb;
 static struct {
     int      waiting;
+    unsigned owner;             // level of the program that waits
     uint16_t sequence;
     uint64_t arrived;
     uint32_t size;
@@ -342,6 +343,7 @@ int net_ping(struct ping *ping)
         raw_bind(ping_pcb, IP_ADDR_ANY);
     }
 
+    while (answer.waiting && answer.owner != exec_level()) keep_waiting();
     ip_addr_t to;
     ip_addr_set_zero_ip4(&to);
     __builtin_memcpy(ip_2_ip4(&to), ping->ip, 4);
@@ -362,6 +364,7 @@ int net_ping(struct ping *ping)
     icmp->chksum = inet_chksum(icmp, size);
 
     answer.waiting = 1;
+    answer.owner   = exec_level();
     uint64_t start = micros();
     err_t error = raw_sendto(ping_pcb, p, &to);
     pbuf_free(p);
@@ -838,5 +841,6 @@ void net_close_all(unsigned owner)
     for (int i = 0; i < CONNECTIONS; i++)
         if (connections[i].used && connections[i].owner == owner)
             close_connection(&connections[i]);
+    if (answer.owner == owner) answer.waiting = 0;
     if (capture.owner == owner) capture.keep = capture.owner = capture.used = 0;
 }

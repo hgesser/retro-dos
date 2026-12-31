@@ -11,6 +11,7 @@
 // block or refers to a table of the next level
 
 #include "bios.h"
+#include "core.h"
 #include "log.h"
 #include "mmu.h"
 
@@ -132,6 +133,7 @@ void mmu_start(int keep)
                  "isb"
                  : : "r"(MAIR), "r"(control), "r"(tables[0])
                  : "x3", "memory");
+    core_prepare(MAIR, control, (uint64_t)tables[0]);
 }
 
 void mmu_code_loaded(uint64_t start, uint64_t size)

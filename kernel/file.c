@@ -4,6 +4,7 @@
 
 #include "bios.h"
 #include "clock.h"
+#include "core.h"
 #include "file.h"
 #include "path.h"
 
@@ -28,7 +29,7 @@ enum { NO_DEVICE, DEVICE_CON, DEVICE_NUL };
 
 // Where do handles 0 to 2 point? For each program: 0 to 2 = console, otherwise
 // the handle of an open file
-static int std[PROG_MAX + 1][FIRST_FILE];
+static int std[LEVELS][FIRST_FILE];
 
 static struct open_file *get_file(int handle)
 {
@@ -47,6 +48,7 @@ int file_is_console(int handle)
 {
     int h = resolve(handle);
     const struct open_file *f = get_file(h);
+    if (core_number() != 0) return 0;           // there is none
     return f ? f->device == DEVICE_CON : h < FIRST_FILE;
 }
 
@@ -64,7 +66,7 @@ int file_redirect(int handle, int nr)
 void file_inherit(unsigned level)
 {
     for (int i = 0; i < FIRST_FILE; i++)
-        std[level][i] = level > 1 ? std[level - 1][i] : i;
+        std[level][i] = level % (PROG_MAX + 1) > 1 ? std[level - 1][i] : i;
 }
 
 static int device_name(const char *path)
@@ -301,7 +303,7 @@ static int64_t read_console(char *buf, uint64_t n)
     static unsigned pos = 0, len = 0;
     static int ended = 0;
 
-    if (n == 0) return 0;
+    if (n == 0 || core_number() != 0) return 0;
     if (pos == len && !ended) {
         line[0] = 128;
         len = pos = 0;
@@ -341,7 +343,8 @@ int64_t file_read(int handle, void *buf, uint64_t n)
 
 static int64_t write_console(const char *s, uint64_t n)
 {
-    for (uint64_t i = 0; i < n; i++)
+    if (core_number() != 0) core_print(s, n);
+    else for (uint64_t i = 0; i < n; i++)
         bios.conout(s[i]);
     return n;
 }

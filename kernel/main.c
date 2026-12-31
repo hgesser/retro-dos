@@ -7,12 +7,29 @@
 #include "bdos.h"
 #include "path.h"
 #include "clock.h"
+#include "core.h"
+#include "log.h"
 #include "drives.h"
 #include "net.h"
 
 // Accessing an address where there is nothing raises an exception. During a
 // probe exception() only notes that and continues after the load instruction
 static volatile int probing = 0, probe_failed;
+
+int64_t firmware_call(uint64_t function, uint64_t x, uint64_t y, uint64_t z)
+{
+    register uint64_t x0 asm("x0") = function;
+    register uint64_t x1 asm("x1") = x;
+    register uint64_t x2 asm("x2") = y;
+    register uint64_t x3 asm("x3") = z;
+    probe_failed = 0;
+    probing = 1;
+    asm volatile("smc #0" : "+r"(x0), "+r"(x1), "+r"(x2), "+r"(x3) : :
+                 "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "x12", "x13",
+                 "x14", "x15", "x16", "x17", "memory");
+    probing = 0;
+    return probe_failed ? ERR_NOT_FOUND : (int64_t)x0;
+}
 
 int probe_read(uintptr_t address, uint32_t *value)
 {
@@ -35,15 +52,31 @@ void exception(uint64_t nr, struct frame *f)
 
     // synchronous from EL1 (4) or EL0 (8), cause SVC
     if ((nr == 4 || nr == 8) && (esr >> 26) == 0x15) {
+        kernel_lock();
         bdos(f);
+        kernel_unlock();
         return;
     }
 
-    // synchronous from EL1, cause data access
-    if (probing && nr == 4 && (esr >> 26) == 0x25) {
+    // synchronous from EL1, cause data access, or an instruction that does not exist
+    if (probing && nr == 4 && ((esr >> 26) == 0x25 || (esr >> 26) == 0)) {
         probe_failed = 1;
         f->elr += 4;
         return;
+    }
+
+    if (nr >= 8) kernel_lock();     // in the kernel this core already has it
+    if (core_number() != 0 && nr >= 8) {
+        // The screen belongs to another program
+        print_later(1);
+        log_start(LOG_WARN, "core");
+        print("exception ");         print_hex(nr);
+        print(", ESR ");             print_hex(esr);
+        print(", ELR ");             print_hex(f->elr);
+        print(", FAR ");             print_hex(far);
+        log_end();
+        print_later(0);
+        exit_user((uint64_t)-1);
     }
 
     print_now();
@@ -77,6 +110,8 @@ void main (void) {
     bios.find_devices();
     net_init();
     drives_update();
+    kernel_lock();                  // programs run without it
+    cores_start();
 
     const char *args = "/p";        // autoexec.bat only the first time
     for (;;) {

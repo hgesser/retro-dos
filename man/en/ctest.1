@@ -20,6 +20,8 @@ and the variable
 .Ev PATH
 as a program receives them, then it checks functions of the C library: numbers,
 texts, memory, files, time and languages.
+Then it runs itself a second time on the second core of the processor, and both work
+with files and memory at the same time.
 In the end it tells the number of checks and errors.
 .Sh OPTIONS
 .Bl -tag -width "/i"

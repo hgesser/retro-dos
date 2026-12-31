@@ -4,6 +4,7 @@
 
 #include "bdos.h"
 #include "bios.h"
+#include "core.h"
 #include "path.h"
 #include "program.h"
 #include "file.h"
@@ -27,10 +28,11 @@ static const uint8_t command_com[] = {
 #embed "tools/command/command.com"
 };
 
-static unsigned level = 0;      // number of loaded programs
-static uint64_t last_code = 0;
-static int handles_break[PROG_MAX + 1];
-static char *environments[PROG_MAX + 1];    // of the loaded programs
+// Number of loaded programs of each core, counted from FIRST_LEVEL of the core
+static unsigned levels[CORES] = { FIRST_LEVEL(0), FIRST_LEVEL(1) };
+static uint64_t last_code[CORES];
+static int handles_break[LEVELS];
+static char *environments[LEVELS];          // of the loaded programs
 
 // May a program with this header start? 0 = yes, otherwise ERR_...
 static int check_header(const struct program_header *h, uint64_t size)
@@ -48,10 +50,11 @@ static int check_header(const struct program_header *h, uint64_t size)
 // The place of a program in memory
 struct slot { uint64_t base, size; };
 
-// If the program does not fit into the usual slot, find another one for it
+// If the program does not fit into the usual slot, find another one for it. The usual
+// ones are for core 0
 static int find_slot(struct slot *slot, uint64_t need)
 {
-    if (need <= PROG_ROOM) return 0;
+    if (need <= PROG_ROOM && core_number() == 0) return 0;
     slot->size = need + LARGE_EXTRA;
     slot->base = memory_allocate(slot->size);
     return slot->base ? 0 : ERR_MEMORY;
@@ -114,16 +117,18 @@ static void copy_env(char *dst, const char *src, const char *name)
 
 int exec(const char *name, const char *args, const char *env)
 {
-    if (level >= PROG_MAX)
+    const unsigned core = core_number(), first = FIRST_LEVEL(core);
+    unsigned level = levels[core];
+    if (level - first >= PROG_MAX)
         return ERR_MEMORY;
 
     // From here on memory belongs to the new program
     struct slot slot = { PROG_BASE + level * PROG_SIZE, PROG_SIZE };
-    level++;
+    levels[core] = ++level;
     int64_t size = load_program(name, &slot);
     if (size < 0) {
         memory_free_all(level);
-        level--;
+        levels[core]--;
         return (int)size;
     }
     mmu_code_loaded(slot.base, size);
@@ -136,34 +141,38 @@ int exec(const char *name, const char *args, const char *env)
 
     handles_break[level] = 0;
     file_inherit(level);
-    int graphics = bios.graphics(0);        // the new one starts with text
-    last_code = run_user(slot.base, (uint64_t)own_env, args, own_env);
-    bios.graphics(0);
-    bios.graphics(graphics);
-    bios.set_glyphs(0, 256, 0);             // images of characters as usual
+    int graphics = core == 0 ? bios.graphics(0) : 0;    // the new one starts with text
+    kernel_unlock();
+    last_code[core] = run_user(slot.base, (uint64_t)own_env, args, own_env);
+    // exit_user() comes from the kernel, so we have the lock again
+    if (core == 0) {
+        bios.graphics(0);
+        bios.graphics(graphics);
+        bios.set_glyphs(0, 256, 0);         // images of characters as usual
+    }
     file_close_all(level);
     net_close_all(level);
     memory_free_all(level);
-    level--;
+    levels[core]--;
     return 0;
 }
 
 unsigned exec_level(void)
 {
-    return level;
+    return levels[core_number()];
 }
 
 const char *exec_environment(void)
 {
-    return environments[level];
+    return environments[exec_level()];
 }
 
 int *exec_handles_break(void)
 {
-    return &handles_break[level];
+    return &handles_break[exec_level()];
 }
 
 uint64_t exec_code(void)
 {
-    return last_code;
+    return last_code[core_number()];
 }

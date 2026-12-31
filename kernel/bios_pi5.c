@@ -9,6 +9,7 @@
 #include "bios.h"
 #include "bios_common.h"
 #include "console.h"
+#include "core.h"
 #include "gem.h"
 #include "log.h"
 #include "mailbox.h"
@@ -632,6 +633,15 @@ static void memory_init(void)
     log_end();
 }
 
+// The firmware has the standard interface PSCI for this. Cores have their numbers in bits
+// 8 to 15 here
+#define PSCI_CPU_ON 0xC4000003UL
+
+static int pi5_start_core(unsigned n)
+{
+    return firmware_call(PSCI_CPU_ON, n << 8, (uint64_t)core_entry, 0);
+}
+
 static void pi5_init(void)
 {
     console_init();                     // the screen follows later
@@ -740,5 +750,6 @@ const struct bios bios_pi5 = {
     .read_text = console_read,
     .symbol = common_symbol,
     .set_glyphs = console_set_glyphs,
-    .get_glyphs = console_get_glyphs
+    .get_glyphs = console_get_glyphs,
+    .start_core = pi5_start_core
 };

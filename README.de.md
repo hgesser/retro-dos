@@ -271,9 +271,9 @@ macOS oder einem anderen System, auf dem ein SSH-Server läuft. Mehr kommt in St
 
 | Stufe | Inhalt | Stand |
 |---|---|---|
-| 1 | `ssh`: Anmeldung mit Passwort, Prüfung des Serverschlüssels, Terminal für Programme wie `vim` und `htop` | in QEMU getestet |
-| 2 | Anmeldung mit eigenem Schlüssel (`ssh-keygen`), Dateien kopieren (`scp`) | in QEMU getestet |
-| 3 | ein zweiter Prozessorkern kümmert sich um das Netzwerk | geplant |
+| 1 | `ssh`: Anmeldung mit Passwort, Prüfung des Serverschlüssels, Terminal für Programme wie `vim` und `htop` | läuft auf dem Pi |
+| 2 | Anmeldung mit eigenem Schlüssel (`ssh-keygen`), Dateien kopieren (`scp`) | läuft auf dem Pi |
+| 3 | ein zweiter Prozessorkern für Server: Er führt Programme neben dem auf dem Bildschirm aus (in QEMU getestet). Der Befehl `service` folgt, er startet einen Server, wenn sich jemand verbindet | in Arbeit |
 | 4 | Server: von einem anderen Rechner aus in der laufenden Sitzung von Retro-DOS arbeiten | geplant |
 
 Bei der ersten Verbindung zeigt `ssh` den Fingerabdruck des Serverschlüssels, fragt, ob er

@@ -3,22 +3,27 @@
 // path.c: drives and paths
 
 #include "bios.h"
+#include "core.h"
 #include "path.h"
 
 static struct volume volumes[MAX_DRIVES];
 
-// Every drive has its own current directory
-static struct location current_dir[MAX_DRIVES];
-static int current_drive = 0;
+// Every drive has its own current directory, and every core has its own ones
+static struct location current_dirs[CORES][MAX_DRIVES];
+static int current_drives[CORES];
+#define current_dir   current_dirs[core_number()]
+#define current_drive current_drives[core_number()]
 
 int drive_mount(int drive, int dev, uint32_t start)
 {
-    struct location *l = &current_dir[drive];
     if (fat_mount(&volumes[drive], dev, start) != 0) return -1;
-    l->drive   = drive;
-    l->volume  = &volumes[drive];
-    l->dir     = volumes[drive].root_cluster;
-    l->path[0] = 0;
+    for (int c = 0; c < CORES; c++) {
+        struct location *l = &current_dirs[c][drive];
+        l->drive   = drive;
+        l->volume  = &volumes[drive];
+        l->dir     = volumes[drive].root_cluster;
+        l->path[0] = 0;
+    }
     return 0;
 }
 
@@ -26,7 +31,7 @@ int drive_mount(int drive, int dev, uint32_t start)
 // next command would hit the wrong files
 void drive_unmount(int drive)
 {
-    current_dir[drive].volume = 0;
+    for (int c = 0; c < CORES; c++) current_dirs[c][drive].volume = 0;
     volumes[drive].mount      = 0;
 }
 
@@ -168,11 +173,18 @@ int path_inside(const struct volume *v, uint32_t dir, uint32_t top)
 
 int path_in_use(const struct volume *v, uint32_t dir)
 {
-    for (int i = 0; i < MAX_DRIVES; i++)
-        if (current_dir[i].volume == v
-            && path_inside(v, current_dir[i].dir, dir))
-            return 1;
+    for (int c = 0; c < CORES; c++)
+        for (int i = 0; i < MAX_DRIVES; i++)
+            if (current_dirs[c][i].volume == v
+                && path_inside(v, current_dirs[c][i].dir, dir))
+                return 1;
     return 0;
+}
+
+void path_inherit(unsigned n)
+{
+    for (int i = 0; i < MAX_DRIVES; i++) current_dirs[n][i] = current_dir[i];
+    current_drives[n] = current_drive;
 }
 
 int path_change(const char *path)
