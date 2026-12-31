@@ -120,7 +120,7 @@ page for every program and command, also [here on GitHub](docs/man/en/README.md)
 | `ssh` | work on another computer, encrypted: `ssh pi@192.168.1.10`, see [below](#ssh) |
 | `scp` | copy files from and to another computer, encrypted: `scp letter.txt pi@raspberry:`, `scp pi@raspberry:file d:\` |
 | `ssh-keygen` | creates a key to log in without a password |
-| `sshd` | lets you work in the running session from another computer: `service 22 sshd`, see [below](#ssh) |
+| `sshd` | lets you work in the running session from another computer, and copy files: `service 22 sshd`, see [below](#ssh) |
 | `ping` | tests whether a device answers, for example `ping 192.168.1.1` or `ping example.org`, options `-n` count and `-l` size |
 | `netsurf` | graphical web browser: `netsurf example.com`, `netsurf page.htm`, see [below](#web-browser) |
 | `paint` | draw with the mouse, for testing graphics and mouse |
@@ -256,14 +256,15 @@ Then the data is encrypted, but nobody knows who is at the other end.
 ### SSH
 
 `ssh user@host` opens an encrypted connection to a computer with Linux, macOS or another
-system that has an SSH server. More comes in stages:
+system that has an SSH server. It came in stages:
 
 | Stage | Content | State |
 |---|---|---|
 | 1 | `ssh`: log in with a password, check the key of the server, terminal for programs such as `vim` and `htop` | works on the Pi |
 | 2 | log in with a key of your own (`ssh-keygen`), copy files (`scp`) | works on the Pi |
 | 3 | a second CPU core for servers: the command `service` starts a program there when somebody connects, for example `httpserv` | works on the Pi |
-| 4 | server: work on Retro-DOS from another computer, in the running session (`sshd`) | tested in QEMU |
+| 4 | server: work on Retro-DOS from another computer, in the running session (`sshd`) | works on the Pi |
+| 5 | copy files with `scp` and `sftp` of the other computer | tested in QEMU |
 
 At the first connection `ssh` shows the fingerprint of the server's key, asks whether it
 is right and remembers it in `\dos\etc\ssh\known_hosts`. If a server has another key
@@ -293,7 +294,11 @@ belong, then the service can start:
     scp user@host:.ssh/id_ed25519.pub d:\.ssh\authorized_keys
     service 22 sshd
 
-Enter, then `~.` leaves the session. Help: `man sshd`.
+Enter, then `~.` leaves the session. The other computer can also copy files, with the
+drive in the path. While a session is open this only works over the same connection,
+`man sshd` shows how:
+
+    scp letter.txt pi@ADDRESS:d:/texts/
 
 ## Building and running
 

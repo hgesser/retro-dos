@@ -4,7 +4,7 @@
 
 # NAME
 
-**sshd** - work in the running session from another computer
+**sshd** - work here and copy files from another computer
 
 # SYNOPSIS
 
@@ -58,6 +58,31 @@ or close the window.
 `service 22 off`
 ends the server and also the connection.
 
+## Copy files
+
+`scp`
+and
+`sftp`
+of the other computer copy files in both directions, and so do programs with windows that
+know SFTP, for example FileZilla.
+A path begins with the drive:
+*d:/texts/letter.txt*.
+Without a drive it starts in
+`HOME`.
+In
+`sftp`,
+`cd d:/`
+changes the drive, in all other places
+*/d:/*
+is right there, and
+*/*
+shows all drives.
+
+Umlauts in names are converted.
+Characters that are not possible here become
+`_`.
+Existing files are overwritten without asking.
+
 ## Window
 
 The screen has 80 columns and 30 lines.
@@ -86,11 +111,12 @@ If the connection is slow, some steps in between are left out.
 *d:&#92;.ssh&#92;authorized\_keys*
 
 > Public keys that may log in, in the format of OpenSSH.
-> Options in front of a key work as far as they make sense here: with
+> With
 > `no-pty`
-> or
+> in front of a key it can only copy files.
+> With
 > `command=`
-> nobody can log in.
+> it cannot do anything.
 
 *d:&#92;.ssh&#92;ssh\_host\_ed25519\_key*
 
@@ -124,6 +150,12 @@ shows:
 
 	ssh pi@192.168.1.20
 
+Copy a file there, and a directory back:
+
+	scp letter.txt pi@192.168.1.20:d:/texts/
+
+	scp -r pi@192.168.1.20:d:/texts .
+
 To have the server always, write the lines with
 `set`
 and
@@ -133,15 +165,38 @@ into
 
 # LIMITATIONS
 
-There can be one visitor at a time.
+There can be one connection at a time.
 Meanwhile the programs of other services have to wait, for example a web server.
+
+So
+`scp`
+cannot connect while a session is open, unless both use the same connection.
+OpenSSH on Linux and macOS does that with these lines in its file
+*~/.ssh/config*:
+
+	Host retro
+
+	 HostName 192.168.1.20
+
+	 User pi
+
+	 ControlMaster auto
+
+	 ControlPath ~/.ssh/%C
+
+Then
+`ssh retro`
+and
+`scp letter.txt retro:d:/`
+work at the same time.
+
 If the other computer disappears without a farewell, this is noticed after 45 seconds.
 
 Single commands such as
-`ssh pi@192.168.1.20 dir`,
-copying files with
-`scp`
-from the other computer, and passing on ports are not possible.
+`ssh pi@192.168.1.20 dir`
+and passing on ports are not possible.
+Files that a program here is using cannot be overwritten.
+Directories do not keep their time, and permissions are ignored.
 
 The random numbers for the encryption come from the hardware.
 So

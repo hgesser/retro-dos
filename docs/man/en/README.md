@@ -62,7 +62,7 @@
 | [`sort`](sort.md) | sort lines of text |
 | [`ssh-keygen`](ssh-keygen.md) | create a key to log in without a password |
 | [`ssh`](ssh.md) | work on another computer over an encrypted connection |
-| [`sshd`](sshd.md) | work in the running session from another computer |
+| [`sshd`](sshd.md) | work here and copy files from another computer |
 | [`tar`](tar.md) | pack files into an archive and extract them |
 | [`time`](time.md) | show or set the time |
 | [`touch`](touch.md) | set the time of files or create empty ones |

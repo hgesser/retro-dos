@@ -89,13 +89,15 @@ typedef struct { uint64_t bits[FD_SETSIZE / 64]; } fd_set;
 #define FD_ISSET(fd, set) ((set)->bits[(fd) / 64] >> (fd) % 64 & 1)
 int select(int count, fd_set *in, fd_set *out, fd_set *error, struct timeval *timeout);
 
-// One more file, for the server: the session, see server.c. While there is one, select()
-// does not ask the kernel all the time, because the other core needs it, too
+// More files, for the server: the session and what a visitor copies, see server.c. While
+// there are such ones, select() does not ask the kernel all the time, because the other
+// core needs it, too
 struct special_file {
-    int number;
-    ssize_t (*read)(void *data, size_t size);
-    ssize_t (*write)(const void *data, size_t size);
-    int (*ready)(int write);
+    int first, count;                   // numbers
+    ssize_t (*read)(int fd, void *data, size_t size);
+    ssize_t (*write)(int fd, const void *data, size_t size);
+    int (*ready)(int fd, int write);
+    int (*close)(int fd);
 };
 extern const struct special_file *special_file;
 

@@ -131,6 +131,7 @@ comes from Dropbear by Matt Johnston and originally from OpenSSH.
 
 [ssh](ssh.md),
 ssh-keygen,
+[sshd](sshd.md),
 [wget](wget.md)
 
 Retro-DOS - December 31, 2026

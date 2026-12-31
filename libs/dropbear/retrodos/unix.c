@@ -328,7 +328,8 @@ const struct special_file *special_file;
 
 static int is_special(int fd)
 {
-    return special_file && fd == special_file->number;
+    return special_file && fd >= special_file->first
+           && fd < special_file->first + special_file->count;
 }
 
 ssize_t __real_read(int fd, void *data, size_t size);
@@ -348,7 +349,7 @@ ssize_t __wrap_read(int fd, void *data, size_t size)
     fd = process_file(fd);
     if (is_pipe(fd)) return pipe_read(fd, data, size);
     if (is_socket(fd)) return socket_read(fd, data, size);
-    if (is_special(fd)) return special_file->read(data, size);
+    if (is_special(fd)) return special_file->read(fd, data, size);
     if (fd >= FIRST_SOCKET) {
         errno = EAGAIN;
         return -1;
@@ -368,7 +369,7 @@ ssize_t __wrap_write(int fd, const void *data, size_t size)
     fd = process_file(fd);
     if (is_pipe(fd)) return pipe_write(fd, data, size);
     if (is_socket(fd)) return socket_write(fd, data, size);
-    if (is_special(fd)) return special_file->write(data, size);
+    if (is_special(fd)) return special_file->write(fd, data, size);
     if (fd >= FIRST_SOCKET) return size;
     if ((fd != 1 && fd != 2) || !isatty(fd)) return __real_write(fd, data, size);
     if (!terminal) return write_text(fd, data, size);
@@ -380,6 +381,7 @@ int __wrap_close(int fd)
 {
     if (process_close(fd)) return 0;
     if (is_pipe(fd)) return pipe_close(fd);
+    if (is_special(fd)) return special_file->close(fd);
     if (is_socket(fd)) {
         int i = fd - FIRST_SOCKET;
         if (sockets[i].tcp >= 0) bdos_call(0x115, sockets[i].tcp);
@@ -442,8 +444,8 @@ int select(int count, fd_set *in, fd_set *out, fd_set *error, struct timeval *ti
                 r = r && (t.received || t.finished || t.error);
                 w = w && ((t.connected && t.room) || t.error);
             } else if (is_special(fd)) {
-                r = r && special_file->ready(0);
-                w = w && special_file->ready(1);
+                r = r && special_file->ready(fd, 0);
+                w = w && special_file->ready(fd, 1);
             } else if (fd == 0) {
                 r = r && (keys || !isatty(0) || terminal_has_answer()) && input_ready();
             } else if (file >= FIRST_SOCKET) {

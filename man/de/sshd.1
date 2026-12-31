@@ -5,7 +5,7 @@
 .Os Retro-DOS
 .Sh NAME
 .Nm sshd
-.Nd die laufende Sitzung von außen bedienen
+.Nd von außen arbeiten und Dateien kopieren
 .Sh ÜBERSICHT
 .Cm service 22
 .Nm
@@ -52,6 +52,30 @@ und
 oder schließ das Fenster.
 .Ql service 22 off
 beendet den Server und auch die Verbindung.
+.Ss Dateien kopieren
+.Ql scp
+und
+.Ql sftp
+des anderen Rechners kopieren Dateien in beide Richtungen, ebenso Programme mit Fenstern,
+die SFTP kennen, zum Beispiel FileZilla.
+Ein Pfad beginnt mit dem Laufwerk:
+.Pa d:/texte/brief.txt .
+Ohne Laufwerk beginnt er in
+.Ev HOME .
+In
+.Ql sftp
+wechselt
+.Ql cd d:/
+das Laufwerk, an allen anderen Stellen heißt es dort
+.Pa /d:/ ,
+und
+.Pa /
+zeigt alle Laufwerke.
+.Pp
+Umlaute in Namen werden umgewandelt.
+Zeichen, die hier nicht möglich sind, werden zu
+.Ql _ .
+Vorhandene Dateien werden ohne Frage überschrieben.
 .Ss Fenster
 Der Bildschirm hat 80 Spalten und 30 Zeilen.
 In einem kleineren Fenster siehst du den Teil um den Cursor.
@@ -77,11 +101,12 @@ aufrufst.
 .Bl -tag -width Ds
 .It Pa d:\e.ssh\eauthorized_keys
 Öffentliche Schlüssel, die sich anmelden dürfen, im Format von OpenSSH.
-Optionen vor einem Schlüssel wirken, soweit sie hier sinnvoll sind: Mit
+Mit
 .Ql no-pty
-oder
+vor einem Schlüssel kann er nur Dateien kopieren.
+Mit
 .Ql command=
-kann sich niemand anmelden.
+kann er gar nichts.
 .It Pa d:\e.ssh\essh_host_ed25519_key
 Der private Schlüssel dieses Rechners.
 Gib ihn nie weiter.
@@ -107,6 +132,11 @@ zeigt:
 .Pp
 .Dl ssh pi@192.168.1.20
 .Pp
+Eine Datei hinkopieren und ein Verzeichnis zurück:
+.Pp
+.Dl scp brief.txt pi@192.168.1.20:d:/texte/
+.Dl scp -r pi@192.168.1.20:d:/texte \&.
+.Pp
 Soll der Server immer da sein, schreib die Zeilen mit
 .Ql set
 und
@@ -114,15 +144,34 @@ und
 in die
 .Pa autoexec.bat .
 .Sh EINSCHRÄNKUNGEN
-Es kann immer nur ein Besucher da sein.
+Es kann immer nur eine Verbindung geben.
 So lange müssen die Programme anderer Dienste warten, zum Beispiel ein Webserver.
+.Pp
+Deshalb kommt
+.Ql scp
+nicht durch, solange eine Sitzung offen ist, außer beide benutzen dieselbe Verbindung.
+Das macht OpenSSH unter Linux und macOS mit diesen Zeilen in seiner Datei
+.Pa ~/.ssh/config :
+.Pp
+.Dl Host retro
+.Dl \&  HostName 192.168.1.20
+.Dl \&  User pi
+.Dl \&  ControlMaster auto
+.Dl \&  ControlPath ~/.ssh/%C
+.Pp
+Danach gehen
+.Ql ssh retro
+und
+.Ql scp brief.txt retro:d:/
+gleichzeitig.
+.Pp
 Verschwindet der andere Rechner ohne Abschied, fällt das nach 45 Sekunden auf.
 .Pp
 Einzelne Befehle wie
-.Ql ssh pi@192.168.1.20 dir ,
-Dateien vom anderen Rechner aus mit
-.Ql scp
-kopieren und Ports weiterleiten ist nicht möglich.
+.Ql ssh pi@192.168.1.20 dir
+und das Weiterleiten von Ports sind nicht möglich.
+Dateien, die hier gerade ein Programm benutzt, lassen sich nicht überschreiben.
+Verzeichnisse behalten ihre Zeit nicht, und Rechte werden ignoriert.
 .Pp
 Die Zufallszahlen für die Verschlüsselung kommen von der Hardware.
 Deshalb funktioniert

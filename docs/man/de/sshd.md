@@ -4,7 +4,7 @@
 
 # NAME
 
-**sshd** - die laufende Sitzung von außen bedienen
+**sshd** - von außen arbeiten und Dateien kopieren
 
 # ÜBERSICHT
 
@@ -59,6 +59,32 @@ oder schließ das Fenster.
 `service 22 off`
 beendet den Server und auch die Verbindung.
 
+## Dateien kopieren
+
+`scp`
+und
+`sftp`
+des anderen Rechners kopieren Dateien in beide Richtungen, ebenso Programme mit Fenstern,
+die SFTP kennen, zum Beispiel FileZilla.
+Ein Pfad beginnt mit dem Laufwerk:
+*d:/texte/brief.txt*.
+Ohne Laufwerk beginnt er in
+`HOME`.
+In
+`sftp`
+wechselt
+`cd d:/`
+das Laufwerk, an allen anderen Stellen heißt es dort
+*/d:/*,
+und
+*/*
+zeigt alle Laufwerke.
+
+Umlaute in Namen werden umgewandelt.
+Zeichen, die hier nicht möglich sind, werden zu
+`_`.
+Vorhandene Dateien werden ohne Frage überschrieben.
+
 ## Fenster
 
 Der Bildschirm hat 80 Spalten und 30 Zeilen.
@@ -88,11 +114,12 @@ Ist die Verbindung langsam, fallen Zwischenschritte weg.
 *d:&#92;.ssh&#92;authorized\_keys*
 
 > Öffentliche Schlüssel, die sich anmelden dürfen, im Format von OpenSSH.
-> Optionen vor einem Schlüssel wirken, soweit sie hier sinnvoll sind: Mit
+> Mit
 > `no-pty`
-> oder
+> vor einem Schlüssel kann er nur Dateien kopieren.
+> Mit
 > `command=`
-> kann sich niemand anmelden.
+> kann er gar nichts.
 
 *d:&#92;.ssh&#92;ssh\_host\_ed25519\_key*
 
@@ -126,6 +153,12 @@ zeigt:
 
 	ssh pi@192.168.1.20
 
+Eine Datei hinkopieren und ein Verzeichnis zurück:
+
+	scp brief.txt pi@192.168.1.20:d:/texte/
+
+	scp -r pi@192.168.1.20:d:/texte .
+
 Soll der Server immer da sein, schreib die Zeilen mit
 `set`
 und
@@ -135,15 +168,38 @@ in die
 
 # EINSCHRÄNKUNGEN
 
-Es kann immer nur ein Besucher da sein.
+Es kann immer nur eine Verbindung geben.
 So lange müssen die Programme anderer Dienste warten, zum Beispiel ein Webserver.
+
+Deshalb kommt
+`scp`
+nicht durch, solange eine Sitzung offen ist, außer beide benutzen dieselbe Verbindung.
+Das macht OpenSSH unter Linux und macOS mit diesen Zeilen in seiner Datei
+*~/.ssh/config*:
+
+	Host retro
+
+	 HostName 192.168.1.20
+
+	 User pi
+
+	 ControlMaster auto
+
+	 ControlPath ~/.ssh/%C
+
+Danach gehen
+`ssh retro`
+und
+`scp brief.txt retro:d:/`
+gleichzeitig.
+
 Verschwindet der andere Rechner ohne Abschied, fällt das nach 45 Sekunden auf.
 
 Einzelne Befehle wie
-`ssh pi@192.168.1.20 dir`,
-Dateien vom anderen Rechner aus mit
-`scp`
-kopieren und Ports weiterleiten ist nicht möglich.
+`ssh pi@192.168.1.20 dir`
+und das Weiterleiten von Ports sind nicht möglich.
+Dateien, die hier gerade ein Programm benutzt, lassen sich nicht überschreiben.
+Verzeichnisse behalten ihre Zeit nicht, und Rechte werden ignoriert.
 
 Die Zufallszahlen für die Verschlüsselung kommen von der Hardware.
 Deshalb funktioniert

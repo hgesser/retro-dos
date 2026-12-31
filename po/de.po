@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 20:48+0100\n"
+"POT-Creation-Date: 2026-12-31 21:14+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -141,13 +141,19 @@ msgstr "Programm abgebrochen"
 
 #: libs/dropbear/retrodos/mirror.c
 msgid "The program uses graphics, they are only on the screen"
-msgstr ""
-"Das Programm benutzt Grafik, sie ist nur am Bildschirm zu sehen"
+msgstr "Das Programm benutzt Grafik, sie ist nur am Bildschirm zu sehen"
 
 #: libs/dropbear/retrodos/mirror.c
 msgid "Retro-DOS. To leave the session: Enter, then ~ and ."
-msgstr ""
-"Retro-DOS. Sitzung verlassen: Enter, dann ~ und ."
+msgstr "Retro-DOS. Sitzung verlassen: Enter, dann ~ und ."
+
+#: libs/dropbear/retrodos/rcp.c
+msgid "is a directory, only -r copies it"
+msgstr "ist ein Verzeichnis, nur -r kopiert es"
+
+#: libs/dropbear/retrodos/rcp.c libs/dropbear/retrodos/sftp.c
+msgid "the other side does not follow the protocol"
+msgstr "die andere Seite hält sich nicht an das Protokoll"
 
 #: libs/dropbear/retrodos/unix.c libs/netsurf/retrodos/fetch_http.c
 #: tools/wget/stream.c
@@ -1451,14 +1457,12 @@ msgstr ""
 #: tools/sshd/main.c
 #, c-format
 msgid "New key of this computer: %s\n"
-msgstr ""
-"Neuer Schlüssel dieses Rechners: %s\n"
+msgstr "Neuer Schlüssel dieses Rechners: %s\n"
 
 #: tools/sshd/main.c
 #, c-format
 msgid "This computer has the key:\n"
-msgstr ""
-"Dieser Rechner hat den Schlüssel:\n"
+msgstr "Dieser Rechner hat den Schlüssel:\n"
 
 #: tools/sshd/main.c
 #, c-format
@@ -1476,7 +1480,8 @@ msgid ""
 "For example, fetch one with:\n"
 "scp USER@HOST:.ssh/id_ed25519.pub %s\n"
 msgstr ""
-"In die Datei gehören die öffentlichen Schlüssel der anderen Rechner, einer in\n"
+"In die Datei gehören die öffentlichen Schlüssel der anderen Rechner, einer "
+"in\n"
 "jede Zeile. Einen holen kannst du zum Beispiel mit:\n"
 "scp BENUTZER@RECHNER:.ssh/id_ed25519.pub %s\n"
 
@@ -1488,7 +1493,8 @@ msgid ""
 "HOME to another drive, for example with: set HOME=d:\\\n"
 msgstr ""
 "\n"
-"Laufwerk A: vergisst die Schlüssel beim Ausschalten. Damit sie bleiben, setze\n"
+"Laufwerk A: vergisst die Schlüssel beim Ausschalten. Damit sie bleiben, "
+"setze\n"
 "vorher HOME auf ein anderes Laufwerk, zum Beispiel mit: set HOME=d:\\\n"
 
 #: tools/sshd/main.c
@@ -1503,19 +1509,19 @@ msgstr ""
 #: tools/sshd/main.c
 #, c-format
 msgid "The session cannot be shown to itself\n"
-msgstr ""
-"Die Sitzung lässt sich nicht in sich selbst zeigen\n"
+msgstr "Die Sitzung lässt sich nicht in sich selbst zeigen\n"
 
 #: tools/sshd/main.c
 #, c-format
 msgid ""
-"Lets others work in the running session with ssh\n"
+"Lets others work in the running session with ssh, and copy files with scp\n"
 "\n"
 "service 22 sshd        start the server\n"
 "service 22 off         and end it\n"
 "sshd                   show the keys\n"
 msgstr ""
-"Lässt andere mit ssh in der laufenden Sitzung arbeiten\n"
+"Lässt andere mit ssh in der laufenden Sitzung arbeiten und mit scp Dateien\n"
+"kopieren\n"
 "\n"
 "service 22 sshd        den Server starten\n"
 "service 22 off         und beenden\n"

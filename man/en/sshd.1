@@ -5,7 +5,7 @@
 .Os Retro-DOS
 .Sh NAME
 .Nm sshd
-.Nd work in the running session from another computer
+.Nd work here and copy files from another computer
 .Sh SYNOPSIS
 .Cm service 22
 .Nm
@@ -50,6 +50,29 @@ and
 or close the window.
 .Ql service 22 off
 ends the server and also the connection.
+.Ss Copy files
+.Ql scp
+and
+.Ql sftp
+of the other computer copy files in both directions, and so do programs with windows that
+know SFTP, for example FileZilla.
+A path begins with the drive:
+.Pa d:/texts/letter.txt .
+Without a drive it starts in
+.Ev HOME .
+In
+.Ql sftp ,
+.Ql cd d:/
+changes the drive, in all other places
+.Pa /d:/
+is right there, and
+.Pa /
+shows all drives.
+.Pp
+Umlauts in names are converted.
+Characters that are not possible here become
+.Ql _ .
+Existing files are overwritten without asking.
 .Ss Window
 The screen has 80 columns and 30 lines.
 In a smaller window you see the part around the cursor.
@@ -74,11 +97,12 @@ to another drive before you call
 .Bl -tag -width Ds
 .It Pa d:\e.ssh\eauthorized_keys
 Public keys that may log in, in the format of OpenSSH.
-Options in front of a key work as far as they make sense here: with
+With
 .Ql no-pty
-or
+in front of a key it can only copy files.
+With
 .Ql command=
-nobody can log in.
+it cannot do anything.
 .It Pa d:\e.ssh\essh_host_ed25519_key
 The private key of this computer.
 Never give it to anybody.
@@ -104,6 +128,11 @@ shows:
 .Pp
 .Dl ssh pi@192.168.1.20
 .Pp
+Copy a file there, and a directory back:
+.Pp
+.Dl scp letter.txt pi@192.168.1.20:d:/texts/
+.Dl scp -r pi@192.168.1.20:d:/texts \&.
+.Pp
 To have the server always, write the lines with
 .Ql set
 and
@@ -111,15 +140,34 @@ and
 into
 .Pa autoexec.bat .
 .Sh LIMITATIONS
-There can be one visitor at a time.
+There can be one connection at a time.
 Meanwhile the programs of other services have to wait, for example a web server.
+.Pp
+So
+.Ql scp
+cannot connect while a session is open, unless both use the same connection.
+OpenSSH on Linux and macOS does that with these lines in its file
+.Pa ~/.ssh/config :
+.Pp
+.Dl Host retro
+.Dl \&  HostName 192.168.1.20
+.Dl \&  User pi
+.Dl \&  ControlMaster auto
+.Dl \&  ControlPath ~/.ssh/%C
+.Pp
+Then
+.Ql ssh retro
+and
+.Ql scp letter.txt retro:d:/
+work at the same time.
+.Pp
 If the other computer disappears without a farewell, this is noticed after 45 seconds.
 .Pp
 Single commands such as
-.Ql ssh pi@192.168.1.20 dir ,
-copying files with
-.Ql scp
-from the other computer, and passing on ports are not possible.
+.Ql ssh pi@192.168.1.20 dir
+and passing on ports are not possible.
+Files that a program here is using cannot be overwritten.
+Directories do not keep their time, and permissions are ignored.
 .Pp
 The random numbers for the encryption come from the hardware.
 So

@@ -132,6 +132,7 @@ stammt aus Dropbear von Matt Johnston und ursprünglich aus OpenSSH.
 
 [ssh](ssh.md),
 ssh-keygen,
+[sshd](sshd.md),
 [wget](wget.md)
 
 Retro-DOS - 31. Dezember 2026

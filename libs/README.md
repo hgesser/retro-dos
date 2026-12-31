@@ -68,6 +68,11 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
   place of `svr-chansession.c`, which would start programs. `retrodos/mirror.c` gets the
   screen from the kernel (BDOS function 129h), sends what is different, and types the
   keys (12Ah). There are no passwords, only keys, and nothing is passed on.
+- Dropbear has no server for SFTP, so `retrodos/sftp.c` is our own one: version 3 of the
+  protocol. `retrodos/rcp.c` is the other side for older versions of `scp`, also for the
+  one here. Both work in small steps, so that the session goes on at the same time.
+  `retrodos/names.c` turns the paths of the others into ours. No name may lead out of its
+  directory.
 - `retrodos/keyfile.c` reads private keys in the format of OpenSSH.
 - `retrodos/terminal.c` behaves like the console of Linux and knows UTF-8. It keeps its
   own copy of the screen and only prints what is different, so that our console and a

@@ -127,7 +127,7 @@ Zu jedem Programm und Befehl gibt es eine Seite, auch
 | `ssh` | auf einem anderen Rechner arbeiten, verschlüsselt: `ssh pi@192.168.1.10`, siehe [unten](#ssh) |
 | `scp` | Dateien von und zu einem anderen Rechner kopieren, verschlüsselt: `scp brief.txt pi@raspberry:`, `scp pi@raspberry:datei d:\` |
 | `ssh-keygen` | erzeugt einen Schlüssel, um sich ohne Passwort anzumelden |
-| `sshd` | lässt dich von einem anderen Rechner aus in der laufenden Sitzung arbeiten: `service 22 sshd`, siehe [unten](#ssh) |
+| `sshd` | lässt dich von einem anderen Rechner aus in der laufenden Sitzung arbeiten und Dateien kopieren: `service 22 sshd`, siehe [unten](#ssh) |
 | `netsurf` | grafischer Webbrowser: `netsurf example.com`, `netsurf seite.htm`, siehe [unten](#webbrowser) |
 | `paint` | mit der Maus malen, zum Testen von Grafik und Maus |
 | `sniffer` | zeigt die Pakete im Netzwerk und schreibt Dateien für Wireshark, zum Beispiel `sniffer -run ping example.org`, siehe [hier](tools/sniffer/README.md) |
@@ -269,14 +269,15 @@ wer am anderen Ende sitzt.
 ### SSH
 
 `ssh benutzer@rechner` öffnet eine verschlüsselte Verbindung zu einem Rechner mit Linux,
-macOS oder einem anderen System, auf dem ein SSH-Server läuft. Mehr kommt in Stufen:
+macOS oder einem anderen System, auf dem ein SSH-Server läuft. Das kam in Stufen:
 
 | Stufe | Inhalt | Stand |
 |---|---|---|
 | 1 | `ssh`: Anmeldung mit Passwort, Prüfung des Serverschlüssels, Terminal für Programme wie `vim` und `htop` | läuft auf dem Pi |
 | 2 | Anmeldung mit eigenem Schlüssel (`ssh-keygen`), Dateien kopieren (`scp`) | läuft auf dem Pi |
 | 3 | ein zweiter Prozessorkern für Server: Der Befehl `service` startet dort ein Programm, wenn sich jemand verbindet, zum Beispiel `httpserv` | läuft auf dem Pi |
-| 4 | Server: von einem anderen Rechner aus in der laufenden Sitzung von Retro-DOS arbeiten (`sshd`) | in QEMU getestet |
+| 4 | Server: von einem anderen Rechner aus in der laufenden Sitzung von Retro-DOS arbeiten (`sshd`) | läuft auf dem Pi |
+| 5 | Dateien kopieren mit `scp` und `sftp` des anderen Rechners | in QEMU getestet |
 
 Bei der ersten Verbindung zeigt `ssh` den Fingerabdruck des Serverschlüssels, fragt, ob er
 stimmt, und merkt ihn sich in `\dos\etc\ssh\known_hosts`. Hat ein Server später einen
@@ -306,7 +307,11 @@ Schlüssel, nicht mit Passwort. `sshd` zeigt den Schlüssel des Pi und sagt, woh
     scp benutzer@rechner:.ssh/id_ed25519.pub d:\.ssh\authorized_keys
     service 22 sshd
 
-Enter, dann `~.` verlässt die Sitzung. Hilfe: `man sshd`.
+Enter, dann `~.` verlässt die Sitzung. Der andere Rechner kann auch Dateien kopieren, mit
+dem Laufwerk im Pfad. Solange eine Sitzung offen ist, geht das nur über dieselbe
+Verbindung, `man sshd` zeigt, wie:
+
+    scp brief.txt pi@ADRESSE:d:/texte/
 
 ## Übersetzen und starten
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // sshd: work in the running session from another computer, over an encrypted connection.
 // It is a service, "service 22 sshd" starts it for each visitor on the second core. The
-// server comes from Dropbear, see libs/dropbear
+// server comes from Dropbear, see libs/dropbear. It also copies files
 
 #include "includes.h"
 #include "bdos.h"
@@ -16,6 +16,7 @@
 #include "keyimport.h"
 #include "../../libs/dropbear/retrodos/server.h"
 #include <libintl.h>
+#include "timezone.h"
 
 #define KEY_FILE     "~/.ssh/ssh_host_ed25519_key"
 #define VISITOR_FILE "~/.ssh/authorized_keys"
@@ -102,13 +103,14 @@ static int serve(const char *key_file)
         fprintf(stderr, _("The session cannot be shown to itself\n"));
         return 1;
     }
+    timezone_read("sshd");
     server_run(tcp, key_file);
 }
 
 int main(int argc, char **argv)
 {
     if (argc > 1) {
-        printf(_("Lets others work in the running session with ssh\n\n"
+        printf(_("Lets others work in the running session with ssh, and copy files with scp\n\n"
                  "service 22 sshd        start the server\n"
                  "service 22 off         and end it\n"
                  "sshd                   show the keys\n"));
