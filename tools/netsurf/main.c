@@ -17,6 +17,7 @@
 
 #include "utils/errors.h"
 #include "utils/nsurl.h"
+#include "netsurf/browser.h"
 #include "netsurf/browser_window.h"
 #include "netsurf/fetch.h"
 #include "desktop/browser_history.h"
@@ -37,7 +38,7 @@ static void usage(void)
     printf("Web browser NetSurf\n\n"
            "netsurf [-w WIDTH -h HEIGHT] [FILE or ADDRESS]\n\n"
            "Without -w and -h it uses the largest screen possible. At the moment only local\n"
-           "files, without pictures.\n\n"
+           "files: HTML, text, and pictures in PNG, JPEG, GIF, WebP, BMP, ICO and SVG.\n\n"
            "Ctrl-Q: quit, Ctrl-L: address bar, F5: reload, Esc: stop,\n"
            "Alt-Left and Alt-Right: back and forward\n");
 }
@@ -114,10 +115,16 @@ static const char *file_type(const char *path)
     static const char *const other[] = {
         "com", "exe", "img", "zip", "gz", "bz2", "xz", "tar", "mgc", "mo", "hlp", "pdf",
     };
+    static const struct { const char *end, *type; } images[] = {
+        { "webp", "image/webp" }, { "ico", "image/x-icon" }, { "jpe", "image/jpeg" },
+        { "jfif", "image/jpeg" }, { "svg", "image/svg+xml" },
+    };
     const char *name = strrchr(path, '/'), *end = strrchr(path, '.');
     if (end && (!name || end > name)) {
         for (size_t i = 0; i < sizeof text / sizeof *text; i++)
             if (stricmp(end + 1, text[i]) == 0) return "text/plain";
+        for (size_t i = 0; i < sizeof images / sizeof *images; i++)
+            if (stricmp(end + 1, images[i].end) == 0) return images[i].type;
         for (size_t i = 0; i < sizeof other / sizeof *other; i++)
             if (stricmp(end + 1, other[i]) == 0) return "application/octet-stream";
     }
@@ -183,6 +190,8 @@ int main(int argc, char **argv)
 
     usual_type = framebuffer_fetch_table->filetype;
     framebuffer_fetch_table->filetype = file_type;
+
+    browser_set_dpi(96);                // so that pictures keep their size
 
     // -v for messages on the serial port has to be the first one
     args[count++] = argv[0];

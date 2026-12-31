@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- Retro-DOS, SPDX-License-Identifier: GPL-2.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pictures</title>
+<link rel="stylesheet" href="test.css">
+<style>
+.cards { background: url(images/tile.png); padding: 8px; overflow: auto }
+.card  { float: left; width: 270px; height: 225px; margin: 8px; text-align: center }
+</style>
+</head>
+<body>
+<h1>Pictures</h1>
+<p>A click shows a picture on its own. The pattern behind them is a picture, too.</p>
+<div class="cards">
+<div class="card"><a href="images/photo.jpg"><img src="images/photo.jpg" alt="photo.jpg" width="240" height="150"></a><br><b>JPEG</b> 640 &times; 400 pixels, shown smaller</div>
+<div class="card"><a href="images/gray.jpg"><img src="images/gray.jpg" alt="gray.jpg" width="240" height="150"></a><br><b>JPEG</b> progressive, shades of gray</div>
+<div class="card"><a href="images/photo.webp"><img src="images/photo.webp" alt="photo.webp" width="240" height="150"></a><br><b>WebP</b> like a photo</div>
+<div class="card"><a href="images/alpha.png"><img src="images/alpha.png" alt="alpha.png" width="128" height="128"></a><br><b>PNG</b> partly transparent</div>
+<div class="card"><a href="images/alpha.webp"><img src="images/alpha.webp" alt="alpha.webp" width="128" height="128"></a><br><b>WebP</b> lossless, partly transparent</div>
+<div class="card"><a href="images/palette.png"><img src="images/palette.png" alt="palette.png"></a><br><b>PNG</b> 64 colors, original size</div>
+<div class="card"><a href="images/palette.png"><img src="images/palette.png" alt="palette.png" width="192" height="192"></a><br><b>PNG</b> the same, three times as large</div>
+<div class="card"><a href="images/ball.gif"><img src="images/ball.gif" alt="ball.gif"></a><br><b>GIF</b> moves</div>
+<div class="card"><a href="images/gradient.bmp"><img src="images/gradient.bmp" alt="gradient.bmp"></a><br><b>BMP</b> </div>
+<div class="card"><a href="images/icon.ico"><img src="images/icon.ico" alt="icon.ico"></a><br><b>ICO</b> </div>
+<div class="card"><a href="images/drawing.svg"><img src="images/drawing.svg" alt="drawing.svg" width="240" height="150"></a><br><b>SVG</b> lines and areas</div>
+</div>
+<h2>Broken pictures</h2>
+<p>Only a text is here: <img src="images/broken.png" alt="[not a PNG]">,
+<img src="images/missing.png" alt="[missing file]"> and half a photo:
+<img src="images/broken.jpg" alt="[half a JPEG]" width="160" height="100"></p>
+<p><a href="test.html">Test page</a> &ndash; <a href="welcome.html">start page</a></p>
+</body>
+</html>

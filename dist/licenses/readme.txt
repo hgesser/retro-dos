@@ -39,8 +39,8 @@ NetSurf 3.13 (netsurf.com, directory netsurf), web browser
   https://www.netsurf-browser.org/
   GNU GPL, version 2, with an exception for OpenSSL: netsurf.txt
   Pictures: MIT license, see netsurf.txt
-  Contains libcss, libdom, libhubbub, libnsfb, libnsutils, libparserutils and
-  libwapcaplet of the same project, MIT license: netsurf-libraries.txt
+  Contains libcss, libdom, libhubbub, libnsbmp, libnsfb, libnsgif, libnsutils,
+  libparserutils, libsvgtiny and libwapcaplet of the same project, MIT license: netsurf-libraries.txt
 
 netcat.com, httpserv.com, ircjr.com: from mTCP
   Copyright (C) Michael B. Brutman. https://github.com/mbbrutman/mTCP
@@ -66,6 +66,19 @@ Mbed TLS 4.1.2 with TF-PSA-Crypto (wget.com)
 zlib 1.4 (programs for archives, file.com)
   Copyright (C) Jean-loup Gailly and Mark Adler
   zlib license: zlib.txt
+
+libpng 1.6.59 (netsurf.com)
+  Copyright (c) Cosmin Truta, Glenn Randers-Pehrson and others
+  libpng license: libpng.txt
+
+libjpeg-turbo 3.2.2 (netsurf.com)
+  This software is based in part on the work of the Independent JPEG Group.
+  Copyright (C) Thomas G. Lane, Guido Vollbeding, D. R. Commander and others
+  IJG license and 3-clause BSD license: libjpeg.txt
+
+libwebp 1.6.0 (netsurf.com)
+  Copyright (c) 2010 Google Inc.
+  3-clause BSD license: libwebp.txt
 
 bzip2 1.0.8 (programs for archives, file.com)
   Copyright (C) Julian Seward

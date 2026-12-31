@@ -19,7 +19,10 @@ The rest comes from others, fetched on December 29 to 31, 2026:
 | `xz` | liblzma from XZ Utils 5.8.5, https://tukaani.org/xz/ | 0BSD, see `xz/COPYING.0BSD` |
 | `magic` | file and libmagic 5.48, https://astron.com/pub/file/ | 2-clause BSD, see `magic/COPYING` |
 | `mbedtls` | Mbed TLS 4.1.2 with TF-PSA-Crypto, https://github.com/Mbed-TLS/mbedtls | GPL 2 or later, or Apache 2.0, see `mbedtls/LICENSE` |
-| `netsurf` | NetSurf 3.13 and seven libraries, https://www.netsurf-browser.org/ | NetSurf: GPL 2 only, see `netsurf/netsurf/COPYING`; libraries: MIT, see `COPYING` in their directories |
+| `netsurf` | NetSurf 3.13 and ten libraries, https://www.netsurf-browser.org/ | NetSurf: GPL 2 only, see `netsurf/netsurf/COPYING`; libraries: MIT, see `COPYING` in their directories |
+| `png` | libpng 1.6.59, http://www.libpng.org/pub/png/libpng.html | libpng license, see `png/LICENSE` |
+| `jpeg` | libjpeg-turbo 3.2.2, https://libjpeg-turbo.org | IJG license and 3-clause BSD, see `jpeg/LICENSE.md` and `jpeg/README.ijg` |
+| `webp` | libwebp 1.6.0, https://developers.google.com/speed/webp | 3-clause BSD, see `webp/COPYING` and `webp/PATENTS` |
 
 Except for one line these files are unchanged, only files that are not needed
 are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DOS.
@@ -44,20 +47,41 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
 
 - The web browser, `tools/netsurf/main.c` starts it. From `netsurf-all-3.13.tar.gz`
   (SHA-256 `a410a5494c0318ab93af8be03a6d5a35d2f86f1c7a17d82935470576d614da6f`): NetSurf
-  3.13, libcss 0.9.3, libdom 0.5.0, libhubbub 0.4.0, libnsfb 0.2.3, libnsutils 0.1.2,
-  libparserutils 0.2.6 and libwapcaplet 0.4.4.
+  3.13, libcss 0.9.3, libdom 0.5.0, libhubbub 0.4.0, libnsbmp 0.1.8, libnsfb 0.2.3,
+  libnsgif 1.0.1, libnsutils 0.1.2, libparserutils 0.2.6, libsvgtiny 0.1.9 and
+  libwapcaplet 0.4.4.
 - `import.sh` copies what we need from the unpacked archive, without changing it. It
   also creates what NetSurf generates when it is built: `generated`, most of `res` and
   a few files in the libraries. For that it needs gperf, perl and libpng. All of it is
   in the repository, so `make` does not need them.
-- Left out are JavaScript, pictures, curl, and the user interfaces for other systems.
+- Left out are JavaScript, curl, and the user interfaces for other systems.
 - `retrodos` comes from Retro-DOS: headers that are missing in our C library, the
-  connection to screen, mouse and keyboard (`surface.c`), and paths (`unix.c`). For
+  connection to screen, mouse and keyboard (`surface.c`), drawing of scaled pictures
+  and filled paths (`plot.c`), a small reader for XML with the functions of expat that
+  libdom calls (`expat.c`), and paths (`unix.c`). For
   NetSurf `a:\dir\page.htm` is `/a:/dir/page.htm`. To leave the files unchanged, the
   linker redirects some functions to ours (`NS_WRAP` in `tools/netsurf/build.mk`).
-- `res` goes to `\dos\netsurf`. The start page (`welcome.html`) and the test page
-  (`test.html`, `test.css`) come from Retro-DOS.
+- `res` goes to `\dos\netsurf`. The start page (`welcome.html`) and the test pages
+  (`test.html`, `test.css`, `images.html`, `images`) come from Retro-DOS.
+- SVG is limited to simple drawings: libsvgtiny knows no filters, masks or styles in
+  CSS, and ignores `x` and `y` of `<use>`.
 - NetSurf is under GPL 2 only. So nothing under GPL 3, like `mtcp`, may be linked to it.
+
+## png, jpeg, webp
+
+- They read pictures for `netsurf`. `import-images.sh` copies the files we need for
+  reading from the unpacked archives, without changing them:
+  `libpng-1.6.59.tar.xz` (SHA-256
+  `d80dd2a38a37f803cb9b6ac7b14bd6e74ddc3b654780a8380bdf93523fdb4389`),
+  `libjpeg-turbo-3.2.2.tar.gz`
+  (`6d47c2b56790451c118a7a5d6a905c7a0f0ca51ba7adeaf5321f576d95ed385a`) and
+  `libwebp-1.6.0.tar.gz`
+  (`e4ab7009bf0629fd11982d4c2aa83964cf244cffba7347ecd39019a9e38c4564`).
+- The script also fills in the headers that describe the system: `png/pnglibconf.h`
+  without the functions for writing, and `jconfig.h`, `jconfigint.h`, `jversion.h` and
+  `neon-compat.h` in `jpeg`.
+- All three use the vector unit. They are built by `tools/netsurf/build.mk`.
+- They read files from strangers, so security updates matter here.
 
 ## magic
 

@@ -113,11 +113,15 @@ cp -X  libc/math/COPYRIGHT      "$l/musl.txt"
 cp -X  libs/mbedtls/LICENSE     "$l/mbedtls.txt"
 cp -X  libs/zlib/LICENSE        "$l/zlib.txt"
 cp -X  libs/netsurf/netsurf/COPYING "$l/netsurf.txt"
-for f in libcss libdom libhubbub libnsfb libnsutils libparserutils libwapcaplet; do
+for f in libcss libdom libhubbub libnsbmp libnsfb libnsgif libnsutils libparserutils \
+         libsvgtiny libwapcaplet; do
     printf '%s\n\n' "$f"
     cat libs/netsurf/$f/COPYING
     printf '\n\n'
 done > "$l/netsurf-libraries.txt"
+cp -X  libs/png/LICENSE         "$l/libpng.txt"
+cat libs/jpeg/LICENSE.md libs/jpeg/README.ijg > "$l/libjpeg.txt"
+cat libs/webp/COPYING libs/webp/PATENTS > "$l/libwebp.txt"
 cp -X  libs/bzip2/LICENSE       "$l/bzip2.txt"
 cp -X  libs/xz/COPYING.0BSD     "$l/xz.txt"
 cp -X  libs/magic/COPYING       "$l/libmagic.txt"
