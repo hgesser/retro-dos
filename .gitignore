@@ -7,6 +7,7 @@
 *.mo
 .DS_Store
 pi4_firmware/*
+Releases/*
 !pi4_firmware/config.txt
 
 *.hlp
