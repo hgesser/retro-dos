@@ -213,8 +213,8 @@ static int is_disk(struct disk *k)
     uint32_t type = data[0] & 0x1F;
     if (type == 0 || type == 7 || type == 14 || type == 31)
         return 1;                       // disk, optical disk, simple disk, unknown
-    message(LOG_NOTICE, k, type == 5 ? ": CD drive, not used"
-                                     : ": not a disk, not used");
+    message(LOG_NOTICE, k, type == 5 ? ": reports as a CD drive, not used"
+                                     : ": does not report as a disk, not used");
     return 0;
 }
 
