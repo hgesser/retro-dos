@@ -8,6 +8,29 @@ extern "C" {
 typedef float  float_t;
 typedef double double_t;
 
+#ifdef __TINYC__
+// TCC does not have these functions built in
+#define HUGE_VAL 1e500
+#define INFINITY 1e50f
+#define NAN      (0.0f / 0.0f)
+static inline unsigned long __float_bits(double x)
+{
+    union { double x; unsigned long bits; } u;
+    u.x = x;
+    return u.bits;
+}
+static inline int __float_nan(double x) { return x != x; }
+#define isnan(x)    __float_nan(x)
+#define isinf(x)    (__float_bits(x) << 1 == 0x7FFUL << 53)
+#define isfinite(x) (__float_bits(x) << 1 < 0x7FFUL << 53)
+#define signbit(x)  ((int)(__float_bits(x) >> 63))
+
+#define isunordered(x, y)    (isnan(x) || isnan(y))
+#define isgreater(x, y)      ((x) > (y))
+#define isgreaterequal(x, y) ((x) >= (y))
+#define isless(x, y)         ((x) < (y))
+#define islessequal(x, y)    ((x) <= (y))
+#else
 #define HUGE_VAL __builtin_huge_val()
 #ifndef INFINITY                        // also in float.h
 #define INFINITY (__builtin_inff())
@@ -18,6 +41,14 @@ typedef double double_t;
 #define isinf(x)    __builtin_isinf(x)
 #define isfinite(x) __builtin_isfinite(x)
 #define signbit(x)  __builtin_signbit(x)
+
+// Comparisons that report no error even with NAN
+#define isunordered(x, y)    __builtin_isunordered(x, y)
+#define isgreater(x, y)      __builtin_isgreater(x, y)
+#define isgreaterequal(x, y) __builtin_isgreaterequal(x, y)
+#define isless(x, y)         __builtin_isless(x, y)
+#define islessequal(x, y)    __builtin_islessequal(x, y)
+#endif
 
 #define M_E     2.7182818284590452354
 #define M_LN2   0.69314718055994530942
@@ -58,6 +89,7 @@ double modf(double x, double *whole);
 double frexp(double x, int *exponent);
 double ldexp(double x, int n);          // x * 2 to the power of n
 double scalbn(double x, int n);
+long double ldexpl(long double x, int n);
 double copysign(double x, double y);
 double fmin(double a, double b);
 double fmax(double a, double b);
@@ -75,13 +107,6 @@ float  expf(float x);
 float  logf(float x);
 float  powf(float x, float y);
 float  fmodf(float x, float y);
-
-// Comparisons that report no error even with NAN
-#define isunordered(x, y)    __builtin_isunordered(x, y)
-#define isgreater(x, y)      __builtin_isgreater(x, y)
-#define isgreaterequal(x, y) __builtin_isgreaterequal(x, y)
-#define isless(x, y)         __builtin_isless(x, y)
-#define islessequal(x, y)    __builtin_islessequal(x, y)
 
 #ifdef __cplusplus
 }

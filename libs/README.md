@@ -21,12 +21,13 @@ The rest comes from others, fetched on December 29 to 31, 2026:
 | `mbedtls` | Mbed TLS 4.1.2 with TF-PSA-Crypto, https://github.com/Mbed-TLS/mbedtls | GPL 2 or later, or Apache 2.0, see `mbedtls/LICENSE` |
 | `freetype` | FreeType 2.15.0, https://freetype.org | GPL 2 or later, or FreeType license, see `freetype/LICENSE.TXT` |
 | `dropbear` | Dropbear 2026.95 with LibTomCrypt 1.18.2 and LibTomMath, https://matt.ucc.asn.au/dropbear/dropbear.html | MIT and similar, see `dropbear/LICENSE`; the libraries: see `LICENSE` in their directories |
+| `tinycc` | TinyCC 0.9.28rc, commit `ec246b34fea6d0ff5851f954194a9cfa392067ce`, https://github.com/TinyCC/tinycc | LGPL 2 or later, see `tinycc/COPYING`; `lib/lib-arm64.c` MIT-like, see there |
 | `netsurf` | NetSurf 3.13 and ten libraries, https://www.netsurf-browser.org/ | NetSurf: GPL 2 only, see `netsurf/netsurf/COPYING`; libraries: MIT, see `COPYING` in their directories |
 | `png` | libpng 1.6.59, http://www.libpng.org/pub/png/libpng.html | libpng license, see `png/LICENSE` |
 | `jpeg` | libjpeg-turbo 3.2.2, https://libjpeg-turbo.org | IJG license and 3-clause BSD, see `jpeg/LICENSE.md` and `jpeg/README.ijg` |
 | `webp` | libwebp 1.6.0, https://developers.google.com/speed/webp | 3-clause BSD, see `webp/COPYING` and `webp/PATENTS` |
 
-Except for one line these files are unchanged, only files that are not needed
+Except for one line and for `tinycc` these files are unchanged, only files that are not needed
 are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DOS.
 
 ## mbedtls
@@ -44,6 +45,27 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
   replaced by a new one. Your own certificates can be added at the end.
 - For a new version of Mbed TLS replace the files, and add those the compiler
   misses. Security updates are announced at https://github.com/Mbed-TLS/mbedtls.
+
+## tinycc
+
+- The C compiler. `tools/tcc/main.c` contains all of it with `#include`, `tools/tcc/build.mk`
+  builds it for the Pi and for the Mac, and collects what goes to `\dos\devel`. More is in
+  [`devel`](../devel/README.md).
+- From the archive of the commit (SHA-256
+  `2ec0af349db3f884080e94e2a9819946ae5016bc423766a7d943394658a3af61`) only what is needed for
+  ARM64 is here. `config.h`, `tccretro.c` and `retrodos` come from Retro-DOS.
+  `tccretro.c` writes programs with the header from `kernel/program.h` and the list of
+  addresses that `tools/crt0.S` adjusts.
+- Changed in the original files, mostly marked with `TCC_TARGET_RETRODOS`:
+  - `tcc.h`, `libtcc.c`, `tcc.c`: paths with `\` and `;`, C23 as the standard, `name.com` as
+    the result, no `-run` and no `-shared`
+  - `tccelf.c`, `arm64-gen.c`: our output, addresses without a table (GOT)
+  - `tccpp.c`: `__RETRODOS__`, UTF-8 in strings becomes CP437, Ctrl-Z at the end of a file
+  - `tccgen.c`, `include/tccdefs.h`: attributes such as `[[noreturn]]`, `bool`, `nullptr`
+    and other words of C23
+  - `arm64-asm.c`: `svc`, `brk` and `hlt`. A register variable with `"+r"` was not loaded
+- The test program of the C library checks the compiler, too:
+  `devel/mac/tcc tools/ctest/ctest.c`.
 
 ## dropbear
 

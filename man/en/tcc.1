@@ -1,0 +1,131 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd January 1, 2027
+.Dt TCC 1
+.Os Retro-DOS
+.Sh NAME
+.Nm tcc
+.Nd compile C programs
+.Sh SYNOPSIS
+.Nm
+.Op Ar options
+.Ar file ...
+.Nm
+.Fl ar
+.Op Cm rcstvx
+.Ar library
+.Op Ar file ...
+.Sh DESCRIPTION
+.Nm
+makes a program from source code in C.
+Without
+.Fl o
+it gets the name of the first
+.Ar file
+with the ending
+.Pa .com ,
+in the current directory.
+Several files become one program.
+They can also be object files
+.Pq Pa .o
+and libraries
+.Pq Pa .a .
+.Pp
+Drive A: forgets changes, so work on another one.
+.Xr devel 1
+prepares it.
+.Pp
+Errors are shown with file and line.
+The messages are always English.
+.Sh OPTIONS
+.Bl -tag -width "-L directory"
+.It Fl o Ar file
+Name of the result.
+.It Fl c
+Only compile, do not create a program.
+The result is an object file.
+.It Fl Wall
+Show more warnings.
+.It Fl D Ns Ar name Ns = Ns Ar value
+Define a macro.
+.It Fl I Ns Ar directory
+Look for headers there, too.
+.It Fl L Ns Ar directory
+Look for libraries there, too.
+.It Fl l Ns Ar name
+Use the library
+.Pa libname.a .
+It belongs after the files that need it.
+.It Fl E
+Only show what the preprocessor makes of the file.
+.It Fl v
+Show the version and the files.
+.It Fl ar Cm rcs Ar library Ar file ...
+Create a library from object files.
+.Cm t
+lists its contents,
+.Cm x
+unpacks them.
+.It Fl h , Fl hh
+Show all options.
+.El
+.Sh ENVIRONMENT
+.Bl -tag -width "LIBRARY_PATH"
+.It Ev CPATH
+More directories with headers, separated by semicolons.
+.It Ev LIBRARY_PATH
+More directories with libraries.
+.El
+.Sh FILES
+.Bl -tag -width "a:\edos\edevel\einclude"
+.It Pa a:\edos\edevel\einclude
+Headers of the C library.
+.Pa bdos.h
+contains the functions of the system,
+.Pa screen.h ,
+.Pa keyboard.h
+and
+.Pa video.h
+those for screen, keyboard, graphics and mouse.
+.It Pa a:\edos\edevel\elib
+The C library.
+It is always used.
+.It Pa a:\edos\edevel\eexamples
+Examples.
+.El
+.Sh EXIT STATUS
+0 if everything worked, 1 after an error.
+.Sh EXAMPLES
+.Dl tcc hello.c
+.Dl tcc main.c more.c -o game.com
+.Pp
+Create a library and use it:
+.Dl tcc -c shapes.c
+.Dl tcc -ar rcs libshapes.a shapes.o
+.Dl tcc useshape.c -L. -lshapes
+.Pp
+Code for one system only:
+.Dl #ifdef __RETRODOS__
+.Pp
+This macro is always defined here,
+.Ql __TINYC__
+tells that the compiler is
+.Nm .
+.Sh LIMITATIONS
+The programs are larger and slower than those from GCC, because
+.Nm
+hardly optimizes.
+There are no shared libraries, no debugger and no
+.Fl run .
+.Pp
+The standard is C23, but
+.Ql constexpr
+and
+.Ql #embed
+are missing.
+.Pp
+Source code can use UTF-8 or the characters of DOS (CP437).
+In the program they become those of CP437.
+.Sh SEE ALSO
+.Xr devel 1 ,
+.Xr edit 1

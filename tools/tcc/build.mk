@@ -1,0 +1,56 @@
+# Retro-DOS
+# build.mk: the C compiler TCC and everything else for \dos\devel. TCC is in libs/tinycc, see
+# libs/README.md and devel/README.md
+
+TCC = libs/tinycc
+
+tools/tcc/%.o: CFLAGS += -std=gnu11 -fexec-charset=UTF-8 -w -I$(TCC)
+
+# What TCC programs need for numbers with 128 bits, __builtin_clz() and the like. TCC
+# itself needs it, too
+TCC1_OBJS = $(addprefix $(TCC)/lib/,lib-arm64.o builtin.o stdatomic.o atomic.o alloca.o)
+$(TCC)/lib/%.o: CFLAGS += -w
+$(TCC)/libtcc1.a: $(TCC1_OBJS)
+	rm -f $@
+	$(AR) rcs $@ $^
+tools/tcc/tcc.elf: $(TCC)/libtcc1.a
+
+# The same compiler for the Mac. It creates programs for Retro-DOS and uses the same
+# headers and libraries
+MAC_TCC = devel/mac/tcc
+$(MAC_TCC): tools/tcc/main.c kernel/cp437.c $(wildcard $(TCC)/*.c $(TCC)/*.h)
+	@mkdir -p $(@D)
+	$(HOST_CC) -O2 -w -I$(TCC) -Ikernel '-DCONFIG_TCCDIR="$(CURDIR)/$(DEVEL_DIR)"' \
+	    tools/tcc/main.c kernel/cp437.c -o $@
+
+# devel/disk is what becomes \dos\devel
+DEVEL_DIR     = devel/disk
+DEVEL_HEADERS = $(wildcard $(TCC)/include/*.h $(TCC)/retrodos/*.h libc/include/*.h) \
+                $(addprefix kernel/,bdos.h devices.h image.h)
+DEVEL_SYS     = $(wildcard libc/include/sys/*.h)
+DEVEL_LIBS    = tools/crt0.o libc/libc.a $(TCC)/libtcc1.a
+# memcpy() and others are used by the kernel, too, and so not in libc.a
+DEVEL_MORE    = kernel/lib.o kernel/cp437.o
+DEVEL_OTHER   = $(wildcard devel/*.bat)
+DEVEL_SAMPLES = $(wildcard devel/examples/*)
+DEVEL_TOOLS   = tools/tcc/tcc.com
+
+$(DEVEL_DIR)/done: $(DEVEL_HEADERS) $(DEVEL_SYS) $(DEVEL_LIBS) $(DEVEL_OTHER) $(DEVEL_SAMPLES) \
+                   $(DEVEL_TOOLS) $(DEVEL_MORE) tools/tcc/build.mk
+	rm -rf $(DEVEL_DIR)
+	mkdir -p $(DEVEL_DIR)/include/sys $(DEVEL_DIR)/lib $(DEVEL_DIR)/examples
+	cp $(DEVEL_HEADERS) $(DEVEL_DIR)/include/
+	cp $(DEVEL_SYS) $(DEVEL_DIR)/include/sys/
+	cp $(DEVEL_LIBS) $(DEVEL_DIR)/lib/
+	$(AR) rsD $(DEVEL_DIR)/lib/libc.a $(DEVEL_MORE)
+	aarch64-elf-strip -D --strip-debug $(DEVEL_DIR)/lib/*
+	$(if $(DEVEL_SAMPLES),cp $(DEVEL_SAMPLES) $(DEVEL_DIR)/examples/)
+	cp $(DEVEL_TOOLS) $(DEVEL_OTHER) $(DEVEL_DIR)/
+	touch $@
+
+all: $(DEVEL_DIR)/done $(MAC_TCC)
+
+# They go to \dos\devel instead of \dos
+TOOL_FILES := $(filter-out $(DEVEL_TOOLS),$(TOOL_FILES))
+
+CLEAN_FILES += $(TCC1_OBJS) $(TCC1_OBJS:.o=.d) $(TCC)/libtcc1.a $(MAC_TCC)

@@ -251,7 +251,7 @@ WLAN_FILES = $(wildcard pi4_firmware/wlan/brcmfmac*)
 disk: all
 	mkdir -p mnt
 	hdiutil attach disk.img -nobrowse -mountpoint mnt
-	mkdir -p mnt/dos/etc/ssl && cp -X $(TOOL_FILES) $(DISK_FILES) mnt/dos/ && cp -X $(ETC_FILES) mnt/dos/etc/ && cp -X $(SSL_FILES) mnt/dos/etc/ssl/ && cp -X autoexec.bat mnt/ && mkdir -p mnt/dos/netsurf && cp -RX $(NETSURF_RES)/ mnt/dos/netsurf/ && mkdir -p mnt/dos/man && cp -RX $(MAN_DIR)/ mnt/dos/man/ && mkdir -p mnt/dos/firmware && { [ -z "$(WLAN_FILES)" ] || cp -X $(WLAN_FILES) mnt/dos/firmware/; } ; hdiutil detach mnt
+	mkdir -p mnt/dos/etc/ssl && cp -X $(TOOL_FILES) $(DISK_FILES) mnt/dos/ && cp -X $(ETC_FILES) mnt/dos/etc/ && cp -X $(SSL_FILES) mnt/dos/etc/ssl/ && cp -X autoexec.bat mnt/ && mkdir -p mnt/dos/netsurf && cp -RX $(NETSURF_RES)/ mnt/dos/netsurf/ && mkdir -p mnt/dos/man && cp -RX $(MAN_DIR)/ mnt/dos/man/ && mkdir -p mnt/dos/devel && cp -RX $(DEVEL_DIR)/ mnt/dos/devel/ && rm -f mnt/dos/devel/done && mkdir -p mnt/dos/firmware && { [ -z "$(WLAN_FILES)" ] || cp -X $(WLAN_FILES) mnt/dos/firmware/; } ; hdiutil detach mnt
 	rmdir mnt
 
 # ---- Distribution ----
@@ -260,7 +260,8 @@ disk: all
 # from, so commit all changes before
 dist: all
 	@TOOL_FILES="$(TOOL_FILES)" DISK_FILES="$(DISK_FILES)" ETC_FILES="$(ETC_FILES)" \
-	    SSL_FILES="$(SSL_FILES)" NETSURF_RES="$(NETSURF_RES)" MAN_DIR="$(MAN_DIR)" dist/image.sh
+	    SSL_FILES="$(SSL_FILES)" NETSURF_RES="$(NETSURF_RES)" MAN_DIR="$(MAN_DIR)" \
+	    DEVEL_DIR="$(DEVEL_DIR)" dist/image.sh
 
 # Firmware for the Pi 4B and 400, always the same tested version. For a new one
 # change the commit here and in dist/licenses/readme.txt, the checksums and the
@@ -291,6 +292,7 @@ clean:
 	      libc/regex/*.o libc/regex/*.d
 	rm -f libs/*/*.o libs/*/*.d libs/*/*.a libs/*/*/*.o libs/*/*/*.d
 	rm -f $(MBEDTLS_OBJS) $(MBEDTLS_OBJS:.o=.d)
+	rm -rf $(DEVEL_DIR)
 	rm -f $(CLEAN_FILES) ids/disk/*.ids po/*.mo
 	rm -f tools/*/*.o tools/*/*.d tools/*/*.elf tools/*/*.com
 

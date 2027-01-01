@@ -129,8 +129,12 @@ static void test_float(void)
     CHECK(floor(-1.5 * two + 0.5) == -3 && round(two + 0.5) == 3);
     CHECK(fmod(7, two + 1) == 1 && frexp(two * 4, &(int){ 0 }) == 0.5);
 
-    // longjmp must also restore registers d8 to d15
     jmp_buf here;
+#ifdef __TINYC__                            // never uses these registers
+    volatile double after = two * 21;
+    if (setjmp(here) == 0) longjmp(here, 1);
+#else
+    // longjmp must also restore registers d8 to d15
     register double kept asm("d8") = two * 21;
     asm volatile("" : "+w"(kept));
     if (setjmp(here) == 0) {
@@ -139,6 +143,7 @@ static void test_float(void)
     }
     double after;
     asm volatile("fmov %d0, d8" : "=w"(after));
+#endif
     CHECK(after == 42);
 }
 

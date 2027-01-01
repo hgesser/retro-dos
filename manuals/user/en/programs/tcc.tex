@@ -1,0 +1,30 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{tcc}{writing your own programs in C}
+With \code{tcc} you develop programs directly on the Pi. Drive A: forgets changes, so \code{devel} first prepares another drive. It
+creates the directory \file{local} there with room for source code, programs and libraries:
+\begin{screen}
+C:\>¦i‹devel c:›
+C:\>¦i‹cd \local\src›
+C:\local\src>¦i‹copy a:\dos\devel\examples\hello.c›
+        1 file(s) copied
+C:\local\src>¦i‹tcc hello.c›
+C:\local\src>¦i‹hello Pi›
+Hello from C:\local\src\hello.com
+Parameter 1: Pi
+\end{screen}
+Change \file{hello.c} with \prog{edit}, then compile it again. If there is an error, \code{tcc} tells file and line. Copy a finished
+program to \file{\local\bin}, and it starts from every directory.
+\begin{tip}
+\code{devel} also sets variables, and they are gone after switching off. So write \cmd{call devel c:} into your \file{autoexec.bat}.
+\end{tip}
+
+What several programs need belongs in a library. The example \file{makelib.bat} creates one, and a program that uses it:
+\begin{screen}
+C:\local\src>¦i‹copy a:\dos\devel\examples\*.*›
+C:\local\src>¦i‹makelib›
+        1 file(s) copied
+Circle with radius 2: 12.566
+Square with side 2:   4.000
+\end{screen}
+\reference{tcc}

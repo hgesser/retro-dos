@@ -42,7 +42,8 @@ As in CP/M and MS-DOS there are three layers:
 | **Programs** (`tools/`) | COMMAND.COM and all others |
 
 Programs call the BDOS with the `SVC` instruction. The function numbers are those
-of MS-DOS (`int 21h`), our own start at 100h.
+of MS-DOS (`int 21h`), our own start at 100h. All of them are in a
+[table](docs/bdos/README.md) that also covers MS-DOS and CP/M.
 
 ## What it can do
 
@@ -141,6 +142,7 @@ page for every program and command, also [here on GitHub](docs/man/en/README.md)
 | `less` | shows a text file, forward and back and with search, also `dir \| less` |
 | `find`, `more`, `sort` | search text, show it page by page, sort it |
 | `touch` | set the time of a file |
+| `tcc` | compiles C programs directly on the Pi, `devel d:` prepares a drive for that, see [below](#for-your-own-programs) |
 | `x86` | runs programs for MS-DOS, see below |
 | `hello`, `ctest` | example and test of the C library |
 
@@ -160,6 +162,16 @@ More about it is in
 [`tools/x86`](tools/x86/README.md).
 
 ### For your own programs
+
+Programs in C can be made directly on the Pi, with the compiler TCC in `a:\dos\devel`:
+
+    devel d:
+    cd d:\local\src
+    copy a:\dos\devel\examples\*.*
+    tcc hello.c
+
+The same compiler also runs on the Mac (`devel/mac/tcc`). [`devel`](devel/README.md) tells
+how the same source works for several systems, and how to create your own libraries.
 
 - C library in `libc/` with `stdio`, `stdlib`, `string`, `math`, `time`, regular
   expressions and functions for screen, keyboard, graphics and
@@ -370,7 +382,7 @@ After that:
 | `make run` | start in QEMU with network, Ctrl-Q quits |
 | `make dist` | build the image for SD cards and USB sticks, see [`dist`](dist/README.md) |
 | `make firmware` | fetch the Raspberry Pi firmware for it, and the one of the WLAN chip |
-| `make docs` | turn the [manual pages](man/README.md) into Markdown for GitHub |
+| `make docs` | turn the [manual pages](man/README.md) and the [table of the BDOS functions](docs/bdos/README.md) into Markdown for GitHub |
 | `make po` | take over new texts into the translations in `po/` |
 | `make clean` | delete everything built, the images stay |
 
@@ -444,6 +456,7 @@ four USB buses, because the RP1 has two controllers.
 | TCP/IP: lwIP 2.2.1 by Adam Dunkels and others | [lwip-tcpip/lwip](https://github.com/lwip-tcpip/lwip) | 3-clause BSD | [`kernel/lwip`](kernel/lwip/README.md) |
 | Encryption: Mbed TLS 4.1.2 with TF-PSA-Crypto by its contributors | [Mbed-TLS/mbedtls](https://github.com/Mbed-TLS/mbedtls) | GPL 2 or later, or Apache 2.0 | [`libs/mbedtls`](libs/README.md) |
 | Certificates of the authorities that Mozilla trusts | [curl.se](https://curl.se/docs/caextract.html) | MPL 2.0 | [`etc/ssl`](etc/ssl/cert.pem) |
+| C compiler: TinyCC 0.9.28rc by Fabrice Bellard and others | [repo.or.cz/tinycc](https://repo.or.cz/tinycc.git), [TinyCC/tinycc](https://github.com/TinyCC/tinycc) | LGPL 2 or later | [`libs/tinycc`](libs/README.md#tinycc) |
 | Regular expressions: TRE by Ville Laurikari, from musl 1.1.21 | [musl.libc.org](https://musl.libc.org) | 2-clause BSD and MIT | [`libc/regex`](libc/regex/README.md) |
 | SSH: Dropbear 2026.95 by Matt Johnston and others, with LibTomCrypt and LibTomMath by Tom St Denis and others | [matt.ucc.asn.au/dropbear](https://matt.ucc.asn.au/dropbear/dropbear.html) | MIT and similar, public domain | [`libs/dropbear`](libs/README.md) |
 | Web browser: NetSurf 3.13 by the NetSurf developers | [netsurf-browser.org](https://www.netsurf-browser.org/) | GPL 2 only, its libraries MIT | [`libs/netsurf`](libs/README.md) |
@@ -510,7 +523,7 @@ version, see [`LICENSE`](LICENSE). It comes without any warranty.
 This covers everything in this repository except the parts taken from others.
 They keep the licenses from the table above. In their directories (`tools/edit`,
 `tools/gwbasic`, `tools/nc`, `tools/netcat`, `tools/httpserv`, `tools/ircjr`,
-`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic`, `libs/png`, `libs/jpeg`, `libs/webp`, `libs/freetype`, `libs/dropbear` and the libraries in `libs/netsurf`) our changes and additions are under the
+`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic`, `libs/png`, `libs/jpeg`, `libs/webp`, `libs/freetype`, `libs/tinycc`, `libs/dropbear` and the libraries in `libs/netsurf`) our changes and additions are under the
 license of the directory as well. The fonts, the lists in `ids` and the
 certificates in `etc/ssl` also keep their own licenses. `libs/mtcp` is ours, but
 under GPL 3 or later like the programs from mTCP that use it.

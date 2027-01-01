@@ -1,0 +1,133 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd January 1, 2027
+.Dt TCC 1
+.Os Retro-DOS
+.Sh NAME
+.Nm tcc
+.Nd C-Programme übersetzen
+.Sh ÜBERSICHT
+.Nm
+.Op Ar optionen
+.Ar datei ...
+.Nm
+.Fl ar
+.Op Cm rcstvx
+.Ar bibliothek
+.Op Ar datei ...
+.Sh BESCHREIBUNG
+.Nm
+macht aus Quelltext in C ein Programm.
+Ohne
+.Fl o
+bekommt es den Namen der ersten
+.Ar datei
+mit der Endung
+.Pa .com ,
+im aktuellen Verzeichnis.
+Mehrere Dateien ergeben ein gemeinsames Programm.
+Auch Objektdateien
+.Pq Pa .o
+und Bibliotheken
+.Pq Pa .a
+sind erlaubt.
+.Pp
+Laufwerk A: vergisst Änderungen, arbeite deshalb auf einem anderen.
+.Xr devel 1
+bereitet es vor.
+.Pp
+Fehler erscheinen mit Datei und Zeile.
+Die Meldungen sind immer englisch.
+.Sh OPTIONEN
+.Bl -tag -width "-L verzeichnis"
+.It Fl o Ar datei
+Name des Ergebnisses.
+.It Fl c
+Nur übersetzen, kein Programm erzeugen.
+Das Ergebnis ist eine Objektdatei.
+.It Fl Wall
+Mehr Warnungen zeigen.
+.It Fl D Ns Ar name Ns = Ns Ar wert
+Ein Makro definieren.
+.It Fl I Ns Ar verzeichnis
+Auch dort nach Headern suchen.
+.It Fl L Ns Ar verzeichnis
+Auch dort nach Bibliotheken suchen.
+.It Fl l Ns Ar name
+Die Bibliothek
+.Pa libname.a
+verwenden.
+Sie gehört hinter die Dateien, die sie brauchen.
+.It Fl E
+Nur zeigen, was der Präprozessor aus der Datei macht.
+.It Fl v
+Version und Dateien zeigen.
+.It Fl ar Cm rcs Ar bibliothek Ar datei ...
+Aus Objektdateien eine Bibliothek erzeugen.
+.Cm t
+zeigt ihren Inhalt,
+.Cm x
+packt ihn aus.
+.It Fl h , Fl hh
+Alle Optionen zeigen.
+.El
+.Sh UMGEBUNG
+.Bl -tag -width "LIBRARY_PATH"
+.It Ev CPATH
+Weitere Verzeichnisse mit Headern, durch Semikolon getrennt.
+.It Ev LIBRARY_PATH
+Weitere Verzeichnisse mit Bibliotheken.
+.El
+.Sh DATEIEN
+.Bl -tag -width "a:\edos\edevel\einclude"
+.It Pa a:\edos\edevel\einclude
+Header der C-Bibliothek.
+.Pa bdos.h
+enthält die Funktionen des Systems,
+.Pa screen.h ,
+.Pa keyboard.h
+und
+.Pa video.h
+die für Bildschirm, Tastatur, Grafik und Maus.
+.It Pa a:\edos\edevel\elib
+Die C-Bibliothek.
+Sie wird immer verwendet.
+.It Pa a:\edos\edevel\eexamples
+Beispiele.
+.El
+.Sh RÜCKGABEWERT
+0, wenn alles geklappt hat, 1 nach einem Fehler.
+.Sh BEISPIELE
+.Dl tcc hello.c
+.Dl tcc main.c more.c -o game.com
+.Pp
+Eine Bibliothek erzeugen und verwenden:
+.Dl tcc -c shapes.c
+.Dl tcc -ar rcs libshapes.a shapes.o
+.Dl tcc useshape.c -L. -lshapes
+.Pp
+Code nur für ein System:
+.Dl #ifdef __RETRODOS__
+.Pp
+Dieses Makro ist hier immer definiert,
+.Ql __TINYC__
+verrät, dass
+.Nm
+der Compiler ist.
+.Sh GRENZEN
+Die Programme sind größer und langsamer als die von GCC, weil
+.Nm
+kaum optimiert.
+Es gibt keine dynamischen Bibliotheken, keinen Debugger und kein
+.Fl run .
+.Pp
+Der Standard ist C23, es fehlen aber
+.Ql constexpr
+und
+.Ql #embed .
+.Pp
+Quelltexte dürfen UTF-8 oder die Zeichen von DOS (CP437) enthalten.
+Im Programm werden daraus die von CP437.
+.Sh SIEHE AUCH
+.Xr devel 1 ,
+.Xr edit 1

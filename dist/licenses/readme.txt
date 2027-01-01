@@ -48,6 +48,13 @@ Dropbear 2026.95 (ssh.com, scp.com, ssh-keygen.com, sshd.com), SSH client and se
   MIT license and others: dropbear.txt
   Contains LibTomCrypt and LibTomMath by Tom St Denis and others: libtom.txt
 
+TinyCC 0.9.28rc (devel\tcc.com, parts of devel\include and devel\lib\libtcc1.a),
+C compiler, with changes
+  Copyright (c) 2001-2006 Fabrice Bellard and others
+  https://github.com/TinyCC/tinycc
+  GNU LGPL, version 2 or later: lgpl-2.1.txt
+  Source code: directory libs/tinycc at the address above
+
 netcat.com, httpserv.com, ircjr.com: from mTCP
   Copyright (C) Michael B. Brutman. https://github.com/mbbrutman/mTCP
   GNU GPL, version 3 or later: gpl-3.0.txt

@@ -1,0 +1,72 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd January 1, 2027
+.Dt DEVEL 1
+.Os Retro-DOS
+.Sh NAME
+.Nm devel
+.Nd ein Laufwerk für eigene Programme vorbereiten
+.Sh ÜBERSICHT
+.Nm
+.Ar laufwerk
+.Sh BESCHREIBUNG
+Laufwerk A: vergisst Änderungen, eigene Programme gehören deshalb auf ein anderes
+.Ar laufwerk .
+.Nm
+legt dort diese Verzeichnisse an, wenn es sie noch nicht gibt:
+.Bl -tag -width "d:\elocal\einclude"
+.It Pa d:\elocal\esrc
+Quelltexte.
+.It Pa d:\elocal\ebin
+Fertige Programme.
+Sie starten aus jedem Verzeichnis.
+.It Pa d:\elocal\einclude
+Header deiner eigenen Bibliotheken.
+.It Pa d:\elocal\elib
+Die Bibliotheken selbst.
+.El
+.Pp
+Außerdem setzt es die Variablen, die
+.Xr tcc 1
+braucht.
+Nach dem Ausschalten sind sie weg, am besten steht der Befehl also in deiner
+.Pa autoexec.bat .
+.Nm
+ist eine Batchdatei, eine andere muss es deshalb mit
+.Ql call
+starten.
+.Sh UMGEBUNG
+.Bl -tag -width "LIBRARY_PATH"
+.It Ev CPATH
+Verzeichnis mit deinen Headern.
+.It Ev LIBRARY_PATH
+Verzeichnis mit deinen Bibliotheken.
+.It Ev PATH
+Bekommt als letztes das Verzeichnis mit deinen Programmen.
+.It Ev HOME
+Das
+.Ar laufwerk ,
+wenn es nicht schon gesetzt ist.
+.El
+.Sh DATEIEN
+.Bl -tag -width "a:\edos\edevel\eexamples"
+.It Pa a:\edos\edevel
+Der Compiler und alles, was dazugehört.
+.It Pa a:\edos\edevel\eexamples
+Beispiele.
+Kopiere sie, bevor du sie änderst oder übersetzt.
+.El
+.Sh BEISPIELE
+.Dl devel d:
+.Dl cd d:\elocal\esrc
+.Dl copy a:\edos\edevel\eexamples\e*.*
+.Pp
+In der
+.Pa autoexec.bat :
+.Dl call devel d:
+.Sh SIEHE AUCH
+.Xr call 1 ,
+.Xr edit 1 ,
+.Xr path 1 ,
+.Xr set 1 ,
+.Xr tcc 1

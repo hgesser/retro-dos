@@ -19,3 +19,5 @@ Documentation/*
 ids/disk/
 *.dmg
 man/disk/
+devel/disk/
+devel/mac/

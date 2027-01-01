@@ -17,6 +17,7 @@
 | [`ctest`](ctest.md) | die C-Bibliothek testen |
 | [`date`](date.md) | das Datum zeigen oder stellen |
 | [`del`, `erase`](del.md) | Dateien löschen |
+| [`devel`](devel.md) | ein Laufwerk für eigene Programme vorbereiten |
 | [`df`](df.md) | Größe und freien Platz der Laufwerke zeigen |
 | [`dir`](dir.md) | Dateien eines Verzeichnisses auflisten |
 | [`dmesg`](dmesg.md) | die Meldungen des Kernels zeigen |
@@ -66,6 +67,7 @@
 | [`ssh`](ssh.md) | auf einem anderen Rechner arbeiten, verschlüsselt |
 | [`sshd`](sshd.md) | von außen arbeiten und Dateien kopieren |
 | [`tar`](tar.md) | Dateien in ein Archiv packen und wieder herausholen |
+| [`tcc`](tcc.md) | C-Programme übersetzen |
 | [`time`](time.md) | die Uhrzeit zeigen oder stellen |
 | [`touch`](touch.md) | die Zeit von Dateien setzen oder leere anlegen |
 | [`type`](type.md) | eine Textdatei zeigen |

@@ -99,12 +99,14 @@ new_image() {
 # ---- Drive A: ----
 
 a=$work/a
-mkdir -p "$a/dos/etc/ssl" "$a/dos/netsurf" "$a/dos/man" "$a/dos/firmware"
+mkdir -p "$a/dos/etc/ssl" "$a/dos/netsurf" "$a/dos/man" "$a/dos/firmware" "$a/dos/devel"
 cp -X $TOOL_FILES $DISK_FILES "$a/dos/"
 cp -X $ETC_FILES "$a/dos/etc/"
 cp -X $SSL_FILES "$a/dos/etc/ssl/"
 cp -RX $NETSURF_RES/ "$a/dos/netsurf/"
 cp -RX $MAN_DIR/ "$a/dos/man/"
+cp -RX $DEVEL_DIR/ "$a/dos/devel/"
+rm "$a/dos/devel/done"
 cp -X autoexec.bat "$a/"
 for f in $(awk '{ print $2 }' dist/wlan.sha256); do
     cp -X "pi4_firmware/wlan/$f" "$a/dos/firmware/"
@@ -143,6 +145,7 @@ cat libs/dropbear/libtomcrypt/LICENSE libs/dropbear/libtommath/LICENSE > "$l/lib
 cp -X  libs/png/LICENSE         "$l/libpng.txt"
 cat libs/jpeg/LICENSE.md libs/jpeg/README.ijg > "$l/libjpeg.txt"
 cat libs/webp/COPYING libs/webp/PATENTS > "$l/libwebp.txt"
+cp -X  libs/tinycc/COPYING     "$l/lgpl-2.1.txt"
 cp -X  libs/bzip2/LICENSE       "$l/bzip2.txt"
 cp -X  libs/xz/COPYING.0BSD     "$l/xz.txt"
 cp -X  libs/magic/COPYING       "$l/libmagic.txt"

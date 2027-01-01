@@ -17,6 +17,7 @@
 | [`ctest`](ctest.md) | test the C library |
 | [`date`](date.md) | show or set the date |
 | [`del`, `erase`](del.md) | delete files |
+| [`devel`](devel.md) | prepare a drive for your own programs |
 | [`df`](df.md) | show the size and free space of drives |
 | [`dir`](dir.md) | list the files in a directory |
 | [`dmesg`](dmesg.md) | show the messages of the kernel |
@@ -66,6 +67,7 @@
 | [`ssh`](ssh.md) | work on another computer over an encrypted connection |
 | [`sshd`](sshd.md) | work here and copy files from another computer |
 | [`tar`](tar.md) | pack files into an archive and extract them |
+| [`tcc`](tcc.md) | compile C programs |
 | [`time`](time.md) | show or set the time |
 | [`touch`](touch.md) | set the time of files or create empty ones |
 | [`type`](type.md) | show a text file |

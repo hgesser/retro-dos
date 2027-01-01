@@ -1,0 +1,72 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd January 1, 2027
+.Dt DEVEL 1
+.Os Retro-DOS
+.Sh NAME
+.Nm devel
+.Nd prepare a drive for your own programs
+.Sh SYNOPSIS
+.Nm
+.Ar drive
+.Sh DESCRIPTION
+Drive A: forgets changes, so your own programs belong on another
+.Ar drive .
+.Nm
+creates these directories there, if they do not exist:
+.Bl -tag -width "d:\elocal\einclude"
+.It Pa d:\elocal\esrc
+Source code.
+.It Pa d:\elocal\ebin
+Finished programs.
+They start from every directory.
+.It Pa d:\elocal\einclude
+Headers of your own libraries.
+.It Pa d:\elocal\elib
+The libraries themselves.
+.El
+.Pp
+It also sets the variables that
+.Xr tcc 1
+needs.
+They are gone after switching off, so the best place for the command is your
+.Pa autoexec.bat .
+.Nm
+is a batch file, so another one needs
+.Ql call
+to start it.
+.Sh ENVIRONMENT
+.Bl -tag -width "LIBRARY_PATH"
+.It Ev CPATH
+Directory with your headers.
+.It Ev LIBRARY_PATH
+Directory with your libraries.
+.It Ev PATH
+Gets the directory with your programs as the last one.
+.It Ev HOME
+The
+.Ar drive ,
+unless it is already set.
+.El
+.Sh FILES
+.Bl -tag -width "a:\edos\edevel\eexamples"
+.It Pa a:\edos\edevel
+The compiler and everything that belongs to it.
+.It Pa a:\edos\edevel\eexamples
+Examples.
+Copy them before you change or compile them.
+.El
+.Sh EXAMPLES
+.Dl devel d:
+.Dl cd d:\elocal\esrc
+.Dl copy a:\edos\edevel\eexamples\e*.*
+.Pp
+In
+.Pa autoexec.bat :
+.Dl call devel d:
+.Sh SEE ALSO
+.Xr call 1 ,
+.Xr edit 1 ,
+.Xr path 1 ,
+.Xr set 1 ,
+.Xr tcc 1

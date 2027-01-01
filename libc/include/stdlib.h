@@ -40,6 +40,10 @@ int    mbtowc(wchar_t *dst, const char *s, size_t n);
 double strtod(const char *s, char **end);
 float  strtof(const char *s, char **end);
 double atof(const char *s);
+long double strtold(const char *s, char **end);    // only as accurate as strtod
+
+// The full path of a file, which must exist. full = NULL: in new memory
+char  *realpath(const char *path, char *full);
 
 int    abs(int n);
 long   labs(long n);
