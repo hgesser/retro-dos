@@ -1,0 +1,37 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Graphics and Mouse}\label{ch:graphics}
+\section{640 x 480 Pixels}
+\func{video_graphics} from \header{video.h} switches graphics on and off. You draw into an array of your own with one byte for each pixel, the number of its color.
+\func{video_draw} brings it to the screen:
+\snippet{pixels}
+\screenshot[0.55]{pixels}{The result of \code{pixels.c}}
+\begin{itemize}
+\item The palette contains the colors as \code{0xRRGGBB}.
+\item The image can also be smaller. \code{x} and \code{y} choose the place, \code{scale_x} and \code{scale_y} enlarge every pixel. So a game with 320 x 240 pixels
+  exactly fits the screen.
+\item \code{stride} is the distance from one line to the next in bytes. With it you can also show a part of an image.
+\item Read keys with \header{keyboard.h} as usual.
+\end{itemize}
+At the end of the program \RD{} switches back by itself, also after a crash. Text only becomes visible again then.
+
+\section{All Pixels of the Monitor}
+\func{video_large} switches to the resolution of the monitor and to 32 bits for each pixel. The program only learns the size of the image at this moment:
+\snippet{large}
+If you want a smaller image, put the largest width and height that you want into \code{size}. Then the system divides the resolution by a whole number, so that all
+pixels stay sharp.
+
+\section{Mouse}\index{mouse}
+\func{mouse_read} tells what has happened since the last call. It returns 1 as long as there is something, 0 if not, and a negative number without a mouse:
+\begin{ccode}
+struct mouse_event event;
+while (mouse_read(&event) > 0) {
+    x += event.x;                       // moved to the right
+    y += event.y;                       // and down
+    if (event.buttons & MOUSE_LEFT) draw_at(x, y);
+}
+\end{ccode}
+The mouse only reports movements. The program itself calculates where the pointer is, and draws it. \file{draw.c}, a small paint program from the examples, shows how to
+do that. \func{mouse_read} also works on the text screen.
+
+Programs on the second core have neither a screen nor a mouse.

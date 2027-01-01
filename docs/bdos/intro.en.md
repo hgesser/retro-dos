@@ -33,6 +33,17 @@ The last column of the table only contains what goes beyond this.
 
 {table}
 
+## Calling the functions of Retro-DOS
+
+Programs in C use `bdos_call()`, `bdos_call2()` and `bdos_call3()` from
+[`bdos.h`](../../kernel/bdos.h) or the C library. The structures are there and in
+[`devices.h`](../../kernel/devices.h), [`image.h`](../../kernel/image.h),
+[`log.h`](../../kernel/log.h) and [`reboot.h`](../../kernel/reboot.h). "error" is one of the
+negative numbers `ERR_...`. A drive is 0 = the current one, 1 = A: and so on, only 0x0E and 0x19
+count from 0 = A:.
+
+{calls}
+
 ## Sources
 
 The columns for MS-DOS and CP/M come from these documents:

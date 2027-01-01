@@ -1,0 +1,58 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Programme und Speicher}\label{ch:programs}
+\section{Parameter und Umgebung}
+\snippet{args}
+\begin{screen}
+C:\>¦i‹args "one two" *.c›
+I am C:\args.com
+Parameter 1: [one two]
+Parameter 2: [*.c]
+HOME is not set
+\end{screen}
+Anführungszeichen halten Wörter zusammen. Namen mit \code{*} und \code{?} kommen unverändert an, denn wie in DOS ist jedes Programm
+selbst dafür zuständig. \func{glob} aus \header{glob.h} macht daraus eine Liste von Dateien.
+
+Was \code{main()} zurückgibt, kann eine Batch-Datei mit \cmd{if errorlevel} abfragen. 0 bedeutet, dass alles geklappt hat.
+
+\func{getenv} liest eine Variable der Umgebung, \func{setenv} ändert sie. Die Änderung gilt für das Programm selbst und die Programme, die
+es startet, nicht aber für COMMAND.COM. Alle Variablen zusammen haben in 4096 Bytes Platz.
+
+\section{Andere Programme starten}
+\snippet{start}
+\func{system} nimmt den Weg über COMMAND.COM und kennt deshalb auch eingebaute Befehle, \code{>} und \code{|}. \func{spawnl} ist direkter,
+braucht aber den vollen Pfad. Die Ausgabe eines Befehls liest \func{popen}.
+
+Ein gestartetes Programm läuft bis zum Ende, erst dann geht es im ersten weiter. Höchstens acht Programme können so ineinander geschachtelt
+sein. Gleichzeitig arbeiten kann nur ein Programm auf dem zweiten Kern, siehe Kapitel~\ref{ch:cores}.
+
+\section{Speicher}\index{Speicher}
+Programme unter \RD{} haben einen gemeinsamen Adressraum ohne Auslagerung. Für ein Programm sind zunächst 2 MB vorgesehen, mit vielen Daten
+bekommt es mehr:
+\begin{plaincode}
+program and variables | free memory for malloc() ->    | no access | <- stack | environment
+\end{plaincode}
+Ist der Platz zwischen Variablen und Stack verbraucht, holt \func{malloc} vom System weiteren Speicher. Die Grenze ist erst der Speicher des
+Pi, also viele hundert Megabyte. Prüfe trotzdem, ob \func{malloc} \code{NULL} liefert. Nach dem Ende eines Programms wird sein Speicher frei.
+
+\subsection*{Stack}
+Der Stack ist 128 KB groß. Große Felder gehören deshalb nicht in lokale Variablen, sondern werden \code{static} oder kommen von \func{malloc}.
+Braucht ein Programm wirklich mehr, etwa für eine tiefe Rekursion, definiert es eine globale Variable:\index{_stklen@\code{_stklen}}
+\begin{ccode}
+unsigned _stklen = 0x100000;        // 1 MB
+\end{ccode}
+Unter dem Stack liegt ein kleiner gesperrter Bereich. Ein voller Stack führt deshalb zu einer Meldung und zerstört keine anderen Daten.
+
+\section{Strg-C}\index{Strg-C}
+\key{Strg}+\key{C} beendet ein Programm mit dem Rückgabewert 255, sobald es die nächste Funktion des Systems aufruft. Offene Dateien
+schließt das System, aber was noch im Puffer von \header{stdio.h} steckt, geht verloren. Ein Programm, das aufräumen muss, fragt selbst
+mit \func{key_break}:
+\snippet{break}
+Ab dem ersten Aufruf einer Funktion aus \header{keyboard.h} beendet Strg-C das Programm nicht mehr. Es ist dann dafür verantwortlich, dass der
+Benutzer es verlassen kann. \code{signal(SIGINT, SIG\_IGN)} schaltet Strg-C nur ab. Eine eigene Funktion für \code{SIGINT} ist nicht möglich,
+ebenso wenig \code{fork()} und Threads.
+
+\section{Zeit}\index{Uhrzeit}
+\func{time} und \func{localtime} kennen die Uhrzeit. \func{clock} zählt Hundertstelsekunden seit dem Start, und zwar die vergangene Zeit und nicht
+nur die, in der das Programm gerechnet hat. \func{usleep} wartet Mikrosekunden, \func{sleep} Sekunden. Genauer misst \func{net_micros} aus
+\header{netname.h}.

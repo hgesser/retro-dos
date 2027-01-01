@@ -141,8 +141,16 @@ Die Meldungen sind immer englisch.
 > (mehrere Dateien),
 > *snake.c*
 > (Farben und Tasten),
+> *keys.c*
+> (Codes der Tasten),
+> *list.c*
+> (ein Verzeichnis),
 > *crash.c*
 > (typische Fehler),
+> *web.c*
+> (Netzwerk),
+> *twocores.c*
+> (zweiter Kern),
 > *draw.c*
 > (Grafik und Maus) und
 > *makelib.bat*

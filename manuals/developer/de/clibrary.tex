@@ -1,0 +1,45 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Die C-Bibliothek}\label{ch:clibrary}
+Diese Übersicht nennt alle Header in \file{a:\dos\devel\include}. Was eine Funktion aus dem C-Standard tut, steht in jedem Buch über C. Erklärt ist hier nur, was
+\RD{} anders oder zusätzlich hat. Auch die Header selbst sind kommentiert, sieh mit \code{less} hinein.
+
+\section{Standard-C}
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[\header{stdio.h}] Dateien und Ein- und Ausgabe. Zusätzlich \func{popen}, \func{getline}, \func{asprintf} und \func{fdopen}. \func{setvbuf} hat keine Wirkung.
+\item[\header{stdlib.h}] Speicher, Zahlen, Sortieren. Zusätzlich \func{itoa}, \func{ltoa}, \func{realpath}, \func{setenv} und \func{coreleft}. Es sagt, wie viel Platz \func{malloc} noch hat, bevor es das System um mehr bittet.
+\item[\header{string.h}] Texte und Speicherbereiche. Zusätzlich \func{stricmp}, \func{strnicmp}, \func{strupr}, \func{strlwr}, \func{strdup}, \func{strlcpy}, \func{strsep},
+  \func{strcasestr} und \func{memmem}.
+\item[\header{math.h}] Mathematik mit \code{double} und \code{float}. Die Option \code{-lm} ist erlaubt, aber nicht nötig.
+\item[\header{time.h}] Datum und Uhrzeit, auf eine Hundertstelsekunde genau. \func{gmtime} liefert dasselbe wie \func{localtime}, denn \RD{} kennt keine Zeitzonen.
+\item[\header{ctype.h}, \header{wctype.h}, \header{wchar.h}] Arten von Zeichen. Ein Zeichen ist immer ein Byte.
+\item[\header{errno.h}] Nummern für Fehler, \func{strerror} und \func{perror} liefern den Text dazu.
+\item[\header{assert.h}] Annahmen prüfen, siehe Kapitel~\ref{ch:errors}.
+\item[\header{signal.h}] Das System schickt keine Signale, nur \func{raise} tut es. Siehe Kapitel~\ref{ch:programs}.
+\item[\header{setjmp.h}, \header{locale.h}, \header{inttypes.h}] wie im Standard.
+\item[\header{stdint.h}, \header{stddef.h}, \header{stdarg.h}, \header{stdbool.h}, \header{limits.h}, \header{float.h}] Typen und Grenzen.
+\item[\header{stdatomic.h}, \header{stdalign.h}, \header{stdnoreturn.h}] kommen vom Compiler.
+\end{description}
+
+\section{Aus Unix}
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[\header{unistd.h}] \func{sleep}, \func{usleep} und die Funktionen aus \header{io.h} und \header{dir.h}.
+\item[\header{fcntl.h}, \header{io.h}] Dateien ohne Puffer: \func{open}, \func{read}, \func{write}, \func{lseek}, \func{close}, dazu \func{access}, \func{unlink} und \func{isatty}.
+\item[\header{dirent.h}, \code{sys/stat.h}] Verzeichnisse lesen, Größe und Zeit von Dateien.
+\item[\header{getopt.h}] Optionen aus der Befehlszeile, auch lange mit \func{getopt_long}.
+\item[\header{glob.h}] \code{*} und \code{?} in Dateinamen, nur im letzten Teil des Pfads.
+\item[\header{regex.h}] reguläre Ausdrücke.
+\item[\header{libgen.h}, \header{strings.h}, \code{sys/time.h}, \code{sys/types.h}] Kleinigkeiten für Programme, die sie erwarten.
+\item[\header{libintl.h}] \func{gettext} übersetzt Meldungen. Es kennt nur die Texte der mitgelieferten Programme.
+\end{description}
+
+\section{Aus DOS und für \RD}
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[\header{screen.h}, \header{keyboard.h}] der ganze Bildschirm und einzelne Tasten, siehe Kapitel~\ref{ch:screen}.
+\item[\header{video.h}] Grafik und Maus, siehe Kapitel~\ref{ch:graphics}.
+\item[\header{dir.h}] Verzeichnisse mit den Namen aus Turbo C: \func{findfirst}, \func{fnsplit}, \func{fnmerge}, \func{getdisk}, \func{setdisk}, \func{setattr}.
+\item[\header{process.h}] \func{spawnl} startet Programme. \func{run_program} ebenso, auch solche für MS-DOS, mit dem Emulator \code{x86}.
+\item[\header{netname.h}] Namen im Netzwerk, siehe Kapitel~\ref{ch:network}.
+\item[\header{nls.h}] Datum, Trennzeichen und Antworten wie j/n in der eingestellten Sprache.
+\item[\header{bdos.h}, \header{devices.h}, \header{image.h}] Aufruf und Strukturen des BDOS, siehe Kapitel~\ref{ch:bdos} und Anhang~\ref{ch:headers}.
+\end{description}

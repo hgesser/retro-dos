@@ -1,0 +1,39 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Eigene Bibliotheken}\label{ch:libraries}
+Was mehrere Programme brauchen, gehört in eine Bibliothek. Sie besteht aus einem Header und einer Datei mit übersetzten
+Funktionen. Auf \RD{} sind alle Bibliotheken statisch: Was ein Programm daraus benutzt, wird Teil des Programms. Es läuft also auch dort, wo es die
+Bibliothek nicht gibt.
+
+\section{Erzeugen}
+Der Header \file{shapes.h} sagt, was die Bibliothek anbietet:
+\codefile{../../../devel/examples/shapes.h}{shapes.h}
+\file{shapes.c} enthält die Funktionen:
+\example{shapes}
+Aus der Objektdatei macht \cmd{tcc -ar} die Bibliothek. Ihr Name beginnt mit \code{lib} und endet mit \code{.a}:
+\begin{screen}
+D:\local\src>¦i‹tcc -c shapes.c›
+D:\local\src>¦i‹tcc -ar rcs libshapes.a shapes.o›
+\end{screen}
+
+\section{Verwenden}
+\example{useshape}
+Beim Übersetzen steht \code{-l} vor dem Namen, ohne \code{lib} und \code{.a}. Liegen Header und Bibliothek im aktuellen Verzeichnis, müssen
+auch \code{-I.} und \code{-L.} dabei sein:
+\begin{screen}
+D:\local\src>¦i‹tcc -I. useshape.c -L. -lshapes›
+D:\local\src>¦i‹useshape›
+Circle with radius 2: 12.566
+Square with side 2:   4.000
+\end{screen}
+Die Bibliothek muss hinter den Dateien stehen, die sie brauchen.
+
+\section{Für alle Programme}
+In \file{\local\include} und \file{\local\lib} findet \code{tcc} Header und Bibliotheken von selbst, denn \code{devel} hat \code{CPATH} und
+\code{LIBRARY\_PATH} darauf eingestellt:
+\begin{screen}
+D:\local\src>¦i‹copy shapes.h \local\include›
+D:\local\src>¦i‹copy libshapes.a \local\lib›
+D:\local\src>¦i‹tcc useshape.c -lshapes›
+\end{screen}
+Alle diese Schritte erledigt auch die Batch-Datei \file{makelib.bat} aus den Beispielen.

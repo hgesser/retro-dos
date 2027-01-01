@@ -1,0 +1,40 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Netzwerk}\label{ch:network}
+Um Kabel, WLAN und die eigene Adresse kümmert sich das System. Programme benutzen die Funktionen \bdos{0x10A} bis \bdos{0x11C}. Die Strukturen dafür stehen in
+\header{devices.h}, das \header{bdos.h} schon einbindet. Die Funktionen für Sockets aus Unix gibt es nicht.
+
+\section{Eine Seite holen}
+\example{web}
+\begin{screen}
+C:\>¦i‹web example.com›
+HTTP/1.0 200 OK
+...
+\end{screen}
+Der Ablauf ist bei allen TCP-Programmen ähnlich:
+\begin{enumerate}
+\item \func{net_lookup} aus \header{netname.h} macht aus dem Namen eine Adresse. Auch \code{192.168.1.1} versteht es.
+\item \bdos{0x112} stellt die Verbindung her und liefert die Nummer eines Sockets.
+\item \bdos{0x113} sendet, \bdos{0x114} empfängt. Die Daten kommen in beliebigen Stücken an. Ein Empfang mit 0 Bytes bedeutet, dass die andere Seite fertig ist.
+\item \bdos{0x115} schließt den Socket. Was noch unterwegs ist, kommt trotzdem an.
+\end{enumerate}
+Alle Zeiten sind Millisekunden. Ist eine Zeit abgelaufen, ist das Ergebnis \code{ERR_NO_ANSWER}, und du kannst es noch einmal versuchen. Zu jeder Fehlernummer liefert
+\func{net_message} einen Text.
+
+\section{Auf Verbindungen warten}
+Ein Server wartet mit \bdos{0x117} an einem Port und holt jede Verbindung mit \bdos{0x118} ab. Sie bekommt einen eigenen Socket:
+\snippet{mirror}
+Auf dem Mac kannst du es mit \code{nc} ausprobieren, \file{192.168.1.20} steht hier für die Adresse des Pi:
+\begin{plaincode}
+/usr/bin/nc 192.168.1.20 7777
+\end{plaincode}
+\file{mirror.c} bedient einen Besucher nach dem anderen. Wer mehrere gleichzeitig bedienen will, setzt \code{timeout} auf 0 und fragt reihum, \bdos{0x119} sagt, welche Verbindung
+Daten hat. Acht Sockets sind insgesamt möglich.
+
+\section{UDP}
+Für einzelne Pakete öffnet \bdos{0x10E} einen Socket, 0 steht für einen beliebigen freien Port. \bdos{0x10F} sendet, \bdos{0x110} empfängt und trägt dabei den Absender ein. Ob
+ein Paket ankommt, ist bei UDP nicht sicher. Wiederhole eine Frage also, wenn keine Antwort kommt.
+
+\section{Verschlüsselung}
+\code{https} kann \file{web.c} nicht. Für verschlüsselte Verbindungen fehlt in \file{a:\dos\devel} eine Bibliothek. Auf dem Mac können Programme in \file{tools/} die
+Bibliothek mbedTLS verwenden, so wie \code{wget} es tut. Zufallszahlen für Schlüssel liefert nur \bdos{0x116}, \func{rand} ist dafür ungeeignet.

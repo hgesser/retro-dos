@@ -172,9 +172,9 @@ Programs in C can be made directly on the Pi, with the compiler TCC in `a:\dos\d
     copy a:\dos\devel\examples\*.*
     tcc hello.c
 
-Among the examples are also a Snake and a drawing program for the mouse. `make` builds all of
-them except the drawing program, and after a change only what is necessary. The same `makefile`
-works on the Mac. TCC can even compile itself on the Pi.
+Among the examples are also a Snake, a drawing program for the mouse and a program for the
+network. `make` builds all that also run on the Mac, and after a change only what is necessary.
+The same `makefile` works there. TCC can even compile itself on the Pi.
 
 If such a program crashes, Retro-DOS tells the function and the line:
 
@@ -185,6 +185,10 @@ If such a program crashes, Retro-DOS tells the function and the line:
 The same compiler also runs on the Mac (`devel/mac/tcc`), and `devel/mac/cc` turns the same
 sources into programs for the Mac, even with colors and keys. [`devel`](devel/README.md) tells
 how the same source works for several systems, and how to create your own libraries.
+
+The developer manual explains all of this step by step, with files, screen, graphics, network and
+all functions of the system. `make -C manuals developer` creates it as a PDF, see
+[`manuals`](manuals/README.md).
 
 - C library in `libc/` with `stdio`, `stdlib`, `string`, `math`, `time`, regular
   expressions and functions for screen, keyboard, graphics and

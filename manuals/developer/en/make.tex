@@ -1,0 +1,57 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{make}{programs from several files}
+\section{A makefile}
+\code{make} reads in the file \file{makefile} what a program consists of, and only builds what is older than its sources. For
+\file{calc.c} and \file{parser.c} this is enough:
+\begin{plaincode}
+calc.com: calc.o parser.o
+	tcc calc.o parser.o -o calc.com
+
+calc.o parser.o: parser.h
+\end{plaincode}
+Before the colon is the target, after it what it needs. The commands follow below, and each of these lines has to begin with a tab, not with
+spaces. \code{make} already knows how to get from \file{calc.c} to \file{calc.o}. The last line only says that both files have to be
+compiled again when \file{parser.h} changes.
+\begin{screen}
+D:\local\src>¦i‹make calc.com›
+tcc  -c calc.c -o calc.o
+tcc  -c parser.c -o parser.o
+tcc calc.o parser.o -o calc.com
+D:\local\src>¦i‹make calc.com›
+make: 'calc.com' is up to date
+\end{screen}
+
+\section{One makefile for Several Systems}
+Programs and compilers have other names on Mac and Linux. With macros instead of fixed names, the same \file{makefile} works everywhere. This
+is the one of the examples in \file{a:\dos\devel\examples}:
+\begin{tcolorbox}[codebox, codetitle={makefile}]
+\lstinputlisting[style=retrodos]{../../../devel/examples/makefile}
+\end{tcolorbox}
+The most important macros:
+
+\begin{tabular}{@{}lll@{}}\toprule
+Macro & on \RD & on the Mac\\\midrule
+\code{\$(EXE)} & \code{.com} & empty\\
+\code{\$(CC)} & \code{tcc} & \code{cc}\\
+\code{\$(AR)} & \code{tcc -ar} & \code{ar}\\
+\code{\$(CFLAGS)}, \code{\$(LDFLAGS)} & empty & empty\\
+\code{\$@}, \code{\$<}, \code{\$\textasciicircum} & \multicolumn{2}{l}{target, first source, all sources}\\\bottomrule
+\end{tabular}
+
+On \RD, \code{make} itself knows \code{rm}, \code{cp}, \code{mv} and \code{mkdir -p}, but they only exist inside a \file{makefile}. Write paths
+there with \code{/}.
+
+A macro on the command line takes precedence over the one in the file:
+\begin{screen}
+D:\local\src>¦i‹make CFLAGS=-Wall›
+\end{screen}
+\begin{note}
+Functions of GNU make such as \code{\$(wildcard ...)}, \code{\$(shell ...)} and rules with \code{\%} are missing. Instead there are
+\code{name != command} and rules such as \code{.c.o:}.
+\end{note}
+\begin{warning}
+\code{make} compares the times of the files. Without a network the Pi does not know the time. Then set it with \cmd{date} and \cmd{time} after
+switching on.
+\end{warning}
+\reference{make}

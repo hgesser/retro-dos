@@ -1,0 +1,68 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Fehler finden}\label{ch:errors}
+\section{Abstürze}\index{Absturz}
+Macht ein Programm einen Fehler, den der Prozessor bemerkt, beendet \RD{} es und verrät, wo es passiert ist. Das Beispiel
+\file{crash.c} führt drei typische Fehler vor:
+\example{crash}
+\begin{screen}
+D:\local\src>¦i‹tcc crash.c›
+D:\local\src>¦i‹crash 1›
+The boss of Ben is Anna
+
+*** crash.com crashed: reading from address 0x0, a null pointer
+    in boss_of(), crash.c line 15
+    called from main(), crash.c line 36
+\end{screen}
+Die erste Zeile nennt den Fehler, die zweite die Stelle, und darunter steht der Weg dorthin. Der eigentliche Fehler liegt oft weiter unten in
+der Liste: \code{boss\_of()} hat einen Zeiger bekommen, der ins Leere zeigt, weil \code{main()} nach dem Chef von Anna fragt.
+
+Funktionen der C-Bibliothek haben einen Namen, aber keine Zeile. Steht oben \code{strlen()}, sieh dir also die erste Zeile aus deinem eigenen
+Programm an.
+
+\begin{tabular}{@{}p{0.43\linewidth}p{0.5\linewidth}@{}}\toprule
+Meldung & Häufige Ursache\\\midrule
+\code{... a null pointer} & \func{malloc}, \func{fopen} oder \func{getenv} hat \code{NULL} geliefert, und niemand hat es geprüft\\
+\code{... there is no memory for programs} & Zeiger nicht gesetzt, oder schon mit \func{free} freigegeben\\
+\code{... an address that is not aligned} & Zeiger falsch berechnet\\
+\code{jump to address ...} & Funktionszeiger nicht gesetzt, oder ein Feld auf dem Stack überschrieben\\
+\code{the stack is full} & endlose Rekursion, oder sehr große lokale Variablen\\\bottomrule
+\end{tabular}
+
+\begin{warning}
+Nicht jeder Fehler fällt auf. Ein falscher Zeiger in vorhandenen Speicher ändert dort still etwas, und das Programm stürzt erst später oder
+gar nicht ab. Ganze Zahlen durch 0 zu teilen ergibt auf diesem Prozessor 0.
+\end{warning}
+
+Der Rückgabewert nach einem Absturz ist 255.
+
+\section{Mit Fehlern rechnen}
+\func{assert} aus \header{assert.h} prüft eine Annahme. Stimmt sie nicht, endet das Programm mit dem Rückgabewert 3 und zeigt ebenfalls den Weg dorthin:
+\begin{screen}
+D:\local\src>¦i‹crash 3›
+crash.c:25: assert(count > 0) failed
+Program aborted
+    in abort()
+    called from __assert_fail()
+    called from average(), crash.c line 25
+    called from main(), crash.c line 42
+\end{screen}
+\func{abort} zeigt dasselbe. Mit \code{-DNDEBUG} übersetzt, prüft \func{assert} nichts mehr.
+
+Für Fehler, die jederzeit vorkommen können, etwa eine fehlende Datei, ist \func{perror} gedacht. Es nennt den Grund in der Sprache, die in
+\code{LANG} eingestellt ist.
+
+\section{Ausgaben zum Testen}
+Oft hilft ein \func{printf} an der richtigen Stelle. In einem Programm, das den ganzen Bildschirm benutzt, stört es aber. Schreib dann in eine
+Datei, oder eine Meldung an den Kernel, die \code{dmesg} später zeigt:
+\begin{ccode}
+bdos_call2(0x12B, (uint64_t)"mygame", (uint64_t)"level 2 loaded");
+\end{ccode}
+Diese Meldungen kommen auch an der seriellen Schnittstelle an, sofort und selbst dann, wenn das Programm gleich danach abstürzt.
+
+\section{Programme von GCC}
+Mit GCC gebaute Programme enthalten keine Namen, die Meldung nennt dann nur Adressen. Auf dem Mac findest du die Stelle mit der Datei
+\file{.elf}, die beim Bauen neben dem Programm entsteht:
+\begin{plaincode}
+aarch64-elf-addr2line -f -e tools/less/less.elf 0x200118
+\end{plaincode}

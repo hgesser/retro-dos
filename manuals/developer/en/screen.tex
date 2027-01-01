@@ -1,0 +1,62 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Screen and Keyboard}\label{ch:screen}
+The screen has 80 x 30 characters in 16 colors, for the text as well as for the background. There are two ways to use it.
+
+\section{Colors with \code{printf()}}\index{ESC sequences}
+For a little color in the text, ANSI sequences are enough. They begin with the character ESC, \code{\bs x1b} in C:
+\begin{ccode}
+printf("\x1b[1;33mWarning:\x1b[0m the disk is almost full\n");
+\end{ccode}
+\begin{tabular}{@{}ll@{}}\toprule
+Sequence & Effect\\\midrule
+\code{ESC[0m} & normal colors\\
+\code{ESC[1m}, \code{ESC[7m} & bright, inverse\\
+\code{ESC[30m} to \code{ESC[37m} & color of the text, bright with 90 to 97\\
+\code{ESC[40m} to \code{ESC[47m} & color of the background, bright with 100 to 107\\
+\code{ESC[5;10H} & cursor to row 5, column 10, both from 1\\
+\code{ESC[2J}, \code{ESC[K} & clear the screen, clear the rest of the line\\
+\code{ESC[s}, \code{ESC[u} & remember the position, return to it\\
+\code{ESC[?25l}, \code{ESC[?25h} & cursor off, on\\\bottomrule
+\end{tabular}
+
+The colors 0 to 7 are black, red, green, yellow, blue, magenta, cyan and white here.
+
+\section{The Whole Screen}
+Programs such as editors and games use \header{screen.h}. There the screen is an array, \code{screen[row][column]}. Each place contains the character in the lower
+part and the color above, so \code{color << 8 | character}. Changes only become visible with \func{screen_update}, which only prints what has changed.
+
+\begin{tabular}{@{}ll@{}}\toprule
+Function & Purpose\\\midrule
+\func{screen_text} & write a text into the array\\
+\func{screen_update} & show the array\\
+\func{screen_cursor} & place, show or hide the cursor\\
+\func{screen_scroll} & move lines up by one\\
+\func{screen_read} & read what is on the screen now\\
+\func{screen_close} & clear the screen and return to normal text\\\bottomrule
+\end{tabular}
+
+A color is \code{background * 16 + text}, with the numbers of the PC. Their order is different from ANSI, \code{0x1F} is white on blue.
+\file{keys.c} shows all of them, and the codes of the keys:
+\example{keys}
+\screenshot{keys}{\code{keys.c} after the keys a, Shift+a, up arrow, F5 and Enter}
+
+\section{Keys}\index{keys}
+\func{getchar} and \func{fgets} read whole lines. \header{keyboard.h} has single keys: \func{key_ready} tells whether a key is waiting, \func{key_read} fetches it or waits
+for it. The value is built as in the BIOS of the PC: the ASCII code at the bottom, the scan code above. Special keys have the ASCII code 0, then the scan code counts:
+
+\begin{tabular}{@{}llllll@{}}\toprule
+Key & Code & Key & Code & Key & Code\\\midrule
+Up arrow & \code{0x48} & Home & \code{0x47} & Insert & \code{0x52}\\
+Down arrow & \code{0x50} & End & \code{0x4F} & Delete & \code{0x53}\\
+Left arrow & \code{0x4B} & Page Up & \code{0x49} & F1 to F10 & \code{0x3B} to \code{0x44}\\
+Right arrow & \code{0x4D} & Page Down & \code{0x51} & & \\\bottomrule
+\end{tabular}
+
+\func{key_shift} tells whether \key{Shift}, \key{Ctrl} or \key{Alt} was pressed with the waiting key. \key{Ctrl}+\key{C} arrives as character 3 and does not end the
+program any more.
+
+\section{A Game}
+\file{snake.c} uses both. After every step it waits a little with \func{usleep} and then asks \func{key_ready} whether there is a key:
+\screenshot[0.6]{snake}{\code{snake.c}, which also runs in the terminal of the Mac}
+The source code is among the examples.

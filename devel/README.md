@@ -73,7 +73,8 @@ that the compilers define:
 | `__TINYC__` | the compiler is TCC |
 | `__GNUC__` | the compiler is GCC or pretends to be |
 
-`examples/system.c` shows how to use them. All functions of the system itself are in the
+The developer manual in [`manuals`](../manuals/README.md) explains all of this in detail.
+`examples/system.c` shows how to use the macros. All functions of the system itself are in the
 [table of BDOS functions](../docs/bdos/README.md).
 
 `devel/mac/cc` calls the compiler of the Mac and adds what Retro-DOS has beyond the C
@@ -100,8 +101,12 @@ no sign on Retro-DOS, and `clock()` counts the time that has passed.
 | `system.c` | one source for several systems, and a call of the BDOS | X |
 | `calc.c`, `parser.c` | a program from several files: `tcc calc.c parser.c` | X |
 | `snake.c` | a game with colors and keys | X |
+| `keys.c` | all colors, and the codes of the keys | X |
+| `list.c` | reading a directory | X |
 | `crash.c` | typical errors, see below | X |
 | `draw.c` | graphics and mouse | – |
+| `web.c` | fetching a page over the network | – |
+| `twocores.c` | calculating on the second core | – |
 | `shapes.c`, `useshape.c`, `makelib.bat` | a library | – |
 
 ## Crashes

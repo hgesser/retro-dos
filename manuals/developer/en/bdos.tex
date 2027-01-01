@@ -1,0 +1,46 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{The Functions of the BDOS}\label{ch:bdos}
+The BDOS is the part of the kernel that programs call. \RD{} has its name from CP/M, and the first numbers, too. Most of those up to \code{0x60} are like the ones of \code{INT 21h} in
+MS-DOS. Functions of our own begin at \code{0x100}. Mostly the C library is more convenient. You need the BDOS directly for the network, devices and the second core.
+
+\section{Calling}
+\header{bdos.h} contains three functions, for one, two and three parameters. All values have 64 bits, and pointers need a cast:
+\begin{ccode}
+struct drive_info info;
+int error = bdos_call2(0x36, 3, (uint64_t)&info);       // 3 = drive C:
+if (error == 0) printf("%lu bytes free\n", info.free);
+\end{ccode}
+Without the C library the call is an instruction of the processor, \code{svc \#0}. The number is in \code{x8}, the parameters in \code{x0}, \code{x1} and \code{x2}, and the result in
+\code{x0}. The other registers keep their values.
+\snippet{assembler}
+
+\section{Errors}\index{error numbers}
+Negative results are errors. \header{bdos.h} gives them names:
+
+{\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}rll@{\hspace{1.5em}}rll@{}}\toprule
+-1 & \code{ERR_NOT_FOUND} & not found & -13 & \code{ERR_DEVICE} & other drive\\
+-2 & \code{ERR_DRIVE} & no such drive & -14 & \code{ERR_INVALID} & invalid value\\
+-3 & \code{ERR_PATH} & no such path & -15 & \code{ERR_BREAK} & Ctrl-C\\
+-4 & \code{ERR_TOO_MANY} & too many open & -16 & \code{ERR_END} & end of input\\
+-5 & \code{ERR_ACCESS} & not allowed & -17 & \code{ERR_FORMAT} & program is damaged\\
+-6 & \code{ERR_HANDLE} & handle is not open & -18 & \code{ERR_VERSION} & program is too new\\
+-7 & \code{ERR_SEEK} & wrong position & -19 & \code{ERR_MEMORY} & not enough memory\\
+-8 & \code{ERR_NAME} & invalid name & -20 & \code{ERR_FOREIGN} & not for \RD\\
+-9 & \code{ERR_FULL} & disk is full & -21 & \code{ERR_NETWORK} & no network\\
+-10 & \code{ERR_EXISTS} & exists already & -22 & \code{ERR_NO_ANSWER} & no answer\\
+-11 & \code{ERR_NOT_EMPTY} & not empty & -23 & \code{ERR_REFUSED} & refused\\
+-12 & \code{ERR_CURRENT} & current directory & -24 & \code{ERR_BROKEN} & connection lost\\\bottomrule
+\end{tabular}}
+
+An unknown number returns -1. For an error to be negative, the result has to go into an \code{int} or \code{int64_t}.
+
+\section{How the Functions Are Described}
+The second line has the parameters in the order \code{x0}, \code{x1}, \code{x2}, and the result after the arrow. \code{error} is one of the numbers above, \code{BREAK_...} and the like are
+constants from the headers. Appendix~\ref{ch:headers} has the structures with all their fields. A drive is 0 for the current one, 1 for A: and so on, only \bdos{0x0E} and \bdos{0x19} count
+from 0 for A:.
+
+These differences from MS-DOS apply to all of them: file names can be long, texts end with a zero byte, and errors are in the result instead of the carry flag.
+
+\input{bdos-calls}

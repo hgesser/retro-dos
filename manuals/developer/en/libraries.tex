@@ -1,0 +1,38 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Your Own Libraries}\label{ch:libraries}
+What several programs need belongs in a library. It consists of a header and a file with compiled functions. On \RD{} all libraries are
+static: what a program uses becomes part of the program. So it also runs where the library does not exist.
+
+\section{Creating}
+The header \file{shapes.h} tells what the library offers:
+\codefile{../../../devel/examples/shapes.h}{shapes.h}
+\file{shapes.c} contains the functions:
+\example{shapes}
+\cmd{tcc -ar} turns the object file into the library. Its name begins with \code{lib} and ends with \code{.a}:
+\begin{screen}
+D:\local\src>¦i‹tcc -c shapes.c›
+D:\local\src>¦i‹tcc -ar rcs libshapes.a shapes.o›
+\end{screen}
+
+\section{Using}
+\example{useshape}
+When compiling, write \code{-l} before the name, without \code{lib} and \code{.a}. If the header and the library are in the current directory,
+\code{-I.} and \code{-L.} are necessary, too:
+\begin{screen}
+D:\local\src>¦i‹tcc -I. useshape.c -L. -lshapes›
+D:\local\src>¦i‹useshape›
+Circle with radius 2: 12.566
+Square with side 2:   4.000
+\end{screen}
+The library has to come after the files that need it.
+
+\section{For All Programs}
+\code{tcc} finds headers and libraries in \file{\local\include} and \file{\local\lib} by itself, because \code{devel} has set \code{CPATH} and
+\code{LIBRARY\_PATH} to them:
+\begin{screen}
+D:\local\src>¦i‹copy shapes.h \local\include›
+D:\local\src>¦i‹copy libshapes.a \local\lib›
+D:\local\src>¦i‹tcc useshape.c -lshapes›
+\end{screen}
+The batch file \file{makelib.bat} from the examples does all of these steps.

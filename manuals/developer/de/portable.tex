@@ -1,0 +1,38 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Ein Quelltext für mehrere Systeme}\label{ch:portable}
+Ein Programm, das nur Standard-C benutzt, lässt sich ohne Änderung auf \RD, Mac und Linux übersetzen. Für alles andere gibt es Makros, die verraten, für welches System
+der Compiler gerade arbeitet:
+\example{system}
+Halte solche Stellen klein. Am besten stehen sie zusammen in einer eigenen Datei.
+
+\section{Was es auf dem Mac gibt}
+\code{devel/mac/cc} ergänzt den Compiler des Mac um das, was \RD{} über den Standard hinaus bietet:
+
+\begin{tabular}{@{}p{0.4\linewidth}p{0.53\linewidth}@{}}\toprule
+Header & Auf dem Mac\\\midrule
+\code{screen.h}, \code{keyboard.h} & arbeiten im Terminal. Es bekommt 80 x 30 Zeichen, wenn sich seine Größe ändern lässt. \code{screen_read()} liefert nur Leerzeichen\\
+\code{string.h}, \code{stdlib.h}, \code{io.h} & auch mit \code{stricmp()}, \code{strupr()}, \code{itoa()} und ähnlichen\\
+\code{bdos.h}, \code{video.h}, \code{dir.h}, \code{netname.h} & fehlen, nimm \code{\#ifdef \_\_RETRODOS\_\_}\\\bottomrule
+\end{tabular}
+
+\section{Worauf du achten solltest}
+\begin{itemize}
+\item \textbf{Pfade:} \code{/} funktioniert überall, \code{\bs} nur auf \RD.
+\item \textbf{Groß- und Kleinschreibung} in Dateinamen ist unter Linux wichtig. Schreib \code{\#include} genau wie den Namen der Datei.
+\item \textbf{\code{char}} hat auf \RD{} kein Vorzeichen, auf dem Mac schon. Das Ergebnis von \func{getchar} gehört in ein \code{int}, sonst wird \code{EOF} nie erkannt.
+\item \textbf{Zeichen:} Im fertigen Programm sind Texte auf \RD{} in CP437, auf dem Mac in UTF-8. \func{printf} und \func{screen_text} kommen mit beidem zurecht. Schreibst du einzelne
+  Zeichen in das Feld \code{screen}, dann überall in CP437, zum Beispiel \code{0xC4} für einen Strich.
+\item \textbf{\func{clock}} zählt auf \RD{} die vergangene Zeit, auf dem Mac nur die Rechenzeit.
+\item \textbf{Fertiges aus Unix:} Programme, die nur Dateien und Text verarbeiten, laufen oft mit wenigen Änderungen. Was \code{fork()}, Threads, Sockets aus Unix oder
+  \code{mmap()} braucht, muss umgeschrieben werden.
+\end{itemize}
+
+\section{Der Compiler übersetzt sich selbst}
+Wie weit das geht, zeigt \code{tcc}: Auf dem Mac legt \code{make tcc-source} seinen Quelltext in \file{devel/tinycc/source} ab. Kopiere das Verzeichnis
+auf ein Laufwerk des Pi. Dort entsteht der Compiler neu und danach mit dem neuen noch einmal:
+\begin{screen}
+D:\local\src\tcc>¦i‹make›
+D:\local\src\tcc>¦i‹make again›
+\end{screen}
+Beide Programme und auch das vom Mac sind Byte für Byte gleich.

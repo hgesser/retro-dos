@@ -1,0 +1,67 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Das erste Programm}\label{ch:start}
+\section{Ein Laufwerk vorbereiten}\index{devel@\code{devel}}
+Alles zum Programmieren liegt in \file{a:\dos\devel}. Laufwerk A: ist aber eine RAM-Disk und vergisst Änderungen. Arbeite deshalb
+auf der SD-Karte (C:) oder einem USB-Stick (ab D:). \code{devel} bereitet das Laufwerk vor:
+\begin{screen}
+A:\>¦i‹devel d:›
+A:\>¦i‹d:›
+D:\>¦i‹cd \local\src›
+D:\local\src>¦i‹copy a:\dos\devel\examples\*.*›
+\end{screen}
+Dabei entstehen vier Verzeichnisse:
+
+\begin{tabular}{@{}ll@{}}\toprule
+Verzeichnis & Inhalt\\\midrule
+\code{\bs local\bs src} & Quelltexte\\
+\code{\bs local\bs bin} & fertige Programme, sie starten aus jedem Verzeichnis\\
+\code{\bs local\bs include} & Header deiner Bibliotheken\\
+\code{\bs local\bs lib} & die Bibliotheken selbst\\\bottomrule
+\end{tabular}
+
+\code{devel} setzt außerdem die Variablen \code{CPATH}, \code{LIBRARY\_PATH}, \code{HOME} und \code{PATH}. Sie gelten bis zum
+Ausschalten. Mit dieser Zeile in der \file{autoexec.bat} sind sie immer da:
+\begin{plaincode}
+call devel d:
+\end{plaincode}
+
+\section{Schreiben, übersetzen, starten}
+Das erste Programm gibt es schon:
+\example{hello}
+\cmd{edit hello.c} öffnet es im Editor. So wird ein Programm daraus:
+\begin{screen}
+D:\local\src>¦i‹tcc hello.c›
+D:\local\src>¦i‹hello Pi›
+Hello from D:\local\src\hello.com
+Parameter 1: Pi
+\end{screen}
+Bei einem Fehler nennt \code{tcc} Datei und Zeile und erzeugt kein Programm. Fehlt zum Beispiel ein Semikolon:
+\begin{screen}
+D:\local\src>¦i‹tcc hello.c›
+hello.c:9: error: ';' expected (got 'for')
+\end{screen}
+Der Compiler bemerkt das Fehlen erst am nächsten Wort. Sieh also auch in der Zeile davor nach. Ein Programm, das fertig ist,
+kopierst du nach \file{\local\bin}:
+\begin{screen}
+D:\local\src>¦i‹copy hello.com \local\bin›
+\end{screen}
+
+\section{Auf dem Mac}\label{sec:mac}
+Derselbe Compiler läuft auch auf dem Mac. Er entsteht mit, wenn du \RD{} dort mit \code{make} baust. Was dafür nötig ist, steht in der
+Datei \file{README.de.md} des Projekts. Danach gibt es zwei Befehle:
+\begin{plaincode}
+devel/mac/tcc hello.c             creates hello.com for Retro-DOS
+devel/mac/cc  hello.c -o hello    creates a program for the Mac
+\end{plaincode}
+\code{devel/mac/tcc} benutzt dieselben Header und Bibliotheken wie \code{tcc} auf dem Pi. Was sich mit dem einen übersetzen lässt,
+geht auch mit dem anderen. \code{devel/mac/cc} ist der Compiler des Mac, ergänzt um Bildschirm und Tastatur von \RD. Damit kannst du viele
+Programme gleich im Terminal ausprobieren, mehr dazu in Kapitel~\ref{ch:portable}.
+
+Für den Weg auf den Pi gibt es zwei Möglichkeiten: ein USB-Stick, oder \code{scp}, wenn auf dem Pi \code{sshd} läuft. Das Benutzerhandbuch
+erklärt, wie du \code{sshd} einrichtest:
+\begin{plaincode}
+scp hello.com pi@192.168.1.20:d:/local/bin/
+\end{plaincode}
+Ganz ohne Pi startet \code{make run} \RD{} im Emulator QEMU. Die Datei \file{sdcard.img} ist dort Laufwerk C:. Solange QEMU nicht läuft, öffnet
+ein Doppelklick im Finder sie wie eine Speicherkarte. Wirf sie aus, bevor du QEMU wieder startest.

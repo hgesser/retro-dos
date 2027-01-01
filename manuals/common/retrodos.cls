@@ -51,7 +51,7 @@
 \RedeclareSectionCommand[beforeskip=0.7\baselineskip, afterskip=1pt, font=\small]{subsubsection}
 \DeclareTOCStyleEntry[numwidth=3em]{part}{part}
 \DeclareTOCStyleEntry[numwidth=2em]{chapter}{chapter}
-\DeclareTOCStyleEntry[indent=2em, numwidth=2.9em]{section}{section}
+\DeclareTOCStyleEntry[indent=2em, numwidth=3.3em]{section}{section}
 \renewcommand*{\@pnumwidth}{2.2em}
 \renewcommand*{\@tocrmarg}{3em}
 \RequirePackage[automark, headsepline]{scrlayer-scrpage}
@@ -108,6 +108,40 @@
 \tcolorboxenvironment{screen}{enhanced, colback=dosgray, colframe=dosgray, arc=0pt,
   boxrule=0pt, borderline west={2.5pt}{0pt}{dosblue}, left=9pt, right=4pt, top=0pt, bottom=0pt,
   before skip=8pt, after skip=8pt}
+
+% Source code: \snippet{args} prints snippets/args.c, \example{list} one of devel/examples, both
+% complete. \begin{ccode} ... \end{ccode} is for a few lines, \begin{plaincode} for anything else
+\RequirePackage{listings}
+\lstdefinestyle{retrodos}{basicstyle=\ttfamily\fontsize{7.8}{10}\selectfont, columns=fullflexible, keepspaces,
+  showstringspaces=false, breaklines, breakindent=2em, upquote, aboveskip=0pt, belowskip=0pt,
+  keywordstyle=\bfseries\color{dosblue}, commentstyle=\color{dosgreen}, stringstyle=\color{dosred}}
+\lstdefinestyle{c}{style=retrodos, language=C,
+  morekeywords={uint8_t,uint16_t,uint32_t,uint64_t,int32_t,int64_t,size_t,FILE}}
+\tcbset{codebox/.style={enhanced, breakable, colback=white, colframe=dosline, arc=0pt, boxrule=0.5pt,
+  left=6pt, right=4pt, top=3pt, bottom=3pt, before skip=8pt, after skip=8pt, listing only},
+  codetitle/.style={title={#1}, fonttitle=\ttfamily\footnotesize\bfseries, coltitle=dosblue,
+  colbacktitle=dosgray, toptitle=1pt, bottomtitle=1pt}}
+\newtcblisting{ccode}{codebox, listing options={style=c}}
+\newtcblisting{plaincode}{codebox, listing options={style=retrodos}}
+\newtcbinputlisting{\codefile}[3][1]{codebox, codetitle={#3}, listing file={#2},
+  listing options={style=c, firstline=#1}}
+% Without the two lines about the license
+\newcommand{\snippet}[1]{\codefile[3]{../snippets/#1.c}{#1.c}}
+\newcommand{\example}[1]{\codefile{../../../devel/examples/#1.c}{#1.c}\index{#1.c@\code{#1.c}}}
+% A whole header, for the appendix
+\newcommand{\headerfile}[1]{\lstinputlisting[style=c, basicstyle=\ttfamily\scriptsize, aboveskip=\medskipamount]{#1}}
+
+% \func{key_read}: a function of the C library, also in the index
+\DeclareRobustCommand{\func}[1]{\code{#1()}\index{#1@\code{#1()}}}
+% \header{screen.h}, likewise
+\DeclareRobustCommand{\header}[1]{\code{#1}\index{#1@\code{#1}}}
+% \bdos{0x3D}: a function of the BDOS, with a link to its description
+\DeclareRobustCommand{\bdos}[1]{\hyperref[bdos:#1]{\code{#1}}}
+% \bdosfunction{number}{name}{parameters}{result}{text}{differences}, from bdos2tex.pl
+\newcommand{\bdosfunction}[6]{\par\medskip\begin{samepage}\setlength{\parskip}{1pt}\phantomsection\label{bdos:#1}%
+  \index{#2@#2 (\code{#1})}\noindent{\sffamily\bfseries\color{dosblue}\code{#1}\enspace #2}\par\nopagebreak
+  \noindent{\small\raggedright\code{(#3)}\ifx&#4&\else\ →\ \code{#4}\fi\par}\nopagebreak
+  \noindent #5\ifx&#6&\else\ {\small\sffamily\langdifferences}\ #6\fi\par\end{samepage}}
 
 % \begin{note}, {tip} and {warning}
 \newcommand{\newhint}[3]{\newtcolorbox{#1}{enhanced, breakable, colback=white, colframe=white,

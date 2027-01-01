@@ -1,0 +1,67 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Finding Errors}\label{ch:errors}
+\section{Crashes}\index{crash}
+If a program makes an error that the processor notices, \RD{} ends it and tells where it happened. The example
+\file{crash.c} shows three typical errors:
+\example{crash}
+\begin{screen}
+D:\local\src>¦i‹tcc crash.c›
+D:\local\src>¦i‹crash 1›
+The boss of Ben is Anna
+
+*** crash.com crashed: reading from address 0x0, a null pointer
+    in boss_of(), crash.c line 15
+    called from main(), crash.c line 36
+\end{screen}
+The first line names the error, the second one the place, and the way there is below. The real mistake is often further down in the
+list: \code{boss\_of()} got a pointer that leads nowhere, because \code{main()} asks for the boss of Anna.
+
+Functions of the C library have a name, but no line. So if \code{strlen()} is at the top, look at the first line from your own program.
+
+\begin{tabular}{@{}p{0.43\linewidth}p{0.5\linewidth}@{}}\toprule
+Message & Common cause\\\midrule
+\code{... a null pointer} & \func{malloc}, \func{fopen} or \func{getenv} has returned \code{NULL}, and nobody has checked it\\
+\code{... there is no memory for programs} & pointer not set, or already given back with \func{free}\\
+\code{... an address that is not aligned} & pointer calculated wrongly\\
+\code{jump to address ...} & function pointer not set, or an array on the stack was too small\\
+\code{the stack is full} & endless recursion, or very large local variables\\\bottomrule
+\end{tabular}
+
+\begin{warning}
+Not every error is noticed. A wrong pointer into memory that exists silently changes something there, and the program only crashes later or not
+at all. Dividing integers by 0 results in 0 on this processor.
+\end{warning}
+
+After a crash the exit code is 255.
+
+\section{Expecting Errors}
+\func{assert} from \header{assert.h} checks an assumption. If it is wrong, the program ends with the exit code 3 and also shows the way there:
+\begin{screen}
+D:\local\src>¦i‹crash 3›
+crash.c:25: assert(count > 0) failed
+Program aborted
+    in abort()
+    called from __assert_fail()
+    called from average(), crash.c line 25
+    called from main(), crash.c line 42
+\end{screen}
+\func{abort} shows the same. Compiled with \code{-DNDEBUG}, \func{assert} checks nothing any more.
+
+For errors that can happen at any time, such as a missing file, there is \func{perror}. It tells the reason in the language that is set in
+\code{LANG}.
+
+\section{Printing While Testing}
+Often a \func{printf} in the right place helps. But in a program that uses the whole screen it is in the way. Then write to a file, or send a
+message to the kernel, which \code{dmesg} shows later:
+\begin{ccode}
+bdos_call2(0x12B, (uint64_t)"mygame", (uint64_t)"level 2 loaded");
+\end{ccode}
+These messages also arrive at the serial port, at once and even if the program crashes right after that.
+
+\section{Programs Made by GCC}
+Programs compiled by GCC contain no names, so the message only has addresses. On the Mac you can find the place with the file \file{.elf}, which
+is next to the program after building:
+\begin{plaincode}
+aarch64-elf-addr2line -f -e tools/less/less.elf 0x200118
+\end{plaincode}

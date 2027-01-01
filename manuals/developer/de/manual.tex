@@ -1,0 +1,37 @@
+% Retro-DOS
+% SPDX-License-Identifier: GPL-2.0-or-later
+% manual.tex: Entwicklerhandbuch, deutsche Fassung
+\documentclass[german]{retrodos}
+\renewcommand{\booktitle}{Entwicklerhandbuch}
+\renewcommand{\bookabout}{Programme in C schreiben, mit allen Funktionen des BDOS}
+\begin{document}
+\frontmatter
+\maketitlepages
+\tableofcontents
+\input{preface}
+\mainmatter
+\part{Werkzeuge}
+\input{start}
+\input{tcc}
+\input{make}
+\input{libraries}
+\input{errors}
+\part{Programmieren}
+\input{programs}
+\input{files}
+\input{screen}
+\input{graphics}
+\input{network}
+\input{cores}
+\input{portable}
+\part{Nachschlagen}
+\input{clibrary}
+\input{bdos}
+\appendix
+\part{Anhang}
+\input{format}
+\input{compare}
+\input{headers}
+\backmatter
+\printindex
+\end{document}

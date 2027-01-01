@@ -1,0 +1,35 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Files and Directories}\label{ch:files}
+\section{Reading and Writing Files}
+The functions of \header{stdio.h} work as everywhere:
+\snippet{copyfile}
+\begin{itemize}
+\item Paths may contain \code{\bs} and \code{/}. In C you write \code{\bs} twice: \code{"c:\bs\bs texts\bs\bs letter.txt"}.
+\item Upper and lower case make no difference in names, and long names are possible. A path has at most 259 characters.
+\item Line ends stay as they are, so \code{"r"} and \code{"rb"} mean the same. Files from DOS often end their lines with \code{\bs r\bs n}, and a
+  program should ignore the \code{\bs r}.
+\item Check what \func{fclose} returns. The last bytes are only written there, and the disk could be full.
+\item 20 files can be open at the same time, for all programs together. A file that somebody is writing to cannot be opened a second time.
+\item \code{con} is the keyboard and the screen, \code{nul} swallows everything.
+\end{itemize}
+\func{open}, \func{read} and \func{write} from \header{fcntl.h} and \header{io.h} work without a buffer.
+
+\section{Directories}
+\func{opendir} and \func{readdir} also exist on Mac and Linux. So \file{list.c} runs on all systems:
+\example{list}
+\begin{screen}
+C:\>¦i‹list a:\dos\devel\examples›
+      4342  snake.c
+      3955  draw.c
+      2223  parser.c
+      ...
+\end{screen}
+
+With wildcards it works as in DOS. For this, \file{find.c} uses the functions \bdos{0x4E} and \bdos{0x4F} directly:
+\snippet{find}
+Date and time are packed into 16 bits each as in DOS, with a resolution of two seconds. Who knows programs for Turbo C also finds \func{findfirst},
+\func{findnext} and \func{fnsplit} in \header{dir.h}.
+
+Every drive has its own current directory. \func{chdir} changes it, \func{setdisk} changes the drive, and \func{getcwd} returns both together. Both
+remain after the end of the program, so restore them.

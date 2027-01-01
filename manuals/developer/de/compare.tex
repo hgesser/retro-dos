@@ -1,0 +1,13 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Vergleich mit MS-DOS und CP/M}\label{ch:compare}
+Alle Nummern von \RD{} (RD), MS-DOS 6.22 (MS) und CP/M. X = vorhanden, – = nicht vorhanden. CP/M meint die Versionen 2.2, 3 und CP/M-86. Bedeutet eine Nummer dort etwas anderes als in
+MS-DOS, hat sie zwei Zeilen. Die Spalte für \RD{} gilt für den Kernel. Programme für MS-DOS laufen im Emulator \code{x86}, der viele weitere Funktionen von MS-DOS anbietet. Die Quellen nennt
+\file{docs/bdos/README.de.md}.
+
+{\footnotesize\setlength{\tabcolsep}{4pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{0.25\linewidth}ccc>{\raggedright\arraybackslash}p{0.44\linewidth}@{}}
+\toprule Nummer & Name & RD & MS & CP/M & Zweck\\\midrule\endhead
+\bottomrule\endfoot
+\input{bdos-compare}
+\end{longtable}}

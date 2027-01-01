@@ -8,48 +8,17 @@
 use strict;
 use warnings;
 use open qw(:std :encoding(UTF-8));
+use FindBin;
+use lib $FindBin::Bin;
+use Functions;
 
 my $DIR    = 'docs/bdos';
 my $SOURCE = "$DIR/functions.txt";
 my $KERNEL = 'kernel/bdos.c';
 
-sub slurp {
-    my ($name) = @_;
-    open my $in, '<', $name or die "$name: $!\n";
-    local $/;
-    return <$in>;
-}
-
-# ---- Read the functions ----
-
-my (@functions, $f);
-my $line = 0;
-for (split /\n/, slurp($SOURCE)) {
-    $line++;
-    next if /^#/ || /^\s*$/;
-    if (/^0x([0-9A-F]+) \| (.+) \| ([X-]) ([X-]) ([X-])$/) {
-        $f = { number => hex $1, name => $2, retro => $3, dos => $4, cpm => $5, line => $line };
-        push @functions, $f;
-    } elsif ($f && /^((?:note )?(?:en|de)): (.+)$/ && !$f->{$1}) {
-        $f->{$1} = $2;
-    } else {
-        die "$SOURCE:$line: cannot understand this line\n";
-    }
-}
-
-my ($last, %retro, %count) = (0);
-for (@functions) {
-    my $where = "$SOURCE:$_->{line}";
-    die "$where: number is not in order\n" if $_->{number} < $last;
-    $last = $_->{number};
-    die "$where: en or de is missing\n" unless $_->{en} && $_->{de};
-    die "$where: note only in one language\n" if !$_->{'note en'} != !$_->{'note de'};
-    die "$where: no system has this function\n" unless "$_->{retro}$_->{dos}$_->{cpm}" =~ /X/;
-    for my $system (qw(retro dos cpm)) {
-        next unless $_->{$system} eq 'X';
-        die "$where: $system has this number twice\n" if $count{$system}{$_->{number}}++;
-    }
-}
+my ($functions, $count) = read_functions($SOURCE);
+my @functions = @$functions;
+my %count = %$count;
 
 # ---- Compare with the kernel ----
 
@@ -80,8 +49,16 @@ for my $l (qw(en de)) {
         s/\|/\\|/g for @cells;
         $table .= "\n| " . join(' | ', @cells) . ' |';
     }
+    my $calls = $l eq 'en' ? '| Number | Name | `x0`, `x1`, `x2` | Result in `x0` |'
+                           : '| Nummer | Kurzname | `x0`, `x1`, `x2` | Ergebnis in `x0` |';
+    $calls .= "\n|---|---|---|---|";
+    for (grep { $_->{retro} eq 'X' } @functions) {
+        $calls .= sprintf "\n| 0x%02X | %s | %s | %s |", $_->{number}, $_->{name},
+                          $_->{parameters} ? "`$_->{parameters}`" : '', $_->{result};
+    }
     my $page = slurp("$DIR/intro.$l.md");
     $page =~ s/\{table\}/$table/;
+    $page =~ s/\{calls\}/$calls/;
     $page =~ s/\{(retro|dos|cpm)\}/scalar keys %{$count{$1}}/ge;
     my $name = $l eq 'en' ? "$DIR/README.md" : "$DIR/README.$l.md";
     open my $out, '>', $name or die "$name: $!\n";

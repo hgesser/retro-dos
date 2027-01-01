@@ -1,0 +1,36 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Dateien und Verzeichnisse}\label{ch:files}
+\section{Dateien lesen und schreiben}
+Die Funktionen aus \header{stdio.h} arbeiten wie überall:
+\snippet{copyfile}
+\begin{itemize}
+\item Pfade dürfen \code{\bs} und \code{/} enthalten. In C schreibst du \code{\bs} doppelt: \code{"c:\bs\bs texte\bs\bs brief.txt"}.
+\item Groß- und Kleinschreibung spielt bei Namen keine Rolle, lange Namen sind erlaubt. Ein Pfad hat höchstens 259 Zeichen.
+\item Zeilenenden bleiben, wie sie sind, \code{"r"} und \code{"rb"} bedeuten also dasselbe. Dateien aus DOS enden oft auf \code{\bs r\bs n},
+  ein Programm sollte das \code{\bs r} ignorieren.
+\item Prüfe den Rückgabewert von \func{fclose}. Die letzten Bytes werden erst dort geschrieben, und der Datenträger könnte voll sein.
+\item Es können 20 Dateien gleichzeitig offen sein, von allen Programmen zusammen. Eine Datei, in die jemand schreibt, kann kein
+  zweites Mal geöffnet werden.
+\item \code{con} ist Tastatur und Bildschirm, \code{nul} verschluckt alles.
+\end{itemize}
+Ohne Puffer arbeiten \func{open}, \func{read} und \func{write} aus \header{fcntl.h} und \header{io.h}.
+
+\section{Verzeichnisse}
+\func{opendir} und \func{readdir} gibt es auch auf Mac und Linux. \file{list.c} läuft deshalb auf allen Systemen:
+\example{list}
+\begin{screen}
+C:\>¦i‹list a:\dos\devel\examples›
+      4342  snake.c
+      3955  draw.c
+      2223  parser.c
+      ...
+\end{screen}
+
+Wie in DOS geht es mit Platzhaltern. \file{find.c} benutzt dafür direkt die Funktionen \bdos{0x4E} und \bdos{0x4F}:
+\snippet{find}
+Datum und Zeit sind wie in DOS in je 16 Bit gepackt, auf zwei Sekunden genau. Wer Programme für Turbo C kennt, findet in \header{dir.h}
+auch \func{findfirst}, \func{findnext} und \func{fnsplit}.
+
+Jedes Laufwerk hat sein eigenes aktuelles Verzeichnis. \func{chdir} ändert es, \func{setdisk} wechselt das Laufwerk, und \func{getcwd} liefert
+beides zusammen. Beides gilt auch noch nach dem Ende des Programms, stell es also wieder her.

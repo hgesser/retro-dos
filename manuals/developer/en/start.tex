@@ -1,0 +1,67 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{The First Program}\label{ch:start}
+\section{Preparing a Drive}\index{devel@\code{devel}}
+Everything for programming is in \file{a:\dos\devel}. But drive A: is a RAM disk and forgets changes. So work on the SD card (C:) or a
+USB stick (from D: on). \code{devel} prepares the drive:
+\begin{screen}
+A:\>¦i‹devel d:›
+A:\>¦i‹d:›
+D:\>¦i‹cd \local\src›
+D:\local\src>¦i‹copy a:\dos\devel\examples\*.*›
+\end{screen}
+This creates four directories:
+
+\begin{tabular}{@{}ll@{}}\toprule
+Directory & Content\\\midrule
+\code{\bs local\bs src} & source code\\
+\code{\bs local\bs bin} & finished programs, they start from every directory\\
+\code{\bs local\bs include} & headers of your libraries\\
+\code{\bs local\bs lib} & the libraries themselves\\\bottomrule
+\end{tabular}
+
+\code{devel} also sets the variables \code{CPATH}, \code{LIBRARY\_PATH}, \code{HOME} and \code{PATH}. They last until you switch
+off. With this line in \file{autoexec.bat} they are always there:
+\begin{plaincode}
+call devel d:
+\end{plaincode}
+
+\section{Write, Compile, Run}
+The first program already exists:
+\example{hello}
+\cmd{edit hello.c} opens it in the editor. This turns it into a program:
+\begin{screen}
+D:\local\src>¦i‹tcc hello.c›
+D:\local\src>¦i‹hello Pi›
+Hello from D:\local\src\hello.com
+Parameter 1: Pi
+\end{screen}
+If there is an error, \code{tcc} tells file and line and creates no program. For example, if a semicolon is missing:
+\begin{screen}
+D:\local\src>¦i‹tcc hello.c›
+hello.c:9: error: ';' expected (got 'for')
+\end{screen}
+The compiler only notices this at the next word. So look at the line before, too. When a program is finished, copy it
+to \file{\local\bin}:
+\begin{screen}
+D:\local\src>¦i‹copy hello.com \local\bin›
+\end{screen}
+
+\section{On the Mac}\label{sec:mac}
+The same compiler also runs on the Mac. It is built along with \RD{} when you call \code{make} there. What you need for that is in
+the file \file{README.md} of the project. Then there are two commands:
+\begin{plaincode}
+devel/mac/tcc hello.c             creates hello.com for Retro-DOS
+devel/mac/cc  hello.c -o hello    creates a program for the Mac
+\end{plaincode}
+\code{devel/mac/tcc} uses the same headers and libraries as \code{tcc} on the Pi. What compiles with one of them compiles with the
+other. \code{devel/mac/cc} is the compiler of the Mac, together with the screen and keyboard functions of \RD. With it you can try many
+programs right in the terminal, see chapter~\ref{ch:portable}.
+
+There are two ways to the Pi: a USB stick, or \code{scp} if \code{sshd} is running on the Pi. The user manual explains how
+to set up \code{sshd}:
+\begin{plaincode}
+scp hello.com pi@192.168.1.20:d:/local/bin/
+\end{plaincode}
+Without a Pi, \code{make run} starts \RD{} in the emulator QEMU. The file \file{sdcard.img} is drive C: there. While QEMU is not
+running, a double click in the Finder opens it like a memory card. Eject it before you start QEMU again.

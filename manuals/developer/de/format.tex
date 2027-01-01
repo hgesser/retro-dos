@@ -1,0 +1,34 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Aufbau der Programme}\label{ch:format}
+\code{tcc} und \code{make} kümmern sich um alles, was hier steht. Interessant ist es für alle, die Programme untersuchen oder selbst erzeugen wollen.
+
+\section{Die Datei}
+Eine Datei mit der Endung \file{.com} beginnt mit dem ersten Befehl und diesem Kopf von 32 Bytes:
+
+\begin{tabular}{@{}lll@{}}\toprule
+Abstand & Inhalt & \\\midrule
+0 & Sprungbefehl & über den Kopf hinweg\\
+4 & \code{RETRODOS} & 8 Zeichen, daran erkennt das System seine Programme\\
+12 & Version & 32 Bit, zur Zeit 1\\
+16 & Größe in der Datei & 32 Bit, so viel wird geladen\\
+20 & Größe im Speicher & 32 Bit, mit den Variablen ohne Anfangswert\\
+24 & reserviert & zweimal 32 Bit, 0\\\bottomrule
+\end{tabular}
+
+Programme sind für die Adresse \code{0x200000} gebaut, können aber an anderer Stelle im Speicher landen. Am Ende des geladenen Teils steht deshalb eine Liste aller Zeiger mit Anfangswert. Der
+Startcode, \file{tools/crt0.S}, passt sie an, setzt die übrigen Variablen auf 0 und ruft \code{dos_main()} auf. In \code{x0} stehen dabei die Parameter als Text, in \code{x1} die
+Umgebung. Aus der C-Bibliothek kommt ein \code{dos_main()}, das daraus \code{argc} und \code{argv} macht und dein \code{main()} aufruft.
+
+Programme laufen ohne besondere Rechte (EL0). Auf die Geräte können sie nicht direkt zugreifen.
+
+\section{Namen und Zeilen}
+Hinter dem geladenen Teil kann eine Tabelle für die Meldung nach einem Absturz folgen. \code{tcc} schreibt sie, wenn \code{-g0} es nicht verbietet. Der Kernel liest sie nur bei Bedarf, im
+Speicher braucht sie also keinen Platz. Sie enthält nacheinander:
+\begin{enumerate}
+\item den Kopf: \code{RDDEBUG1}, die Zahl der Funktionen, die Zahl der Zeilen, die Größe der Namen und eine 0, je 32 Bit,
+\item für jede Funktion Adresse und Name, sortiert nach der Adresse,
+\item für jede Zeile Adresse, Datei und Nummer, ebenfalls sortiert. Die Nummer 0 bedeutet, dass ab hier nichts bekannt ist,
+\item die Namen, jeder endet mit einem Nullbyte. Die Einträge nennen ihren Abstand vom Anfang der Namen.
+\end{enumerate}
+Die genaue Beschreibung ist \file{kernel/program.h} im Quelltext von \RD.

@@ -1,0 +1,31 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Der zweite Kern}\label{ch:cores}
+\section{Im Hintergrund rechnen}
+\RD{} führt immer nur ein Programm aus, aber der Prozessor hat noch einen zweiten Kern dafür frei. \bdos{0x123} startet dort ein Programm und wartet nicht auf sein Ende:
+\example{twocores}
+\begin{screen}
+C:\>¦i‹twocores›
+Calculating .............................
+There are 148933 prime numbers below 2000000
+C:\>¦i‹dmesg | find "prime"›
+[   14.281712] twocores: found 148933 prime numbers
+\end{screen}
+Für Programme auf dem zweiten Kern gilt:
+\begin{itemize}
+\item Sie haben weder Bildschirm noch Tastatur. Ihre Ausgaben werden zu Meldungen des Kernels, die \code{dmesg} zeigt.
+\item Dort läuft höchstens ein Programm. Ist der Kern besetzt, ist das Ergebnis \code{ERR_ACCESS}.
+\item Sie laufen weiter, wenn das erste Programm endet.
+\item \bdos{0x124} verrät, ob das Programm noch läuft, und danach seinen Rückgabewert. Größere Ergebnisse gehören in eine Datei.
+\item \bdos{0x125} beendet es, aber erst bei seinem nächsten Aufruf des BDOS. Wer lange rechnet, ruft deshalb ab und zu eine Funktion auf, im Beispiel ist es \bdos{0x0B}.
+\end{itemize}
+
+\section{Dienste}\index{Dienst}
+Ein Dienst ist ein Programm, das der Kernel auf dem zweiten Kern startet, sobald sich jemand mit einem bestimmten Port verbindet. So arbeiten \code{httpserv} und \code{sshd}. Ein
+Programm wird mit wenigen Änderungen dazu:
+\begin{itemize}
+\item Es wartet wie gewohnt mit \bdos{0x117} am Port und holt die Verbindung mit \bdos{0x118}.
+\item Es endet, wenn eine Weile niemand mehr kommt, denn die anderen Dienste warten solange.
+\item \bdos{0x128} sagt ihm, ob und für welchen Port es als Dienst gestartet wurde.
+\end{itemize}
+Einrichten kann ihn \bdos{0x126} oder ohne eine Zeile Code der Befehl \code{service}, den das Benutzerhandbuch beschreibt.

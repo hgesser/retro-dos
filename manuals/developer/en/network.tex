@@ -1,0 +1,40 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Network}\label{ch:network}
+The system takes care of the cable, WLAN and its own address. Programs use the functions \bdos{0x10A} to \bdos{0x11C}. The structures for them are in
+\header{devices.h}, which \header{bdos.h} already includes. The functions for sockets from Unix do not exist.
+
+\section{Fetching a Page}
+\example{web}
+\begin{screen}
+C:\>¦i‹web example.com›
+HTTP/1.0 200 OK
+...
+\end{screen}
+The steps are similar in all programs for TCP:
+\begin{enumerate}
+\item \func{net_lookup} from \header{netname.h} turns the name into an address. It also understands \code{192.168.1.1}.
+\item \bdos{0x112} connects and returns the number of a socket.
+\item \bdos{0x113} sends, \bdos{0x114} receives. The data arrives in pieces of any size. If 0 bytes arrive, the other side has finished.
+\item \bdos{0x115} closes the socket. What is still on its way arrives nevertheless.
+\end{enumerate}
+All times are in milliseconds. When a time is over, the result is \code{ERR_NO_ANSWER}, and you can try again. \func{net_message} has a text for every number of an
+error.
+
+\section{Waiting for Connections}
+A server waits at a port with \bdos{0x117} and fetches every connection with \bdos{0x118}. Each one gets a socket of its own:
+\snippet{mirror}
+On the Mac you can try it with \code{nc}. \file{192.168.1.20} stands for the address of the Pi here:
+\begin{plaincode}
+/usr/bin/nc 192.168.1.20 7777
+\end{plaincode}
+\file{mirror.c} serves one visitor after the other. To serve several at the same time, set \code{timeout} to 0 and ask all of them in turn. \bdos{0x119} tells which
+connection has data. Eight sockets are possible in total.
+
+\section{UDP}
+For single packets \bdos{0x10E} opens a socket, 0 stands for any free port. \bdos{0x10F} sends, \bdos{0x110} receives and fills in the sender. With UDP it is not
+certain that a packet arrives. So repeat a question if there is no answer.
+
+\section{Encryption}
+\file{web.c} does not know \code{https}. \file{a:\dos\devel} has no library for encrypted connections. On the Mac, programs in \file{tools/} can use the library mbedTLS, as
+\code{wget} does. Only \bdos{0x116} returns random numbers that are good enough for keys, \func{rand} is not suitable.

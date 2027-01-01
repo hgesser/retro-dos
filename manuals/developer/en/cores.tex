@@ -1,0 +1,32 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{The Second Core}\label{ch:cores}
+\section{Calculating in the Background}
+\RD{} only runs one program at a time, but the processor has a second core for one more. \bdos{0x123} starts a program there and does not wait for its end:
+\example{twocores}
+\begin{screen}
+C:\>¦i‹twocores›
+Calculating .............................
+There are 148933 prime numbers below 2000000
+C:\>¦i‹dmesg | find "prime"›
+[   14.281712] twocores: found 148933 prime numbers
+\end{screen}
+For programs on the second core:
+\begin{itemize}
+\item They have neither a screen nor a keyboard. What they print becomes messages of the kernel, which \code{dmesg} shows.
+\item At most one program runs there. If the core is busy, the result is \code{ERR_ACCESS}.
+\item They continue when the first program ends.
+\item \bdos{0x124} tells whether the program is still running, and after that its exit code. Larger results belong in a file.
+\item \bdos{0x125} ends it, but only at its next call of the BDOS. So a program that calculates for a long time calls a function now and then, in the example
+  it is \bdos{0x0B}.
+\end{itemize}
+
+\section{Services}\index{service}
+A service is a program that the kernel starts on the second core when somebody connects to a certain port. This is how \code{httpserv} and \code{sshd} work. Only a few changes turn a
+program into one:
+\begin{itemize}
+\item It waits at the port with \bdos{0x117} as usual and fetches the connection with \bdos{0x118}.
+\item It ends when nobody has come for a while, because the other services have to wait meanwhile.
+\item \bdos{0x128} tells whether it was started as a service, and for which port.
+\end{itemize}
+\bdos{0x126} sets it up, or, without a line of code, the command \code{service}, which the user manual describes.

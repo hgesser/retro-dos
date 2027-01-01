@@ -236,6 +236,107 @@ The last column of the table only contains what goes beyond this.
 | 0x131 | Protect Memory | X | – | – | No access to a part of the program's own memory. The C library puts it at the end of the stack |  |
 | 0x7143 | Set File Attributes | X | – | – | Set the attributes of a file. The number comes from Windows 95, where 7143h gets and sets attributes of files with long names | Not in MS-DOS 6.22, there 0x43 with subfunction 01h does this. Without the subfunctions of Windows 95 |
 
+## Calling the functions of Retro-DOS
+
+Programs in C use `bdos_call()`, `bdos_call2()` and `bdos_call3()` from
+[`bdos.h`](../../kernel/bdos.h) or the C library. The structures are there and in
+[`devices.h`](../../kernel/devices.h), [`image.h`](../../kernel/image.h),
+[`log.h`](../../kernel/log.h) and [`reboot.h`](../../kernel/reboot.h). "error" is one of the
+negative numbers `ERR_...`. A drive is 0 = the current one, 1 = A: and so on, only 0x0E and 0x19
+count from 0 = A:.
+
+| Number | Name | `x0`, `x1`, `x2` | Result in `x0` |
+|---|---|---|---|
+| 0x01 | Read Keyboard with Echo |  | character |
+| 0x02 | Display Character | `char c` |  |
+| 0x08 | Read Keyboard Without Echo |  | character |
+| 0x09 | Display String | `const char *text` |  |
+| 0x0A | Buffered Keyboard Input | `uint8_t *buf` | 0 or error |
+| 0x0B | Check Keyboard Status |  | 1 or 0 |
+| 0x0E | Set Default Drive | `int drive` | 0 or error |
+| 0x19 | Get Default Drive |  | drive |
+| 0x2A | Get Date | `struct date_time *` |  |
+| 0x2B | Set Date | `const struct date_time *` | 0 or error |
+| 0x2C | Get Time | `struct date_time *` |  |
+| 0x2D | Set Time | `const struct date_time *` | 0 or error |
+| 0x33 | Ctrl-C Check | `BREAK_...` | 1 = pressed, 0 |
+| 0x36 | Get Disk Free Space | `int drive, struct drive_info *` | 0 or error |
+| 0x39 | Create Directory | `const char *path` | 0 or error |
+| 0x3A | Remove Directory | `const char *path` | 0 or error |
+| 0x3B | Change Current Directory | `const char *path` | 0 or error |
+| 0x3C | Create File with Handle | `const char *path, int attributes` | handle or error |
+| 0x3D | Open File with Handle | `const char *path, OPEN_...` | handle or error |
+| 0x3E | Close File with Handle | `int handle` | 0 or error |
+| 0x3F | Read File or Device | `int handle, void *buf, uint64_t size` | bytes or error |
+| 0x40 | Write File or Device | `int handle, const void *buf, uint64_t size` | bytes or error |
+| 0x41 | Delete File | `const char *path` | 0 or error |
+| 0x42 | Move File Pointer | `int handle, int64_t offset, SEEK_FROM_...` | position or error |
+| 0x43 | Get/Set File Attributes | `const char *path` | FILE_... or error |
+| 0x44 | IOCTL | `int handle` | 1 or 0 |
+| 0x46 | Force Duplicate File Handle | `int handle, int which` | old assignment or error |
+| 0x47 | Get Current Directory | `int drive, char *buf` | 0 or error |
+| 0x48 | Allocate Memory | `uint64_t size` | address or 0 |
+| 0x49 | Free Allocated Memory | `uint64_t address` | 0 or error |
+| 0x4B | Load and Execute Program | `const char *path, const char *args, const char *env` | 0 or error |
+| 0x4C | End Program | `int64_t code` | does not return |
+| 0x4D | Get Child-Program Return Value |  | exit code |
+| 0x4E | Find First File | `const char *pattern, struct find_data *` | 0 or error |
+| 0x4F | Find Next File | `struct find_data *` | 0 or error |
+| 0x56 | Rename File | `const char *from, const char *to` | 0 or error |
+| 0x57 | Get/Set File Date and Time | `int handle, uint16_t date, uint16_t time` | 0 or error |
+| 0x60 | Get Full Path | `const char *name, char *buf` | 0 or error |
+| 0x100 | Graphics Mode | `int on` | old state |
+| 0x101 | Draw Image | `const struct image *` |  |
+| 0x102 | Read Screen Text | `uint16_t cells[30 * 80]` | row * 256 + column |
+| 0x103 | Check Devices |  | 0 |
+| 0x104 | Get PCI Device | `int number, struct pci_info *` | 0 or error |
+| 0x105 | Get USB Device | `int number, struct usb_info *` | 0 or error |
+| 0x106 | Get Drive Place | `int drive, struct drive_place *` | 0 or error |
+| 0x107 | Set Glyphs | `int first, int count, const uint8_t *images` | 0 |
+| 0x108 | Get Glyphs | `uint8_t images[256 * 16]` | 0 |
+| 0x109 | Print Symbol | `char c` | 0 |
+| 0x10A | Get Network Adapter | `int number, struct net_info *` | 0 or error |
+| 0x10B | Get ARP Entry | `int number, struct arp_entry *` | 0 or error |
+| 0x10C | ARP Request | `struct arp_entry *` | 0 or error |
+| 0x10D | Ping | `struct ping *` | 0 or error |
+| 0x10E | UDP Open | `int port` | socket or error |
+| 0x10F | UDP Send | `const struct udp_packet *` | 0 or error |
+| 0x110 | UDP Receive | `struct udp_packet *` | 0 or error |
+| 0x111 | UDP Close | `int socket` | 0 or error |
+| 0x112 | TCP Connect | `const struct tcp_connect *` | socket or error |
+| 0x113 | TCP Send | `const struct tcp_data *` | 0 or error |
+| 0x114 | TCP Receive | `struct tcp_data *` | 0 or error |
+| 0x115 | TCP Close | `int socket` | 0 or error |
+| 0x116 | Random Bytes | `void *buf, uint64_t size` | 0 or error |
+| 0x117 | TCP Listen | `int port` | socket or error |
+| 0x118 | TCP Accept | `const struct tcp_accept *` | socket or error |
+| 0x119 | TCP Info | `struct tcp_info *` | 0 or error |
+| 0x11A | TCP Finish | `int socket` | 0 or error |
+| 0x11B | Start Capture | `int bytes` | 0 or error |
+| 0x11C | Get Captured Packet | `struct net_capture *` | 0 or error |
+| 0x11D | Large Screen | `struct screen_size *` | 0 or error |
+| 0x11E | Draw Picture | `const struct picture *` | 0 |
+| 0x11F | Get Mouse | `struct mouse_event * or 0` | 1, 0 or error |
+| 0x120 | Read Kernel Message | `uint64_t number, struct log_entry *` | next number or error |
+| 0x121 | Get Keyboard | `int number, struct keyboard_info *` | 0 or error |
+| 0x122 | Set Keyboard Layout | `const char *layout, uint32_t keyboards` | 0 or error |
+| 0x123 | Run on Core | `const char *path, const char *args, const char *env` | 0 or error |
+| 0x124 | Get Core | `int core, struct core_info *` | 0 or error |
+| 0x125 | Stop Core | `int core` | 0 or error |
+| 0x126 | Set Service | `const struct service *` | 0 or error |
+| 0x127 | Get Service | `int number, struct service_info *` | 0 or error |
+| 0x128 | Get Service Port |  | port or 0 |
+| 0x129 | Look at Session | `struct session_screen *` | 0 |
+| 0x12A | Type into Session | `const char *keys, uint64_t count` | count or error |
+| 0x12B | Write Kernel Message | `const char *subsystem, const char *text` | 0 |
+| 0x12C | Get System Information | `struct system_info *` | 0 |
+| 0x12D | WLAN Scan | `struct wlan_network *, int count` | count or error |
+| 0x12E | Get WLAN State | `struct wlan_state *` | 0 or error |
+| 0x12F | WLAN Reconfigure |  | 0 or error |
+| 0x130 | Restart | `int partition, RESTART_...` | error |
+| 0x131 | Protect Memory | `void *start, uint64_t size` | 0 or error |
+| 0x7143 | Set File Attributes | `const char *path, int attributes` | 0 or error |
+
 ## Sources
 
 The columns for MS-DOS and CP/M come from these documents:

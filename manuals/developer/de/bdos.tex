@@ -1,0 +1,46 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Die Funktionen des BDOS}\label{ch:bdos}
+Das BDOS ist der Teil des Kernels, den Programme aufrufen. Den Namen hat \RD{} von CP/M, die ersten Nummern auch, und die meisten bis \code{0x60} gleichen denen von
+\code{INT 21h} in MS-DOS. Eigene Funktionen beginnen bei \code{0x100}. Meistens ist die C-Bibliothek bequemer. Direkt brauchst du das BDOS für Netzwerk, Geräte und den zweiten Kern.
+
+\section{Aufruf}
+\header{bdos.h} enthält drei Funktionen, für einen, zwei und drei Parameter. Alle Werte haben 64 Bit, Zeiger musst du umwandeln:
+\begin{ccode}
+struct drive_info info;
+int error = bdos_call2(0x36, 3, (uint64_t)&info);       // 3 = drive C:
+if (error == 0) printf("%lu bytes free\n", info.free);
+\end{ccode}
+Ohne die C-Bibliothek ist der Aufruf ein Befehl des Prozessors, \code{svc \#0}. Die Nummer steht in \code{x8}, die Parameter in \code{x0}, \code{x1} und \code{x2}, das
+Ergebnis in \code{x0}. Die anderen Register bleiben erhalten.
+\snippet{assembler}
+
+\section{Fehler}\index{Fehlernummern}
+Negative Ergebnisse sind Fehler. \header{bdos.h} gibt ihnen Namen:
+
+{\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}rll@{\hspace{1.5em}}rll@{}}\toprule
+-1 & \code{ERR_NOT_FOUND} & nicht gefunden & -13 & \code{ERR_DEVICE} & anderes Laufwerk\\
+-2 & \code{ERR_DRIVE} & kein Laufwerk & -14 & \code{ERR_INVALID} & ungültiger Wert\\
+-3 & \code{ERR_PATH} & kein Pfad & -15 & \code{ERR_BREAK} & Strg-C\\
+-4 & \code{ERR_TOO_MANY} & zu viele offen & -16 & \code{ERR_END} & Ende der Eingabe\\
+-5 & \code{ERR_ACCESS} & nicht erlaubt & -17 & \code{ERR_FORMAT} & Programm beschädigt\\
+-6 & \code{ERR_HANDLE} & Handle nicht offen & -18 & \code{ERR_VERSION} & Programm zu neu\\
+-7 & \code{ERR_SEEK} & falsche Position & -19 & \code{ERR_MEMORY} & zu wenig Speicher\\
+-8 & \code{ERR_NAME} & ungültiger Name & -20 & \code{ERR_FOREIGN} & nicht für \RD\\
+-9 & \code{ERR_FULL} & Datenträger voll & -21 & \code{ERR_NETWORK} & kein Netzwerk\\
+-10 & \code{ERR_EXISTS} & gibt es schon & -22 & \code{ERR_NO_ANSWER} & keine Antwort\\
+-11 & \code{ERR_NOT_EMPTY} & nicht leer & -23 & \code{ERR_REFUSED} & abgelehnt\\
+-12 & \code{ERR_CURRENT} & aktuelles Verz. & -24 & \code{ERR_BROKEN} & Verbindung weg\\\bottomrule
+\end{tabular}}
+
+Eine unbekannte Nummer liefert -1. Damit ein Fehler negativ ist, muss das Ergebnis in ein \code{int} oder \code{int64_t}.
+
+\section{So sind die Funktionen beschrieben}
+Die zweite Zeile nennt die Parameter in der Reihenfolge \code{x0}, \code{x1}, \code{x2} und hinter dem Pfeil das Ergebnis. \code{error} ist eine der Zahlen von oben, \code{BREAK_...} und
+ähnliche sind Konstanten aus den Headern. Die Strukturen stehen mit allen Feldern in Anhang~\ref{ch:headers}. Ein Laufwerk ist 0 für das aktuelle, 1 für A: und so weiter, nur
+\bdos{0x0E} und \bdos{0x19} zählen ab 0 für A:.
+
+Für alle gilt, was anders ist als in MS-DOS: Dateinamen dürfen lang sein, Texte enden mit einem Nullbyte, und Fehler stehen im Ergebnis statt im Carry-Flag.
+
+\input{bdos-calls}

@@ -1,0 +1,61 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{tcc}{der Compiler}
+\section{Übersetzen}
+\code{tcc} nennt das Programm nach der ersten Datei. Einen anderen Namen bestimmt \code{-o}:
+\begin{screen}
+D:\local\src>¦i‹tcc calc.c parser.c -o rechner.com›
+D:\local\src>¦i‹rechner "2 * (3 + 4)"›
+14
+\end{screen}
+\code{-Wall} zeigt mehr Warnungen, gerade am Anfang lohnt sich das. Zwei Warnungen solltest du immer ernst nehmen:
+
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[\code{implicit declaration of function}] Es fehlt ein \code{\#include}, oder der Name ist falsch geschrieben. Gibt es die Funktion auch beim
+Zusammenbauen nicht, folgt der Fehler \code{unresolved reference}.
+\item[\code{assignment makes pointer from integer without a cast}] Zahl und Zeiger sind verwechselt. Auf dem Pi haben Zeiger 64 Bit, ein
+\code{int} nur 32, dabei geht die halbe Adresse verloren.
+\end{description}
+
+\section{Objektdateien}
+Mit \code{-c} entsteht statt eines Programms eine Objektdatei, mehrere davon ergeben das Programm:
+\begin{screen}
+D:\local\src>¦i‹tcc -c calc.c›
+D:\local\src>¦i‹tcc -c parser.c›
+D:\local\src>¦i‹tcc calc.o parser.o -o calc.com›
+\end{screen}
+Dann muss nach einer Änderung nur die betroffene Datei neu übersetzt werden. Darum kümmert sich \prog{make}.
+
+\section{Sprache}
+\code{tcc} versteht C23 bis auf \code{constexpr} und \code{\#embed}. C++ kann es nicht. Die Typen haben diese Größen:
+
+\begin{tabular}{@{}lll@{}}\toprule
+Typ & Bytes & Anmerkung\\\midrule
+\code{char} & 1 & ohne Vorzeichen, anders als auf dem Mac\\
+\code{short} & 2 & \\
+\code{int} & 4 & \\
+\code{long}, \code{long long}, Zeiger & 8 & \\
+\code{float}, \code{double} & 4, 8 & rechnet der Prozessor\\
+\code{long double} & 16 & rechnet Software, langsam\\\bottomrule
+\end{tabular}
+
+Texte im Programm wandelt \code{tcc} in die Zeichen von DOS (CP437) um. Der Quelltext darf deshalb UTF-8 oder CP437 enthalten, und
+\code{printf("Größe")} sieht immer richtig aus. Was CP437 nicht kennt, kann auch der Bildschirm nicht zeigen.
+
+Diese Makros sind immer definiert:
+
+\begin{tabular}{@{}ll@{}}\toprule
+Makro & Bedeutung\\\midrule
+\code{\_\_RETRODOS\_\_} & das Programm ist für \RD\\
+\code{\_\_TINYC\_\_} & der Compiler ist \code{tcc}\\
+\code{\_\_aarch64\_\_} & der Prozessor ist ein ARM mit 64 Bit\\\bottomrule
+\end{tabular}
+
+\section{Größe und Tempo}
+Jedes Programm enthält die Teile der C-Bibliothek, die es benutzt, dazu Namen und Zeilen für die Meldung nach einem Absturz. Ein kleines Programm
+mit \func{printf} braucht deshalb etwa 50 KB, ohne die Namen (\code{-g0}) etwas weniger.
+
+\code{tcc} übersetzt schnell, optimiert aber kaum. Für Programme, die viel rechnen, ist GCC auf dem Mac besser. So entstehen auch die
+Programme in \file{a:\dos}: Ein neues Verzeichnis in \file{tools/} des Projekts mit einer C-Datei darin genügt, \code{make} baut daraus ein Programm
+desselben Namens. Beim Testprogramm der C-Bibliothek dauert eine Rechenschleife mit \code{tcc} etwa fünfzehnmal so lange wie mit GCC.
+\reference{tcc}

@@ -1,0 +1,34 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{The Format of Programs}\label{ch:format}
+\code{tcc} and \code{make} take care of everything in this chapter. It is interesting for those who want to examine programs or create them in other ways.
+
+\section{The File}
+A file with the ending \file{.com} begins with the first instruction and this header of 32 bytes:
+
+\begin{tabular}{@{}lll@{}}\toprule
+Offset & Content & \\\midrule
+0 & jump & over the header\\
+4 & \code{RETRODOS} & 8 characters, by which the system recognizes its programs\\
+12 & version & 32 bits, 1 at present\\
+16 & size in the file & 32 bits, so much is loaded\\
+20 & size in memory & 32 bits, with the variables that have no initial value\\
+24 & reserved & twice 32 bits, 0\\\bottomrule
+\end{tabular}
+
+Programs are built for the address \code{0x200000}, but can be somewhere else in memory. So there is a list of all pointers with an initial value at the end of the part that is loaded. The
+startup code, \file{tools/crt0.S}, adjusts them, sets the other variables to 0 and calls \code{dos_main()}. \code{x0} then points to the parameters as a text, and \code{x1} to the
+environment. The C library has a \code{dos_main()} that makes \code{argc} and \code{argv} from this and calls your \code{main()}.
+
+Programs run without special rights (EL0). They cannot access devices directly.
+
+\section{Names and Lines}
+After the part that is loaded there can be a table for the message after a crash. \code{tcc} writes it unless \code{-g0} forbids it. The kernel only reads it when necessary, so it needs no room
+in memory. It contains, one after the other:
+\begin{enumerate}
+\item the header: \code{RDDEBUG1}, the number of functions, the number of lines, the size of the names and a 0, 32 bits each,
+\item for every function its address and name, sorted by the address,
+\item for every line its address, file and number, sorted as well. The number 0 means that nothing is known from here on,
+\item the names, each ends with a zero byte. The entries contain the offset from the start of the names.
+\end{enumerate}
+The exact description is \file{kernel/program.h} in the source code of \RD.

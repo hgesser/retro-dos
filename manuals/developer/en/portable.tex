@@ -1,0 +1,38 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{One Source for Several Systems}\label{ch:portable}
+A program that only uses standard C compiles on \RD, Mac and Linux without changes. For everything else there are macros that tell for which system the compiler
+is working:
+\example{system}
+Keep such places small. It is best to have them together in a file of their own.
+
+\section{What There Is on the Mac}
+\code{devel/mac/cc} adds to the compiler of the Mac what \RD{} has beyond the standard:
+
+\begin{tabular}{@{}p{0.4\linewidth}p{0.53\linewidth}@{}}\toprule
+Header & On the Mac\\\midrule
+\code{screen.h}, \code{keyboard.h} & work in the terminal. It gets 80 x 30 characters if its size can be changed. \code{screen_read()} only returns spaces\\
+\code{string.h}, \code{stdlib.h}, \code{io.h} & also have \code{stricmp()}, \code{strupr()}, \code{itoa()} and the like\\
+\code{bdos.h}, \code{video.h}, \code{dir.h}, \code{netname.h} & are missing, use \code{\#ifdef \_\_RETRODOS\_\_}\\\bottomrule
+\end{tabular}
+
+\section{What to Pay Attention To}
+\begin{itemize}
+\item \textbf{Paths:} \code{/} works everywhere, \code{\bs} only on \RD.
+\item \textbf{Upper and lower case} in file names matters on Linux. Write \code{\#include} exactly like the name of the file.
+\item \textbf{\code{char}} has no sign on \RD, but it does on the Mac. Put the result of \func{getchar} into an \code{int}, otherwise \code{EOF} is never recognized.
+\item \textbf{Characters:} In the finished program, texts are CP437 on \RD{} and UTF-8 on the Mac. \func{printf} and \func{screen_text} can handle both. If you write single characters into
+  the array \code{screen}, use CP437 everywhere, for example \code{0xC4} for a line.
+\item \textbf{\func{clock}} counts the time that has passed on \RD, on the Mac only the time of calculating.
+\item \textbf{Programs from Unix} that only work with files and text often run with a few changes. What needs \code{fork()}, threads, sockets from Unix or \code{mmap()} has to be
+  rewritten.
+\end{itemize}
+
+\section{The Compiler Compiles Itself}
+\code{tcc} shows how far this goes: on the Mac, \code{make tcc-source} puts its source code into \file{devel/tinycc/source}. Copy this directory to a drive of the Pi. There the
+compiler is built anew, and then once more with the new one:
+\begin{screen}
+D:\local\src\tcc>¦i‹make›
+D:\local\src\tcc>¦i‹make again›
+\end{screen}
+Both programs are the same byte by byte, and so is the one from the Mac.

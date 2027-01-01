@@ -139,8 +139,16 @@ The messages are always English.
 > (several files),
 > *snake.c*
 > (colors and keys),
+> *keys.c*
+> (codes of the keys),
+> *list.c*
+> (a directory),
 > *crash.c*
 > (typical errors),
+> *web.c*
+> (network),
+> *twocores.c*
+> (second core),
 > *draw.c*
 > (graphics and mouse) and
 > *makelib.bat*

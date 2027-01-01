@@ -2,12 +2,15 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # functions.txt: all BDOS functions of Retro-DOS, MS-DOS and CP/M. "make docs" turns this
-# file into README.md and README.de.md and compares it with kernel/bdos.c.
+# file into README.md and README.de.md and compares it with kernel/bdos.c. The developer
+# manual uses it, too, see manuals/common/bdos2tex.pl.
 #
 # One block for each function, in the order of the numbers:
 #
 #   0x2B | Set Date | X X -       number, name, and whether Retro-DOS, MS-DOS 6.22 and
 #                                 CP/M have it: X = yes, - = no
+#   call: files | int handle | 0 or error     only for Retro-DOS: the topic, see format.pl,
+#                                 the parameters in x0, x1 and x2, and the result. - = none
 #   en: ...                       what it does
 #   de: ...
 #   note en: ...                  only if Retro-DOS differs from MS-DOS
@@ -21,12 +24,14 @@ en: End the program
 de: Programm beenden
 
 0x01 | Read Keyboard with Echo | X X X
+call: console | - | character
 en: Read a character and show it
 de: Ein Zeichen lesen und anzeigen
 note en: Special keys such as the arrows arrive as ESC sequences, not as 0 and a second code. Ctrl-Z at the end of redirected input
 note de: Sondertasten wie die Pfeile kommen als ESC-Sequenzen, nicht als 0 und ein zweiter Code. Strg-Z am Ende einer umgeleiteten Eingabe
 
 0x02 | Display Character | X X X
+call: console | char c | -
 en: Print a character
 de: Ein Zeichen ausgeben
 
@@ -55,6 +60,7 @@ en: CP/M 2: get the assignment of the devices (I/O byte). CP/M 3: is a character
 de: CP/M 2: Zuordnung der Geräte lesen (I/O-Byte). CP/M 3: Wartet ein Zeichen am Hilfsgerät?
 
 0x08 | Read Keyboard Without Echo | X X -
+call: console | - | character
 en: Read a character without showing it
 de: Ein Zeichen lesen, ohne es anzuzeigen
 note en: As with 0x01
@@ -65,18 +71,21 @@ en: CP/M 2: set the assignment of the devices. CP/M 3: can the auxiliary device 
 de: CP/M 2: Zuordnung der Geräte setzen. CP/M 3: Kann das Hilfsgerät ein Zeichen annehmen?
 
 0x09 | Display String | X X X
+call: console | const char *text | -
 en: Print a text
 de: Einen Text ausgeben
 note en: The text ends with a zero byte instead of `$`
 note de: Der Text endet mit einem Nullbyte statt mit `$`
 
 0x0A | Buffered Keyboard Input | X X X
+call: console | uint8_t *buf | 0 or error
 en: Read a line into a buffer
 de: Eine Zeile in einen Puffer lesen
 note en: The text ends with a zero byte instead of CR. Returns 0, or an error after Ctrl-C and at the end of redirected input. COMMAND.COM also gets earlier lines and completion with Tab
 note de: Der Text endet mit einem Nullbyte statt mit CR. Liefert 0, nach Strg-C und am Ende einer umgeleiteten Eingabe einen Fehler. COMMAND.COM bekommt zusätzlich frühere Zeilen und Ergänzung mit Tab
 
 0x0B | Check Keyboard Status | X X X
+call: console | - | 1 or 0
 en: Is a character waiting?
 de: Wartet ein Zeichen?
 note en: 1 = yes instead of FFh. Redirected input always counts as ready
@@ -95,6 +104,7 @@ en: MS-DOS: write all buffers to the disks. CP/M: also make drive A: the current
 de: MS-DOS: alle Puffer auf die Datenträger schreiben. CP/M: außerdem Laufwerk A: zum aktuellen machen
 
 0x0E | Set Default Drive | X X X
+call: drives | int drive | 0 or error
 en: Change the current drive, 0 = A:
 de: Aktuelles Laufwerk wechseln, 0 = A:
 note en: Returns 0 or an error instead of the number of drives
@@ -141,6 +151,7 @@ en: Which drives are in use? One bit each. In MS-DOS an empty function that only
 de: Welche Laufwerke sind angemeldet? Je ein Bit. In MS-DOS eine leere Funktion, die nur 0 liefert
 
 0x19 | Get Default Drive | X X X
+call: drives | - | drive
 en: Number of the current drive, 0 = A:
 de: Nummer des aktuellen Laufwerks, 0 = A:
 
@@ -225,6 +236,7 @@ en: Turn a file name from a text into an FCB (CP/M 3: 0x98)
 de: Dateinamen aus einem Text in einen FCB umwandeln (CP/M 3: 0x98)
 
 0x2A | Get Date | X X -
+call: clock | struct date_time * | -
 en: Get the date
 de: Datum abfragen
 note en: Fills a structure with date and time, the same as 0x2C
@@ -235,6 +247,7 @@ en: CP/M 3: lock a record. Only for programs made for MP/M, always successful
 de: CP/M 3: Datensatz sperren. Nur für Programme von MP/M da, immer erfolgreich
 
 0x2B | Set Date | X X -
+call: clock | const struct date_time * | 0 or error
 en: Set the date
 de: Datum setzen
 note en: Pointer to a structure. An invalid date returns a negative error instead of FFh
@@ -245,6 +258,7 @@ en: CP/M 3: unlock a record. Only for programs made for MP/M, always successful
 de: CP/M 3: Datensatz freigeben. Nur für Programme von MP/M da, immer erfolgreich
 
 0x2C | Get Time | X X -
+call: clock | struct date_time * | -
 en: Get the time
 de: Uhrzeit abfragen
 note en: Fills a structure with date and time, the same as 0x2A
@@ -255,6 +269,7 @@ en: CP/M 3: number of records that read and write functions transfer at once
 de: CP/M 3: Anzahl der Datensätze, die Lese- und Schreibfunktionen auf einmal übertragen
 
 0x2D | Set Time | X X -
+call: clock | const struct date_time * | 0 or error
 en: Set the time
 de: Uhrzeit setzen
 note en: As with 0x2B
@@ -305,6 +320,7 @@ en: CP/M 3 and CP/M-86: call a function of the BIOS
 de: CP/M 3 und CP/M-86: Funktion des BIOS aufrufen
 
 0x33 | Ctrl-C Check | X X -
+call: programs | BREAK_... | 1 = pressed, 0
 en: Retro-DOS: has Ctrl-C been pressed? MS-DOS: get or set when Ctrl-C is checked (00h, 01h), startup drive (05h), version (06h)
 de: Retro-DOS: Wurde Strg-C gedrückt? MS-DOS: abfragen oder setzen, wann auf Strg-C geprüft wird (00h, 01h), Startlaufwerk (05h), Version (06h)
 note en: **Different meaning.** 0 = has it been pressed, 1 = the program handles Ctrl-C itself from now on, 2 = dealt with. None of the subfunctions of MS-DOS exist
@@ -331,6 +347,7 @@ en: CP/M-86: allocate the largest free area of memory
 de: CP/M-86: größten freien Speicherbereich belegen
 
 0x36 | Get Disk Free Space | X X -
+call: drives | int drive, struct drive_info * | 0 or error
 en: Size and free space of a drive
 de: Größe und freier Platz eines Laufwerks
 note en: Fills a structure with the volume label and both sizes in bytes (64 bits) instead of clusters and sectors
@@ -357,6 +374,7 @@ en: CP/M-86: allocate memory at a given address
 de: CP/M-86: Speicher ab einer bestimmten Adresse belegen
 
 0x39 | Create Directory | X X -
+call: drives | const char *path | 0 or error
 en: Create a directory
 de: Verzeichnis anlegen
 
@@ -365,6 +383,7 @@ en: CP/M-86: give memory back
 de: CP/M-86: Speicher zurückgeben
 
 0x3A | Remove Directory | X X -
+call: drives | const char *path | 0 or error
 en: Remove an empty directory
 de: Leeres Verzeichnis löschen
 
@@ -373,6 +392,7 @@ en: CP/M-86: give all memory back
 de: CP/M-86: allen Speicher zurückgeben
 
 0x3B | Change Current Directory | X X -
+call: drives | const char *path | 0 or error
 en: Change the current directory of a drive
 de: Aktuelles Verzeichnis eines Laufwerks wechseln
 
@@ -381,6 +401,7 @@ en: CP/M 3: load part of a program. CP/M-86: load a program
 de: CP/M 3: Teil eines Programms nachladen. CP/M-86: Programm laden
 
 0x3C | Create File with Handle | X X -
+call: files | const char *path, int attributes | handle or error
 en: Create a file or empty an existing one, returns a handle
 de: Datei anlegen oder eine vorhandene leeren, liefert ein Handle
 note en: Only the attributes read-only and hidden. The only devices are `CON` and `NUL`
@@ -391,46 +412,54 @@ en: CP/M 3: call a resident system extension
 de: CP/M 3: residente Systemerweiterung aufrufen
 
 0x3D | Open File with Handle | X X -
+call: files | const char *path, OPEN_... | handle or error
 en: Open an existing file, returns a handle
 de: Vorhandene Datei öffnen, liefert ein Handle
 note en: Modes 0 to 2 only, without the bits for sharing and inheritance. Several may read a file, but writing needs it exclusively. Devices as with 0x3C
 note de: Nur die Modi 0 bis 2, ohne Bits für gemeinsamen Zugriff und Vererbung. Lesen dürfen mehrere, zum Schreiben muss die Datei frei sein. Geräte wie bei 0x3C
 
 0x3E | Close File with Handle | X X -
+call: files | int handle | 0 or error
 en: Close a file
 de: Datei schließen
 note en: Handles 0 to 2 cannot be closed, the call has no effect
 note de: Die Handles 0 bis 2 lassen sich nicht schließen, der Aufruf bewirkt nichts
 
 0x3F | Read File or Device | X X -
+call: files | int handle, void *buf, uint64_t size | bytes or error
 en: Read from a file or device
 de: Aus einer Datei oder von einem Gerät lesen
 note en: Number of bytes with 64 bits. Only handles 0 to 2 are open from the start, 3 (`AUX`) and 4 (`PRN`) are not
 note de: Anzahl der Bytes mit 64 Bit. Von Anfang an offen sind nur die Handles 0 bis 2, nicht 3 (`AUX`) und 4 (`PRN`)
 
 0x40 | Write File or Device | X X -
+call: files | int handle, const void *buf, uint64_t size | bytes or error
 en: Write to a file or device
 de: In eine Datei oder auf ein Gerät schreiben
 note en: As with 0x3F. Writing 0 bytes does not cut off the file at the current position
 note de: Wie bei 0x3F. 0 Bytes zu schreiben schneidet die Datei nicht an der aktuellen Position ab
 
 0x41 | Delete File | X X -
+call: files | const char *path | 0 or error
 en: Delete a file
 de: Datei löschen
 
 0x42 | Move File Pointer | X X -
+call: files | int handle, int64_t offset, SEEK_FROM_... | position or error
 en: Change the position in a file
 de: Position in einer Datei ändern
 note en: Offset with 64 bits in one register. A position before the beginning is an error
 note de: Abstand mit 64 Bit in einem Register. Eine Position vor dem Anfang ist ein Fehler
 
 0x43 | Get/Set File Attributes | X X -
+call: files | const char *path | FILE_... or error
 en: Get (00h) or set (01h) the attributes of a file
 de: Attribute einer Datei abfragen (00h) oder setzen (01h)
 note en: Only gets them, without a subfunction. To set them there is 0x7143
 note de: Fragt nur ab, ohne Unterfunktion. Zum Setzen gibt es 0x7143
 
 0x44 | IOCTL | X X -
+call: files | int handle | 1 or 0
 en: Retro-DOS: is a handle the console? MS-DOS: 18 subfunctions (00h to 11h) for devices and drives
 de: Retro-DOS: Ist ein Handle die Konsole? MS-DOS: 18 Unterfunktionen (00h bis 11h) für Geräte und Laufwerke
 note en: Only a small part of subfunction 00h: 1 = console, 0 = file or `NUL`, instead of the bits for the device
@@ -441,24 +470,28 @@ en: Get a second handle for an open file
 de: Zweites Handle für eine offene Datei bekommen
 
 0x46 | Force Duplicate File Handle | X X -
+call: files | int handle, int which | old assignment or error
 en: Make a handle refer to another file, for redirections
 de: Ein Handle auf eine andere Datei zeigen lassen, für Umleitungen
 note en: Only handles 0 to 2 can be redirected. Returns the old assignment, so that it can be restored without 0x45
 note de: Nur die Handles 0 bis 2 lassen sich umleiten. Liefert die alte Zuordnung, so lässt sie sich ohne 0x45 wiederherstellen
 
 0x47 | Get Current Directory | X X -
+call: drives | int drive, char *buf | 0 or error
 en: Current directory of a drive, without drive and leading `\`
 de: Aktuelles Verzeichnis eines Laufwerks, ohne Laufwerk und führenden `\`
 note en: The buffer needs 260 bytes instead of 64
 note de: Der Puffer braucht 260 statt 64 Bytes
 
 0x48 | Allocate Memory | X X -
+call: programs | uint64_t size | address or 0
 en: Allocate memory
 de: Speicher belegen
 note en: Size in bytes instead of paragraphs of 16 bytes. Returns the address, or 0 if there is not enough, and not the size of the largest free block
 note de: Größe in Byte statt in Paragrafen zu 16 Byte. Liefert die Adresse oder 0, wenn der Platz nicht reicht, und nicht die Größe des größten freien Blocks
 
 0x49 | Free Allocated Memory | X X -
+call: programs | uint64_t address | 0 or error
 en: Give memory back
 de: Speicher zurückgeben
 note en: Address instead of a segment
@@ -469,30 +502,35 @@ en: Make allocated memory larger or smaller
 de: Belegten Speicher vergrößern oder verkleinern
 
 0x4B | Load and Execute Program | X X -
+call: programs | const char *path, const char *args, const char *env | 0 or error
 en: Start a program and wait for its end. MS-DOS can also only load it (01h) or load an overlay (03h)
 de: Programm starten und auf sein Ende warten. MS-DOS kann es auch nur laden (01h) oder ein Overlay laden (03h)
 note en: Only starting. Parameters and environment are direct pointers, there is no parameter block. Recognizes programs for MS-DOS and refuses them with an error of its own, COMMAND.COM then calls `x86`
 note de: Nur Starten. Parameter und Umgebung sind direkte Zeiger, es gibt keinen Parameterblock. Programme für MS-DOS werden erkannt und mit einem eigenen Fehler abgelehnt, COMMAND.COM ruft dann `x86` auf
 
 0x4C | End Program | X X -
+call: programs | int64_t code | does not return
 en: End the program with an exit code
 de: Programm mit einem Rückgabewert beenden
 note en: Exit code with 64 bits instead of 8
 note de: Rückgabewert mit 64 statt 8 Bit
 
 0x4D | Get Child-Program Return Value | X X -
+call: programs | - | exit code
 en: Exit code of the program started last
 de: Rückgabewert des zuletzt gestarteten Programms
 note en: Can be read more than once. Does not tell how the program ended, after Ctrl-C the code is 255
 note de: Lässt sich mehrmals lesen. Sagt nicht, wie das Programm endete, nach Strg-C ist der Wert 255
 
 0x4E | Find First File | X X -
+call: drives | const char *pattern, struct find_data * | 0 or error
 en: Find the first matching file
 de: Erste passende Datei suchen
 note en: The result goes to a structure given by the caller, not to the DTA, with long and short name. Finds all files, there is no choice by attributes
 note de: Das Ergebnis landet in einer übergebenen Struktur statt in der DTA, mit langem und kurzem Namen. Findet alle Dateien, eine Auswahl nach Attributen gibt es nicht
 
 0x4F | Find Next File | X X -
+call: drives | struct find_data * | 0 or error
 en: Find the next matching file
 de: Nächste passende Datei suchen
 note en: Needs the structure from 0x4E
@@ -523,10 +561,12 @@ en: Create the PSP of a child program (undocumented)
 de: PSP für ein Kindprogramm anlegen (undokumentiert)
 
 0x56 | Rename File | X X -
+call: files | const char *from, const char *to | 0 or error
 en: Rename a file or directory or move it on the same drive
 de: Datei oder Verzeichnis umbenennen oder auf demselben Laufwerk verschieben
 
 0x57 | Get/Set File Date and Time | X X -
+call: files | int handle, uint16_t date, uint16_t time | 0 or error
 en: Get (00h) or set (01h) date and time of an open file
 de: Datum und Uhrzeit einer offenen Datei abfragen (00h) oder setzen (01h)
 note en: Only sets them, without a subfunction, and the file has to be open for writing. To get them there is 0x4E
@@ -565,6 +605,7 @@ en: List (02h), make (03h) and delete (04h) connections to network drives and pr
 de: Verbindungen zu Netzlaufwerken und -druckern auflisten (02h), herstellen (03h) und trennen (04h)
 
 0x60 | Get Full Path | X X -
+call: drives | const char *name, char *buf | 0 or error
 en: Turn a name into its full path (in MS-DOS undocumented, known as TRUENAME)
 de: Aus einem Namen den vollständigen Pfad bilden (in MS-DOS undokumentiert, bekannt als TRUENAME)
 note en: The buffer needs 260 bytes instead of 128
@@ -675,206 +716,257 @@ en: CP/M 3: turn a file name from a text into an FCB (MS-DOS: 0x29)
 de: CP/M 3: Dateinamen aus einem Text in einen FCB umwandeln (MS-DOS: 0x29)
 
 0x100 | Graphics Mode | X - -
+call: graphics | int on | old state
 en: Graphics with 640 x 480 pixels on or off, returns the old state
 de: Grafik mit 640 x 480 Pixeln ein- oder ausschalten, liefert den alten Zustand
 
 0x101 | Draw Image | X - -
+call: graphics | const struct image * | -
 en: Draw an image in graphics mode
 de: Im Grafikmodus ein Bild zeichnen
 
 0x102 | Read Screen Text | X - -
+call: graphics | uint16_t cells[30 * 80] | row * 256 + column
 en: Get characters and colors of the text screen
 de: Zeichen und Farben des Textbildschirms abholen
 
 0x103 | Check Devices | X - -
+call: devices | - | 0
 en: Look for connected and removed devices now
 de: Sofort nach angeschlossenen und entfernten Geräten sehen
 
 0x104 | Get PCI Device | X - -
+call: devices | int number, struct pci_info * | 0 or error
 en: Information about a PCI device
 de: Angaben zu einem PCI-Gerät
 
 0x105 | Get USB Device | X - -
+call: devices | int number, struct usb_info * | 0 or error
 en: Information about a USB device
 de: Angaben zu einem USB-Gerät
 
 0x106 | Get Drive Place | X - -
+call: drives | int drive, struct drive_place * | 0 or error
 en: On which device and partition is a drive?
 de: Auf welchem Gerät und welcher Partition liegt ein Laufwerk?
 
 0x107 | Set Glyphs | X - -
+call: graphics | int first, int count, const uint8_t *images | 0
 en: Change the images of characters, or return to the usual ones
 de: Bilder von Zeichen ändern oder die normalen zurückholen
 
 0x108 | Get Glyphs | X - -
+call: graphics | uint8_t images[256 * 16] | 0
 en: Get the images of all 256 characters
 de: Bilder aller 256 Zeichen abholen
 
 0x109 | Print Symbol | X - -
+call: graphics | char c | 0
 en: Print the symbol of a character, also of control characters
 de: Das Symbol eines Zeichens ausgeben, auch von Steuerzeichen
 
 0x10A | Get Network Adapter | X - -
+call: network | int number, struct net_info * | 0 or error
 en: State, addresses and counters of a network adapter
 de: Zustand, Adressen und Zähler eines Netzwerkadapters
 
 0x10B | Get ARP Entry | X - -
+call: network | int number, struct arp_entry * | 0 or error
 en: Known hardware addresses in the network
 de: Bekannte Hardwareadressen im Netzwerk
 
 0x10C | ARP Request | X - -
+call: network | struct arp_entry * | 0 or error
 en: Which hardware address belongs to an IP address?
 de: Welche Hardwareadresse gehört zu einer IP-Adresse?
 
 0x10D | Ping | X - -
+call: network | struct ping * | 0 or error
 en: Send a packet to an IP address and wait for the answer
 de: Paket an eine IP-Adresse senden und auf die Antwort warten
 
 0x10E | UDP Open | X - -
+call: network | int port | socket or error
 en: Open a UDP socket
 de: UDP-Socket öffnen
 
 0x10F | UDP Send | X - -
+call: network | const struct udp_packet * | 0 or error
 en: Send a UDP packet
 de: UDP-Paket senden
 
 0x110 | UDP Receive | X - -
+call: network | struct udp_packet * | 0 or error
 en: Wait for a UDP packet
 de: Auf ein UDP-Paket warten
 
 0x111 | UDP Close | X - -
+call: network | int socket | 0 or error
 en: Close a UDP socket
 de: UDP-Socket schließen
 
 0x112 | TCP Connect | X - -
+call: network | const struct tcp_connect * | socket or error
 en: Open a TCP connection
 de: TCP-Verbindung aufbauen
 
 0x113 | TCP Send | X - -
+call: network | const struct tcp_data * | 0 or error
 en: Send data over a TCP connection
 de: Daten über eine TCP-Verbindung senden
 
 0x114 | TCP Receive | X - -
+call: network | struct tcp_data * | 0 or error
 en: Receive data from a TCP connection
 de: Daten aus einer TCP-Verbindung empfangen
 
 0x115 | TCP Close | X - -
+call: network | int socket | 0 or error
 en: Close a TCP socket
 de: TCP-Socket schließen
 
 0x116 | Random Bytes | X - -
+call: system | void *buf, uint64_t size | 0 or error
 en: Random numbers from the hardware, for encryption
 de: Zufallszahlen von der Hardware, für Verschlüsselung
 
 0x117 | TCP Listen | X - -
+call: network | int port | socket or error
 en: Wait for TCP connections at a port
 de: An einem Port auf TCP-Verbindungen warten
 
 0x118 | TCP Accept | X - -
+call: network | const struct tcp_accept * | socket or error
 en: Fetch the next connection at this port
 de: Nächste Verbindung an diesem Port abholen
 
 0x119 | TCP Info | X - -
+call: network | struct tcp_info * | 0 or error
 en: State of a TCP connection
 de: Zustand einer TCP-Verbindung
 
 0x11A | TCP Finish | X - -
+call: network | int socket | 0 or error
 en: Send nothing more, but still receive
 de: Nichts mehr senden, aber weiter empfangen
 
 0x11B | Start Capture | X - -
+call: network | int bytes | 0 or error
 en: Keep copies of all network packets, or stop
 de: Kopien aller Netzwerkpakete aufheben oder damit aufhören
 
 0x11C | Get Captured Packet | X - -
+call: network | struct net_capture * | 0 or error
 en: Fetch the next copy
 de: Nächste Kopie abholen
 
 0x11D | Large Screen | X - -
+call: graphics | struct screen_size * | 0 or error
 en: Graphics in true color with the pixels of the monitor
 de: Grafik in Echtfarben mit den Pixeln des Monitors
 
 0x11E | Draw Picture | X - -
+call: graphics | const struct picture * | 0
 en: Draw on the large screen
 de: Auf dem großen Bildschirm zeichnen
 
 0x11F | Get Mouse | X - -
+call: graphics | struct mouse_event * or 0 | 1, 0 or error
 en: Movements, buttons and wheel of the mouse
 de: Bewegungen, Tasten und Rad der Maus
 
 0x120 | Read Kernel Message | X - -
+call: system | uint64_t number, struct log_entry * | next number or error
 en: Messages of the kernel, for `dmesg`
 de: Meldungen des Kernels, für `dmesg`
 
 0x121 | Get Keyboard | X - -
+call: devices | int number, struct keyboard_info * | 0 or error
 en: Name and layout of a keyboard
 de: Name und Belegung einer Tastatur
 
 0x122 | Set Keyboard Layout | X - -
+call: devices | const char *layout, uint32_t keyboards | 0 or error
 en: Change the layout of one or all keyboards
 de: Belegung einer oder aller Tastaturen ändern
 
 0x123 | Run on Core | X - -
+call: cores | const char *path, const char *args, const char *env | 0 or error
 en: Start a program on the second core without waiting for it
 de: Programm auf dem zweiten Kern starten, ohne darauf zu warten
 
 0x124 | Get Core | X - -
+call: cores | int core, struct core_info * | 0 or error
 en: What is the second core doing?
 de: Was tut der zweite Kern?
 
 0x125 | Stop Core | X - -
+call: cores | int core | 0 or error
 en: End the program on the second core
 de: Programm auf dem zweiten Kern beenden
 
 0x126 | Set Service | X - -
+call: cores | const struct service * | 0 or error
 en: Start a program whenever somebody connects to a port, or remove this service
 de: Programm starten, sobald sich jemand mit einem Port verbindet, oder diesen Dienst entfernen
 
 0x127 | Get Service | X - -
+call: cores | int number, struct service_info * | 0 or error
 en: Information about a service
 de: Angaben zu einem Dienst
 
 0x128 | Get Service Port | X - -
+call: cores | - | port or 0
 en: For which port was this program started as a service?
 de: Für welchen Port wurde dieses Programm als Dienst gestartet?
 
 0x129 | Look at Session | X - -
+call: cores | struct session_screen * | 0
 en: What does the screen show? For `sshd`
 de: Was zeigt der Bildschirm? Für `sshd`
 
 0x12A | Type into Session | X - -
+call: cores | const char *keys, uint64_t count | count or error
 en: Type characters as if they came from the keyboard, for `sshd`
 de: Zeichen eingeben, als kämen sie von der Tastatur, für `sshd`
 
 0x12B | Write Kernel Message | X - -
+call: system | const char *subsystem, const char *text | 0
 en: Add a message for `dmesg`
 de: Meldung für `dmesg` hinzufügen
 
 0x12C | Get System Information | X - -
+call: system | struct system_info * | 0
 en: Information about the computer, such as memory and time since power-on
 de: Angaben zum Computer, etwa Speicher und Zeit seit dem Einschalten
 
 0x12D | WLAN Scan | X - -
+call: network | struct wlan_network *, int count | count or error
 en: Look for WLANs nearby
 de: Nach WLANs in der Nähe suchen
 
 0x12E | Get WLAN State | X - -
+call: network | struct wlan_state * | 0 or error
 en: State of the WLAN connection
 de: Zustand der WLAN-Verbindung
 
 0x12F | WLAN Reconfigure | X - -
+call: network | - | 0 or error
 en: Read `wpa_supplicant.conf` again and connect
 de: `wpa_supplicant.conf` neu lesen und verbinden
 
 0x130 | Restart | X - -
+call: system | int partition, RESTART_... | error
 en: Restart the computer, on request from another partition or once with `tryboot.txt`
 de: Den Rechner neu starten, auf Wunsch von einer anderen Partition oder einmalig mit `tryboot.txt`
 
 0x131 | Protect Memory | X - -
+call: programs | void *start, uint64_t size | 0 or error
 en: No access to a part of the program's own memory. The C library puts it at the end of the stack
 de: Den Zugriff auf einen Teil des eigenen Speichers verbieten. Die C-Bibliothek legt ihn ans Ende des Stacks
 
 0x7143 | Set File Attributes | X - -
+call: files | const char *path, int attributes | 0 or error
 en: Set the attributes of a file. The number comes from Windows 95, where 7143h gets and sets attributes of files with long names
 de: Attribute einer Datei setzen. Die Nummer stammt aus Windows 95, dort fragt 7143h Attribute von Dateien mit langen Namen ab und setzt sie
 note en: Not in MS-DOS 6.22, there 0x43 with subfunction 01h does this. Without the subfunctions of Windows 95

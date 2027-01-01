@@ -178,9 +178,9 @@ Programme in C entstehen direkt auf dem Pi, mit dem Compiler TCC in `a:\dos\deve
     copy a:\dos\devel\examples\*.*
     tcc hello.c
 
-Bei den Beispielen sind auch ein Snake und ein Zeichenprogramm für die Maus. `make` baut alle
-außer dem Zeichenprogramm, und nach einer Änderung nur das Nötige. Dasselbe `makefile`
-funktioniert auf dem Mac. TCC kann sich auf dem Pi sogar selbst übersetzen.
+Bei den Beispielen sind auch ein Snake, ein Zeichenprogramm für die Maus und ein Programm für
+das Netzwerk. `make` baut alle, die auch auf dem Mac laufen, und nach einer Änderung nur das
+Nötige. Dasselbe `makefile` funktioniert dort. TCC kann sich auf dem Pi sogar selbst übersetzen.
 
 Stürzt so ein Programm ab, nennt Retro-DOS Funktion und Zeile:
 
@@ -192,6 +192,10 @@ Derselbe Compiler läuft auch auf dem Mac (`devel/mac/tcc`), und mit `devel/mac/
 aus denselben Quelltexten Programme für den Mac, sogar mit Farben und Tasten. Wie derselbe Quelltext für
 mehrere Systeme funktioniert und wie eigene Bibliotheken entstehen, steht in
 [`devel`](devel/README.md) (englisch).
+
+Das Entwicklerhandbuch erklärt alles Schritt für Schritt, mit Dateien, Bildschirm, Grafik,
+Netzwerk und allen Funktionen des Systems. `make -C manuals developer` erzeugt es als PDF, siehe
+[`manuals`](manuals/README.md).
 
 - C-Bibliothek in `libc/` mit `stdio`, `stdlib`, `string`, `math`, `time`,
   regulären Ausdrücken und Funktionen für Bildschirm, Tastatur, Grafik

@@ -33,6 +33,17 @@ In der letzten Spalte der Tabelle steht nur, was darüber hinausgeht.
 
 {table}
 
+## Aufruf der Funktionen von Retro-DOS
+
+Programme in C benutzen `bdos_call()`, `bdos_call2()` und `bdos_call3()` aus
+[`bdos.h`](../../kernel/bdos.h) oder die C-Bibliothek. Die Strukturen stehen dort und in
+[`devices.h`](../../kernel/devices.h), [`image.h`](../../kernel/image.h),
+[`log.h`](../../kernel/log.h) und [`reboot.h`](../../kernel/reboot.h). „error“ ist eine der
+negativen Zahlen `ERR_...`. Bei Laufwerken bedeutet 0 das aktuelle, 1 = A: und so weiter, nur
+0x0E und 0x19 zählen ab 0 = A:.
+
+{calls}
+
 ## Quellen
 
 Die Spalten zu MS-DOS und CP/M beruhen auf diesen Dokumenten:

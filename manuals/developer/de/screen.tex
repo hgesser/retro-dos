@@ -1,0 +1,64 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Bildschirm und Tastatur}\label{ch:screen}
+Der Bildschirm hat 80 x 30 Zeichen in 16 Farben, sowohl für die Schrift als auch für den Hintergrund. Dafür gibt es zwei Wege.
+
+\section{Farben mit \code{printf()}}\index{ESC-Sequenzen}
+Für etwas Farbe im Text genügen ANSI-Sequenzen. Sie beginnen mit dem Zeichen ESC, in C \code{\bs x1b}:
+\begin{ccode}
+printf("\x1b[1;33mWarning:\x1b[0m the disk is almost full\n");
+\end{ccode}
+\begin{tabular}{@{}ll@{}}\toprule
+Sequenz & Wirkung\\\midrule
+\code{ESC[0m} & normale Farben\\
+\code{ESC[1m}, \code{ESC[7m} & hell, invers\\
+\code{ESC[30m} bis \code{ESC[37m} & Farbe der Schrift, hell mit 90 bis 97\\
+\code{ESC[40m} bis \code{ESC[47m} & Farbe des Hintergrunds, hell mit 100 bis 107\\
+\code{ESC[5;10H} & Cursor in Zeile 5, Spalte 10, beide ab 1\\
+\code{ESC[2J}, \code{ESC[K} & Bildschirm löschen, Rest der Zeile löschen\\
+\code{ESC[s}, \code{ESC[u} & Position merken, dorthin zurückkehren\\
+\code{ESC[?25l}, \code{ESC[?25h} & Cursor aus, an\\\bottomrule
+\end{tabular}
+
+Die Farben 0 bis 7 sind hier Schwarz, Rot, Grün, Gelb, Blau, Magenta, Cyan und Weiß.
+
+\section{Der ganze Bildschirm}
+Programme wie Editoren und Spiele nehmen \header{screen.h}. Der Bildschirm ist dort ein Feld, \code{screen[zeile][spalte]}. Jede Stelle enthält unten
+das Zeichen und darüber die Farbe, also \code{farbe << 8 | zeichen}. Erst \func{screen_update} macht Änderungen sichtbar, und es gibt nur aus, was sich
+geändert hat.
+
+\begin{tabular}{@{}ll@{}}\toprule
+Funktion & Aufgabe\\\midrule
+\func{screen_text} & einen Text in das Feld schreiben\\
+\func{screen_update} & das Feld anzeigen\\
+\func{screen_cursor} & Cursor setzen, zeigen oder verstecken\\
+\func{screen_scroll} & Zeilen um eine nach oben schieben\\
+\func{screen_read} & lesen, was gerade auf dem Bildschirm steht\\
+\func{screen_close} & Bildschirm löschen und zum normalen Text zurück\\\bottomrule
+\end{tabular}
+
+Eine Farbe ist \code{hintergrund * 16 + schrift}, mit den Nummern des PC. Sie sind anders sortiert als bei ANSI, \code{0x1F} ist Weiß auf Blau.
+\file{keys.c} zeigt alle, und dazu die Codes der Tasten:
+\example{keys}
+\screenshot{keys}{\code{keys.c} nach den Tasten a, Umschalt+a, Pfeil nach oben, F5 und Enter}
+
+\section{Tasten}\index{Tasten}
+\func{getchar} und \func{fgets} lesen ganze Zeilen. Einzelne Tasten liefert \header{keyboard.h}: \func{key_ready} sagt, ob eine Taste wartet,
+\func{key_read} holt sie oder wartet auf sie. Der Wert ist wie im BIOS des PC aufgebaut: unten der ASCII-Code, darüber der Scancode. Bei Sondertasten ist der
+ASCII-Code 0, dann zählt der Scancode:
+
+\begin{tabular}{@{}llllll@{}}\toprule
+Taste & Code & Taste & Code & Taste & Code\\\midrule
+Pfeil nach oben & \code{0x48} & Pos1 & \code{0x47} & Einfg & \code{0x52}\\
+Pfeil nach unten & \code{0x50} & Ende & \code{0x4F} & Entf & \code{0x53}\\
+Pfeil nach links & \code{0x4B} & Bild auf & \code{0x49} & F1 bis F10 & \code{0x3B} bis \code{0x44}\\
+Pfeil nach rechts & \code{0x4D} & Bild ab & \code{0x51} & & \\\bottomrule
+\end{tabular}
+
+\func{key_shift} sagt, ob bei der wartenden Taste \key{Umschalt}, \key{Strg} oder \key{Alt} gedrückt war. \key{Strg}+\key{C} kommt als Zeichen 3 an
+und beendet das Programm nicht mehr.
+
+\section{Ein Spiel}
+\file{snake.c} verbindet beides. Nach jedem Schritt wartet es kurz mit \func{usleep} und fragt dann mit \func{key_ready}, ob es eine Taste gibt:
+\screenshot[0.6]{snake}{\code{snake.c}, auch auf dem Mac im Terminal spielbar}
+Der Quelltext ist unter den Beispielen.

@@ -1,0 +1,56 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Programs and Memory}\label{ch:programs}
+\section{Parameters and Environment}
+\snippet{args}
+\begin{screen}
+C:\>¦i‹args "one two" *.c›
+I am C:\args.com
+Parameter 1: [one two]
+Parameter 2: [*.c]
+HOME is not set
+\end{screen}
+Quotation marks keep words together. Names with \code{*} and \code{?} arrive unchanged, because every program has to deal with them itself, as
+in DOS. \func{glob} from \header{glob.h} turns them into a list of files.
+
+A batch file can check what \code{main()} returns with \cmd{if errorlevel}. 0 means that everything worked.
+
+\func{getenv} reads a variable of the environment, \func{setenv} changes it. The change counts for the program itself and for the programs
+that it starts, but not for COMMAND.COM. All variables together have 4096 bytes.
+
+\section{Starting Other Programs}
+\snippet{start}
+\func{system} goes through COMMAND.COM, so it also knows built-in commands, \code{>} and \code{|}. \func{spawnl} is more direct, but needs the
+full path. \func{popen} reads the output of a command.
+
+A program that was started runs until its end, only then the first one continues. At most eight programs can be nested like this. Only
+a program on the second core can work at the same time, see chapter~\ref{ch:cores}.
+
+\section{Memory}\index{memory}
+Programs on \RD{} share one address space, and nothing is swapped out. A program gets 2 MB at first, or more if it has a lot of data:
+\begin{plaincode}
+program and variables | free memory for malloc() ->    | no access | <- stack | environment
+\end{plaincode}
+When the room between variables and stack is used up, \func{malloc} fetches more memory from the system. Only the memory of the Pi is
+the limit, so many hundreds of megabytes. Still, check whether \func{malloc} returns \code{NULL}. When a program ends, its memory becomes free.
+
+\subsection*{Stack}
+The stack has 128 KB. So large arrays should not be local variables. Make them \code{static} or get them from \func{malloc}. If a program really needs
+more, for example for a deep recursion, it defines a global variable:\index{_stklen@\code{_stklen}}
+\begin{ccode}
+unsigned _stklen = 0x100000;        // 1 MB
+\end{ccode}
+Below the stack is a small area without access. So a full stack leads to a message and does not destroy other data.
+
+\section{Ctrl-C}\index{Ctrl-C}
+\key{Ctrl}+\key{C} ends a program with the exit code 255, as soon as it calls the next function of the system. The system closes open files, but
+what is still in the buffer of \header{stdio.h} gets lost. A program that has to clean up asks by itself with \func{key_break}:
+\snippet{break}
+From the first call of a function of \header{keyboard.h} on, Ctrl-C does not end the program any more. Then it has to make sure that the user can
+leave it. \code{signal(SIGINT, SIG\_IGN)} only switches Ctrl-C off. A function of your own for \code{SIGINT} is not possible, and neither are
+\code{fork()} and threads.
+
+\section{Time}\index{time}
+\func{time} and \func{localtime} know the time of day. \func{clock} counts hundredths of a second since the start, and that is the time that has passed, not
+only the time in which the program was calculating. \func{usleep} waits for microseconds, \func{sleep} for seconds. \func{net_micros} from
+\header{netname.h} measures more accurately.

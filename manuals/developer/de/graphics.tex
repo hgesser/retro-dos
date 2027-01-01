@@ -1,0 +1,37 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter{Grafik und Maus}\label{ch:graphics}
+\section{640 x 480 Pixel}
+\func{video_graphics} aus \header{video.h} schaltet die Grafik ein und aus. Gezeichnet wird in ein eigenes Feld mit einem Byte für jedes Pixel, der Nummer seiner
+Farbe. \func{video_draw} bringt es auf den Bildschirm:
+\snippet{pixels}
+\screenshot[0.55]{pixels}{Das Ergebnis von \code{pixels.c}}
+\begin{itemize}
+\item Die Palette enthält die Farben als \code{0xRRGGBB}.
+\item Das Bild kann auch kleiner sein. \code{x} und \code{y} bestimmen den Platz, \code{scale_x} und \code{scale_y} vergrößern jedes Pixel. So
+  passt ein Spiel mit 320 x 240 Pixeln genau auf den Bildschirm.
+\item \code{stride} ist der Abstand von einer Zeile zur nächsten in Bytes. Damit lässt sich auch ein Ausschnitt zeigen.
+\item Tasten liest du wie gewohnt mit \header{keyboard.h}.
+\end{itemize}
+Am Ende des Programms schaltet \RD{} selbst zurück, auch nach einem Absturz. Text ist erst danach wieder zu sehen.
+
+\section{Alle Pixel des Monitors}
+\func{video_large} schaltet auf die Auflösung des Monitors und auf 32 Bit für jedes Pixel um. Wie groß das Bild ist, erfährt das Programm erst dabei:
+\snippet{large}
+Möchtest du ein kleineres Bild, trag in \code{size} die größte gewünschte Breite und Höhe ein. Das System teilt dann die Auflösung durch eine ganze Zahl, damit
+alle Pixel scharf bleiben.
+
+\section{Maus}\index{Maus}
+\func{mouse_read} meldet, was seit dem letzten Aufruf passiert ist. Es liefert 1, solange es noch etwas gibt, 0, wenn nicht, und eine negative Zahl ohne Maus:
+\begin{ccode}
+struct mouse_event event;
+while (mouse_read(&event) > 0) {
+    x += event.x;                       // moved to the right
+    y += event.y;                       // and down
+    if (event.buttons & MOUSE_LEFT) draw_at(x, y);
+}
+\end{ccode}
+Die Maus nennt nur Bewegungen. Wo der Zeiger steht, rechnet das Programm selbst aus, und es zeichnet ihn auch. Wie das geht, zeigt \file{draw.c}, ein kleines Malprogramm aus
+den Beispielen. \func{mouse_read} funktioniert auch auf dem Textbildschirm.
+
+Programme auf dem zweiten Kern haben weder Bildschirm noch Maus.

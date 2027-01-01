@@ -1,0 +1,22 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\chapter*{About This Manual}
+\addcontentsline{toc}{chapter}{About This Manual}
+This manual shows how to write, compile and debug your own programs for \RD{} in C, on the Raspberry Pi itself or on the Mac. You
+should know C and be able to use \RD{}. How to install the system and what its programs can do is in the user manual.
+
+The first part introduces the tools: the compiler \prog{tcc}, \prog{make}, and the messages after a crash. In the second, each chapter
+has one topic, from files and graphics to the network. The third is for looking things up: the C library and all functions of the BDOS, the
+system itself. The kernel only matters here as far as programs notice it.
+
+\section*{Conventions}
+\begin{description}[style=nextline, leftmargin=2.2em]
+\item[\code{\bfseries tcc hello.c}] A command that you type like this.
+\item[\code{d:\bs local\bs src}] A file or directory, also text on the screen.
+\item[\code{printf()}] A function of the C library.
+\item[\bdos{0x3D}] A function of the BDOS. The numbers are hexadecimal as in books about MS-DOS, which would call it function 3Dh.
+\end{description}
+
+\section*{Examples}
+All programs in this book are complete and have been tried. The larger ones are also on the Pi, in
+\file{a:\dos\devel\examples}, the small ones in the source code of \RD{} in \file{manuals/developer/snippets}.
