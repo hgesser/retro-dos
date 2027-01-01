@@ -459,7 +459,7 @@ were looked up here:
 
 ## License
 
-Copyright (C) 2026 Hans-Georg Eßer
+Copyright (C) 2026-2027 Hans-Georg Eßer
 
 Retro-DOS is free software. You can redistribute it and modify it under the terms
 of the GNU General Public License, version 2 or (at your option) any later

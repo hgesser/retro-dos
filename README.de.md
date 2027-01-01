@@ -475,7 +475,7 @@ sind hier nachgelesen:
 
 ## Lizenz
 
-Copyright (C) 2026 Hans-Georg Eßer
+Copyright (C) 2026-2027 Hans-Georg Eßer
 
 Retro-DOS ist freie Software. Du darfst es weitergeben und verändern, unter den
 Bedingungen der GNU General Public License, Version 2 oder (nach deiner Wahl)
