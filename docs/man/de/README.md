@@ -34,6 +34,7 @@
 | [`if`](if.md) | einen Befehl nur unter einer Bedingung ausführen |
 | [`ipconfig`](ipconfig.md) | die Netzwerkadapter und ihre Adressen zeigen |
 | [`ircjr`](ircjr.md) | über IRC chatten |
+| [`iwlist`](iwlist.md) | WLANs in der Umgebung zeigen |
 | [`keyb`](keyb.md) | die Tastaturbelegung zeigen oder ändern |
 | [`less`](less.md) | eine Textdatei zeigen, mit Suche |
 | [`lspci`](lspci.md) | die Geräte am PCI-Bus auflisten |

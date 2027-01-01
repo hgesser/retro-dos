@@ -19,6 +19,7 @@
 #include "rng.h"
 #include "timer.h"
 #include "usbkbd.h"
+#include "wlan.h"
 
 // Function 11Dh
 static int large_screen(struct screen_size *size)
@@ -609,6 +610,9 @@ void bdos(struct frame *f)
         case 0x12C:         // about the computer: x0 = pointer, see devices.h
             system_info((struct system_info *)f->x[0]);
             f->x[0] = 0;
+            break;
+        case 0x12D:         // look for WLANs: x0 = pointer, x1 = how many fit there
+            f->x[0] = (uint64_t)wlan_scan((struct wlan_network *)f->x[0], f->x[1]);
             break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;

@@ -1,0 +1,78 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt IWLIST 1
+.Os Retro-DOS
+.Sh NAME
+.Nm iwlist
+.Nd WLANs in der Umgebung zeigen
+.Sh ÜBERSICHT
+.Nm
+.Op Cm scan
+.Sh BESCHREIBUNG
+.Nm
+sucht etwa 5 Sekunden lang nach WLANs und listet sie auf, das stärkste zuerst.
+Das Wort
+.Cm scan
+ändert nichts, es ist nur erlaubt, weil Linux es braucht.
+.Pp
+Die Spalten sind:
+.Bl -tag -width "Verschlüsselung"
+.It Signal
+Stärke in dBm.
+Je näher an 0, desto besser: -50 ist sehr gut, unter -80 ist kaum noch eine
+Verbindung möglich.
+.It Kanal
+Nummer des Kanals.
+.It GHz
+Das Frequenzband, 2.4 oder 5.
+.It Verschlüsselung
+.Ql WPA2
+und
+.Ql WPA3
+brauchen ein Passwort.
+Steht
+.Ql EAP
+dahinter, hat jeder einen Benutzernamen.
+.Ql WEP
+und
+.Ql WPA
+sind alt und nicht sicher,
+.Ql OWE
+verschlüsselt ohne Passwort.
+.It Adresse
+Adresse des Zugangspunkts.
+Ein Netz mit mehreren davon steht mehrmals in der Liste.
+.It Name
+Name des Netzes (SSID).
+Für Zeichen, die der Bildschirm nicht hat, steht ein Fragezeichen.
+.El
+.Sh DATEIEN
+.Bl -tag -width "\edos\efirmware"
+.It Pa \edos\efirmware
+Firmware des WLAN-Chips.
+Der Kernel lädt sie beim Start.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Die Suche hat geklappt, auch wenn es keine Netze gibt.
+.It 1
+Es gibt keinen WLAN-Chip, seine Firmware fehlt, oder er antwortet nicht.
+.It 2
+Falsche Parameter.
+.El
+.Sh BEISPIELE
+.Dl iwlist
+.Dl iwlist | find \(dqWPA2\(dq
+.Sh GRENZEN
+Retro-DOS kann sich noch nicht mit einem WLAN verbinden.
+.Pp
+.Nm
+hört nur zu und sendet nichts.
+Darum fehlen vielleicht weit entfernte Netze, und versteckte Namen findet es nicht
+heraus.
+Es zeigt höchstens 64 Netze.
+.Sh SIEHE AUCH
+.Xr dmesg 1 ,
+.Xr ipconfig 1

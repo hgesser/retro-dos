@@ -271,3 +271,22 @@ struct system_info {
     uint32_t width, height;     // of the screen in pixels
     uint32_t reserved;
 };
+
+// Function 12Dh: which WLANs are there? x0 = pointer to several of these, x1 = how many
+// fit there. Returns how many there are, in no particular order. It only listens and
+// sends nothing. That takes about 5 seconds. ERR_NETWORK = no WLAN chip, or without
+// firmware, ERR_NO_ANSWER = the chip does not do it
+#define WLAN_ENCRYPTED  0x01    // nothing else: WEP
+#define WLAN_WPA        0x02
+#define WLAN_WPA2       0x04
+#define WLAN_WPA3       0x08
+#define WLAN_ENTERPRISE 0x10    // with user names, not with a common password
+#define WLAN_OWE        0x20    // encrypted, but without a password
+struct wlan_network {
+    uint8_t  name[32];          // any bytes, usually UTF-8
+    uint8_t  name_length;       // 0 = it hides its name
+    uint8_t  address[6];
+    uint8_t  channel;           // up to 14 at 2.4 GHz, above that at 5 GHz
+    int32_t  signal;            // in dBm, so always negative. -30 = very good
+    uint32_t security;          // WLAN_..., 0 = open
+};

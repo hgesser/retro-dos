@@ -479,7 +479,8 @@ static int load_settings(uint32_t program)
 // its size, the same inverted and then a second header
 #define QUEUE     2
 #define HEADERS   12
-#define FOR_COMMANDS 0              // channel, 1 = events, 2 = packets from the network
+#define FOR_COMMANDS 0              // channel, 2 = packets from the network
+#define FOR_EVENTS   1
 struct message {
     uint16_t size, inverted;
     uint8_t  number, channel, next_size, data_at;
@@ -488,7 +489,7 @@ struct message {
     // For commands
     uint32_t command, length, flags;
     int32_t  status;
-    uint8_t  data[2048 - HEADERS - 16];
+    uint8_t  data[4096 - HEADERS - 16];
 };
 #define COMMAND_HEADER 16
 #define FLAG_ERROR     1u
@@ -531,6 +532,22 @@ static int receive(void)
     return 1;
 }
 
+static void take_event(const uint8_t *p, uint32_t size);
+
+// Everything that is not the answer to a command. Packets do not come yet
+static void take_message(void)
+{
+    if (message.data_at < HEADERS || message.data_at > message.size) return;
+    if ((message.channel & 15) == FOR_EVENTS)
+        take_event((uint8_t *)&message + message.data_at,
+                   message.size - message.data_at);
+}
+
+#define DO_UP             2
+#define SET_INFRA         20        // networks with an access point
+#define SET_CHANNEL_TIME  185       // in ms
+#define SET_UNJOINED_TIME 187
+#define SET_LISTEN_TIME   258
 #define GET_VARIABLE 262
 #define SET_VARIABLE 263
 
@@ -569,7 +586,11 @@ static int command(uint32_t what, uint32_t flags, uint32_t size)
             continue;
         }
         // There may be room between the headers and the data
-        if ((message.channel & 15) != FOR_COMMANDS || message.data_at < HEADERS ||
+        if ((message.channel & 15) != FOR_COMMANDS) {
+            take_message();
+            continue;
+        }
+        if (message.data_at < HEADERS ||
             message.size < message.data_at + COMMAND_HEADER) continue;
         uint32_t gap = message.data_at - HEADERS;
         if (gap) {
@@ -599,6 +620,13 @@ static int get_variable(const char *name, uint32_t size)
     return command(GET_VARIABLE, 0, n + size);
 }
 
+static int set_number(uint32_t what, uint32_t value)
+{
+    uint8_t v[4] = { value, value >> 8, value >> 16, value >> 24 };
+    __builtin_memcpy(message.data, v, 4);
+    return command(what, FLAG_SET, 4);
+}
+
 // What the chip may do in which country. It goes there as a variable in pieces
 #define RULES_PIECE  1400
 #define RULES_FIRST  2
@@ -626,6 +654,270 @@ static int load_rules(void)
     }
     file_close(file);
     return r;
+}
+
+// ---- Looking for networks ----
+
+#define EVENT_SCAN     69
+#define EVENT_TYPES    139
+#define STATUS_DONE    0
+#define STATUS_PARTIAL 8            // has found one or more, there may be others
+
+static struct wlan_network found[64] __attribute__((section(".bss.network")));
+static uint32_t found_count;
+static int      ready;              // the firmware runs and has all it needs
+static int      scanning;           // 1 = the chip is looking
+static int      scan_status;        // what it has said at the end
+static uint64_t scan_start;
+
+static uint32_t little16(const uint8_t *p) { return p[0] | p[1] << 8; }
+static uint32_t little32(const uint8_t *p) { return little16(p) | little16(p + 2) << 16; }
+static uint32_t big16(const uint8_t *p)    { return p[0] << 8 | p[1]; }
+static uint32_t big32(const uint8_t *p)    { return big16(p) << 16 | big16(p + 2); }
+
+// The methods to log in, from RSN (WPA2 and 3) or the older one of Microsoft (WPA).
+// Both have the same structure: version, cipher for all, number of ciphers, these,
+// number of methods, these. maker = the first three bytes of each
+static uint32_t methods(const uint8_t *p, uint32_t size, uint32_t maker, uint32_t wpa)
+{
+    uint32_t security = 0;
+    if (size < 8) return wpa;
+    uint32_t at = 8 + 4 * little16(p + 6);
+    if (at + 2 > size) return wpa;
+    uint32_t count = little16(p + at);
+    for (at += 2; count > 0 && at + 4 <= size; count--, at += 4) {
+        if (big32(p + at) >> 8 != maker) continue;
+        switch (p[at + 3]) {
+            case 1: case 3: case 5:             // 802.1X
+                security |= wpa | WLAN_ENTERPRISE;
+                break;
+            case 2: case 4: case 6:             // common password
+                security |= wpa;
+                break;
+            case 8: case 9: case 24: case 25:   // SAE
+                security |= WLAN_WPA3;
+                break;
+            case 11: case 12: case 13:          // 802.1X, stronger
+                security |= WLAN_WPA3 | WLAN_ENTERPRISE;
+                break;
+            case 18:
+                security |= WLAN_OWE;
+                break;
+        }
+    }
+    return security ? security : wpa;
+}
+
+// The elements that the network sends about itself: number, size, content
+static uint32_t find_security(const uint8_t *p, uint32_t size)
+{
+    uint32_t security = 0;
+    while (size >= 2 && p[1] + 2u <= size) {
+        uint32_t n = p[1];
+        if (p[0] == 48)
+            security |= methods(p + 2, n, 0x000FAC, WLAN_WPA2);
+        else if (p[0] == 221 && n >= 4 && big32(p + 2) == 0x0050F201)
+            security |= methods(p + 6, n - 4, 0x0050F2, WLAN_WPA);
+        p    += n + 2;
+        size -= n + 2;
+    }
+    return security;
+}
+
+// The channel that all devices of the network understand. A wide one consists of up to
+// four with 20 MHz each, the description has the middle of them and which one it is
+static uint32_t main_channel(uint32_t description)
+{
+    uint32_t channel = description & 0xFF, part = description >> 8 & 7;
+    switch (description >> 11 & 7) {
+        case 3:  return channel - 2 + 4 * part;     // 40 MHz
+        case 4:  return channel - 6 + 4 * part;     // 80 MHz
+        default: return channel;
+    }
+}
+
+// Places in the description of a network
+#define NETWORK_LENGTH    4
+#define NETWORK_ADDRESS   8
+#define NETWORK_ABILITIES 16
+#define   NEEDS_KEY         0x10
+#define NETWORK_NAME_SIZE 18
+#define NETWORK_NAME      19
+#define NETWORK_CHANNELS  72
+#define NETWORK_SIGNAL    78
+#define NETWORK_CHANNEL   88        // 0 = see NETWORK_CHANNELS
+#define NETWORK_ELEMENTS  116
+#define NETWORK_ELEMENTS_SIZE 120
+#define NETWORK_SIZE      128
+
+static void take_network(const uint8_t *p, uint32_t size)
+{
+    struct wlan_network n;
+    __builtin_memset(&n, 0, sizeof n);
+    n.name_length = p[NETWORK_NAME_SIZE] <= 32 ? p[NETWORK_NAME_SIZE] : 32;
+    __builtin_memcpy(n.name, p + NETWORK_NAME, n.name_length);
+    int hidden = 1;                     // some send zeros instead of their name
+    for (uint32_t i = 0; i < n.name_length; i++)
+        if (n.name[i]) hidden = 0;
+    if (hidden) n.name_length = 0;
+    __builtin_memcpy(n.address, p + NETWORK_ADDRESS, 6);
+    n.channel = p[NETWORK_CHANNEL] ? p[NETWORK_CHANNEL]
+                                   : main_channel(little16(p + NETWORK_CHANNELS));
+    n.signal  = (int16_t)little16(p + NETWORK_SIGNAL);
+    uint32_t at = little16(p + NETWORK_ELEMENTS);
+    uint32_t elements = little32(p + NETWORK_ELEMENTS_SIZE);
+    if (at <= size && elements <= size - at)
+        n.security = find_security(p + at, elements);
+    if (little16(p + NETWORK_ABILITIES) & NEEDS_KEY) n.security |= WLAN_ENCRYPTED;
+
+    // The chip reports some of them several times. If there are too many, the
+    // strongest ones win
+    uint32_t place = found_count, weakest = 0;
+    for (uint32_t i = 0; i < found_count; i++) {
+        if (__builtin_memcmp(found[i].address, n.address, 6) == 0) {
+            if (!n.name_length) {
+                n.name_length = found[i].name_length;
+                __builtin_memcpy(n.name, found[i].name, 32);
+            }
+            if (found[i].signal > n.signal) n.signal = found[i].signal;
+            found[i] = n;
+            return;
+        }
+        if (found[i].signal < found[weakest].signal) weakest = i;
+    }
+    if (found_count < sizeof found / sizeof *found) found_count++;
+    else if (found[place = weakest].signal >= n.signal) return;
+    found[place] = n;
+}
+
+// Events look like packets. Numbers in their headers are big-endian, the ones behind
+// them are not
+#define EVENT_MAKER   19
+#define EVENT_TYPE    28
+#define EVENT_STATUS  32
+#define EVENT_SIZE    44
+#define EVENT_DATA    72
+#define RESULT_HEADER 12
+
+static void take_event(const uint8_t *p, uint32_t size)
+{
+    if (size < 4) return;
+    uint32_t skip = 4 + 4 * p[3];
+    if (size < skip + EVENT_DATA) return;
+    p    += skip;
+    size -= skip;
+    if (big16(p + 12) != 0x886C || big32(p + EVENT_MAKER) >> 8 != 0x001018 ||
+        big16(p + 22) != 1 || big32(p + EVENT_SIZE) > size - EVENT_DATA) return;
+    uint32_t status = big32(p + EVENT_STATUS);
+    if (big32(p + EVENT_TYPE) != EVENT_SCAN || !scanning) return;
+    if (status != STATUS_PARTIAL) {
+        scanning    = 0;
+        scan_status = status;
+        return;
+    }
+    size = big32(p + EVENT_SIZE);
+    p   += EVENT_DATA;
+    if (size < RESULT_HEADER) return;
+    uint32_t count = little16(p + 10);
+    p    += RESULT_HEADER;
+    size -= RESULT_HEADER;
+    while (count-- > 0 && size >= NETWORK_SIZE) {
+        uint32_t n = little32(p + NETWORK_LENGTH);
+        if (n < NETWORK_SIZE || n > size) break;
+        take_network(p, n);
+        p    += n;
+        size -= n;
+    }
+}
+
+// Once after the start
+static int prepare_scan(void)
+{
+    uint32_t n = put_name("event_msgs");
+    uint8_t *events = message.data + n;         // one bit for each that we want
+    __builtin_memset(events, 0, (EVENT_TYPES + 7) / 8);
+    events[EVENT_SCAN / 8] |= 1 << EVENT_SCAN % 8;
+    int r = command(SET_VARIABLE, FLAG_SET, n + (EVENT_TYPES + 7) / 8);
+    if (r == 0) r = set_number(SET_CHANNEL_TIME, 40);
+    if (r == 0) r = set_number(SET_UNJOINED_TIME, 40);
+    if (r == 0) r = set_number(SET_LISTEN_TIME, 120);
+    if (r == 0) r = set_number(DO_UP, 0);
+    if (r == 0) r = set_number(SET_INFRA, 1);
+    return r;
+}
+
+// On all channels, for all names and only listening
+static int start_scan(void)
+{
+    uint32_t n = put_name("escan");
+    uint8_t *p = message.data + n;
+    __builtin_memset(p, 0, 72);
+    p[0] = 1;                                   // version
+    p[4] = 1;                                   // start
+    p[6] = 0x34;                                // any number
+    p[7] = 0x12;
+    __builtin_memset(p + 44, 0xFF, 6);          // address of the network
+    p[50] = 2;                                  // all kinds of networks
+    p[51] = 1;                                  // only listen
+    __builtin_memset(p + 52, 0xFF, 16);         // usual times
+    found_count = 0;
+    scanning    = 1;
+    scan_start  = micros();
+    int r = command(SET_VARIABLE, FLAG_SET, n + 72);
+    if (r != 0) scanning = 0;
+    return r;
+}
+
+static void failed_answer(const char *what, int r);
+static void show_log(void);
+
+// Take everything that the chip has for us
+static int empty_queue(void)
+{
+    int r;
+    if (look_for_mail() == 0) {
+        while ((r = receive()) > 0) take_message();
+        if (r == 0) return 0;
+    }
+    ready = scanning = 0;
+    fail("receiving");
+    show_log();
+    return -1;
+}
+
+// While this waits, its program may be ended or the other core may come. So the state is
+// not here: whoever comes waits for the same search. It is only too old if nobody has
+// waited for its end
+int64_t wlan_scan(struct wlan_network *networks, uint64_t max)
+{
+    if (!ready) return ERR_NETWORK;
+    if (empty_queue() != 0) return ERR_NO_ANSWER;
+    if (!scanning || micros() - scan_start > 10000000) {
+        int r = start_scan();
+        if (r != 0) {
+            failed_answer("looking for networks", r);
+            return ERR_NO_ANSWER;
+        }
+    }
+    while (scanning) {
+        if (micros() - scan_start > 15000000) {
+            scanning = 0;
+            log_text(LOG_NOTICE, "wlan", "looking for networks takes too long");
+            return ERR_NO_ANSWER;
+        }
+        keep_waiting();
+        if (!ready || empty_queue() != 0) return ERR_NO_ANSWER;
+    }
+    if (scan_status != STATUS_DONE) {
+        log_start(LOG_NOTICE, "wlan");
+        print("looking for networks ended with status ");
+        print_decimal(scan_status);
+        log_end();
+        return ERR_NO_ANSWER;
+    }
+    uint32_t count = found_count < max ? found_count : max;
+    for (uint32_t i = 0; i < count; i++) networks[i] = found[i];
+    return count;
 }
 
 // ---- Start ----
@@ -799,5 +1091,11 @@ void wlan_start(void)
         log_end();
         return;
     }
+    r = prepare_scan();
+    if (r != 0) {
+        failed_answer("turning on the radio", r);
+        return;
+    }
+    ready = 1;
     log_text(LOG_NOTICE, "wlan", "radio rules loaded, ready");
 }

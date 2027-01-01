@@ -125,6 +125,7 @@ Zu jedem Programm und Befehl gibt es eine Seite, auch
 | `lspci`, `lsusb` | Geräte am PCI-Bus und am USB |
 | `dmesg` | Meldungen des Kernels, zum Beispiel vom Start: `dmesg \| less`, nur Probleme mit `dmesg -l warn,crit` |
 | `ipconfig` | Netzwerkadapter mit Adressen und Verbindung |
+| `iwlist` | WLANs in der Umgebung mit Kanal, Signal und Verschlüsselung |
 | `arp` | zeigt, welche Netzwerkadapter zu IP-Adressen gehören, `arp 192.168.1.1` fragt nach einer |
 | `host` | zeigt die Adressen zu einem Namen, zum Beispiel `host example.org` |
 | `ntpdate` | stellt die Uhr nach einem Zeitserver im Netz |
@@ -244,7 +245,7 @@ auf dem Pi 5 und 500 und 256 auf dem Pi 4 und 400.
 | 5 | UDP und DNS (`host`), Uhrzeit aus dem Netz (`ntpdate`) | läuft auf dem Pi 400, DNS auch auf dem Pi 500 |
 | 6 | TCP für Programme, Download über HTTP (`wget`) | läuft auf dem Pi 400 und 500 |
 | 7 | Verschlüsselung, Download über HTTPS (`wget`) | läuft auf dem Pi 400 und 500 |
-| 8 | WLAN: Chip erkennen, seine Firmware laden (`dmesg`), noch keine Verbindungen | läuft auf dem Pi 500 |
+| 8 | WLAN: Firmware des Chips laden (`dmesg`), Netze finden (`iwlist`), noch keine Verbindungen | läuft auf dem Pi 500 |
 
 Die Konfiguration steht in Textdateien in `\dos\etc`. Namen und Inhalt sind wie in
 `/etc` unter Linux:

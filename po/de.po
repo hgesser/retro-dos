@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 22:33+0100\n"
+"POT-Creation-Date: 2027-01-01 15:56+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -833,6 +833,40 @@ msgstr "%u gesendet, %u empfangen, %u beschädigt, %u verworfen\n"
 #, c-format
 msgid "ipconfig: no network adapter found\n"
 msgstr "ipconfig: kein Netzwerkadapter gefunden\n"
+
+#: tools/iwlist/iwlist.c
+msgid "open"
+msgstr "offen"
+
+#: tools/iwlist/iwlist.c
+#, c-format
+msgid "Usage: iwlist [scan]\n"
+msgstr "Aufruf: iwlist [scan]\n"
+
+#: tools/iwlist/iwlist.c
+#, c-format
+msgid "iwlist: WLAN is not ready, see dmesg -f wlan\n"
+msgstr "iwlist: WLAN ist nicht bereit, siehe dmesg -f wlan\n"
+
+#: tools/iwlist/iwlist.c
+#, c-format
+msgid "iwlist: the search has failed, see dmesg -f wlan\n"
+msgstr "iwlist: Die Suche ist fehlgeschlagen, siehe dmesg -f wlan\n"
+
+#: tools/iwlist/iwlist.c
+#, c-format
+msgid "No networks found\n"
+msgstr "Keine Netze gefunden\n"
+
+#: tools/iwlist/iwlist.c
+#, c-format
+msgid "Signal    Channel  GHz  Encryption       Address            Name\n"
+msgstr "Signal      Kanal  GHz  Verschlüsselung  Adresse            Name\n"
+
+#: tools/iwlist/iwlist.c
+#, c-format
+msgid "(hidden)"
+msgstr "(versteckt)"
 
 #: tools/keyb/keyb.c
 msgid "United States"
