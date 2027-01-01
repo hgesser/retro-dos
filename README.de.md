@@ -383,8 +383,8 @@ braucht deshalb nur die drei Dateien aus diesem Projekt, also weder `start4.elf`
 und `fixup4.dat` noch eine `.dtb`-Datei. Die Prüfung darauf schaltet `os_check=0`
 in `config.txt` ab. Derselbe Stick kann einen Pi 4 und einen Pi 5 starten.
 
-Dieser Teil ist neu. Getestet wird er auf einem Pi 500, denn QEMU bildet den Pi 5
-nicht nach.
+Alle Stufen sind auf einem Pi 500 getestet. Auf einem Pi 5 wurde noch nichts
+ausprobiert, und QEMU bildet ihn nicht nach.
 
 | Stufe | Inhalt | Stand |
 |---|---|---|

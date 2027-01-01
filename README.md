@@ -367,8 +367,8 @@ needs the three files from this project, and neither `start4.elf` and `fixup4.da
 nor a `.dtb` file. `os_check=0` in `config.txt` switches off the check for it. The
 same stick can start a Pi 4 and a Pi 5.
 
-This part is new. It is tested on a Pi 500, because QEMU does not emulate the
-Pi 5.
+All stages are tested on a Pi 500. A Pi 5 has not been tried yet, and QEMU does
+not emulate it.
 
 | Stage | Content | State |
 |---|---|---|
