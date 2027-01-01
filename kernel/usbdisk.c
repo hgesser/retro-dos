@@ -36,6 +36,7 @@ static FOR_DEVICES(64)   uint8_t receipt[13];
 
 #define TEST_READY    0x00
 #define REQUEST_SENSE 0x03
+#define INQUIRY       0x12
 #define READ_CAPACITY 0x25
 #define READ_BLOCKS   0x28
 #define WRITE_BLOCKS  0x2A
@@ -91,7 +92,7 @@ static int scsi(struct disk *k, uint32_t operation, uint32_t argument,
     envelope[14] = 10;                              // length of the command
     uint8_t *c = &envelope[15];
     c[0] = operation;
-    if (operation == REQUEST_SENSE) {
+    if (operation == REQUEST_SENSE || operation == INQUIRY) {
         envelope[14] = 6;
         c[4] = n;
     } else if (operation == TEST_READY) {
@@ -124,7 +125,9 @@ static int scsi(struct disk *k, uint32_t operation, uint32_t argument,
         || get32le(&receipt[4]) != tag || receipt[12] > 1)
         return CONFUSED;
     if (receipt[12] != 0) return FAILED;
-    return operation == REQUEST_SENSE || moved == (int)n ? 0 : FAILED;
+    // These two answers may be shorter than asked for
+    if (operation == REQUEST_SENSE || operation == INQUIRY) return 0;
+    return moved == (int)n ? 0 : FAILED;
 }
 
 #define NO_MEDIUM -3                // slot is empty
@@ -196,6 +199,25 @@ static void message(int level, const struct disk *k, const char *s)
     log_end();
 }
 
+// Mass storage does not have to be a disk. Some network adapters pretend to be a CD
+// drive with drivers for Windows, and hard disks may have a unit for their case.
+// Without a clear answer assume a disk
+static int is_disk(struct disk *k)
+{
+    data[0] = 0;
+    int r = scsi(k, INQUIRY, 0, 1, 36);
+    if (r == CONFUSED) recover(k);
+    if (r == FAILED) reason(k);
+    if (r != 0) return 1;
+
+    uint32_t type = data[0] & 0x1F;
+    if (type == 0 || type == 7 || type == 14 || type == 31)
+        return 1;                       // disk, optical disk, simple disk, unknown
+    message(LOG_NOTICE, k, type == 5 ? ": CD drive, not used"
+                                     : ": not a disk, not used");
+    return 0;
+}
+
 // Read the size of a new medium
 static void start_medium(struct disk *k)
 {
@@ -227,6 +249,10 @@ void usbdisk_add(struct usb_device *d, uint32_t interface)
         }
         *k = (struct disk){ .device = d, .interface = interface,
                             .unit = i, .units = units };
+        if (!is_disk(k)) {              // leave it alone, also in usbdisk_poll()
+            *k = (struct disk){ 0 };
+            continue;
+        }
         int r = wait_ready(k);
         if (r == 0) {
             start_medium(k);
