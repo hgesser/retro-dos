@@ -40,12 +40,13 @@ if grep -qE '^[[:space:]]*(psk|sae_password|wep_key[0-9]|password)[[:space:]]*='
     exit 1
 fi
 
-# The version is the commit, so that everybody can find the source code. The
+# The version includes the commit, so that everybody can find the source code. The
 # finished image does not count as a change
 commit=$(git rev-parse HEAD)
 short=$(git rev-parse --short HEAD)
 day=$(git show -s --format=%cd --date=format:%Y-%m-%d HEAD)
-version="$day ($short)"
+number=$(sed -n 's/^#define OS_VERSION "\(.*\)"$/\1/p' kernel/version.h)
+version="$number, $day ($short)"
 if ! git diff --quiet HEAD -- . ":!$ZIP"; then
     version="$version, with changes"
     commit="$commit, with changes"

@@ -1,0 +1,15 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{iwlist}{finding WLANs}
+\code{iwlist} looks for wireless networks for about five seconds and lists them, the strongest one first:
+\begin{screen}
+A:\>¦i‹iwlist›
+Signal    Channel  GHz  Encryption       Address            Name
+ -48 dBm       36  5    WPA2             02:00:00:00:00:01  My WLAN
+ -71 dBm        6  2.4  WPA2/WPA3        02:00:00:00:00:02  Neighbor
+\end{screen}
+The closer the signal is to 0, the better. Below -80~dBm, a connection is hardly possible. A network can be in the list several times,
+because many routers use both frequency bands.
+
+\RD{} can use networks with \code{WPA2} in the column for encryption, and open ones. Section~\ref{sec:wlan} shows how to connect.
+\reference{iwlist}

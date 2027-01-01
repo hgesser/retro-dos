@@ -1,0 +1,12 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{wpa_cli}{connecting to a WLAN again}
+\RD{} reads names and passwords of WLANs when it starts. After a change in \file{wpa_supplicant.conf} you do not have to restart:
+\begin{screen}
+A:\>¦i‹wpa_cli reconfigure›
+is connecting ...
+Connected to My WLAN
+\end{screen}
+If it does not work, \code{wpa_cli} tells the reason, for example that the password may be wrong. Section~\ref{sec:wlan} shows how to
+create the file, and section~\ref{sec:troublenet} helps with problems.
+\reference{wpa_cli}

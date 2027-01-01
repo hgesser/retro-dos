@@ -1,0 +1,16 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{iwlist}{WLANs finden}
+\code{iwlist} sucht etwa fünf Sekunden lang nach Funknetzen und listet sie auf, das stärkste zuerst:
+\begin{screen}
+A:\>¦i‹iwlist›
+Signal      Kanal  GHz  Verschlüsselung  Adresse            Name
+ -48 dBm       36  5    WPA2             02:00:00:00:00:01  Mein WLAN
+ -71 dBm        6  2.4  WPA2/WPA3        02:00:00:00:00:02  Nachbar
+\end{screen}
+Je näher das Signal an 0 liegt, desto besser. Unter -80~dBm kommt kaum noch eine Verbindung zustande. Ein Netz kann mehrmals
+in der Liste stehen, weil viele Router beide Frequenzbänder benutzen.
+
+\RD{} kann Netze benutzen, bei deren Verschlüsselung \code{WPA2} steht, und offene. Wie du dich verbindest, zeigt
+Abschnitt~\ref{sec:wlan}.
+\reference{iwlist}

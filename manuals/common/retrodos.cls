@@ -91,6 +91,9 @@
 \newtcbox{\keybox}{on line, boxsep=0pt, left=2.5pt, right=2.5pt, top=1.5pt, bottom=1.5pt,
   arc=1.5pt, boxrule=0.4pt, colback=dosgray, colframe=dosline, fontupper=\sffamily\footnotesize}
 \DeclareRobustCommand{\key}[1]{\keybox{\strut\smash{#1}}}
+% Names such as wpa_cli contain an underscore. Formulas do not need it here
+\catcode`\_=12
+\AtBeginDocument{\catcode`\_=12 }
 % \prog{less}: name of a program with a link to its chapter
 \DeclareRobustCommand{\prog}[1]{\hyperref[man:#1]{\code{#1}}}
 % \menu{Datei}

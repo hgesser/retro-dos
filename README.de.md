@@ -27,6 +27,9 @@ für den Raspberry Pi 4B, 400, 5 und 500 gedacht:
    verloren.**
 3. In den Pi stecken, Monitor und USB-Tastatur anschließen und einschalten.
 
+Mit einem Netzwerkkabel ist Retro-DOS sofort online. Für WLAN braucht es
+[Name und Passwort](#wlan) von deinem.
+
 Danach zeigt `man` alle Programme und Befehle, nach `set LANG=de` auf Deutsch. Mehr
 zum Image steht in [`dist`](dist/README.md) (englisch). Wer Retro-DOS selbst bauen
 will, liest bei [Übersetzen und starten](#übersetzen-und-starten) weiter.
@@ -56,6 +59,7 @@ sind die von MS-DOS (`int 21h`), ab 100h folgen eigene.
 - USB-Mäuse mit Rad, auch Funkmäuse, die sich den Empfänger mit einer Tastatur
   teilen
 - Serielle Schnittstelle zur Ein- und Ausgabe, mit Umlauten in UTF-8
+- Netzwerk über Ethernet und WLAN
 - SD-Karte, USB-Sticks und Kartenleser, zum Lesen und Schreiben
 - PCI-Express und USB 2 und 3, auch über Hubs
 - Datenträger, Hubs, Tastaturen und Mäuse lassen sich im laufenden Betrieb einstecken
@@ -230,12 +234,14 @@ stehen.
 
 ### Netzwerk
 
-Die Unterstützung für das Netzwerk kommt in Stufen dazu. Dateien lädt
-`wget` herunter. Beim Start holt sich Retro-DOS per DHCP eine IP-Adresse und
+Retro-DOS verbindet sich über Ethernet oder [WLAN](#wlan), ein Kabel hat Vorrang.
+Beim Start holt es sich per DHCP eine IP-Adresse und
 zeigt sie am Prompt an. Interrupts gibt es nicht: Der Kernel sieht nach Paketen,
 während er auf eine Taste wartet und bei den meisten Aufrufen des BDOS. Rechnet ein
 Programm, ohne es aufzurufen, warten die Pakete, bis zu 512 Stück
 auf dem Pi 5 und 500 und 256 auf dem Pi 4 und 400.
+
+Das Netzwerk kam in Stufen dazu:
 
 | Stufe | Inhalt | Stand |
 |---|---|---|
@@ -248,6 +254,35 @@ auf dem Pi 5 und 500 und 256 auf dem Pi 4 und 400.
 | 7 | Verschlüsselung, Download über HTTPS (`wget`) | läuft auf dem Pi 400 und 500 |
 | 8 | WLAN: Netze finden (`iwlist`), mit offenen und mit WPA2 verbinden, Einstellungen neu einlesen (`wpa_cli`) | läuft auf dem Pi 400 und 500 |
 
+Der Pi 4B und der Pi 5 haben denselben WLAN-Chip wie der Pi 500, aber auch dort ist das
+WLAN noch nicht getestet.
+
+#### WLAN
+
+Namen und Passwörter liest Retro-DOS aus `\dos\etc\wpa_supplicant.conf`, einer Datei wie
+unter Linux:
+
+    country=DE
+    network={
+        ssid="Name des Netzes"
+        psk="Passwort"
+    }
+
+Lege sie auf der SD-Karte oder dem USB-Stick an, entweder an einem anderen Computer oder in
+Retro-DOS, hier auf Laufwerk D:
+
+    md d:\dos
+    md d:\dos\etc
+    copy a:\dos\etc\wpa_supplicant.conf d:\dos\etc
+    edit d:\dos\etc\wpa_supplicant.conf
+    wpa_cli reconfigure
+
+Von da an verbindet sich Retro-DOS bei jedem Start. `iwlist` zeigt die Netze in der Nähe,
+`ipconfig` die Verbindung und `dmesg -f wlan`, was passiert ist. Offene Netze und WPA2
+gehen, Netze, die nur WPA3 erlauben, nicht. Mehr steht bei [`iwlist`](docs/man/de/iwlist.md).
+
+#### Einstellungen
+
 Die Konfiguration steht in Textdateien in `\dos\etc`. Namen und Inhalt sind wie in
 `/etc` unter Linux:
 
@@ -257,7 +292,7 @@ Die Konfiguration steht in Textdateien in `\dos\etc`. Namen und Inhalt sind wie 
 | `resolv.conf` | DNS-Server (`nameserver`) und Endungen für Namen ohne Punkt (`search`). Ohne Server gilt der von DHCP |
 | `ntp.conf` | Zeitserver (`server` oder `pool`), anfangs `pool.ntp.org` |
 | `netsurf.conf` | Suchmaschine des Webbrowsers (`search`), zuerst DuckDuckGo |
-| `wpa_supplicant.conf` | Namen und Passwörter von WLANs, siehe [`iwlist`](docs/man/de/iwlist.md). Retro-DOS sucht sie auf allen Laufwerken ab `C:` und erst dann auf `A:`, damit die Passwörter nicht in dieses Repository geraten |
+| `wpa_supplicant.conf` | Namen und Passwörter von WLANs, siehe [oben](#wlan). Retro-DOS sucht sie auf allen Laufwerken ab `C:` und erst dann auf `A:`, damit die Passwörter nicht in dieses Repository geraten |
 | `TZ` | Zeitzone für `ntpdate` und `httpserv`, anfangs die von Deutschland. Die Variable `TZ` hat Vorrang |
 | `ssl\cert.pem` | Zertifikate der Stellen, denen `wget` bei `https` vertraut |
 | `httpserv.conf` | Einstellungen des Webservers `httpserv`, den es unter Linux nicht gibt |

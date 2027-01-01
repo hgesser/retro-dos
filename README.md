@@ -24,6 +24,9 @@ made for the Raspberry Pi 4B, 400, 5 and 500:
    "Use custom" and then the `.zip` file. **Everything on the card or stick is lost.**
 3. Put it into the Pi, connect monitor and USB keyboard, and switch it on.
 
+With a network cable, Retro-DOS is online at once. For WLAN it needs the
+[name and password](#wlan) of yours.
+
 Then `man` lists all programs and commands. More about the image is in
 [`dist`](dist/README.md). If you want to build Retro-DOS yourself, see
 [Building and running](#building-and-running).
@@ -52,6 +55,7 @@ of MS-DOS (`int 21h`), our own start at 100h.
   own, see `man keyb`
 - USB mice with wheel, also wireless ones that share a receiver with a keyboard
 - Serial port for input and output, with umlauts in UTF-8
+- Network by Ethernet and WLAN
 - SD card, USB sticks and card readers, for reading and writing
 - PCI Express and USB 2 and 3, also through hubs
 - Storage devices, hubs, keyboards and mice can be plugged in and removed at any time
@@ -219,11 +223,13 @@ QEMU, and the right date to check certificates (`ntpdate`). Its other files are 
 
 ### Network
 
-Support for the network is being added in stages. `wget` downloads files.
-At startup Retro-DOS asks for an IP address by DHCP and shows it at the prompt.
+Retro-DOS connects by Ethernet or [WLAN](#wlan), a cable has priority.
+At startup it asks for an IP address by DHCP and shows it at the prompt.
 There are no interrupts: the kernel looks for packets while it waits for a key and
 with most calls of the BDOS. While a program computes without calling it, packets
 wait, up to 512 of them on the Pi 5 and 500 and 256 on the Pi 4 and 400.
+
+The network was added in stages:
 
 | Stage | Content | State |
 |---|---|---|
@@ -236,6 +242,35 @@ wait, up to 512 of them on the Pi 5 and 500 and 256 on the Pi 4 and 400.
 | 7 | Encryption, download by HTTPS (`wget`) | works on the Pi 400 and 500 |
 | 8 | WLAN: find networks (`iwlist`), connect to open ones and with WPA2, read the settings again (`wpa_cli`) | works on the Pi 400 and 500 |
 
+The Pi 4B and the Pi 5 have the same WLAN chip as the Pi 500, but WLAN has not been tested
+there either.
+
+#### WLAN
+
+Retro-DOS reads names and passwords from `\dos\etc\wpa_supplicant.conf`, a file as on
+Linux:
+
+    country=DE
+    network={
+        ssid="name of the network"
+        psk="password"
+    }
+
+Create it on the SD card or the USB stick, either on another computer or in Retro-DOS, here
+on drive D:
+
+    md d:\dos
+    md d:\dos\etc
+    copy a:\dos\etc\wpa_supplicant.conf d:\dos\etc
+    edit d:\dos\etc\wpa_supplicant.conf
+    wpa_cli reconfigure
+
+From then on Retro-DOS connects at every start. `iwlist` shows the networks nearby,
+`ipconfig` the connection, and `dmesg -f wlan` what has happened. Open networks and WPA2
+work, WPA3 alone does not. More is in [`iwlist`](docs/man/en/iwlist.md).
+
+#### Settings
+
 The configuration is in text files in `\dos\etc`. Names and contents are the same as
 in `/etc` on Linux:
 
@@ -245,7 +280,7 @@ in `/etc` on Linux:
 | `resolv.conf` | DNS servers (`nameserver`) and endings for names without a dot (`search`). Without a server, the one from DHCP is used |
 | `ntp.conf` | time servers (`server` or `pool`), at first `pool.ntp.org` |
 | `netsurf.conf` | search engine of the web browser (`search`), at first DuckDuckGo |
-| `wpa_supplicant.conf` | names and passwords of WLANs, see [`iwlist`](docs/man/en/iwlist.md). Retro-DOS looks for it on all drives from `C:` on and only then on `A:`, so that the passwords do not get into this repository |
+| `wpa_supplicant.conf` | names and passwords of WLANs, see [above](#wlan). Retro-DOS looks for it on all drives from `C:` on and only then on `A:`, so that the passwords do not get into this repository |
 | `TZ` | time zone for `ntpdate` and `httpserv`, at first the one of Germany. The variable `TZ` has priority |
 | `ssl\cert.pem` | certificates of the authorities that `wget` trusts with `https` |
 | `httpserv.conf` | settings of the web server `httpserv`, which does not exist on Linux |

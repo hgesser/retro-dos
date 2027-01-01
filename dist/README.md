@@ -2,7 +2,7 @@
 
 `retro-dos.img.zip` contains everything to start Retro-DOS on a Raspberry Pi 4B,
 400, 5 or 500: the kernel, all programs, the firmware and the licenses. On the Pi
-4B and 5 it has not been tested yet.
+4B and 5 it has not been tested yet, and neither has their WLAN.
 
 ## Writing it
 
@@ -19,6 +19,10 @@ from a USB stick if there is no SD card with a system.
 Drive A: with the programs is in memory, changes there are gone after switching off.
 Your own files belong on the medium itself: C: for an SD card, usually D: for a
 stick. The rest of a larger medium stays unused.
+
+For WLAN, create the file `dos/etc/wpa_supplicant.conf` on the medium, which other
+computers can read and write, too. The [README](../README.md#wlan) of Retro-DOS shows
+what goes in there.
 
 ## Building it
 
@@ -43,7 +47,8 @@ place:
 
 - `readme.txt`: the overview of all parts. A new part has to be added there, and its
   license in `image.sh`
-- `raspberry-pi-firmware.txt`, `linux.txt`, `cypress.txt`: licenses of the firmware
+- `raspberry-pi-firmware.txt`, `linux.txt`, `cypress.txt`, `synaptics.txt`: licenses of
+  the firmware
 - `bwfm.txt`: license of the OpenBSD driver that the one for the WLAN chip is based on
 - `dtb-source`: source code of the two `.dtb` files. They come from Linux and are
   under version 2 of the GPL

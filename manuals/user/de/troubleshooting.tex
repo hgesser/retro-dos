@@ -67,6 +67,11 @@ Beginne mit \prog{ipconfig} und dem Test aus Abschnitt~\ref{sec:nettest}.
 \item[Beim Start wirst du nach Datum und Uhrzeit gefragt] Das Netzwerk war nicht rechtzeitig bereit. Prüfe das Kabel, dann
   hole es mit \cmd{ntpdate} nach.
 \item[Verbindung: keine] Kabel oder Gegenseite. Probiere ein anderes Kabel und einen anderen Anschluss am Router.
+\item[WLAN: „Netz nicht gefunden“] Vergleiche den Namen in \file{wpa_supplicant.conf} mit der Liste von \prog{iwlist},
+  Groß- und Kleinschreibung zählen. Fehlt er in der Liste, stelle den Pi näher an den Router.
+\item[WLAN: „stimmt das Passwort?“] Meistens stimmt es nicht. Korrigiere es und rufe \cmd{wpa_cli reconfigure} auf.
+\item[WLAN: „kein Netz in wpa\_supplicant.conf“] \RD{} hat deine Datei nicht gefunden oder versteht sie nicht. Welche Datei es
+  gelesen hat und welche Zeile falsch ist, zeigt \cmd{dmesg -f wlan}.
 \item[IP-Adresse: keine] Der Router hat keine Adresse vergeben. Warte etwas, dann schalte den Pi neu ein und prüfe, ob
   DHCP im Router eingeschaltet ist.
 \item[Der Router antwortet, das Internet nicht] Prüfe an einem anderen Gerät, ob das Internet geht.

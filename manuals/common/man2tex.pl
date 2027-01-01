@@ -48,6 +48,7 @@ my %OPEN = (Nm => '{\ttfamily\bfseries ', Cm => '{\ttfamily\bfseries ', Fl => '{
     Ic => '{\ttfamily\bfseries ', Li => '{\ttfamily ', Ev => '{\ttfamily ', Pa => '{\ttfamily ',
     Ar => '{\itshape ', Em => '{\itshape ', Nd => '{', No => '{', An => '{');
 my ($out, $skip, $xref, @close) = ('', 0, 0);
+my $pre = 0;
 my $columns = 0;                    # cells of a table so far in this line
 
 while ($html =~ /\G(?:<(\/?)(\w+)([^>]*)>|([^<]+))/gc) {
@@ -55,6 +56,13 @@ while ($html =~ /\G(?:<(\/?)(\w+)([^>]*)>|([^<]+))/gc) {
     if (defined $text) {
         next if $skip;
         if ($xref) { $text =~ s/\(1\)$//; $out .= "\\manxref{$text}"; }
+        elsif ($pre) {
+            # An example with several lines
+            $out .= join "\\par\\noindent\n", map {
+                my ($spaces, $rest) = /^( *)(.*)$/;
+                '~' x length($spaces) . text($rest);
+            } split /\n/, $text;
+        }
         else       { $out .= text($text); }
         next;
     }
@@ -94,6 +102,8 @@ while ($html =~ /\G(?:<(\/?)(\w+)([^>]*)>|([^<]+))/gc) {
     } elsif ($tag eq 'div') {
         $out .= $end ? pop @close : '\manexample{' unless $end && !@close;
         push @close, "}\n" unless $end;
+    } elsif ($tag eq 'pre') {
+        $pre = !$end;
     } elsif ($tag eq 'a') {
         $xref = !$end && $class eq 'Xr';
     } elsif ($tag =~ /^(?:code|var|span|i|b)$/) {

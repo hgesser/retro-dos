@@ -94,7 +94,7 @@ To create the file on drive D:, type these commands:
 	wpa_cli reconfigure
 
 The last one reads the file again, see
-wpa\_cli(1).
+[wpa\_cli](wpa_cli.md).
 
 [ipconfig](ipconfig.md)
 shows whether the connection works, and
@@ -150,6 +150,6 @@ It shows at most 64 networks.
 
 [dmesg](dmesg.md),
 [ipconfig](ipconfig.md),
-wpa\_cli(1)
+[wpa\_cli](wpa_cli.md)
 
 Retro-DOS - December 31, 2026

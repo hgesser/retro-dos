@@ -66,7 +66,7 @@ mit dem Namen des Servers den alten Schlüssel.
 
 ## Anmelden ohne Passwort
 
-ssh-keygen
+[ssh-keygen](ssh-keygen.md)
 erzeugt einen eigenen Schlüssel.
 Kennt der Server dessen öffentlichen Teil, fragt
 **ssh**
@@ -216,7 +216,7 @@ ist der Client von Dropbear von Matt Johnston.
 [netcat](netcat.md),
 [ping](ping.md),
 [scp](scp.md),
-ssh-keygen,
+[ssh-keygen](ssh-keygen.md),
 [sshd](sshd.md)
 
 Retro-DOS - 31. Dezember 2026

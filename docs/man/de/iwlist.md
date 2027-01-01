@@ -93,7 +93,7 @@ So legst du die Datei auf Laufwerk D: an:
 	wpa_cli reconfigure
 
 Der letzte Befehl liest die Datei neu ein, siehe
-wpa\_cli(1).
+[wpa\_cli](wpa_cli.md).
 
 [ipconfig](ipconfig.md)
 zeigt, ob die Verbindung steht, und
@@ -150,6 +150,6 @@ Es zeigt höchstens 64 Netze.
 
 [dmesg](dmesg.md),
 [ipconfig](ipconfig.md),
-wpa\_cli(1)
+[wpa\_cli](wpa_cli.md)
 
 Retro-DOS - 31. Dezember 2026

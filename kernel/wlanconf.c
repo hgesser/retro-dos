@@ -101,8 +101,11 @@ void wlan_read_config(struct wlan_config *config, const char *text, uint32_t siz
     int inside = 0, open = 0, usable = 0;
     uint32_t start = 0;                         // line where the network begins
     uint32_t line = 0;
+    uint32_t at = 0;
 
-    for (uint32_t at = 0; at < size; ) {
+    // Some editors for Windows begin a text in UTF-8 with this mark
+    if (size >= 3 && __builtin_memcmp(text, "\xEF\xBB\xBF", 3) == 0) at = 3;
+    while (at < size) {
         const char *s = text + at;
         uint32_t n = 0;
         while (at + n < size && s[n] != '\n') n++;

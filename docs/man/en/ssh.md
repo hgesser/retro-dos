@@ -65,7 +65,7 @@ with the name of the server forgets the old key.
 
 ## Login without a password
 
-ssh-keygen
+[ssh-keygen](ssh-keygen.md)
 creates a key of your own.
 If the server knows its public part,
 **ssh**
@@ -215,7 +215,7 @@ is the client of Dropbear by Matt Johnston.
 [netcat](netcat.md),
 [ping](ping.md),
 [scp](scp.md),
-ssh-keygen,
+[ssh-keygen](ssh-keygen.md),
 [sshd](sshd.md)
 
 Retro-DOS - December 31, 2026

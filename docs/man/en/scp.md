@@ -60,7 +60,7 @@ become
 **-i** *key*
 
 > Log in with this private key, see
-> ssh-keygen.
+> [ssh-keygen](ssh-keygen.md).
 
 **-l** *limit*
 
@@ -130,7 +130,7 @@ comes from Dropbear by Matt Johnston and originally from OpenSSH.
 # SEE ALSO
 
 [ssh](ssh.md),
-ssh-keygen,
+[ssh-keygen](ssh-keygen.md),
 [sshd](sshd.md),
 [wget](wget.md)
 

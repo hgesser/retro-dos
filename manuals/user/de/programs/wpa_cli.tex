@@ -1,0 +1,13 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{wpa_cli}{neu mit dem WLAN verbinden}
+Namen und Passwörter von WLANs liest \RD{} beim Start. Nach einer Änderung in \file{wpa_supplicant.conf} musst du nicht neu
+starten:
+\begin{screen}
+A:\>¦i‹wpa_cli reconfigure›
+wird aufgebaut ...
+Verbunden mit Mein WLAN
+\end{screen}
+Klappt es nicht, nennt \code{wpa_cli} den Grund, zum Beispiel ein falsches Passwort. Wie du die Datei anlegst, zeigt
+Abschnitt~\ref{sec:wlan}, und bei Problemen hilft Abschnitt~\ref{sec:troublenet}.
+\reference{wpa_cli}

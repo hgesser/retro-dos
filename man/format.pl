@@ -173,7 +173,11 @@ sub markdown {
         # In code < and > stand for themselves
         s/&lt;/</g, s/&gt;/>/g, s/&amp;/&/g if /^\t/ || /^(?:> )?`.*`/;
         # Names of other pages become links, but not in examples
-        s{\b([a-z0-9]+)\(1\)}{-e "$dir/$1.1" ? "[$1]($1.md)" : $1}ge unless /^\t/;
+        # An underscore comes as \\_
+        s{\b([a-z0-9]+(?:(?:-|\\_)[a-z0-9]+)*)\(1\)}{
+            (my $page = $1) =~ tr/\\//d;
+            -e "$dir/$page.1" ? "[$1]($page.md)" : $1
+        }gex unless /^\t/;
         print "$_\n";
     }
     print "$last\n";

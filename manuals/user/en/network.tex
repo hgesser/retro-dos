@@ -2,11 +2,11 @@
 %% SPDX-License-Identifier: GPL-2.0-or-later
 \chapter{Setting up the Network}\label{ch:network}
 \index{network}
-In most networks there is nothing to do: plug in the cable, switch on, done. This chapter explains what happens then, how to
+With a cable there is nothing to do in most networks: plug it in, switch on, done. A WLAN needs its password once. This chapter explains what happens then, how to
 check the connection and which files you can change.
 
-\section{Connecting}
-\RD{} uses the network socket of the Raspberry Pi. Connect it to a router or switch. Wi-Fi is not available yet. The router
+\section{Connecting by Cable}
+Connect the network socket of the Raspberry Pi to a router or switch. The router
 tells the Pi everything it needs by \emph{DHCP}, and shortly after that \RD{} shows its address:
 \begin{screen}
 Network: address 10.0.2.15
@@ -29,7 +29,7 @@ Network adapter 1: USB (QEMU)
 \begin{tabular}{@{}lp{0.7\linewidth}@{}}
 \toprule
 Line & Meaning\\\midrule
-Connection & speed of the cable, or “none” if it is missing\\
+Connection & speed, or “none” if the cable is missing. For a WLAN, the reason why there is no connection\\
 IP address & other devices reach your Pi by this number\\
 Netmask & which addresses belong to your own network\\
 Router & it passes on everything that goes to the internet\\
@@ -39,6 +39,46 @@ DNS server & it translates names such as \code{example.org} into addresses\\
 
 You cannot set the address of the Pi by hand. If it should always get the same one, set this up in the router. Many call it
 “static lease” or “DHCP reservation” and need the line \code{Address} from \code{ipconfig} for it.
+
+\section{Connecting to a WLAN}\label{sec:wlan}
+\index{WLAN}\index{Wi-Fi|see{WLAN}}
+For a wireless network, \RD{} needs its name and password. They are in the file \file{\dos\etc\wpa_supplicant.conf}, which
+looks as on Linux. Create it on your SD card or USB stick, because drive A: forgets changes. There are two ways:
+\begin{itemize}
+\item \textbf{on another computer:} put the card or stick in, create the directories \file{dos} and \file{etc} in there and save
+  the file as plain text
+\item \textbf{in \RD:} the following commands create it on drive D:, for an SD card use C:
+\end{itemize}
+\begin{screen}
+A:\>¦i‹md d:\dos›
+A:\>¦i‹md d:\dos\etc›
+A:\>¦i‹copy a:\dos\etc\wpa_supplicant.conf d:\dos\etc›
+A:\>¦i‹edit d:\dos\etc\wpa_supplicant.conf›
+\end{screen}
+This has to be in the file, with your country, name and password:
+\begin{screen}
+country=DE
+network={
+    ssid="My WLAN"
+    psk="the password"
+}
+\end{screen}
+\code{country} sets the rules for radio, \code{GB} and \code{US} are other examples. A network without a password needs
+\code{key\_mgmt=NONE} instead of the line with \code{psk}. For several networks, repeat the part from \code{network} to the
+bracket at the end. \RD{} tries them one after the other.
+
+From the next start on, \RD{} connects by itself. \prog{wpa_cli} does it at once:
+\begin{screen}
+A:\>¦i‹wpa_cli reconfigure›
+is connecting ...
+Connected to My WLAN
+\end{screen}
+\prog{iwlist} shows which networks are nearby. Open networks and those with WPA2 work, but not those that only allow WPA3. A cable
+has priority: if you plug one in, \RD{} changes to it, and back to the WLAN when you remove it.
+
+\begin{warning}
+The password is readable in the file. So do not give the card or stick away without deleting it.
+\end{warning}
 
 \section{Checking the Connection}\label{sec:nettest}
 Go from near to far: first the router, then an address on the internet, then a name.
@@ -98,6 +138,7 @@ File & Contents\\\midrule
 \file{httpserv.conf} & settings for \prog{httpserv}\\
 \file{ircjr.conf} & settings for \prog{ircjr}\\
 \file{netsurf.conf} & settings for \prog{netsurf}\\
+\file{wpa_supplicant.conf} & names and passwords of WLANs, see section~\ref{sec:wlan}\\
 \file{ssl\cert.pem} & certificates that \prog{wget} and \prog{netsurf} use to check servers\\
 \bottomrule
 \end{tabular}
@@ -135,7 +176,7 @@ pool pool.ntp.org
 Chapter~\ref{man:ntpdate} explains the time zone in \file{TZ}.
 
 \section{Keeping Your Settings}
-The easiest way is to keep your versions on drive C:, for example in \file{c:\etc}, and to have a batch file bring them to A:
+\RD{} looks for \file{wpa_supplicant.conf} on all drives by itself. For the other files, the easiest way is to keep your versions on drive C:, for example in \file{c:\etc}, and to have a batch file bring them to A:
 at every start. Copy a file and change it:
 \begin{screen}
 C:\>¦i‹md etc›

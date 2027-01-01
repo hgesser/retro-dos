@@ -2,11 +2,12 @@
 %% SPDX-License-Identifier: GPL-2.0-or-later
 \chapter{Das Netzwerk einrichten}\label{ch:network}
 \index{Netzwerk}
-In den meisten Netzwerken ist nichts zu tun: Kabel einstecken, einschalten, fertig. Dieses Kapitel erklärt, was dabei
+Mit einem Kabel ist in den meisten Netzwerken nichts zu tun: einstecken, einschalten, fertig. Ein WLAN braucht einmal sein
+Passwort. Dieses Kapitel erklärt, was dabei
 passiert, wie du die Verbindung prüfst und welche Dateien du ändern kannst.
 
-\section{Anschließen}
-\RD{} benutzt die Netzwerkbuchse des Raspberry Pi. Verbinde sie mit einem Router oder Switch. WLAN gibt es noch nicht.
+\section{Mit Kabel anschließen}
+Verbinde die Netzwerkbuchse des Raspberry Pi mit einem Router oder Switch.
 Der Router teilt dem Pi über \emph{DHCP} alles Nötige mit, und kurz danach meldet \RD{} seine Adresse:
 \begin{screen}
 Network: address 10.0.2.15
@@ -29,7 +30,7 @@ Netzwerkadapter 1: USB (QEMU)
 \begin{tabular}{@{}lp{0.7\linewidth}@{}}
 \toprule
 Zeile & Bedeutung\\\midrule
-Verbindung & Geschwindigkeit des Kabels, oder „keine“, wenn es fehlt\\
+Verbindung & Geschwindigkeit, oder „keine“, wenn das Kabel fehlt. Bei einem WLAN der Grund, warum es nicht verbunden ist\\
 IP-Adresse & unter dieser Nummer erreichen andere Geräte deinen Pi\\
 Netzmaske & welche Adressen zum eigenen Netzwerk gehören\\
 Router & er leitet alles weiter, was ins Internet geht\\
@@ -40,6 +41,47 @@ DNS-Server & er übersetzt Namen wie \code{example.org} in Adressen\\
 Von Hand lässt sich die Adresse des Pi nicht einstellen. Soll er immer dieselbe bekommen, richte das im Router ein.
 Viele nennen das „feste Zuordnung“ oder „DHCP-Reservierung“ und brauchen dafür die Zeile \code{Adresse} aus
 \code{ipconfig}.
+
+\section{Mit einem WLAN verbinden}\label{sec:wlan}
+\index{WLAN}
+Für ein WLAN braucht \RD{} dessen Namen und Passwort. Sie stehen in der Datei \file{\dos\etc\wpa_supplicant.conf}, die
+aussieht wie unter Linux. Lege sie auf deiner SD-Karte oder deinem USB-Stick an, denn Laufwerk A: vergisst Änderungen.
+Dafür gibt es zwei Wege:
+\begin{itemize}
+\item \textbf{an einem anderen Computer:} Stecke die Karte oder den Stick ein, lege dort die Verzeichnisse \file{dos} und
+  darin \file{etc} an und speichere die Datei als reinen Text
+\item \textbf{in \RD:} Die folgenden Befehle legen sie auf Laufwerk D: an, bei einer SD-Karte nimmst du C:
+\end{itemize}
+\begin{screen}
+A:\>¦i‹md d:\dos›
+A:\>¦i‹md d:\dos\etc›
+A:\>¦i‹copy a:\dos\etc\wpa_supplicant.conf d:\dos\etc›
+A:\>¦i‹edit d:\dos\etc\wpa_supplicant.conf›
+\end{screen}
+Das muss in der Datei stehen, mit deinem Land, Namen und Passwort:
+\begin{screen}
+country=DE
+network={
+    ssid="Mein WLAN"
+    psk="das Passwort"
+}
+\end{screen}
+\code{country} legt die Regeln für den Funk fest, weitere Beispiele sind \code{AT} und \code{CH}. Ein Netz ohne Passwort
+braucht statt der Zeile mit \code{psk} die Zeile \code{key\_mgmt=NONE}. Für mehrere Netze wiederholst du den Teil von
+\code{network} bis zur Klammer am Ende. \RD{} probiert sie der Reihe nach.
+
+Ab dem nächsten Start verbindet sich \RD{} von selbst. Sofort geht es mit \prog{wpa_cli}:
+\begin{screen}
+A:\>¦i‹wpa_cli reconfigure›
+wird aufgebaut ...
+Verbunden mit Mein WLAN
+\end{screen}
+Welche Netze es in der Nähe gibt, zeigt \prog{iwlist}. Offene Netze und solche mit WPA2 gehen, aber keine, die nur WPA3
+erlauben. Ein Kabel hat Vorrang: Steckst du eins ein, wechselt \RD{} dorthin, und zurück zum WLAN, wenn du es ziehst.
+
+\begin{warning}
+Das Passwort steht lesbar in der Datei. Gib die Karte oder den Stick also nicht weiter, ohne sie zu löschen.
+\end{warning}
 
 \section{Die Verbindung prüfen}\label{sec:nettest}
 Gehe vom Nahen zum Fernen: erst der Router, dann eine Adresse im Internet, dann ein Name.
@@ -100,6 +142,7 @@ Datei & Inhalt\\\midrule
 \file{httpserv.conf} & Einstellungen für \prog{httpserv}\\
 \file{ircjr.conf} & Einstellungen für \prog{ircjr}\\
 \file{netsurf.conf} & Einstellungen für \prog{netsurf}\\
+\file{wpa_supplicant.conf} & Namen und Passwörter von WLANs, siehe Abschnitt~\ref{sec:wlan}\\
 \file{ssl\cert.pem} & Zertifikate, mit denen \prog{wget} und \prog{netsurf} Server prüfen\\
 \bottomrule
 \end{tabular}
@@ -139,7 +182,7 @@ pool pool.ntp.org
 Die Zeitzone in \file{TZ} erklärt Kapitel~\ref{man:ntpdate}.
 
 \section{Einstellungen behalten}
-Am einfachsten liegen deine Fassungen auf Laufwerk C:, zum Beispiel in \file{c:\etc}, und eine Batch-Datei bringt sie
+Die Datei \file{wpa_supplicant.conf} sucht \RD{} selbst auf allen Laufwerken. Bei den anderen liegen deine Fassungen am einfachsten auf Laufwerk C:, zum Beispiel in \file{c:\etc}, und eine Batch-Datei bringt sie
 bei jedem Start nach A:. Kopiere dazu eine Datei und ändere sie:
 \begin{screen}
 C:\>¦i‹md etc›

@@ -60,7 +60,7 @@ wird
 **-i** *schlüssel*
 
 > Mit diesem privaten Schlüssel anmelden, siehe
-> ssh-keygen.
+> [ssh-keygen](ssh-keygen.md).
 
 **-l** *grenze*
 
@@ -131,7 +131,7 @@ stammt aus Dropbear von Matt Johnston und ursprünglich aus OpenSSH.
 # SIEHE AUCH
 
 [ssh](ssh.md),
-ssh-keygen,
+[ssh-keygen](ssh-keygen.md),
 [sshd](sshd.md),
 [wget](wget.md)
 
