@@ -659,9 +659,12 @@ de: Wie viele Dateien das Programm öffnen darf
 en: CP/M 3: set the password of a file
 de: CP/M 3: Passwort einer Datei setzen
 
-0x68 | Commit File | - X -
+0x68 | Commit File | X X -
+call: files | int handle | 0 or error
 en: Write the buffers of a file to the disk
 de: Puffer einer Datei auf den Datenträger schreiben
+note en: Otherwise a file only gets its new size when it is closed
+note de: Sonst bekommt eine Datei ihre neue Größe erst beim Schließen
 
 0x68 | Set Date and Time | - - X
 en: CP/M 3: set date and time

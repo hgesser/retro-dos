@@ -8,7 +8,7 @@ Alle Funktionsnummern von Retro-DOS, MS-DOS 6.22 (`int 21h`) und CP/M (`CALL 5`)
 die ersten Nummern von CP/M übernommen, und Retro-DOS benutzt die von MS-DOS. Unsere eigenen
 Funktionen beginnen bei 0x100.
 
-X = enthalten, – = nicht enthalten. Retro-DOS hat 89 Funktionen, MS-DOS 103 und CP/M 74.
+X = enthalten, – = nicht enthalten. Retro-DOS hat 90 Funktionen, MS-DOS 103 und CP/M 74.
 
 - **Retro-DOS** meint den Kernel (`kernel/bdos.c`). Programme für MS-DOS laufen im Emulator
   [`x86`](../../tools/x86/README.md), der viele weitere Funktionen von MS-DOS anbietet.
@@ -170,7 +170,7 @@ In der letzten Spalte der Tabelle steht nur, was darüber hinausgeht.
 | 0x66 | Read File Date Stamps | – | – | X | CP/M 3: Zeitstempel und Passwortschutz einer Datei lesen |  |
 | 0x67 | Set Maximum Handle Count | – | X | – | Wie viele Dateien das Programm öffnen darf |  |
 | 0x67 | Write File XFCB | – | – | X | CP/M 3: Passwort einer Datei setzen |  |
-| 0x68 | Commit File | – | X | – | Puffer einer Datei auf den Datenträger schreiben |  |
+| 0x68 | Commit File | X | X | – | Puffer einer Datei auf den Datenträger schreiben | Sonst bekommt eine Datei ihre neue Größe erst beim Schließen |
 | 0x68 | Set Date and Time | – | – | X | CP/M 3: Datum und Uhrzeit setzen |  |
 | 0x69 | Get/Set Disk Serial Number | – | X | – | Seriennummer und Name eines Datenträgers (undokumentiert) |  |
 | 0x69 | Get Date and Time | – | – | X | CP/M 3: Datum und Uhrzeit abfragen |  |
@@ -285,6 +285,7 @@ negativen Zahlen `ERR_...`. Bei Laufwerken bedeutet 0 das aktuelle, 1 = A: und s
 | 0x56 | Rename File | `const char *from, const char *to` | 0 or error |
 | 0x57 | Get/Set File Date and Time | `int handle, uint16_t date, uint16_t time` | 0 or error |
 | 0x60 | Get Full Path | `const char *name, char *buf` | 0 or error |
+| 0x68 | Commit File | `int handle` | 0 or error |
 | 0x100 | Graphics Mode | `int on` | old state |
 | 0x101 | Draw Image | `const struct image *` |  |
 | 0x102 | Read Screen Text | `uint16_t cells[30 * 80]` | row * 256 + column |

@@ -99,11 +99,13 @@ new_image() {
 # ---- Drive A: ----
 
 a=$work/a
-mkdir -p "$a/dos/etc/ssl" "$a/dos/netsurf" "$a/dos/man" "$a/dos/firmware" "$a/dos/devel"
+mkdir -p "$a/dos/etc/ssl" "$a/dos/netsurf" "$a/dos/man" "$a/dos/firmware" "$a/dos/devel" \
+    "$a/dos/vim"
 cp -X $TOOL_FILES $DISK_FILES "$a/dos/"
 cp -X $ETC_FILES "$a/dos/etc/"
 cp -X $SSL_FILES "$a/dos/etc/ssl/"
 cp -RX $NETSURF_RES/ "$a/dos/netsurf/"
+for d in $VIM_DIRS; do cp -RX "$d/" "$a/dos/vim/"; done
 cp -RX $MAN_DIR/ "$a/dos/man/"
 cp -RX $DEVEL_DIR/ "$a/dos/devel/"
 rm "$a/dos/devel/done"
@@ -142,6 +144,7 @@ done > "$l/netsurf-libraries.txt"
 cp -X  libs/netsurf/res/fonts/license.txt "$l/dejavu.txt"
 cp -X  libs/dropbear/LICENSE    "$l/dropbear.txt"
 cat libs/dropbear/libtomcrypt/LICENSE libs/dropbear/libtommath/LICENSE > "$l/libtom.txt"
+cp -X  libs/vim/LICENSE         "$l/vim.txt"
 cp -X  libs/png/LICENSE         "$l/libpng.txt"
 cat libs/jpeg/LICENSE.md libs/jpeg/README.ijg > "$l/libjpeg.txt"
 cat libs/webp/COPYING libs/webp/PATENTS > "$l/libwebp.txt"

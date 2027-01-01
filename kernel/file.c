@@ -259,9 +259,8 @@ int file_set_time(int handle, uint16_t date, uint16_t time)
 }
 
 // Write size, first cluster and time to the directory
-static int finish_file(struct open_file *f)
+static int write_entry(struct open_file *f)
 {
-    f->used = 0;
     if (f->device || !f->changed) return 0;
     if (!f->volume) return ERR_DRIVE;
     f->entry.cluster = f->cursor.first;
@@ -270,7 +269,21 @@ static int finish_file(struct open_file *f)
     if (!f->keep_time) clock_fat(&f->entry.date, &f->entry.time);
     int r = fat_update(f->volume, &f->entry);
     if (r == 0) r = fat_flush(f->volume);
+    if (r == 0) f->changed = 0;
     return r == 0 && f->full ? ERR_FULL : r;
+}
+
+static int finish_file(struct open_file *f)
+{
+    f->used = 0;
+    return write_entry(f);
+}
+
+// The file stays open, but what was written so far is safe from now on
+int file_commit(int handle)
+{
+    struct open_file *f = get_file(resolve(handle));
+    return f ? write_entry(f) : ERR_HANDLE;
 }
 
 int file_close(int handle)

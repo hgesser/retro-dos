@@ -1,0 +1,12 @@
+--- a/proto.h
++++ b/proto.h
+@@ -32,6 +32,9 @@
+ #  define XImage int
+ # endif
+ 
++# ifdef __RETRODOS__
++#  include "os_retrodos.pro"
++# endif
+ # ifdef AMIGA
+ #  include "os_amiga.pro"
+ # endif

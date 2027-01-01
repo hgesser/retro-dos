@@ -22,12 +22,13 @@ The rest comes from others, fetched on December 29 to 31, 2026:
 | `freetype` | FreeType 2.15.0, https://freetype.org | GPL 2 or later, or FreeType license, see `freetype/LICENSE.TXT` |
 | `dropbear` | Dropbear 2026.95 with LibTomCrypt 1.18.2 and LibTomMath, https://matt.ucc.asn.au/dropbear/dropbear.html | MIT and similar, see `dropbear/LICENSE`; the libraries: see `LICENSE` in their directories |
 | `tinycc` | TinyCC 0.9.28rc, commit `ec246b34fea6d0ff5851f954194a9cfa392067ce`, https://github.com/TinyCC/tinycc | LGPL 2 or later, see `tinycc/COPYING`; `lib/lib-arm64.c` MIT-like, see there |
+| `vim` | Vim 9.2.1653, https://github.com/vim/vim | Vim license, see `vim/LICENSE` |
 | `netsurf` | NetSurf 3.13 and ten libraries, https://www.netsurf-browser.org/ | NetSurf: GPL 2 only, see `netsurf/netsurf/COPYING`; libraries: MIT, see `COPYING` in their directories |
 | `png` | libpng 1.6.59, http://www.libpng.org/pub/png/libpng.html | libpng license, see `png/LICENSE` |
 | `jpeg` | libjpeg-turbo 3.2.2, https://libjpeg-turbo.org | IJG license and 3-clause BSD, see `jpeg/LICENSE.md` and `jpeg/README.ijg` |
 | `webp` | libwebp 1.6.0, https://developers.google.com/speed/webp | 3-clause BSD, see `webp/COPYING` and `webp/PATENTS` |
 
-Except for one line and for `tinycc` these files are unchanged, only files that are not needed
+Except for one line and for `tinycc` and `vim` these files are unchanged, only files that are not needed
 are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DOS.
 
 ## mbedtls
@@ -68,6 +69,30 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
   - `arm64-asm.c`: `svc`, `brk` and `hlt`. A register variable with `"+r"` was not loaded
 - The test program of the C library checks the compiler, too:
   `devel/mac/tcc tools/ctest/ctest.c`.
+
+## vim
+
+- The editor. `tools/vim` builds it, `tools/vi` is a second name for it. So far this is the
+  smallest version (`FEAT_TINY`), without scripts and colors for languages.
+- `src` and `runtime` only contain what `import.sh` copies from the archive. Do not change
+  anything there, it is lost with the next version. What goes to `\dos\vim` is in `runtime`
+  and, if it is ours, in `disk`.
+- `retrodos` comes from Retro-DOS and takes the place of `os_unix.c` and `os_win32.c`.
+  `auto/config.h` is what `configure` would write, and selects the parts of Vim.
+  `os_retrodos.c` has the files, the keyboard and the screen, `termcap.c` the sequences of
+  the screen and the keys. What Vim misses in the C library belongs into `libc`.
+- `patches` are the few changes without which it does not work, one file for each purpose:
+  the name of our header, the letters of CP437, a slash, and safe swap files. They are under the Vim license.
+- For a new version: download the archive, change `VERSION` and `SHA256` in `import.sh` and run
+
+      bash libs/vim/import.sh vim-v9.2.1653.tar.gz
+      make
+      python3 libs/vim/test.py
+
+  If a patch does not fit, `import.sh` names it and leaves `src` as it was. If Vim wants a new
+  function from the system, the linker tells its name, it begins with `mch_`. `test.py`
+  types into Vim in QEMU and compares the files afterwards. Then change the version number
+  here, in both `README`s and in `dist/licenses/readme.txt`.
 
 ## dropbear
 

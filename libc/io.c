@@ -50,6 +50,12 @@ int close(int handle)
     return r < 0 ? __set_errno(r) : 0;
 }
 
+int fsync(int handle)
+{
+    int64_t r = bdos_call(0x68, handle);
+    return r < 0 ? __set_errno(r) : 0;
+}
+
 // The BDOS does not tell the time of an open file, st_mtime stays 0
 int fstat(int handle, struct stat *s)
 {

@@ -1,0 +1,42 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{vim}{the editor from the Unix world}
+\code{vim} is one of the best-known editors. Maybe you have seen it on Linux or on a Mac. It takes some getting used to, but it is fast as soon as
+your fingers know the commands. \cmd{vi} starts the same program. If you only want to change a few words, \prog{edit} is easier.
+\begin{screen}
+C:\>¦i‹vim note.txt›
+\end{screen}
+\screenshot{vim}{\code{vim} with two windows}
+
+\section{The First Five Minutes}
+At first the keys in \code{vim} do not write text, they are commands. This is how to write something:
+\begin{enumerate}
+\item Press \key{i}. At the bottom you see \code{-{}- INSERT -{}-}, and now you can type.
+\item \key{Esc} ends writing.
+\item \cmd{:wq} and the Enter key save and quit. \cmd{:q!} quits without saving.
+\end{enumerate}
+If you are ever lost, \key{Esc} always helps: after it the keys are commands again.
+
+\section{Changing, Searching, Undoing}
+\key{x} deletes a character, \cmd{dd} a line and \cmd{dw} a word. \key{p} inserts what was deleted in another place, \cmd{yy} copies a line for
+this. \key{u} undoes, \key{Ctrl}+\key{R} does it again. A number in front repeats the command: \cmd{3dd} deletes three lines.
+
+\cmd{/word} searches, \key{n} searches again. \cmd{:\%s/old/new/g} replaces in the whole text.
+
+\section{Several Windows, Other Programs}
+\cmd{:split file} opens a second file above, \cmd{:vsplit file} beside the first one. \key{Ctrl}+\key{W} and then \key{w} changes the window.
+\cmd{:!dir} runs a command, and \cmd{:r !dir} writes its output into the text. The other way round, \cmd{dir | vim -} shows the output of a
+program.
+
+\section{Your Own Settings}
+Create a file \file{_vimrc} in the main directory of \file{C:} or a later drive, for example:
+\begin{screen}
+set number
+set tabstop=4 shiftwidth=4 expandtab
+\end{screen}
+
+\begin{note}
+This is the smallest version of \code{vim}: scripts, colors for languages and \cmd{:help} are still missing. \code{vim} also stores special
+characters such as umlauts in code page~437. Files with the line ends of Unix keep them.
+\end{note}
+\reference{vim}

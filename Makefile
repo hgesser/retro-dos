@@ -141,8 +141,8 @@ libs/pack/%.o tools/%.o: CFLAGS += -Ilibs/pack -Ilibs/zlib -Ilibs/bzip2 \
                                    -Ilibs/xz/api -Ilibs/mtcp
 
 # Otherwise every program would get this getopt() instead of the one from libc. Only file
-# uses it, see tools/file/build.mk
-NOT_IN_LIBS = libs/magic/getopt_long.o
+# uses it, see tools/file/build.mk. The other two are in libc, too
+NOT_IN_LIBS = libs/magic/getopt_long.o libs/magic/localtime_r.o libs/magic/gmtime_r.o
 
 define LIB_RULE
 $(1): $(filter-out $(NOT_IN_LIBS),$(patsubst %.c,%.o,$(wildcard $(dir $(1))*.c $(dir $(1))*/*.c))) \
@@ -253,12 +253,12 @@ sdcard.img:
 # Firmware of the WLAN chip, goes to \dos\firmware. Not in git, without it there is no WLAN
 WLAN_FILES = $(wildcard pi4_firmware/wlan/brcmfmac*)
 
-# Copy the programs to \dos, etc to \dos\etc, the files of NetSurf to \dos\netsurf and autoexec.bat to the image (eject
-# the image in the Finder first)
+# Copy the programs to \dos, etc to \dos\etc, the files of NetSurf and Vim to \dos\netsurf
+# and \dos\vim, and autoexec.bat to the image (eject the image in the Finder first)
 disk: all
 	mkdir -p mnt
 	hdiutil attach disk.img -nobrowse -mountpoint mnt
-	mkdir -p mnt/dos/etc/ssl && cp -X $(TOOL_FILES) $(DISK_FILES) mnt/dos/ && cp -X $(ETC_FILES) mnt/dos/etc/ && cp -X $(SSL_FILES) mnt/dos/etc/ssl/ && cp -X autoexec.bat mnt/ && mkdir -p mnt/dos/netsurf && cp -RX $(NETSURF_RES)/ mnt/dos/netsurf/ && mkdir -p mnt/dos/man && cp -RX $(MAN_DIR)/ mnt/dos/man/ && mkdir -p mnt/dos/devel && cp -RX $(DEVEL_DIR)/ mnt/dos/devel/ && rm -f mnt/dos/devel/done && mkdir -p mnt/dos/firmware && { [ -z "$(WLAN_FILES)" ] || cp -X $(WLAN_FILES) mnt/dos/firmware/; } ; hdiutil detach mnt
+	mkdir -p mnt/dos/etc/ssl && cp -X $(TOOL_FILES) $(DISK_FILES) mnt/dos/ && cp -X $(ETC_FILES) mnt/dos/etc/ && cp -X $(SSL_FILES) mnt/dos/etc/ssl/ && cp -X autoexec.bat mnt/ && mkdir -p mnt/dos/netsurf && cp -RX $(NETSURF_RES)/ mnt/dos/netsurf/ && mkdir -p mnt/dos/vim && cp -RX $(VIM_DIRS:%=%/) mnt/dos/vim/ && mkdir -p mnt/dos/man && cp -RX $(MAN_DIR)/ mnt/dos/man/ && mkdir -p mnt/dos/devel && cp -RX $(DEVEL_DIR)/ mnt/dos/devel/ && rm -f mnt/dos/devel/done && mkdir -p mnt/dos/firmware && { [ -z "$(WLAN_FILES)" ] || cp -X $(WLAN_FILES) mnt/dos/firmware/; } ; hdiutil detach mnt
 	rmdir mnt
 
 # ---- Distribution ----
@@ -267,7 +267,7 @@ disk: all
 # from, so commit all changes before
 dist: all
 	@TOOL_FILES="$(TOOL_FILES)" DISK_FILES="$(DISK_FILES)" ETC_FILES="$(ETC_FILES)" \
-	    SSL_FILES="$(SSL_FILES)" NETSURF_RES="$(NETSURF_RES)" MAN_DIR="$(MAN_DIR)" \
+	    SSL_FILES="$(SSL_FILES)" NETSURF_RES="$(NETSURF_RES)" VIM_DIRS="$(VIM_DIRS)" MAN_DIR="$(MAN_DIR)" \
 	    DEVEL_DIR="$(DEVEL_DIR)" dist/image.sh
 
 # Firmware for the Pi 4B and 400, always the same tested version. For a new one

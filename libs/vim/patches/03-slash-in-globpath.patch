@@ -1,0 +1,11 @@
+--- a/cmdexpand.c
++++ b/cmdexpand.c
+@@ -4519,7 +4519,7 @@
+ 
+     filelen = STRLEN(file);
+ 
+-#if defined(MSWIN)
++#if defined(MSWIN) || defined(__RETRODOS__)
+     // Using the platform's path separator (\) makes vim incorrectly
+     // treat it as an escape character, use '/' instead.
+ # define TMP_PATHSEPSTR "/"

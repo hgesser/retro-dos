@@ -12,6 +12,7 @@
 
 #define MAX_EXIT   32
 #define WALL       0x4000
+#define LEAST_HEAP 0x4000           // malloc gets more from the BDOS when it needs it
 
 int main(int argc, char **argv);
 
@@ -63,6 +64,8 @@ uint64_t dos_main(const char *args, const char *env)
     // The environment is above the stack, the free memory below it. Between them is a small
     // area without access, so that a full stack is noticed and destroys nothing
     char *end = (char *)env - _stklen;
+    // A large program leaves less room for the stack than it may want
+    if (end < __bss_end + LEAST_HEAP) end = __bss_end + LEAST_HEAP;
     char *wall = (char *)((uint64_t)end & -4096) - WALL;
     if (wall > __bss_end && bdos_call2(0x131, (uint64_t)wall, WALL) == 0) end = wall;
     __heap_init(__bss_end, end);

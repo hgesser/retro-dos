@@ -14,6 +14,7 @@ int     file_set_attr(const char *path, int attr);      // also directories
 int     dir_create(const char *path);
 int     dir_delete(const char *path);                   // only empty ones
 int     file_close(int handle);
+int     file_commit(int handle);                        // the same, but it stays open
 int     file_set_time(int handle, uint16_t date, uint16_t time);
 int64_t file_read(int handle, void *buf, uint64_t n);   // bytes read
 int64_t file_write(int handle, const void *buf, uint64_t n);

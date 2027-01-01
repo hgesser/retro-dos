@@ -1,0 +1,3 @@
+" Retro-DOS: settings for everybody. Vim reads this file first, then your own, which is
+" _vimrc in the main directory of C: or of a later drive
+set incsearch

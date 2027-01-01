@@ -1,0 +1,132 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd January 1, 2027
+.Dt VIM 1
+.Os Retro-DOS
+.Sh NAME
+.Nm vim ,
+.Nm vi
+.Nd Textdateien bearbeiten
+.Sh ÜBERSICHT
+.Nm
+.Op Fl R
+.Op Fl o | O
+.Op Cm + Ns Op Ar zeile
+.Op Ar datei ...
+.Nm
+.Fl
+.Sh BESCHREIBUNG
+.Nm
+ist der Editor Vim, eine verbesserte Fassung des
+.Nm vi
+von Unix.
+.Nm vi
+startet dasselbe Programm.
+.Pp
+.Nm
+kennt mehrere Modi.
+Am Anfang ist jede Taste ein Befehl.
+Nach
+.Ic i
+schreiben die Tasten Text, bis Esc das beendet.
+Ein
+.Ic \&:
+führt zu einer Befehlszeile unten am Bildschirm.
+.Pp
+Mit
+.Fl
+statt einer Datei kommt der Text aus der Eingabe, zum Beispiel aus einer Pipe.
+.Nm
+ist immer englisch.
+.Sh OPTIONEN
+.Bl -tag -width "+zeile"
+.It Fl R
+Die Dateien nur zum Lesen öffnen.
+.It Fl o , Fl O
+Jede Datei in einem eigenen Fenster zeigen, untereinander oder nebeneinander.
+.It Cm + Ns Ar zeile
+In dieser Zeile anfangen, mit
+.Cm +
+allein in der letzten.
+.It Fl -version
+Die Version zeigen und was sie enthält.
+.El
+.Sh TASTEN
+.Bl -tag -width "Ds"
+.It Esc
+Zurück zu den Befehlen.
+.It i, a, o
+Vor dem Cursor schreiben, dahinter oder in einer neuen Zeile.
+.It h, j, k, l
+Links, runter, hoch, rechts.
+Die Pfeiltasten gehen auch.
+.It w, b, 0, $
+Nächstes Wort, voriges Wort, Anfang und Ende der Zeile.
+.It gg, G, 12G
+Erste Zeile, letzte Zeile, Zeile 12.
+.It x, dd, dw
+Ein Zeichen, eine Zeile, ein Wort löschen.
+.It yy, p
+Eine Zeile kopieren, Kopiertes oder Gelöschtes einfügen.
+.It v, V, Strg-V
+Zeichen, Zeilen oder einen Block für den nächsten Befehl markieren.
+.It u, Strg-R
+Rückgängig machen, wiederherstellen.
+.It \&.
+Die letzte Änderung wiederholen.
+.It /text, n
+Suchen, weitersuchen.
+.It Strg-W w
+Nächstes Fenster.
+.El
+.Sh BEFEHLE
+.Bl -tag -width "Ds"
+.It Ic :w , :w Ar datei
+Speichern.
+.It Ic :q , :q!\&
+Beenden, oder beenden ohne zu speichern.
+.It Ic :wq , :wqa
+Speichern und beenden, für alle Dateien.
+.It Ic :e Ar datei
+Eine andere Datei öffnen.
+Tab ergänzt Namen.
+.It Ic :%s/alt/neu/g
+Überall ersetzen.
+.It Ic :split , :vsplit
+Das Fenster teilen.
+.It Ic :! Ns Ar befehl
+Einen Befehl von COMMAND.COM ausführen.
+.It Ic :r !\& Ns Ar befehl
+Seine Ausgabe einfügen.
+.It Ic :set number , :set ff=unix
+Zeilennummern zeigen, oder mit Zeilenenden wie unter Unix speichern.
+.El
+.Sh DATEIEN
+.Bl -tag -width "Ds"
+.It Pa a:\edos\evim
+Einstellungen für alle.
+.It Pa _vimrc
+Deine eigenen Einstellungen, in jeder Zeile ein Befehl wie
+.Ic :set
+ohne den Doppelpunkt.
+.Nm
+sucht im Hauptverzeichnis der Laufwerke ab C: oder im Verzeichnis aus der Variable
+.Ev HOME .
+.It Pa .name.swp
+Liegt neben einer Datei, solange sie geöffnet ist.
+Wurde der Rechner inzwischen ausgeschaltet, holt
+.Nm Fl r Ar datei
+den Text zurück.
+.El
+.Sh BEISPIELE
+.Dl vim c:\eautoexec.bat
+.Dl vim -O alt.txt neu.txt
+.Dl dir | vim -
+.Sh EINSCHRÄNKUNGEN
+Das ist die kleinste Fassung von Vim: ohne Skripte, ohne Farben für Programmiersprachen und ohne
+.Ic :help .
+Texte werden im Zeichensatz 437 von DOS gespeichert, nicht in UTF-8.
+Eine Maus gibt es nicht.
+.Sh SIEHE AUCH
+.Xr edit 1 ,
+.Xr less 1

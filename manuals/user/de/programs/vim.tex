@@ -1,0 +1,44 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{vim}{der Editor aus der Unix-Welt}
+\code{vim} ist einer der bekanntesten Editoren überhaupt. Du kennst ihn vielleicht von Linux oder vom Mac. Er
+ist gewöhnungsbedürftig, aber schnell, sobald die Finger die Befehle kennen. \cmd{vi} startet dasselbe Programm.
+Möchtest du nur kurz etwas ändern, ist \prog{edit} einfacher.
+\begin{screen}
+C:\>¦i‹vim notiz.txt›
+\end{screen}
+\screenshot{vim}{\code{vim} mit zwei Fenstern}
+
+\section{Die ersten fünf Minuten}
+In \code{vim} schreiben die Tasten am Anfang keinen Text, sondern sind Befehle. So schreibst du etwas:
+\begin{enumerate}
+\item Drücke \key{i}. Unten steht jetzt \code{-{}- INSERT -{}-}, und du kannst tippen.
+\item \key{Esc} beendet das Schreiben.
+\item \cmd{:wq} und die Eingabetaste speichern und beenden. \cmd{:q!} beendet, ohne zu speichern.
+\end{enumerate}
+Weißt du einmal nicht weiter, hilft \key{Esc} immer: Danach sind die Tasten wieder Befehle.
+
+\section{Ändern, suchen, rückgängig machen}
+\key{x} löscht ein Zeichen, \cmd{dd} eine Zeile und \cmd{dw} ein Wort. \key{p} fügt das Gelöschte an anderer
+Stelle wieder ein, \cmd{yy} kopiert eine Zeile dafür. \key{u} macht rückgängig, \key{Strg}+\key{R} stellt
+wieder her. Eine Zahl davor wiederholt den Befehl: \cmd{3dd} löscht drei Zeilen.
+
+\cmd{/wort} sucht, \key{n} sucht weiter. \cmd{:\%s/alt/neu/g} ersetzt im ganzen Text.
+
+\section{Mehrere Fenster, andere Programme}
+\cmd{:split datei} öffnet eine zweite Datei darüber, \cmd{:vsplit datei} daneben. \key{Strg}+\key{W} und danach
+\key{w} wechselt das Fenster. \cmd{:!dir} führt einen Befehl aus, und \cmd{:r !dir} schreibt seine Ausgabe in den
+Text. Umgekehrt zeigt \cmd{dir | vim -} die Ausgabe eines Programms.
+
+\section{Eigene Einstellungen}
+Lege im Hauptverzeichnis von \file{C:} oder einem späteren Laufwerk eine Datei \file{_vimrc} an, zum Beispiel:
+\begin{screen}
+set number
+set tabstop=4 shiftwidth=4 expandtab
+\end{screen}
+
+\begin{note}
+Das ist die kleinste Fassung von \code{vim}: Skripte, Farben für Programmiersprachen und \cmd{:help} fehlen noch.
+Umlaute speichert auch \code{vim} im Zeichensatz~437. Dateien mit Zeilenenden von Unix behalten sie.
+\end{note}
+\reference{vim}

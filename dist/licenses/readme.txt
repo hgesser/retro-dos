@@ -55,6 +55,11 @@ C compiler, with changes
   GNU LGPL, version 2 or later: lgpl-2.1.txt
   Source code: directory libs/tinycc at the address above
 
+Vim 9.2.1653 (vim.com, directory vim), text editor, modified by Retro-DOS
+  by Bram Moolenaar and others. https://github.com/vim/vim
+  Vim license: vim.txt
+  Source code and all changes: directory libs/vim at the address above
+
 pdpmake 2.0.4 (devel\make.com), make, with changes
   by Ron Yorston. https://github.com/rmyorston/pdpmake
   Public domain

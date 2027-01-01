@@ -10,10 +10,11 @@
 static int      waiting = 0;        // key and shift are valid
 static unsigned key;
 static int      shift;
+static int      later = -1;         // character that comes after the key
 
 static int input_ready(void)
 {
-    return bdos_call(0x0B, 0) != 0;
+    return later >= 0 || bdos_call(0x0B, 0) != 0;
 }
 
 // Next character of a sequence. A sequence arrives in one piece, so after a
@@ -120,8 +121,9 @@ static void escape(void)
         set(0x81, 0, KEY_ALT);
     } else if (c == 0x7F) {
         set(0x0E, 0, KEY_ALT);
-    } else if (c == 0x1B) {
+    } else {                                            // two keys, typed quickly
         set(0x01, 0x1B, 0);
+        if (c != 0x1B) later = c;
     }
 }
 
@@ -157,7 +159,8 @@ int key_ready(void)
     }
     if (!input_ready()) return 0;
 
-    int c = bdos_call(0x08, 0);
+    int c = later >= 0 ? later : (int)bdos_call(0x08, 0);
+    later = -1;
     if (c == 0x1B) {
         escape();                   // an unknown sequence is dropped
     } else if (c == 0x7F || c == '\b') {

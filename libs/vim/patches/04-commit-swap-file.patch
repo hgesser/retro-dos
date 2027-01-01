@@ -1,0 +1,11 @@
+--- a/memfile.c
++++ b/memfile.c
+@@ -604,7 +604,7 @@
+ 		status = FAIL;
+ 	}
+ #endif
+-#ifdef MSWIN
++#if defined(MSWIN) || defined(__RETRODOS__)
+ 	if (_commit(mfp->mf_fd))
+ 	    status = FAIL;
+ #endif

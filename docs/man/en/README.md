@@ -75,6 +75,7 @@
 | [`type`](type.md) | show a text file |
 | [`unzip`](unzip.md) | extract files from a ZIP archive |
 | [`ver`](ver.md) | show the version of Retro-DOS |
+| [`vim`, `vi`](vim.md) | edit text files |
 | [`wget`](wget.md) | download a file from a web server |
 | [`wpa_cli`](wpa_cli.md) | connect to a WLAN again |
 | [`x86`](x86.md) | run programs for MS-DOS |

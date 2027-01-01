@@ -376,6 +376,9 @@ void bdos(struct frame *f)
         case 0x3E:          // close file: x0 = handle
             f->x[0] = (uint64_t)file_close((int)f->x[0]);
             break;
+        case 0x68:          // commit file: as 3Eh, but it stays open
+            f->x[0] = (uint64_t)file_commit((int)f->x[0]);
+            break;
         case 0x3F:          // read: x0 = handle, x1 = buffer, x2 = count
             check_break();
             f->x[0] = (uint64_t)file_read((int)f->x[0], (void *)f->x[1],

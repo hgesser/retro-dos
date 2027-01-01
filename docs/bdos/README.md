@@ -8,7 +8,7 @@ All function numbers of Retro-DOS, MS-DOS 6.22 (`int 21h`) and CP/M (`CALL 5`). 
 over the first numbers from CP/M, and Retro-DOS uses those of MS-DOS. Our own functions begin
 at 0x100.
 
-X = available, – = not available. Retro-DOS has 89 functions, MS-DOS 103 and CP/M 74.
+X = available, – = not available. Retro-DOS has 90 functions, MS-DOS 103 and CP/M 74.
 
 - **Retro-DOS** means the kernel (`kernel/bdos.c`). Programs for MS-DOS run in the emulator
   [`x86`](../../tools/x86/README.md), which offers many more functions of MS-DOS.
@@ -170,7 +170,7 @@ The last column of the table only contains what goes beyond this.
 | 0x66 | Read File Date Stamps | – | – | X | CP/M 3: time stamps and password mode of a file |  |
 | 0x67 | Set Maximum Handle Count | – | X | – | How many files the program may open |  |
 | 0x67 | Write File XFCB | – | – | X | CP/M 3: set the password of a file |  |
-| 0x68 | Commit File | – | X | – | Write the buffers of a file to the disk |  |
+| 0x68 | Commit File | X | X | – | Write the buffers of a file to the disk | Otherwise a file only gets its new size when it is closed |
 | 0x68 | Set Date and Time | – | – | X | CP/M 3: set date and time |  |
 | 0x69 | Get/Set Disk Serial Number | – | X | – | Serial number and label of a disk (undocumented) |  |
 | 0x69 | Get Date and Time | – | – | X | CP/M 3: get date and time |  |
@@ -285,6 +285,7 @@ count from 0 = A:.
 | 0x56 | Rename File | `const char *from, const char *to` | 0 or error |
 | 0x57 | Get/Set File Date and Time | `int handle, uint16_t date, uint16_t time` | 0 or error |
 | 0x60 | Get Full Path | `const char *name, char *buf` | 0 or error |
+| 0x68 | Commit File | `int handle` | 0 or error |
 | 0x100 | Graphics Mode | `int on` | old state |
 | 0x101 | Draw Image | `const struct image *` |  |
 | 0x102 | Read Screen Text | `uint16_t cells[30 * 80]` | row * 256 + column |

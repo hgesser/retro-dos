@@ -1,0 +1,132 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd January 1, 2027
+.Dt VIM 1
+.Os Retro-DOS
+.Sh NAME
+.Nm vim ,
+.Nm vi
+.Nd edit text files
+.Sh SYNOPSIS
+.Nm
+.Op Fl R
+.Op Fl o | O
+.Op Cm + Ns Op Ar line
+.Op Ar file ...
+.Nm
+.Fl
+.Sh DESCRIPTION
+.Nm
+is the editor Vim, an improved version of
+.Nm vi
+from Unix.
+.Nm vi
+starts the same program.
+.Pp
+.Nm
+has modes.
+At first every key is a command.
+After
+.Ic i
+the keys write text, until Esc ends this.
+A
+.Ic \&:
+leads to a command at the bottom of the screen.
+.Pp
+With
+.Fl
+instead of a file the text comes from the input, for example from a pipe.
+.Nm
+is always in English.
+.Sh OPTIONS
+.Bl -tag -width "+line"
+.It Fl R
+Open the files only for reading.
+.It Fl o , Fl O
+Show every file in a window of its own, below each other or side by side.
+.It Cm + Ns Ar line
+Start in this line, with
+.Cm +
+alone in the last one.
+.It Fl -version
+Show the version and what it contains.
+.El
+.Sh KEYS
+.Bl -tag -width "Ds"
+.It Esc
+Back to the commands.
+.It i, a, o
+Write before the cursor, after it, or in a new line.
+.It h, j, k, l
+Left, down, up, right.
+The arrow keys work, too.
+.It w, b, 0, $
+Next word, previous word, start and end of the line.
+.It gg, G, 12G
+First line, last line, line 12.
+.It x, dd, dw
+Delete a character, a line, a word.
+.It yy, p
+Copy a line, insert what was copied or deleted.
+.It v, V, Ctrl-V
+Select characters, lines or a block for the next command.
+.It u, Ctrl-R
+Undo, redo.
+.It \&.
+Repeat the last change.
+.It /text, n
+Search, search again.
+.It Ctrl-W w
+Next window.
+.El
+.Sh COMMANDS
+.Bl -tag -width "Ds"
+.It Ic :w , :w Ar file
+Save.
+.It Ic :q , :q!\&
+Quit, or quit without saving.
+.It Ic :wq , :wqa
+Save and quit, for all files.
+.It Ic :e Ar file
+Open another file.
+Tab completes names.
+.It Ic :%s/old/new/g
+Replace everywhere.
+.It Ic :split , :vsplit
+Divide the window.
+.It Ic :! Ns Ar command
+Run a command of COMMAND.COM.
+.It Ic :r !\& Ns Ar command
+Insert what it prints.
+.It Ic :set number , :set ff=unix
+Show line numbers, or save with line ends as on Unix.
+.El
+.Sh FILES
+.Bl -tag -width "Ds"
+.It Pa a:\edos\evim
+Settings for everybody.
+.It Pa _vimrc
+Your own settings, one
+.Ic :set
+command per line without the colon.
+.Nm
+looks in the main directory of the drives from C: on, or in the directory of the variable
+.Ev HOME .
+.It Pa .name.swp
+Exists beside a file while it is open.
+If the computer was switched off meanwhile,
+.Nm Fl r Ar file
+gets the text back.
+.El
+.Sh EXAMPLES
+.Dl vim c:\eautoexec.bat
+.Dl vim -O old.txt new.txt
+.Dl dir | vim -
+.Sh LIMITATIONS
+This is the smallest version of Vim: without scripts, colors for languages, and
+.Ic :help .
+Text is stored in the character set 437 of DOS, not in UTF-8.
+There is no mouse.
+.Sh SEE ALSO
+.Xr edit 1 ,
+.Xr less 1

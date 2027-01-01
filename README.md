@@ -110,6 +110,7 @@ page for every program and command, also [here on GitHub](docs/man/en/README.md)
 |---|---|
 | `man` | manual pages in English and German, with colors and search |
 | `edit` | text editor, FreeDOS EDIT |
+| `vim`, `vi` | text editor Vim, a small version without colors for languages, see `man vim` |
 | `nc` | file manager in the style of Norton Commander |
 | `netcat` | sends and receives data over the network, as a client (`-target`) or server (`-listen`), see [here](tools/netcat/README.md) |
 | `httpserv` | web server, shows a directory to browsers: `httpserv -doc_root d:\www -dir_indexes`, see [here](tools/httpserv/README.md) |
@@ -474,6 +475,7 @@ four USB buses, because the RP1 has two controllers.
 | Encryption: Mbed TLS 4.1.2 with TF-PSA-Crypto by its contributors | [Mbed-TLS/mbedtls](https://github.com/Mbed-TLS/mbedtls) | GPL 2 or later, or Apache 2.0 | [`libs/mbedtls`](libs/README.md) |
 | Certificates of the authorities that Mozilla trusts | [curl.se](https://curl.se/docs/caextract.html) | MPL 2.0 | [`etc/ssl`](etc/ssl/cert.pem) |
 | C compiler: TinyCC 0.9.28rc by Fabrice Bellard and others | [repo.or.cz/tinycc](https://repo.or.cz/tinycc.git), [TinyCC/tinycc](https://github.com/TinyCC/tinycc) | LGPL 2 or later | [`libs/tinycc`](libs/README.md#tinycc) |
+| Text editor: Vim 9.2.1653 by Bram Moolenaar and others | [vim/vim](https://github.com/vim/vim) | Vim license, compatible with the GPL | [`libs/vim`](libs/README.md#vim) |
 | `make`: pdpmake 2.0.4 by Ron Yorston | [rmyorston/pdpmake](https://github.com/rmyorston/pdpmake) | public domain | [`tools/make`](tools/make/README.md) |
 | Regular expressions: TRE by Ville Laurikari, from musl 1.1.21 | [musl.libc.org](https://musl.libc.org) | 2-clause BSD and MIT | [`libc/regex`](libc/regex/README.md) |
 | SSH: Dropbear 2026.95 by Matt Johnston and others, with LibTomCrypt and LibTomMath by Tom St Denis and others | [matt.ucc.asn.au/dropbear](https://matt.ucc.asn.au/dropbear/dropbear.html) | MIT and similar, public domain | [`libs/dropbear`](libs/README.md) |
@@ -541,7 +543,7 @@ version, see [`LICENSE`](LICENSE). It comes without any warranty.
 This covers everything in this repository except the parts taken from others.
 They keep the licenses from the table above. In their directories (`tools/edit`,
 `tools/gwbasic`, `tools/make`, `tools/nc`, `tools/netcat`, `tools/httpserv`, `tools/ircjr`,
-`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic`, `libs/png`, `libs/jpeg`, `libs/webp`, `libs/freetype`, `libs/tinycc`, `libs/dropbear` and the libraries in `libs/netsurf`) our changes and additions are under the
+`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic`, `libs/png`, `libs/jpeg`, `libs/webp`, `libs/freetype`, `libs/tinycc`, `libs/dropbear`, `libs/vim/patches` and the libraries in `libs/netsurf`) our changes and additions are under the
 license of the directory as well. The fonts, the lists in `ids` and the
 certificates in `etc/ssl` also keep their own licenses. `libs/mtcp` is ours, but
 under GPL 3 or later like the programs from mTCP that use it.

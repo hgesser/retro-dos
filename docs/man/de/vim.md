@@ -1,0 +1,197 @@
+<!-- Generated from man/de by "make docs", do not edit -->
+
+[Retro-DOS-Handbuch](README.md) | [English](../en/vim.md)
+
+# NAME
+
+**vim**,
+**vi** - Textdateien bearbeiten
+
+# ÜBERSICHT
+
+**vim**
+\[**-R**]
+\[**-o** | **-O**]
+\[**+**\[*zeile*]]
+\[*datei ...*]
+**vim**
+**-**
+
+# BESCHREIBUNG
+
+**vim**
+ist der Editor Vim, eine verbesserte Fassung des
+**vi**
+von Unix.
+**vi**
+startet dasselbe Programm.
+
+**vim**
+kennt mehrere Modi.
+Am Anfang ist jede Taste ein Befehl.
+Nach
+**i**
+schreiben die Tasten Text, bis Esc das beendet.
+Ein
+**:**
+führt zu einer Befehlszeile unten am Bildschirm.
+
+Mit
+**-**
+statt einer Datei kommt der Text aus der Eingabe, zum Beispiel aus einer Pipe.
+**vim**
+ist immer englisch.
+
+# OPTIONEN
+
+**-R**
+
+> Die Dateien nur zum Lesen öffnen.
+
+**-o**, **-O**
+
+> Jede Datei in einem eigenen Fenster zeigen, untereinander oder nebeneinander.
+
+**+**&zwnj;*zeile*
+
+> In dieser Zeile anfangen, mit
+> **+**
+> allein in der letzten.
+
+**--version**
+
+> Die Version zeigen und was sie enthält.
+
+# TASTEN
+
+Esc
+
+> Zurück zu den Befehlen.
+
+i, a, o
+
+> Vor dem Cursor schreiben, dahinter oder in einer neuen Zeile.
+
+h, j, k, l
+
+> Links, runter, hoch, rechts.
+> Die Pfeiltasten gehen auch.
+
+w, b, 0, $
+
+> Nächstes Wort, voriges Wort, Anfang und Ende der Zeile.
+
+gg, G, 12G
+
+> Erste Zeile, letzte Zeile, Zeile 12.
+
+x, dd, dw
+
+> Ein Zeichen, eine Zeile, ein Wort löschen.
+
+yy, p
+
+> Eine Zeile kopieren, Kopiertes oder Gelöschtes einfügen.
+
+v, V, Strg-V
+
+> Zeichen, Zeilen oder einen Block für den nächsten Befehl markieren.
+
+u, Strg-R
+
+> Rückgängig machen, wiederherstellen.
+
+.
+
+> Die letzte Änderung wiederholen.
+
+/text, n
+
+> Suchen, weitersuchen.
+
+Strg-W w
+
+> Nächstes Fenster.
+
+# BEFEHLE
+
+**:w**, **:w** *datei*
+
+> Speichern.
+
+**:q**, **:q!**
+
+> Beenden, oder beenden ohne zu speichern.
+
+**:wq**, **:wqa**
+
+> Speichern und beenden, für alle Dateien.
+
+**:e** *datei*
+
+> Eine andere Datei öffnen.
+> Tab ergänzt Namen.
+
+**:%s/alt/neu/g**
+
+> Überall ersetzen.
+
+**:split**, **:vsplit**
+
+> Das Fenster teilen.
+
+**:!**&zwnj;*befehl*
+
+> Einen Befehl von COMMAND.COM ausführen.
+
+**:r !**&zwnj;*befehl*
+
+> Seine Ausgabe einfügen.
+
+**:set number**, **:set ff=unix**
+
+> Zeilennummern zeigen, oder mit Zeilenenden wie unter Unix speichern.
+
+# DATEIEN
+
+*a:&#92;dos&#92;vim*
+
+> Einstellungen für alle.
+
+*\_vimrc*
+
+> Deine eigenen Einstellungen, in jeder Zeile ein Befehl wie
+> **:set**
+> ohne den Doppelpunkt.
+> **vim**
+> sucht im Hauptverzeichnis der Laufwerke ab C: oder im Verzeichnis aus der Variable
+> `HOME`.
+
+*.name.swp*
+
+> Liegt neben einer Datei, solange sie geöffnet ist.
+> Wurde der Rechner inzwischen ausgeschaltet, holt
+> **vim** **-r** *datei*
+> den Text zurück.
+
+# BEISPIELE
+
+	vim c:\autoexec.bat
+
+	vim -O alt.txt neu.txt
+
+	dir | vim -
+
+# EINSCHRÄNKUNGEN
+
+Das ist die kleinste Fassung von Vim: ohne Skripte, ohne Farben für Programmiersprachen und ohne
+**:help**.
+Texte werden im Zeichensatz 437 von DOS gespeichert, nicht in UTF-8.
+Eine Maus gibt es nicht.
+
+# SIEHE AUCH
+
+[edit](edit.md),
+[less](less.md)
+
+Retro-DOS - 1. Januar 2027

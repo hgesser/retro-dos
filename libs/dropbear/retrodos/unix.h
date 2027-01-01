@@ -60,7 +60,6 @@ typedef unsigned long u_long;
 int     dup(int fd);
 int     pipe(int fds[2]);
 static inline int fcntl(int fd, int what, ...) { (void)fd, (void)what; return 0; }
-static inline int fsync(int fd) { (void)fd; return 0; }
 
 // ---- Time ----
 
