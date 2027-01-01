@@ -6,6 +6,7 @@ disable_overscan=1
 # Raspberry Pi 5 and 500
 [pi5]
 kernel_address=0x80000
+usb_max_current_enable=1
 # Start without checking for a device tree that Linux would need
 os_check=0
 # Leave PCI Express and the RP1 as the firmware has set them up, and switch on
