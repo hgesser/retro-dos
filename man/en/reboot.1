@@ -1,0 +1,69 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd January 1, 2027
+.Dt REBOOT 1
+.Os Retro-DOS
+.Sh NAME
+.Nm reboot
+.Nd start the computer again, maybe with another system
+.Sh SYNOPSIS
+.Nm
+.Op Fl f
+.Op Ar partition
+.Op Cm tryboot
+.Sh DESCRIPTION
+.Nm
+starts the Raspberry Pi again, as if you switched it off and on.
+Everything that is only on drive A: is lost.
+.Pp
+If there are several systems on the SD card or the USB stick, you can choose another one.
+This choice only counts for the next start.
+After that the usual system starts again.
+.Pp
+Before restarting,
+.Nm
+checks whether the files for it exist.
+If a server of
+.Xr service 1
+is running, it asks it to end and waits for up to five seconds.
+.Sh OPTIONS
+.Bl -tag -width "partition"
+.It Ar partition
+Start from the partition with this number, 1 to 62.
+It needs a FAT file system and its own
+.Pa config.txt .
+.Xr df 1
+shows the numbers.
+0 is the same as no number.
+.It Cm tryboot
+The firmware reads
+.Pa tryboot.txt
+instead of
+.Pa config.txt .
+.It Fl f
+Restart without checking or waiting for anything.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "0" -compact
+.It 1
+The restart was not possible.
+.It 2
+An option is wrong.
+.El
+.Sh EXAMPLES
+.Dl reboot
+.Dl reboot 2
+.Dl reboot tryboot
+.Sh LIMITATIONS
+The number does not choose between the SD card and a USB stick.
+The firmware takes the first medium in its own order, which is in the setting
+.Ev BOOT_ORDER
+of its EEPROM.
+.Pp
+.Nm
+only sees partitions with FAT32.
+For others use
+.Fl f .
+.Sh SEE ALSO
+.Xr df 1 ,
+.Xr service 1

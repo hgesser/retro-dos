@@ -13,6 +13,7 @@
 #include "log.h"
 #include "memory.h"
 #include "net.h"
+#include "reboot.h"
 #include "service.h"
 #include "share.h"
 #include "system.h"
@@ -595,6 +596,9 @@ void bdos(struct frame *f)
             break;
         case 0x128:         // which service am I? Returns its port, 0 = none
             f->x[0] = (uint64_t)service_port();
+            break;
+        case 0x130:         // restart: x0 = partition, x1 = flags, see reboot.h
+            f->x[0] = (uint64_t)system_restart(f->x[0], f->x[1]);
             break;
         case 0x129:         // what does the screen show? x0 = pointer
             share_look((struct session_screen *)f->x[0]);

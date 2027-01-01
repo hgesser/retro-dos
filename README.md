@@ -123,6 +123,7 @@ page for every program and command, also [here on GitHub](docs/man/en/README.md)
 | `pifetch` | the most important facts about the computer next to a logo: model, processor, memory, network, drives |
 | `lspci`, `lsusb` | devices on the PCI bus and on USB |
 | `dmesg` | messages of the kernel, for example from booting: `dmesg \| less`, only problems with `dmesg -l warn,crit` |
+| `reboot` | restarts the computer, `reboot 2` once from another partition, for example with Linux, `reboot tryboot` once with `tryboot.txt` instead of `config.txt` |
 | `ipconfig` | network adapter with addresses and connection |
 | `iwlist` | WLANs nearby with channel, signal and encryption |
 | `wpa_cli` | `wpa_cli reconfigure` reads the names and passwords of WLANs again and connects |

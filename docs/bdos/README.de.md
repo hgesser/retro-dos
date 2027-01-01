@@ -8,7 +8,7 @@ Alle Funktionsnummern von Retro-DOS, MS-DOS 6.22 (`int 21h`) und CP/M (`CALL 5`)
 die ersten Nummern von CP/M übernommen, und Retro-DOS benutzt die von MS-DOS. Unsere eigenen
 Funktionen beginnen bei 0x100.
 
-X = enthalten, – = nicht enthalten. Retro-DOS hat 87 Funktionen, MS-DOS 103 und CP/M 74.
+X = enthalten, – = nicht enthalten. Retro-DOS hat 88 Funktionen, MS-DOS 103 und CP/M 74.
 
 - **Retro-DOS** meint den Kernel (`kernel/bdos.c`). Programme für MS-DOS laufen im Emulator
   [`x86`](../../tools/x86/README.md), der viele weitere Funktionen von MS-DOS anbietet.
@@ -232,6 +232,7 @@ In der letzten Spalte der Tabelle steht nur, was darüber hinausgeht.
 | 0x12D | WLAN Scan | X | – | – | Nach WLANs in der Nähe suchen |  |
 | 0x12E | Get WLAN State | X | – | – | Zustand der WLAN-Verbindung |  |
 | 0x12F | WLAN Reconfigure | X | – | – | `wpa_supplicant.conf` neu lesen und verbinden |  |
+| 0x130 | Restart | X | – | – | Den Rechner neu starten, auf Wunsch von einer anderen Partition oder einmalig mit `tryboot.txt` |  |
 | 0x7143 | Set File Attributes | X | – | – | Attribute einer Datei setzen. Die Nummer stammt aus Windows 95, dort fragt 7143h Attribute von Dateien mit langen Namen ab und setzt sie | Nicht in MS-DOS 6.22, dort erledigt das 0x43 mit Unterfunktion 01h. Ohne die Unterfunktionen von Windows 95 |
 
 ## Quellen

@@ -1,0 +1,13 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{reboot}{restarting, maybe with another system}
+\code{reboot} starts the Raspberry Pi again, for example after a change to \file{autoexec.bat}. Whatever is only on drive A: is lost.
+
+One card or stick can hold several systems, each on its own FAT32 partition with its own \file{config.txt}. If there is a Linux on partition 2,
+for example, this starts it:
+\begin{screen}
+A:\>¦i‹reboot 2›
+\end{screen}
+The choice only counts for this one start, after that it is the turn of \RD{} again. \prog{df} shows the numbers of the partitions. With
+\cmd{reboot tryboot} the partition stays the same, but \file{tryboot.txt} is used once instead of \file{config.txt}.
+\reference{reboot}

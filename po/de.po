@@ -1331,6 +1331,41 @@ msgstr "%u gesendet, %u beantwortet\n"
 msgid "Shortest %u.%02u ms, longest %u.%02u ms, average %u.%02u ms\n"
 msgstr "Kürzeste Zeit %u,%02u ms, längste %u,%02u ms, Mittel %u,%02u ms\n"
 
+#: tools/reboot/reboot.c
+#, c-format
+msgid "reboot: %s does not end. \"reboot -f\" does not wait for it\n"
+msgstr "reboot: %s beendet sich nicht. \"reboot -f\" wartet nicht darauf\n"
+
+#: tools/reboot/reboot.c
+#, c-format
+msgid "Usage: reboot [-f] [partition] [tryboot]\n"
+msgstr "Aufruf: reboot [-f] [Partition] [tryboot]\n"
+
+#: tools/reboot/reboot.c
+#, c-format
+msgid "reboot: there is no partition %u with a config.txt\n"
+msgstr "reboot: es gibt keine Partition %u mit einer config.txt\n"
+
+#: tools/reboot/reboot.c
+#, c-format
+msgid "reboot: there is no tryboot.txt\n"
+msgstr "reboot: es gibt keine tryboot.txt\n"
+
+#: tools/reboot/reboot.c
+#, c-format
+msgid "Restarting ...\n"
+msgstr "Neustart ...\n"
+
+#: tools/reboot/reboot.c
+#, c-format
+msgid "reboot: the firmware does not know tryboot\n"
+msgstr "reboot: die Firmware kennt tryboot nicht\n"
+
+#: tools/reboot/reboot.c
+#, c-format
+msgid "reboot: the restart does not work\n"
+msgstr "reboot: der Neustart klappt nicht\n"
+
 #: tools/scp/main.c
 #, c-format
 msgid "scp: the command is too long\n"

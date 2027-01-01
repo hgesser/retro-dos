@@ -180,8 +180,8 @@ A:\>¦i‹copy autoexec.bat c:\›
 A:\>¦i‹edit c:\autoexec.bat›
 \end{screen}
 It already contains the lines for the language and the keyboard, but with \code{rem} in front, which switches them off. Remove it in front
-of \code{keyb gr} and replace \code{gr} by your layout. For German messages, do the same with \code{set LANG=de}. Save, then switch the
-Pi off and on again. If you start from a USB stick, use the letter that it gets instead of C:, usually D:. \cmd{dmesg -f system} shows
+of \code{keyb gr} and replace \code{gr} by your layout. For German messages, do the same with \code{set LANG=de}. Save, then restart
+with \prog{reboot}. If you start from a USB stick, use the letter that it gets instead of C:, usually D:. \cmd{dmesg -f system} shows
 which file was used at startup.
 \begin{tip}
 Section~\ref{sec:startbat} shows what else belongs in this file.

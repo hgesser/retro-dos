@@ -55,6 +55,7 @@
 | [`ping`](ping.md) | test whether a device answers |
 | [`prompt`](prompt.md) | change the text in front of the cursor |
 | [`rd`, `rmdir`](rd.md) | delete an empty directory |
+| [`reboot`](reboot.md) | start the computer again, maybe with another system |
 | [`rem`](rem.md) | remark in a batch file |
 | [`ren`, `rename`](ren.md) | rename files and directories |
 | [`scp`](scp.md) | copy files from and to another computer, encrypted |

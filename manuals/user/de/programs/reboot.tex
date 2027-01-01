@@ -1,0 +1,15 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{reboot}{neu starten, auch mit einem anderen System}
+\code{reboot} startet den Raspberry Pi neu, zum Beispiel nach einer Änderung an \file{autoexec.bat}. Was nur auf
+Laufwerk A: liegt, geht dabei verloren.
+
+Auf einer Karte oder einem Stick können mehrere Systeme sein, jedes auf einer eigenen FAT32-Partition mit eigener
+\file{config.txt}. Liegt auf Partition 2 zum Beispiel ein Linux, startet es so:
+\begin{screen}
+A:\>¦i‹reboot 2›
+\end{screen}
+Die Wahl gilt nur für diesen einen Start, danach ist wieder \RD{} an der Reihe. Die Nummern der Partitionen
+zeigt \prog{df}. Mit \cmd{reboot tryboot} bleibt es bei derselben Partition, aber statt \file{config.txt} gilt
+einmalig \file{tryboot.txt}.
+\reference{reboot}

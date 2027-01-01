@@ -129,6 +129,7 @@ Zu jedem Programm und Befehl gibt es eine Seite, auch
 | `pifetch` | die wichtigsten Daten des Computers neben einem Logo: Modell, Prozessor, Speicher, Netzwerk, Laufwerke |
 | `lspci`, `lsusb` | Geräte am PCI-Bus und am USB |
 | `dmesg` | Meldungen des Kernels, zum Beispiel vom Start: `dmesg \| less`, nur Probleme mit `dmesg -l warn,crit` |
+| `reboot` | startet den Computer neu, `reboot 2` einmalig von einer anderen Partition, zum Beispiel mit Linux, `reboot tryboot` einmalig mit `tryboot.txt` statt `config.txt` |
 | `ipconfig` | Netzwerkadapter mit Adressen und Verbindung |
 | `iwlist` | WLANs in der Umgebung mit Kanal, Signal und Verschlüsselung |
 | `wpa_cli` | `wpa_cli reconfigure` liest Namen und Passwörter von WLANs neu ein und verbindet |

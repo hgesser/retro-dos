@@ -55,6 +55,7 @@
 | [`ping`](ping.md) | prüfen, ob ein Gerät antwortet |
 | [`prompt`](prompt.md) | den Text vor dem Cursor ändern |
 | [`rd`, `rmdir`](rd.md) | ein leeres Verzeichnis löschen |
+| [`reboot`](reboot.md) | den Computer neu starten, auch mit einem anderen System |
 | [`rem`](rem.md) | Bemerkung in einer Batch-Datei |
 | [`ren`, `rename`](ren.md) | Dateien und Verzeichnisse umbenennen |
 | [`scp`](scp.md) | Dateien von und zu anderen Rechnern kopieren |
