@@ -47,6 +47,10 @@ ist Grafik mit 320 x 200 Punkten in 4 Farben,
 mit 640 x 200 in 2 Farben.
 .Nm
 ist immer englisch.
+.Pp
+Geht die Ausgabe in eine Datei oder eine Pipe, gibt es keinen BASIC-Bildschirm.
+.Nm
+schreibt dann nur den Text, ohne Farben, und endet mit dem Programm.
 .Sh OPTIONEN
 .Bl -tag -width "--lpt datei"
 .It Fl f
@@ -77,6 +81,7 @@ Beispiele: Grafik, Kurven und ein Ratespiel.
 .El
 .Sh BEISPIELE
 .Dl gwbasic a:\edos\egrafik
+.Dl gwbasic liste > liste.txt
 .Pp
 Ein kleines Programm:
 .Pp

@@ -63,6 +63,10 @@ with 640 x 200 in 2 colors.
 **gwbasic**
 is always in English.
 
+If the output goes to a file or a pipe, there is no BASIC screen.
+**gwbasic**
+then only writes the text, without colors, and quits at the end of the program.
+
 # OPTIONS
 
 **-f**
@@ -105,6 +109,8 @@ Ctrl-C
 # EXAMPLES
 
 	gwbasic a:\dos\grafik
+
+	gwbasic list > list.txt
 
 A small program:
 
