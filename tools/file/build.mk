@@ -7,6 +7,11 @@
 libs/magic/file.o: CFLAGS += -Dmain=file_main -DHAVE_WCHAR_H \
     -DHAVE_WCTYPE_H -DHAVE_MBRTOWC -DHAVE_WCWIDTH
 
+# Unlike the one in libc, this getopt() also finds options after the file names. Its messages
+# need our err.h
+tools/file/file.elf: libs/magic/getopt_long.o
+libs/magic/getopt_long.o: CFLAGS += -DHAVE_ERR_H
+
 # The rules for recognizing files are compiled on the Mac into a file that can
 # be read quickly. This is done by file itself, built for the Mac. What the C
 # library already has there is left out

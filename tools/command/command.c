@@ -392,8 +392,12 @@ static void cd(const char *args)
         out_line(error == -2 ? _("Invalid drive") : _("Invalid directory"));
 }
 
+static uint64_t result = 0;     // of the last program, or 1 after an error of our own commands.
+                                // Only for "command /c"
+
 static void out_error(int64_t error)
 {
+    result = 1;
     const char *text;
     switch (error) {
         case ERR_DRIVE:     text = _("Invalid drive");                      break;
@@ -1510,7 +1514,10 @@ static int execute(const char *line)
     } else if (drive_name(cmd)) {
         if (bdos_call(0x0E, drive_name(cmd) - 1) != 0)
             out_line(_("Invalid drive"));
-    } else if (run(cmd, args) != 0) {
+    } else if (run(cmd, args) == 0) {
+        result = bdos_call(0x4D, 0);
+    } else {
+        result = 127;                   // as in Unix
         out(_("Unknown command: "));
         out(cmd);
         out("\r\n");
@@ -1738,13 +1745,13 @@ uint64_t dos_main(const char *args, const char *own_env)
         const char *line = args + 2;
         while (*line == ' ') line++;
         expand(text, line);
-        if (run_line(text)) return 0;
+        if (run_line(text)) return result;
     }
 
     for (;;) {
         const char *line = text;
 
-        if (once && batch_count == 0) return bdos_call(0x4D, 0);
+        if (once && batch_count == 0) return result;
         if (break_pressed()) {
             bdos_call(0x33, BREAK_CLEAR);
             if (batch_count > 0

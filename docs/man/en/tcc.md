@@ -138,6 +138,10 @@ The messages are always English.
 > (graphics and mouse) and
 > *makelib.bat*
 > (a library).
+> The
+> *makefile*
+> builds them with
+> [make](make.md).
 
 # EXIT STATUS
 
@@ -186,6 +190,7 @@ In the program they become those of CP437.
 # SEE ALSO
 
 [devel](devel.md),
-[edit](edit.md)
+[edit](edit.md),
+[make](make.md)
 
 Retro-DOS - January 1, 2027

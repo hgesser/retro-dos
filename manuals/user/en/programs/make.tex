@@ -1,0 +1,26 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{make}{building programs from several files}
+If a program consists of several files, \code{make} remembers what has to be done. The instructions are in the file \file{makefile},
+and the examples contain one:
+\begin{screen}
+C:\local\src>¦i‹copy a:\dos\devel\examples\*.*›
+C:\local\src>¦i‹make calc.com›
+tcc  -c calc.c -o calc.o
+tcc  -c parser.c -o parser.o
+tcc  calc.o parser.o -o calc.com -lm
+\end{screen}
+If you then only change \file{calc.c}, \code{make} only compiles this file again:
+\begin{screen}
+C:\local\src>¦i‹edit calc.c›
+C:\local\src>¦i‹make calc.com›
+tcc  -c calc.c -o calc.o
+tcc  calc.o parser.o -o calc.com -lm
+\end{screen}
+\cmd{make} alone builds all programs in the \file{makefile}, \cmd{make clean} deletes what was created. For a program from a single
+file a \file{makefile} with one line is enough, for example \code{all: hello.com}.
+\begin{tip}
+\code{make} compares the times of the files, so the clock has to be right. Without a network set it with \cmd{date} and \cmd{time}
+after switching on.
+\end{tip}
+\reference{make}

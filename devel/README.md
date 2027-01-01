@@ -6,8 +6,9 @@ the Mac. On the Pi it is in `a:\dos\devel`, the program is in [`libs/tinycc`](..
 | What | Purpose |
 |---|---|
 | `devel.bat` | prepares a drive: directories, `HOME`, `CPATH`, `LIBRARY_PATH` and `PATH`, see `man devel` |
-| `examples` | small programs and a library |
-| `disk` | generated, becomes `\dos\devel`: `tcc.com`, headers, libraries, examples |
+| `examples` | small programs, a library and a `makefile` for all of them |
+| `tinycc` | `makefile` with which TCC compiles itself |
+| `disk` | generated, becomes `\dos\devel`: `tcc.com`, `make.com`, headers, libraries, examples |
 | `unix` | `screen.h` and `keyboard.h` for macOS and Linux |
 | `mac/tcc` | generated: the same compiler for the Mac, creates programs for Retro-DOS |
 | `mac/cc` | generated: creates programs for the Mac, with the headers from `unix` |
@@ -19,6 +20,7 @@ the Mac. On the Pi it is in `a:\dos\devel`, the program is in [`libs/tinycc`](..
     copy a:\dos\devel\examples\*.*
     tcc hello.c
     hello
+    make
 
 ## On the Mac
 
@@ -30,6 +32,34 @@ compiles with one compiles with the other. The programs are the same, too, excep
 digits of constants of the type `long double` on a Mac with an Intel processor.
 
 Programs in `tools/` are still compiled by GCC, they are smaller and faster.
+
+## make
+
+`make` is [pdpmake](../tools/make/README.md). `examples/makefile` also works with the `make` of
+the Mac. This is what makes that possible:
+
+- Programs are called `prog$(EXE)`. `EXE` is `.com` on Retro-DOS and empty elsewhere.
+- `CC` and `AR` are `tcc` and `tcc -ar` here. Makefiles use the macros instead of names.
+- `rm`, `cp`, `mv` and `mkdir -p` work on Retro-DOS, too, but only inside a makefile.
+- Write paths with `/`.
+
+Functions of GNU make such as `$(wildcard ...)`, `$(shell ...)` and rules with `%` are missing.
+Instead of these there are `name != command` and rules such as `.c.o:`.
+
+For programs with `screen.h` the Mac needs the right compiler, in a copy of `examples`:
+
+    make CC=~/retro-dos/devel/mac/cc
+
+## The compiler compiles itself
+
+    make tcc-source         on the Mac, creates devel/tinycc/source
+
+Copy this directory to a drive of the Pi, for example to `d:\local\src\tcc`. There:
+
+    make                    creates new\tcc.com and new\lib\libtcc1.a
+    make again              the new compiler compiles itself, again\tcc.com is the same file
+
+On the Mac the result is the same, too: `make CC=.../devel/mac/tcc AR=".../devel/mac/tcc -ar"`.
 
 ## One source for several systems
 
@@ -76,4 +106,4 @@ no sign on Retro-DOS, and `clock()` counts the time that has passed.
 ## Libraries
 
 Only static ones: a library becomes part of the program. `examples/makelib.bat` shows all
-steps.
+steps, and `examples/makefile` does the same with `make`.

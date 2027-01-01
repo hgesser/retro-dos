@@ -32,9 +32,10 @@ DEVEL_LIBS    = tools/crt0.o libc/libc.a $(TCC)/libtcc1.a
 # memcpy() and others are used by the kernel, too, and so not in libc.a
 DEVEL_MORE    = kernel/lib.o kernel/cp437.o
 DEVEL_OTHER   = $(wildcard devel/*.bat)
-DEVEL_SAMPLES = $(wildcard devel/examples/*)
-DEVEL_TOOLS   = tools/tcc/tcc.com
+DEVEL_SAMPLES = $(wildcard devel/examples/*.[ch] devel/examples/*.bat) devel/examples/makefile
+DEVEL_TOOLS   = tools/tcc/tcc.com tools/make/make.com
 
+# libm.a is empty: its functions are in libc.a, but makefiles from elsewhere have -lm
 $(DEVEL_DIR)/done: $(DEVEL_HEADERS) $(DEVEL_SYS) $(DEVEL_LIBS) $(DEVEL_OTHER) $(DEVEL_SAMPLES) \
                    $(DEVEL_TOOLS) $(DEVEL_MORE) tools/tcc/build.mk
 	rm -rf $(DEVEL_DIR)
@@ -43,7 +44,9 @@ $(DEVEL_DIR)/done: $(DEVEL_HEADERS) $(DEVEL_SYS) $(DEVEL_LIBS) $(DEVEL_OTHER) $(
 	cp $(DEVEL_SYS) $(DEVEL_DIR)/include/sys/
 	cp $(DEVEL_LIBS) $(DEVEL_DIR)/lib/
 	$(AR) rsD $(DEVEL_DIR)/lib/libc.a $(DEVEL_MORE)
-	aarch64-elf-strip -D --strip-debug $(DEVEL_DIR)/lib/*
+	$(AR) rcs $(DEVEL_DIR)/lib/libm.a
+	aarch64-elf-strip -D --strip-debug $(DEVEL_DIR)/lib/crt0.o $(DEVEL_DIR)/lib/libc.a \
+	    $(DEVEL_DIR)/lib/libtcc1.a
 	$(if $(DEVEL_SAMPLES),cp $(DEVEL_SAMPLES) $(DEVEL_DIR)/examples/)
 	cp $(DEVEL_TOOLS) $(DEVEL_OTHER) $(DEVEL_DIR)/
 	touch $@
@@ -53,7 +56,20 @@ all: $(DEVEL_DIR)/done $(MAC_TCC)
 # They go to \dos\devel instead of \dos
 TOOL_FILES := $(filter-out $(DEVEL_TOOLS),$(TOOL_FILES))
 
-CLEAN_FILES += $(TCC1_OBJS) $(TCC1_OBJS:.o=.d) $(TCC)/libtcc1.a $(MAC_TCC)
+CLEAN_FILES += $(SELF_DIR)/*.* $(SELF_DIR)/lib/*.* $(TCC1_OBJS) $(TCC1_OBJS:.o=.d) $(TCC)/libtcc1.a $(MAC_TCC)
+
+# ---- The source of the compiler, for Retro-DOS ----
+
+# "make tcc-source" creates devel/tinycc/source. Copied to a drive of the Pi, TCC can compile
+# itself there, see devel/README.md
+SELF_DIR = devel/tinycc/source
+tcc-source: tools/tcc/build.mk
+	rm -rf $(SELF_DIR)
+	mkdir -p $(SELF_DIR)/lib
+	cp $(TCC)/*.[ch] $(TCC)/*.def $(TCC)/COPYING $(TCC)/README $(TCC)/VERSION \
+	    tools/tcc/main.c devel/tinycc/makefile $(SELF_DIR)/
+	cp $(TCC)/lib/*.[cS] $(SELF_DIR)/lib/
+.PHONY: tcc-source
 
 # ---- The same sources as programs for the Mac ----
 

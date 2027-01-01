@@ -144,6 +144,7 @@ page for every program and command, also [here on GitHub](docs/man/en/README.md)
 | `find`, `more`, `sort` | search text, show it page by page, sort it |
 | `touch` | set the time of a file |
 | `tcc` | compiles C programs directly on the Pi, `devel d:` prepares a drive for that, see [below](#for-your-own-programs) |
+| `make` | builds programs from several files, and only what has changed, see [below](#for-your-own-programs) |
 | `x86` | runs programs for MS-DOS, see below |
 | `hello`, `ctest` | example and test of the C library |
 
@@ -171,7 +172,9 @@ Programs in C can be made directly on the Pi, with the compiler TCC in `a:\dos\d
     copy a:\dos\devel\examples\*.*
     tcc hello.c
 
-Among the examples are also a Snake and a drawing program for the mouse.
+Among the examples are also a Snake and a drawing program for the mouse. `make` builds all of
+them except the drawing program, and after a change only what is necessary. The same `makefile`
+works on the Mac. TCC can even compile itself on the Pi.
 
 The same compiler also runs on the Mac (`devel/mac/tcc`), and `devel/mac/cc` turns the same
 sources into programs for the Mac, even with colors and keys. [`devel`](devel/README.md) tells
@@ -461,6 +464,7 @@ four USB buses, because the RP1 has two controllers.
 | Encryption: Mbed TLS 4.1.2 with TF-PSA-Crypto by its contributors | [Mbed-TLS/mbedtls](https://github.com/Mbed-TLS/mbedtls) | GPL 2 or later, or Apache 2.0 | [`libs/mbedtls`](libs/README.md) |
 | Certificates of the authorities that Mozilla trusts | [curl.se](https://curl.se/docs/caextract.html) | MPL 2.0 | [`etc/ssl`](etc/ssl/cert.pem) |
 | C compiler: TinyCC 0.9.28rc by Fabrice Bellard and others | [repo.or.cz/tinycc](https://repo.or.cz/tinycc.git), [TinyCC/tinycc](https://github.com/TinyCC/tinycc) | LGPL 2 or later | [`libs/tinycc`](libs/README.md#tinycc) |
+| `make`: pdpmake 2.0.4 by Ron Yorston | [rmyorston/pdpmake](https://github.com/rmyorston/pdpmake) | public domain | [`tools/make`](tools/make/README.md) |
 | Regular expressions: TRE by Ville Laurikari, from musl 1.1.21 | [musl.libc.org](https://musl.libc.org) | 2-clause BSD and MIT | [`libc/regex`](libc/regex/README.md) |
 | SSH: Dropbear 2026.95 by Matt Johnston and others, with LibTomCrypt and LibTomMath by Tom St Denis and others | [matt.ucc.asn.au/dropbear](https://matt.ucc.asn.au/dropbear/dropbear.html) | MIT and similar, public domain | [`libs/dropbear`](libs/README.md) |
 | Web browser: NetSurf 3.13 by the NetSurf developers | [netsurf-browser.org](https://www.netsurf-browser.org/) | GPL 2 only, its libraries MIT | [`libs/netsurf`](libs/README.md) |
@@ -526,7 +530,7 @@ version, see [`LICENSE`](LICENSE). It comes without any warranty.
 
 This covers everything in this repository except the parts taken from others.
 They keep the licenses from the table above. In their directories (`tools/edit`,
-`tools/gwbasic`, `tools/nc`, `tools/netcat`, `tools/httpserv`, `tools/ircjr`,
+`tools/gwbasic`, `tools/make`, `tools/nc`, `tools/netcat`, `tools/httpserv`, `tools/ircjr`,
 `libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic`, `libs/png`, `libs/jpeg`, `libs/webp`, `libs/freetype`, `libs/tinycc`, `libs/dropbear` and the libraries in `libs/netsurf`) our changes and additions are under the
 license of the directory as well. The fonts, the lists in `ids` and the
 certificates in `etc/ssl` also keep their own licenses. `libs/mtcp` is ours, but

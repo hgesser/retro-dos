@@ -1,0 +1,26 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{make}{Programme aus mehreren Dateien bauen}
+Besteht ein Programm aus mehreren Dateien, merkt sich \code{make}, was zu tun ist. Die Anleitung steht in der Datei \file{makefile},
+und die Beispiele bringen eine mit:
+\begin{screen}
+C:\local\src>¦i‹copy a:\dos\devel\examples\*.*›
+C:\local\src>¦i‹make calc.com›
+tcc  -c calc.c -o calc.o
+tcc  -c parser.c -o parser.o
+tcc  calc.o parser.o -o calc.com -lm
+\end{screen}
+Änderst du danach nur \file{calc.c}, übersetzt \code{make} auch nur diese Datei neu:
+\begin{screen}
+C:\local\src>¦i‹edit calc.c›
+C:\local\src>¦i‹make calc.com›
+tcc  -c calc.c -o calc.o
+tcc  calc.o parser.o -o calc.com -lm
+\end{screen}
+\cmd{make} allein baut alle Programme aus dem \file{makefile}, \cmd{make clean} löscht wieder, was dabei entstanden ist. Für ein
+Programm aus einer einzigen Datei reicht ein \file{makefile} mit einer Zeile, zum Beispiel \code{all: hello.com}.
+\begin{tip}
+\code{make} vergleicht die Zeiten der Dateien. Dafür muss die Uhr stimmen. Ohne Netzwerk stellst du sie nach dem Einschalten mit
+\cmd{date} und \cmd{time}.
+\end{tip}
+\reference{make}

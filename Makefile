@@ -140,8 +140,12 @@ libs/mbedtls/mbedtls.a: $(MBEDTLS_OBJS)
 libs/pack/%.o tools/%.o: CFLAGS += -Ilibs/pack -Ilibs/zlib -Ilibs/bzip2 \
                                    -Ilibs/xz/api -Ilibs/mtcp
 
+# Otherwise every program would get this getopt() instead of the one from libc. Only file
+# uses it, see tools/file/build.mk
+NOT_IN_LIBS = libs/magic/getopt_long.o
+
 define LIB_RULE
-$(1): $(patsubst %.c,%.o,$(wildcard $(dir $(1))*.c $(dir $(1))*/*.c)) \
+$(1): $(filter-out $(NOT_IN_LIBS),$(patsubst %.c,%.o,$(wildcard $(dir $(1))*.c $(dir $(1))*/*.c))) \
       $(patsubst %.cpp,%.o,$(wildcard $(dir $(1))*.cpp))
 	rm -f $$@
 	$(AR) rcs $$@ $$^
@@ -163,7 +167,7 @@ tools/$(1)/$(1).elf: $(patsubst %.c,%.o,$(wildcard tools/$(1)/*.c)) \
                      $(patsubst %.cpp,%.o,$(wildcard tools/$(1)/*.cpp)) \
                      tools/crt0.o $(LIBS) libc/libc.a tools/tools.a tools/program.ld
 	$(LD) -pie --no-dynamic-linker -T tools/program.ld $$(LINK_FLAGS) \
-	    --start-group $$(filter %.o %.a,$$^) --end-group -o $$@
+	    --start-group $$(filter %.o,$$^) $$(filter %.a,$$^) --end-group -o $$@
 
 tools/$(1)/$(1).com: tools/$(1)/$(1).elf
 	$(OBJCOPY) -O binary $$< $$@
@@ -201,7 +205,7 @@ po/%.mo: po/%.po
 # that the new ones still have to be translated there
 PO_SOURCES = $(wildcard libc/*.c libs/pack/*.c libs/netsurf/retrodos/*.c \
                         libs/dropbear/retrodos/*.c tools/*.c) \
-             $(filter-out tools/edit/% tools/gwbasic/% tools/nc/% tools/netcat/% \
+             $(filter-out tools/edit/% tools/gwbasic/% tools/make/% tools/nc/% tools/netcat/% \
                           tools/httpserv/% tools/ircjr/% tools/netsurf/%,$(TOOL_SOURCES))
 po:
 	xgettext --from-code=UTF-8 --language=C --keyword --keyword=_ --keyword=N_ \

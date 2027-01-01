@@ -10,7 +10,6 @@
 #include <string.h>
 #include "internal.h"
 
-#define MAX_ARGS   64
 #define MAX_EXIT   32
 
 int main(int argc, char **argv);
@@ -27,10 +26,10 @@ static int exit_count = 0;
 
 // Split the line into words, "..." keeps spaces together. Every program expands
 // wildcards such as *.txt itself, as in DOS
-static int split(char *s, char **argv)
+static int split(char *s, char **argv, int most)
 {
     int argc = 1;                   // argv[0] is the program path
-    while (argc < MAX_ARGS) {
+    while (argc < most) {
         while (*s == ' ' || *s == '\t') s++;
         if (*s == 0) break;
         char *dst = s;
@@ -60,16 +59,17 @@ char **__argv;                      // known to many DOS programs
 
 uint64_t dos_main(const char *args, const char *env)
 {
-    static char *argv[MAX_ARGS + 1];
-    static char line[512];
-
     // The environment is above the stack, the free memory below it
     __heap_init(__bss_end, (char *)env - _stklen);
     __clock_init();
-    strncpy(line, args ? args : "", sizeof line - 1);
+    size_t length = args ? strlen(args) : 0, most = length / 2 + 2;
+    char  *line = malloc(length + 1);
+    char **argv = malloc((most + 1) * sizeof *argv);
+    if (!line || !argv) _exit(ENOMEM);
+    memcpy(line, args ? args : "", length + 1);
     argv[0] = program_path(env);
     __argv = argv;
-    __argc = split(line, argv);
+    __argc = split(line, argv, most);
     for (void (**f)(void) = __init_start; f < __init_end; f++) (*f)();
     exit(main(__argc, __argv));
 }

@@ -8,6 +8,7 @@
 #include <dir.h>
 #include <errno.h>
 #include <getopt.h>
+#include <glob.h>
 #include <io.h>
 #include <libgen.h>
 #include <math.h>
@@ -340,6 +341,20 @@ static void test_more(void)
     free(line);
     fclose(f);
     remove("ctest.tmp");
+    f = popen("echo popen works", "r");
+    CHECK(f && fgets(s, sizeof s, f) && !strcmp(s, "popen works\n") && pclose(f) == 0);
+    f = popen("sort > ctest.tmp", "w");
+    CHECK(f && fputs("b\na\n", f) >= 0 && pclose(f) == 0);
+    f = fopen("ctest.tmp", "r");
+    CHECK(f && fgetc(f) == 'a' && fclose(f) == 0);
+    fclose(fopen("ctest1.tmp", "w"));
+    glob_t g;
+    CHECK(glob("ctest*.tm?", 0, 0, &g) == 0 && g.gl_pathc == 2
+          && !strcmp(g.gl_pathv[1], "ctest1.tmp"));
+    globfree(&g);
+    CHECK(glob("ctest*.nix", 0, 0, &g) == GLOB_NOMATCH);
+    remove("ctest.tmp");
+    remove("ctest1.tmp");
     CHECK(sscanf("-7x", "%d%c", &a, s) == 2 && a == -7 && *s == 'x');
     CHECK(sscanf("1ex", "%lf%s", &x, s) == 2 && x == 1 && !strcmp(s, "ex"));
 }

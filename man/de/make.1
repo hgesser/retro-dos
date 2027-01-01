@@ -1,0 +1,166 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd January 1, 2027
+.Dt MAKE 1
+.Os Retro-DOS
+.Sh NAME
+.Nm make
+.Nd Programme aus mehreren Dateien bauen
+.Sh ÜBERSICHT
+.Nm
+.Op Fl eiknpqrstS
+.Op Fl C Ar verzeichnis
+.Op Fl f Ar datei
+.Op Ar makro Ns = Ns Ar wert
+.Op Ar ziel ...
+.Sh BESCHREIBUNG
+.Nm
+liest in der Datei
+.Pa makefile ,
+woraus ein Programm besteht.
+Es vergleicht die Zeiten der Dateien und baut nur neu, was älter ist als seine Quellen.
+Ohne
+.Ar ziel
+baut es das erste in der Datei.
+.Pp
+Eine Regel nennt das Ziel, einen Doppelpunkt und die Dateien, die es braucht.
+Darunter stehen die Befehle, jede Zeile beginnt mit einem Tabulator:
+.Dl calc.com: calc.o parser.o
+.Dl \& \& \& \& tcc calc.o parser.o -o calc.com
+.Pp
+Wie aus
+.Pa name.c
+die Dateien
+.Pa name.o
+und
+.Pa name.com
+entstehen, weiß
+.Nm
+schon.
+Schlägt ein Befehl fehl, hört
+.Nm
+auf.
+.Pp
+Das gilt auch für Strg-C.
+Das Ziel, das noch nicht fertig war, wird dabei gelöscht.
+.Sh OPTIONEN
+.Bl -tag -width "-C verzeichnis"
+.It Fl C Ar verzeichnis
+Zuerst in dieses Verzeichnis wechseln.
+.It Fl f Ar datei
+Diese Datei statt
+.Pa makefile
+lesen.
+.It Fl i
+Nach Fehlern weitermachen.
+.It Fl k
+Nach einem Fehler noch bauen, was nicht davon abhängt.
+.It Fl n
+Die Befehle nur zeigen.
+.It Fl p
+Alle Makros und Regeln zeigen, auch die eingebauten.
+.It Fl r
+Die eingebauten Regeln nicht verwenden.
+.It Fl s
+Die Befehle nicht zeigen.
+.It Fl t
+Nichts bauen, nur die Zeit der Ziele auf jetzt setzen.
+.It Fl h
+Alle Optionen zeigen.
+.El
+.Sh MAKROS
+.Ql $(NAME)
+fügt den Wert eines Makros ein.
+Ein
+.Ar makro
+aus der Befehlszeile ersetzt das in der Datei.
+.Bl -tag -width "CFLAGS, LDFLAGS"
+.It Ql CC , AR
+Der Compiler
+.Ql tcc
+und
+.Ql tcc -ar
+für Bibliotheken.
+.It Ql CFLAGS , LDFLAGS
+Optionen für das Übersetzen und für das Erzeugen des Programms, zunächst leer.
+.It Ql LDLIBS
+Bibliotheken, zum Beispiel
+.Ql -lshapes .
+.It Ql EXE
+Die Endung
+.Pa .com .
+Anderswo ist das Makro leer, deshalb ist
+.Ql calc$(EXE)
+auf jedem System richtig.
+.It Ql $@ , $< , $^
+Das Ziel, die erste und alle Dateien, die es braucht.
+.El
+.Sh BEFEHLE
+Vor einem Befehl bedeutet
+.Ql @ ,
+dass er nicht gezeigt wird, und
+.Ql - ,
+dass seine Fehler egal sind.
+.Ql a && b
+führt
+.Ql b
+nur aus, wenn
+.Ql a
+geklappt hat.
+.Pp
+Alle Programme und die Befehle von COMMAND.COM sind möglich.
+Damit Makefiles aus Unix funktionieren, kennt
+.Nm
+selbst
+.Ql rm ,
+.Ql cp ,
+.Ql mv ,
+.Ql mkdir ,
+.Ql cd ,
+.Ql echo
+und
+.Ql true .
+.Ql cd
+gilt nur für seine eigene Zeile.
+.Sh RÜCKGABEWERT
+0, wenn alles geklappt hat, 2 nach einem Fehler, 255 nach Strg-C.
+.Sh BEISPIELE
+.Dl make
+.Dl make calc.com
+.Dl make clean
+.Dl make -n CFLAGS=-Wall
+.Pp
+Das
+.Pa makefile
+der Beispiele zeigt Programme aus einer und aus mehreren Dateien und eine Bibliothek:
+.Dl edit a:\edos\edevel\eexamples\emakefile
+.Sh GRENZEN
+Die Zeiten von Dateien sind auf zwei Sekunden genau.
+Eine Änderung so kurz nach dem Bauen fällt nicht auf.
+.Pp
+Ohne Netzwerk stellst du die Uhr mit
+.Ql date .
+.Nm
+meldet, wenn eine Datei aus der Zukunft ist.
+.Pp
+COMMAND.COM kann nur Zeilen mit bis zu 250 Zeichen ausführen.
+Für Programme ohne
+.Ql < ,
+.Ql >
+und
+.Ql |
+gibt es diese Grenze nicht.
+.Pp
+Funktionen von GNU make wie
+.Ql $(wildcard)
+und Regeln mit
+.Ql %
+fehlen, und
+.Fl j
+hat keine Wirkung.
+.Nm
+kann sich selbst aufrufen, es können aber nur acht Programme gleichzeitig aktiv sein.
+.Sh SIEHE AUCH
+.Xr devel 1 ,
+.Xr tcc 1 ,
+.Xr touch 1

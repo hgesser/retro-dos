@@ -40,6 +40,7 @@
 | [`less`](less.md) | eine Textdatei zeigen, mit Suche |
 | [`lspci`](lspci.md) | die Geräte am PCI-Bus auflisten |
 | [`lsusb`](lsusb.md) | die USB-Geräte auflisten |
+| [`make`](make.md) | Programme aus mehreren Dateien bauen |
 | [`man`](man.md) | die Hilfeseite zu einem Programm zeigen |
 | [`md`, `mkdir`](md.md) | ein Verzeichnis anlegen |
 | [`more`](more.md) | Text seitenweise zeigen |

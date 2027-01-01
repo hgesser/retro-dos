@@ -1,0 +1,164 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd January 1, 2027
+.Dt MAKE 1
+.Os Retro-DOS
+.Sh NAME
+.Nm make
+.Nd build programs from several files
+.Sh SYNOPSIS
+.Nm
+.Op Fl eiknpqrstS
+.Op Fl C Ar directory
+.Op Fl f Ar file
+.Op Ar macro Ns = Ns Ar value
+.Op Ar target ...
+.Sh DESCRIPTION
+.Nm
+reads in the file
+.Pa makefile
+what a program consists of.
+It compares the times of the files and only builds again what is older than its sources.
+Without a
+.Ar target
+it builds the first one in the file.
+.Pp
+A rule has the target, a colon and the files it needs.
+Below are the commands, each line begins with a tab:
+.Dl calc.com: calc.o parser.o
+.Dl \& \& \& \& tcc calc.o parser.o -o calc.com
+.Pp
+How to get from
+.Pa name.c
+to
+.Pa name.o
+or
+.Pa name.com ,
+.Nm
+already knows.
+If a command fails,
+.Nm
+stops.
+.Pp
+Ctrl-C does this, too, and deletes the target that was not finished.
+.Sh OPTIONS
+.Bl -tag -width "-C directory"
+.It Fl C Ar directory
+Change to this directory first.
+.It Fl f Ar file
+Read this file instead of
+.Pa makefile .
+.It Fl i
+Continue after errors.
+.It Fl k
+After an error still build what does not depend on it.
+.It Fl n
+Only show the commands.
+.It Fl p
+Show all macros and rules, also the built-in ones.
+.It Fl r
+Do not use the built-in rules.
+.It Fl s
+Do not show the commands.
+.It Fl t
+Do not build, only set the time of the targets to now.
+.It Fl h
+Show all options.
+.El
+.Sh MACROS
+.Ql $(NAME)
+inserts the value of a macro.
+A
+.Ar macro
+from the command line replaces the one in the file.
+.Bl -tag -width "CFLAGS, LDFLAGS"
+.It Ql CC , AR
+The compiler
+.Ql tcc
+and
+.Ql tcc -ar
+for libraries.
+.It Ql CFLAGS , LDFLAGS
+Options for compiling and for creating the program, empty at first.
+.It Ql LDLIBS
+Libraries, such as
+.Ql -lshapes .
+.It Ql EXE
+The ending
+.Pa .com .
+Elsewhere the macro is empty, so
+.Ql calc$(EXE)
+is right on every system.
+.It Ql $@ , $< , $^
+The target, the first and all files it needs.
+.El
+.Sh COMMANDS
+Before a command,
+.Ql @
+does not show it and
+.Ql -
+ignores its errors.
+.Ql a && b
+runs
+.Ql b
+only if
+.Ql a
+worked.
+.Pp
+All programs and the commands of COMMAND.COM are possible.
+So that makefiles from Unix work,
+.Nm
+itself knows
+.Ql rm ,
+.Ql cp ,
+.Ql mv ,
+.Ql mkdir ,
+.Ql cd ,
+.Ql echo
+and
+.Ql true .
+.Ql cd
+is only valid for its own line.
+.Sh EXIT STATUS
+0 if everything worked, 2 after an error, 255 after Ctrl-C.
+.Sh EXAMPLES
+.Dl make
+.Dl make calc.com
+.Dl make clean
+.Dl make -n CFLAGS=-Wall
+.Pp
+The
+.Pa makefile
+of the examples shows programs from one and from several files and a library:
+.Dl edit a:\edos\edevel\eexamples\emakefile
+.Sh LIMITATIONS
+The times of files have a resolution of two seconds.
+A change that soon after building is not noticed.
+.Pp
+Set the clock with
+.Ql date
+if there is no network.
+.Nm
+tells if a file is from the future.
+.Pp
+COMMAND.COM can only run lines with up to 250 characters.
+For programs without
+.Ql < ,
+.Ql >
+and
+.Ql |
+there is no such limit.
+.Pp
+Functions of GNU make such as
+.Ql $(wildcard)
+and rules with
+.Ql %
+are missing, and
+.Fl j
+has no effect.
+.Nm
+can call itself, but only eight programs can be active at once.
+.Sh SEE ALSO
+.Xr devel 1 ,
+.Xr tcc 1 ,
+.Xr touch 1

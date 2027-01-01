@@ -140,6 +140,10 @@ Die Meldungen sind immer englisch.
 > (Grafik und Maus) und
 > *makelib.bat*
 > (eine Bibliothek).
+> Das
+> *makefile*
+> baut sie mit
+> [make](make.md).
 
 # RÜCKGABEWERT
 
@@ -188,6 +192,7 @@ Im Programm werden daraus die von CP437.
 # SIEHE AUCH
 
 [devel](devel.md),
-[edit](edit.md)
+[edit](edit.md),
+[make](make.md)
 
 Retro-DOS - 1. Januar 2027

@@ -84,6 +84,11 @@ int    vscanf(const char *format, va_list args);
 int    vfscanf(FILE *f, const char *format, va_list args);
 int    vsscanf(const char *s, const char *format, va_list args);
 
+// Read the output of a command ("r") or write its input ("w"), see popen.c. pclose() returns
+// its exit code
+FILE  *popen(const char *command, const char *mode);
+int    pclose(FILE *f);
+
 // Read a line with its end, *line grows with realloc(). -1 = end of the file
 ssize_t getline(char **line, size_t *size, FILE *f);
 ssize_t getdelim(char **line, size_t *size, int end, FILE *f);

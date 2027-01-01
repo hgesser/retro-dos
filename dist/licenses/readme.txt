@@ -55,6 +55,10 @@ C compiler, with changes
   GNU LGPL, version 2 or later: lgpl-2.1.txt
   Source code: directory libs/tinycc at the address above
 
+pdpmake 2.0.4 (devel\make.com), make, with changes
+  by Ron Yorston. https://github.com/rmyorston/pdpmake
+  Public domain
+
 netcat.com, httpserv.com, ircjr.com: from mTCP
   Copyright (C) Michael B. Brutman. https://github.com/mbbrutman/mTCP
   GNU GPL, version 3 or later: gpl-3.0.txt
