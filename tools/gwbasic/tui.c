@@ -45,14 +45,33 @@ static const char *default_fkeys[10] = {
 /* Retro-DOS: rows whose text continues in the next one. ENTER takes the
  * whole logical line under the cursor, as GW-BASIC does. */
 static bool wrapped[TUI_MAX_ROWS];
-static int changed_top = TUI_MAX_ROWS;  /* first row not rendered yet */
+/* These rows are not rendered yet, none if top > bottom */
+static int changed_top = TUI_MAX_ROWS, changed_bottom = -1;
+
+static void row_changed(int row)
+{
+    if (row < changed_top) changed_top = row;
+    if (row > changed_bottom) changed_bottom = row;
+}
+
+/* Retro-DOS: PRINT only writes to the cells. Render what is new, true = there
+ * was something. The HAL calls this before it shows the screen. */
+bool tui_flush(void)
+{
+    int top = changed_top, bottom = changed_bottom;
+    if (!tui.active || top > bottom) return false;
+    changed_top = TUI_MAX_ROWS;
+    changed_bottom = -1;
+    for (int r = top; r <= bottom; r++) tui_refresh_row(r);
+    return true;
+}
 
 static void scroll_up(void)
 {
     int bottom = tui.view_bottom;
+    if (gw_hal->scroll) tui_flush();    /* otherwise only empty rows move up */
     memmove(wrapped, wrapped + 1, bottom * sizeof(wrapped[0]));
     wrapped[bottom] = false;
-    if (changed_top > 0 && changed_top < TUI_MAX_ROWS) changed_top--;
     if (gw_hal->scroll) gw_hal->scroll(bottom, tui.current_attr);
 #ifdef _M_I86
     _fmemmove(&TUI_CELL(0, 0), &TUI_CELL(1, 0),
@@ -69,7 +88,7 @@ static void scroll_up(void)
 
 static void advance_cursor(void)
 {
-    if (tui.cursor_row < changed_top) changed_top = tui.cursor_row;
+    row_changed(tui.cursor_row);
     tui.cursor_col++;
     if (tui.cursor_col >= tui.cols) {
         wrapped[tui.cursor_row] = true;
@@ -102,7 +121,7 @@ void tui_putch(int ch)
     if (ch == '\b') {
         if (tui.cursor_col > 0) {
             tui.cursor_col--;
-            if (tui.cursor_row < changed_top) changed_top = tui.cursor_row;
+            row_changed(tui.cursor_row);
             TUI_CELL(tui.cursor_row, tui.cursor_col).ch = ' ';
             TUI_CELL(tui.cursor_row, tui.cursor_col).attr = tui.current_attr;
         }
@@ -131,10 +150,9 @@ void tui_puts(const char *s)
     while (*s)
         tui_putch((unsigned char)*s++);
     if (gw_hal->scroll)     /* the rest is on the screen already */
-        for (int r = changed_top; r <= tui.cursor_row; r++) tui_refresh_row(r);
+        tui_flush();
     else
         tui_refresh();
-    changed_top = TUI_MAX_ROWS;
     tui_update_cursor();
 }
 

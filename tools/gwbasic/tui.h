@@ -97,6 +97,7 @@ int  tui_get_cursor_col(void);
 
 /* Rendering */
 void tui_refresh(void);
+bool tui_flush(void);
 void tui_refresh_row(int row);
 void tui_update_cursor(void);
 

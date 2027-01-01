@@ -165,6 +165,10 @@ int main(int argc, char **argv)
     portio_reset();
 
     int interactive = isatty(fileno(stdin));
+#ifdef __RETRODOS__
+    /* "gwbasic program > file": no BASIC screen, and quit after the program */
+    if (!isatty(fileno(stdout))) interactive = 0;
+#endif
 
     const char *filename = NULL;
     const char *debug_script = NULL, *debug_output = NULL;

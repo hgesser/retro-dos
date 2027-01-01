@@ -2903,11 +2903,11 @@ inline_statement:
             static const int ansi_bg[] = {40,44,42,46,41,45,43,47};
             if (fg >= 0 && fg < 16) {
                 snprintf(ansi, sizeof(ansi), "\033[%dm", ansi_fg[fg]);
-                gw_hal->puts(ansi);
+                gw_hal->write_raw(ansi, strlen(ansi));
             }
             if (bg >= 0 && bg < 8) {
                 snprintf(ansi, sizeof(ansi), "\033[%dm", ansi_bg[bg]);
-                gw_hal->puts(ansi);
+                gw_hal->write_raw(ansi, strlen(ansi));
             }
         }
         return;
@@ -3364,7 +3364,7 @@ void gw_run_loop(void)
             strpool_gc();
 
         /* Check for Ctrl+Break */
-        if (tui.active)
+        if (tui.active || (gw_hal && gw_hal->check_break))
             tui_check_break();
 
         /* Check event traps (ON TIMER, ON KEY) */

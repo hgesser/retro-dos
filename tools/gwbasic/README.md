@@ -12,9 +12,10 @@ Only the interpreter was taken over, not the compiler.
 
 - `interp.c`: `FILES` with long names, `SHELL` with COMMAND.COM
 - `main.c`: a program given on the command line already runs on the BASIC screen,
-  Ctrl-C does not leave BASIC
-- `tui.c`: only scrolls what changes. Enter takes the whole line the cursor is
-  in, even across several screen lines. Umlauts
+  Ctrl-C does not leave BASIC. If the output goes to a file, there is only text
+- `tui.c`: only scrolls what changes, and `PRINT` appears while the program is
+  running. Enter takes the whole line the cursor is in, even across several screen
+  lines. Umlauts
 - `program_io.c`: programs without an extension get `.BAS`, as in the original
 - `tokenizer.c`: `LIST` shows numbers with all digits and does not insert another
   space each time a line is edited

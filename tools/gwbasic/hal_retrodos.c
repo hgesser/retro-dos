@@ -7,8 +7,10 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <video.h>
+#include "bdos.h"
 #include "graphics.h"
 #include "hal.h"
+#include "tui.h"
 
 static hal_ops_t ops;
 
@@ -40,17 +42,28 @@ static void put_string(const char *s)
 static int get_row(void) { return row; }
 static int get_col(void) { return col; }
 
+// Used for colors, which do not belong in a file
 static void write_raw(const char *data, int len)
 {
-    fwrite(data, 1, len, stdout);
+    if (isatty(fileno(stdout))) fwrite(data, 1, len, stdout);
 }
 
 // ---- The screen. tui.c manages it and calls render_run ----
 
 static bool changed = false;        // not on the screen yet
+static int  scrolled = 0;           // so many lines since then
+static int  cursor_x = 0, cursor_y = 0;
+static bool cursor_on = true;
 
 static void show(void)
 {
+    if (!ops.is_tty) return;
+    if (tui_flush()) {              // the cursor is behind the new text
+        cursor_y = tui.cursor_row;
+        cursor_x = tui.cursor_col;
+        screen_cursor(cursor_x, cursor_y, cursor_on);
+    }
+    scrolled = 0;
     if (changed) screen_update();
     changed = false;
     gfx_flush();
@@ -70,12 +83,12 @@ static void render_run(int y, int x, const uint8_t *chars,
 
 static void scroll(int bottom, int color)
 {
+    // A single statement can print many lines. Show them before they are gone
+    if (++scrolled > bottom / 2) show();
     screen_scroll(0, bottom, color);
     gfx_text_scroll(bottom);
+    changed = true;
 }
-
-static int cursor_x = 0, cursor_y = 0;
-static bool cursor_on = true;
 
 static void locate(int y, int x)
 {
@@ -124,6 +137,14 @@ void hal_retrodos_draw(const uint8_t *pixels, int stride, int x, int y,
 
 // ---- Keyboard ----
 
+// Ctrl-C while the output goes to a file. After INKEY$ the BDOS leaves this to us
+static void quit(void)
+{
+    fflush(NULL);
+    fputs("^C\n", stderr);
+    exit(EXIT_BREAK);
+}
+
 static int get_key(void)
 {
     if (!isatty(fileno(stdin))) return getchar();
@@ -137,6 +158,7 @@ static int get_key(void)
         gfx_flush();
     }
     unsigned key = key_read();
+    if (!ops.is_tty && (key & 0xFF) == CTRL_C) quit();
     return key & 0xFF ? key & 0xFF : 0x100 | key >> 8;
 }
 
@@ -156,7 +178,12 @@ static bool key_waiting(void)
 static bool check_break(void)
 {
     static unsigned count = 0;
-    if (!ops.is_tty || ++count % 8 != 0) return false;
+    if (++count % 8 != 0) return false;
+    if (!ops.is_tty) {              // there is no BASIC one could return to. Usually
+                                    // the BDOS ends the program here, see quit()
+        if (count % 256 == 0 && bdos_call(0x33, BREAK_QUERY)) quit();
+        return false;
+    }
     show();
     return key_break();
 }
