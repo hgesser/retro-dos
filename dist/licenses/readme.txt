@@ -60,6 +60,11 @@ lwIP 2.2.1 (kernel), TCP/IP
   Copyright (c) 2001-2004 Swedish Institute of Computer Science and others
   3-clause BSD license: lwip.txt
 
+bwfm from OpenBSD (kernel), how to talk to the WLAN chip
+  Copyright (c) 2010-2016 Broadcom Corporation
+  Copyright (c) 2016,2017 Patrick Wildt
+  ISC license: bwfm.txt
+
 musl 1.1.21 (C library), mathematical functions and regular expressions
   Copyright (c) 2005-2014 Rich Felker, et al.
   Parts by Sun Microsystems, FreeBSD and Ville Laurikari (TRE)
@@ -151,3 +156,17 @@ bcm2711-rpi-400.dtb, bcm2711-rpi-4-b.dtb
   cpp -nostdinc -undef -D__DTS__ -x assembler-with-cpp -I include \
       arch/arm/boot/dts/broadcom/bcm2711-rpi-400.dts | \
       dtc -@ -I dts -O dtb -o bcm2711-rpi-400.dtb -
+
+
+Firmware of the WLAN chip
+-------------------------
+
+These files in \dos\firmware are not part of Retro-DOS either. The kernel only
+copies them into the WLAN chip, whose own processor runs them. They come with
+other names, but unchanged, from https://github.com/RPi-Distro/firmware-nonfree
+commit 323b1ec66b69c7b8f0f5cfa47e282d085b2e129e
+
+brcmfmac43455-sdio.bin, brcmfmac43455-sdio.clm_blob, brcmfmac43455-sdio.txt
+  Copyright Cypress Semiconductor Corporation
+  Not free software. They may be passed on unchanged, and may only be used with
+  chips from Cypress: cypress.txt

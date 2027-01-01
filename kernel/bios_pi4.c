@@ -20,6 +20,7 @@
 #include "serial.h"
 #include "timer.h"
 #include "usb.h"
+#include "wlan.h"
 #include "xhci.h"
 
 #define UART_BASE 0xFE201000UL
@@ -138,7 +139,7 @@ static int pi4_graphics(int mode)
 
 // The card slot of the Pi 4 is connected to the newer controller EMMC2. QEMU
 // however plugs the card into the older one. On a real Pi 4 that one drives the
-// WLAN, which we then leave alone
+// WLAN, see below
 #define EMMC2_BASE  0xFE340000UL
 #define EMMC2_CLOCK 12              // the firmware's name for its clock
 #define EMMC_BASE   0xFE300000UL
@@ -298,6 +299,37 @@ static int pi4_mouse(struct mouse_event *event)
     return mouse_read(event);
 }
 
+// ---- WLAN ----
+
+// Functions of GPIO 30 to 39, 3 bits each, 7 = the older controller. Pull resistors
+// of GPIO 32 to 47, 2 bits each, 0 = none, 1 = up
+#define GPFSEL3     (*(volatile uint32_t *)(GPIO_BASE + 0x0C))
+#define GPPUD2      (*(volatile uint32_t *)(GPIO_BASE + 0xEC))
+#define WLAN_POWER  (128 + 1)       // switch of the firmware, like SD_POWER
+
+static void pi4_wlan_power(int on)
+{
+    mbox_tag(0x00038041, WLAN_POWER, on);
+}
+
+static void pi4_wlan_init(void)
+{
+    if (in_qemu) return;            // the SD card is there
+    // GPIO 34 = clock, 35 = command, 36 to 39 = data
+    uint32_t v = GPFSEL3;
+    for (int pin = 34; pin <= 39; pin++) v |= 7u << 3 * (pin - 30);
+    GPFSEL3 = v;
+    v = GPPUD2 & ~0x0000FFF0u;
+    for (int pin = 35; pin <= 39; pin++) v |= 1u << 2 * (pin - 32);
+    GPPUD2 = v;
+
+    mbox_tag(0x00038001, EMMC_CLOCK, 1);
+    struct wlan_slot slot = { EMMC_BASE, mbox_tag(TAG_CLOCK_RATE, EMMC_CLOCK, 0),
+                              pi4_wlan_power };
+    if (slot.clock == 0) slot.clock = 250000000;
+    wlan_open(&slot);
+}
+
 // ---- Memory and clock ----
 
 static void memory_init(void)
@@ -342,6 +374,7 @@ static void pi4_find_devices(void)
     pi4_sd_init();
     pi4_usb_init();
     pi4_net_init();
+    pi4_wlan_init();
 }
 
 static void pi4_poll_devices(void)

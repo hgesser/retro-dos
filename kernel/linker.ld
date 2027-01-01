@@ -3,7 +3,7 @@ OUTPUT_FORMAT("elf64-littleaarch64")
 ENTRY(_start)
 
 SECTIONS {
-  /* Memory of lwIP for packets, below the RAM disk. The programs end at 0x1200000,
+  /* Memory of lwIP for packets and other large buffers, below the RAM disk. The programs end at 0x1200000,
      see exec.c. Nothing of it is in kernel8.img, and it is not cleared */
   .network 0x07800000 (NOLOAD) : { *(.bss.network) }
   ASSERT(. <= 0x08000000, "The network overlaps the RAM disk")

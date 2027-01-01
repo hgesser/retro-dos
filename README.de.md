@@ -244,7 +244,7 @@ auf dem Pi 5 und 500 und 256 auf dem Pi 4 und 400.
 | 5 | UDP und DNS (`host`), Uhrzeit aus dem Netz (`ntpdate`) | läuft auf dem Pi 400, DNS auch auf dem Pi 500 |
 | 6 | TCP für Programme, Download über HTTP (`wget`) | läuft auf dem Pi 400 und 500 |
 | 7 | Verschlüsselung, Download über HTTPS (`wget`) | läuft auf dem Pi 400 und 500 |
-| 8 | WLAN | geplant |
+| 8 | WLAN: Chip erkennen, seine Firmware laden (`dmesg`), noch keine Verbindungen | läuft auf dem Pi 500 |
 
 Die Konfiguration steht in Textdateien in `\dos\etc`. Namen und Inhalt sind wie in
 `/etc` unter Linux:
@@ -343,7 +343,7 @@ Danach:
 | `make disk` | Programme, `etc` und `autoexec.bat` in `disk.img` kopieren |
 | `make run` | in QEMU mit Netzwerk starten, Strg-Q beendet |
 | `make dist` | Image für SD-Karten und USB-Sticks bauen, siehe [`dist`](dist/README.md) |
-| `make firmware` | die Firmware des Raspberry Pi dafür holen |
+| `make firmware` | die Firmware des Raspberry Pi dafür holen, und die des WLAN-Chips |
 | `make docs` | die [Hilfeseiten](man/README.md) in Markdown für GitHub umwandeln |
 | `make po` | neue Texte in die Übersetzungen in `po/` übernehmen |
 | `make clean` | alles Übersetzte löschen, die Images bleiben |
@@ -449,6 +449,10 @@ GW-BASIC 2026 beruht seinerseits auf den Assembler-Quellen, die
   `make firmware` holt die Dateien für den Pi 4B und 400. Sie stecken nur im
   fertigen Image in `dist` und behalten ihre eigenen Lizenzen, siehe
   [`dist/licenses`](dist/licenses/readme.txt)
+- Firmware des WLAN-Chips: [RPi-Distro/firmware-nonfree](https://github.com/RPi-Distro/firmware-nonfree).
+  `make firmware` holt auch sie, und `make disk` kopiert sie nach `\dos\firmware`. Ohne
+  sie läuft alles andere, nur WLAN nicht. Der Treiber beruht auf `bwfm` aus
+  [OpenBSD](https://github.com/openbsd/src/tree/master/sys/dev/ic)
 
 ### Zum Nachschlagen
 

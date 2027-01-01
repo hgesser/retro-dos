@@ -24,7 +24,8 @@ stick. The rest of a larger medium stays unused.
 
 This needs `mtools` (`brew install mtools`) in addition to the tools for `make`.
 
-1. `make firmware` fetches the Raspberry Pi firmware, only needed once.
+1. `make firmware` fetches the Raspberry Pi firmware and the one of the WLAN chip, only
+   needed once.
 2. Commit and push all changes. The image names the commit it was built from, because
    the GPL demands that everybody can get the matching source code.
 3. `make dist` builds `retro-dos.img` and `retro-dos.img.zip`. Only the second one
@@ -42,6 +43,7 @@ place:
 
 - `readme.txt`: the overview of all parts. A new part has to be added there, and its
   license in `image.sh`
-- `raspberry-pi-firmware.txt`, `linux.txt`: licenses of the firmware
+- `raspberry-pi-firmware.txt`, `linux.txt`, `cypress.txt`: licenses of the firmware
+- `bwfm.txt`: license of the OpenBSD driver that the one for the WLAN chip is based on
 - `dtb-source`: source code of the two `.dtb` files. They come from Linux and are
   under version 2 of the GPL

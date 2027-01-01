@@ -16,7 +16,9 @@ static int only_buffer = 0;         // see log_only_buffer()
 
 // ---- Buffer ----
 
-static struct log_entry entries[LOG_ENTRIES];   // a ring
+// A ring. It is large, so it is not in the area of the kernel, and nobody clears it
+static struct log_entry entries[LOG_ENTRIES]
+    __attribute__((aligned(8), section(".bss.network")));
 static uint8_t  waiting[LOG_ENTRIES];           // not shown yet
 static uint64_t count = 0;                      // there have been this many
 static struct log_entry *open = 0;              // print() writes into this one

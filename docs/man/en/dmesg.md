@@ -59,9 +59,10 @@ Problems with them appear like all others.
 > `sd`,
 > `serial`,
 > `service`,
-> `system`
+> `system`,
+> `usb`
 > and
-> `usb`.
+> `wlan`.
 > Programs that run on the second core of the processor have their own name here, see
 > [service](service.md).
 

@@ -243,12 +243,15 @@ sdcard.img:
 	    -volname SDCARD -o sdcard.dmg
 	mv sdcard.dmg $@
 
+# Firmware of the WLAN chip, goes to \dos\firmware. Not in git, without it there is no WLAN
+WLAN_FILES = $(wildcard pi4_firmware/wlan/brcmfmac*)
+
 # Copy the programs to \dos, etc to \dos\etc, the files of NetSurf to \dos\netsurf and autoexec.bat to the image (eject
 # the image in the Finder first)
 disk: all
 	mkdir -p mnt
 	hdiutil attach disk.img -nobrowse -mountpoint mnt
-	mkdir -p mnt/dos/etc/ssl && cp -X $(TOOL_FILES) $(DISK_FILES) mnt/dos/ && cp -X $(ETC_FILES) mnt/dos/etc/ && cp -X $(SSL_FILES) mnt/dos/etc/ssl/ && cp -X autoexec.bat mnt/ && mkdir -p mnt/dos/netsurf && cp -RX $(NETSURF_RES)/ mnt/dos/netsurf/ && mkdir -p mnt/dos/man && cp -RX $(MAN_DIR)/ mnt/dos/man/ ; hdiutil detach mnt
+	mkdir -p mnt/dos/etc/ssl && cp -X $(TOOL_FILES) $(DISK_FILES) mnt/dos/ && cp -X $(ETC_FILES) mnt/dos/etc/ && cp -X $(SSL_FILES) mnt/dos/etc/ssl/ && cp -X autoexec.bat mnt/ && mkdir -p mnt/dos/netsurf && cp -RX $(NETSURF_RES)/ mnt/dos/netsurf/ && mkdir -p mnt/dos/man && cp -RX $(MAN_DIR)/ mnt/dos/man/ && mkdir -p mnt/dos/firmware && { [ -z "$(WLAN_FILES)" ] || cp -X $(WLAN_FILES) mnt/dos/firmware/; } ; hdiutil detach mnt
 	rmdir mnt
 
 # ---- Distribution ----
@@ -264,10 +267,18 @@ dist: all
 # source code in dist/licenses/dtb-source
 FIRMWARE_COMMIT = 9e4cd2592a1012a79b70e1abe6ed71953c4a0c37
 FIRMWARE_URL    = https://raw.githubusercontent.com/raspberrypi/firmware/$(FIRMWARE_COMMIT)/boot
+# The WLAN chip of the Pi 4B, 5 and 500, the same way. The kernel looks for these names
+WLAN_COMMIT = 323b1ec66b69c7b8f0f5cfa47e282d085b2e129e
+WLAN_URL    = https://raw.githubusercontent.com/RPi-Distro/firmware-nonfree/$(WLAN_COMMIT)/debian/added-firmware
 firmware:
 	cd pi4_firmware && for f in $$(awk '{ print $$2 }' ../dist/firmware.sha256); do \
 	    curl -fsSL -o $$f $(FIRMWARE_URL)/$$f || exit 1; \
 	done && shasum -a 256 -c ../dist/firmware.sha256
+	mkdir -p pi4_firmware/wlan && cd pi4_firmware/wlan && \
+	    curl -fsSL -o brcmfmac43455-sdio.bin $(WLAN_URL)/cypress/cyfmac43455-sdio-minimal.bin && \
+	    curl -fsSL -o brcmfmac43455-sdio.clm_blob $(WLAN_URL)/cypress/cyfmac43455-sdio.clm_blob && \
+	    curl -fsSL -o brcmfmac43455-sdio.txt $(WLAN_URL)/brcm/brcmfmac43455-sdio.txt && \
+	    shasum -a 256 -c ../../dist/wlan.sha256
 
 clean:
 	rm -f dist/*.img

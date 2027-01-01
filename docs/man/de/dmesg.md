@@ -62,9 +62,10 @@ Probleme mit ihnen erscheinen wie alle anderen.
 > `sd`,
 > `serial`,
 > `service`,
-> `system`
+> `system`,
+> `usb`
 > und
-> `usb`.
+> `wlan`.
 > Programme, die auf dem zweiten Kern des Prozessors laufen, haben hier ihren eigenen
 > Namen, siehe
 > [service](service.md).

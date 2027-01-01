@@ -11,6 +11,7 @@
 #include "log.h"
 #include "drives.h"
 #include "net.h"
+#include "wlan.h"
 
 // Accessing an address where there is nothing raises an exception. During a
 // probe exception() only notes that and continues after the load instruction
@@ -108,6 +109,7 @@ void main (void) {
     bios.find_devices();
     net_init();
     drives_update();
+    wlan_start();
     kernel_lock();                  // programs run without it
     cores_start();
 

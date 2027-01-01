@@ -21,6 +21,7 @@
 #include "serial.h"
 #include "timer.h"
 #include "usb.h"
+#include "wlan.h"
 #include "xhci.h"
 
 // The devices in the processor itself are above 64 GB
@@ -602,6 +603,74 @@ static int pi5_net_receive(uint32_t n, void *data, uint32_t room)
     return n > 0 || !net_found ? ERR_NOT_FOUND : gem_receive(data, room);
 }
 
+// ---- WLAN ----
+
+#define SDIO2_BASE    0x1001100000UL
+#define SDIO2_CONTROL (*(volatile uint32_t *)(SDIO2_BASE + 0x400))
+#define SDIO2_CLOCK   200000000
+
+// Pin 28 turns the chip on, 30 to 35 are clock, command and data 0 to 3. They belong
+// to another GPIO controller than the SD card
+#define GPIO2         0x107D508500UL
+#define GPIO2_DATA    (*(volatile uint32_t *)(GPIO2 + 0x04))
+#define GPIO2_INPUT   (*(volatile uint32_t *)(GPIO2 + 0x08))
+#define WLAN_POWER    (1u << 28)
+
+// Functions and pull resistors of its pins. Where they are and what they mean
+// depends on the version of the chip, D0 has less pins
+#define PINS2         0x107D504100UL
+#define CHIP_VERSION  0x1001504004UL    // 2712 in the upper half, 30 = D0
+
+static void pin2_set(uint32_t reg, uint32_t shift, uint32_t mask, uint32_t value)
+{
+    volatile uint32_t *r = (volatile uint32_t *)(PINS2 + 4 * reg);
+    *r = (*r & ~(mask << shift)) | value << shift;
+}
+
+// function: 0 = GPIO. pull: 0 = none, 2 = up
+static void pin2_use(int d0, uint32_t pin, uint32_t function, uint32_t pull)
+{
+    uint32_t at = d0 ? pin - 8 : pin;               // 8 functions per register
+    pin2_set(at / 8, 4 * (at % 8), 15, function);
+    at = d0 ? pin + 57 : pin + 112;                 // 15 resistors per register
+    pin2_set(at / 15, 2 * (at % 15), 3, pull);
+}
+
+static void pi5_wlan_power(int on)
+{
+    GPIO2_DATA = on ? GPIO2_DATA | WLAN_POWER : GPIO2_DATA & ~WLAN_POWER;
+}
+
+static void pi5_wlan_init(void)
+{
+    uint32_t version, v;
+    if (!probe_read(SDIO2_BASE + 0xFC, &v) || !probe_read(CHIP_VERSION, &version) ||
+        !probe_read(GPIO2 + 0x04, &v) || !probe_read(PINS2, &v)) {
+        log_text(LOG_NOTICE, "wlan", "cannot access the controller");
+        return;
+    }
+    log_start(LOG_NOTICE, "wlan");
+    print("processor version ");  print_hex(version);
+    log_end();
+    if (version >> 16 != 0x2712) return;            // then the pins are unknown, too
+    int d0 = (version & 0xFF) >= 0x30;
+
+    // First the level, then make it an output, as with the SD card
+    pi5_wlan_power(0);
+    GPIO2_INPUT &= ~WLAN_POWER;
+    pin2_use(d0, 28, 0, 0);
+    pin2_use(d0, 30, d0 ? 1 : 4, 0);
+    pin2_use(d0, 31, d0 ? 1 : 4, 2);
+    pin2_use(d0, 32, d0 ? 1 : 4, 2);
+    pin2_use(d0, 33, d0 ? 1 : 3, 2);
+    pin2_use(d0, 34, d0 ? 1 : 4, 2);
+    pin2_use(d0, 35, d0 ? 1 : 3, 2);
+    SDIO2_CONTROL = (SDIO2_CONTROL & ~(1u << 30)) | 1u << 31;   // there is a device
+
+    static const struct wlan_slot slot = { SDIO2_BASE, SDIO2_CLOCK, pi5_wlan_power };
+    wlan_open(&slot);
+}
+
 // ---- Start ----
 
 static void memory_init(void)
@@ -690,6 +759,7 @@ static void pi5_find_devices(void)
     rng_open(RNG_BASE);
     pi5_usb_init();
     pi5_net_init();
+    pi5_wlan_init();
 }
 
 static void pi5_poll_devices(void)

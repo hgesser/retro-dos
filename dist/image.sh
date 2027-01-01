@@ -29,6 +29,11 @@ done
     exit 1
 }
 
+(cd pi4_firmware/wlan && shasum -a 256 -c ../../dist/wlan.sha256 > /dev/null) || {
+    echo "The firmware of the WLAN chip is missing or has another version: make firmware"
+    exit 1
+}
+
 # The version is the commit, so that everybody can find the source code. The
 # finished image does not count as a change
 commit=$(git rev-parse HEAD)
@@ -87,13 +92,16 @@ new_image() {
 # ---- Drive A: ----
 
 a=$work/a
-mkdir -p "$a/dos/etc/ssl" "$a/dos/netsurf" "$a/dos/man"
+mkdir -p "$a/dos/etc/ssl" "$a/dos/netsurf" "$a/dos/man" "$a/dos/firmware"
 cp -X $TOOL_FILES $DISK_FILES "$a/dos/"
 cp -X $ETC_FILES "$a/dos/etc/"
 cp -X $SSL_FILES "$a/dos/etc/ssl/"
 cp -RX $NETSURF_RES/ "$a/dos/netsurf/"
 cp -RX $MAN_DIR/ "$a/dos/man/"
 cp -X autoexec.bat "$a/"
+for f in $(awk '{ print $2 }' dist/wlan.sha256); do
+    cp -X "pi4_firmware/wlan/$f" "$a/dos/firmware/"
+done
 
 # ---- The medium ----
 
@@ -133,7 +141,8 @@ cp -X  libs/xz/COPYING.0BSD     "$l/xz.txt"
 cp -X  libs/magic/COPYING       "$l/libmagic.txt"
 cp -X  fonts/LICENSE.spleen     "$l/spleen.txt"
 cp -X  fonts/README.font8x8     "$l/font8x8.txt"
-cp -X  dist/licenses/linux.txt dist/licenses/raspberry-pi-firmware.txt "$l/"
+cp -X  dist/licenses/linux.txt dist/licenses/raspberry-pi-firmware.txt \
+       dist/licenses/bwfm.txt dist/licenses/cypress.txt "$l/"
 cp -RX dist/licenses/dtb-source "$l/"
 text dist/licenses/readme.txt "$l/readme.txt"
 find "$work" -name .DS_Store -delete
