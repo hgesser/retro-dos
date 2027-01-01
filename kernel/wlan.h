@@ -31,3 +31,4 @@ int  wlan_send(const void *data, uint32_t size);    // 0 = OK, as in bios.h
 int  wlan_receive(void *data, uint32_t room);       // size, 0 = none
 int  wlan_info(struct net_info *info);              // 0 = OK, -1 = no WLAN
 int  wlan_state(struct wlan_state *state);          // function 12Eh
+int  wlan_reconfigure(void);                        // function 12Fh

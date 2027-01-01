@@ -304,6 +304,9 @@ static int pi4_mouse(struct mouse_event *event)
 // Functions of GPIO 30 to 39, 3 bits each, 7 = the older controller. Pull resistors
 // of GPIO 32 to 47, 2 bits each, 0 = none, 1 = up
 #define GPFSEL3     (*(volatile uint32_t *)(GPIO_BASE + 0x0C))
+#define GPFSEL4     (*(volatile uint32_t *)(GPIO_BASE + 0x10))
+#define GPFSEL5     (*(volatile uint32_t *)(GPIO_BASE + 0x14))
+#define GPLEV1      (*(volatile uint32_t *)(GPIO_BASE + 0x38))
 #define GPPUD2      (*(volatile uint32_t *)(GPIO_BASE + 0xEC))
 #define WLAN_POWER  (128 + 1)       // switch of the firmware, like SD_POWER
 
@@ -323,11 +326,27 @@ static void pi4_wlan_init(void)
     for (int pin = 35; pin <= 39; pin++) v |= 1u << 2 * (pin - 32);
     GPPUD2 = v;
 
+    uint32_t before[2] = { GPFSEL4, GPFSEL5 };      // for the message below
+    // The controller can also be at GPIO 48 to 53 (function 7), but not at both
+    for (int pin = 48; pin <= 53; pin++) {
+        volatile uint32_t *function = pin < 50 ? &GPFSEL4 : &GPFSEL5;
+        int bit = 3 * (pin % 10);
+        if ((*function >> bit & 7) == 7) *function = (*function & ~(7u << bit)) | 4u << bit;
+    }
+
     mbox_tag(0x00038001, EMMC_CLOCK, 1);
     struct wlan_slot slot = { EMMC_BASE, mbox_tag(TAG_CLOCK_RATE, EMMC_CLOCK, 0),
                               pi4_wlan_power };
     if (slot.clock == 0) slot.clock = 250000000;
-    wlan_open(&slot);
+    if (wlan_open(&slot)) return;
+    log_start(LOG_NOTICE, "wlan");
+    print("pins ");      print_hex(GPFSEL3);
+    print(" ");          print_hex(before[0]);
+    print(" ");          print_hex(before[1]);
+    print(", pulls ");   print_hex(GPPUD2);
+    print(", levels ");  print_hex(GPLEV1);
+    print(", power ");   print_decimal(mbox_tag(0x00030041, WLAN_POWER, 0));
+    log_end();
 }
 
 // ---- Memory and clock ----

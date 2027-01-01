@@ -309,3 +309,6 @@ struct wlan_state {
     uint32_t error;             // WLAN_...
     int32_t  signal;            // in dBm, 0 = not connected
 };
+
+// Function 12Fh: end the connection, read wpa_supplicant.conf again and connect to the
+// networks in there. Does not wait for that, see 12Eh. ERR_NETWORK as there

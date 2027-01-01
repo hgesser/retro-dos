@@ -267,7 +267,7 @@ dist: all
 # source code in dist/licenses/dtb-source
 FIRMWARE_COMMIT = 9e4cd2592a1012a79b70e1abe6ed71953c4a0c37
 FIRMWARE_URL    = https://raw.githubusercontent.com/raspberrypi/firmware/$(FIRMWARE_COMMIT)/boot
-# The WLAN chip of the Pi 4B, 5 and 500, the same way. The kernel looks for these names
+# The WLAN chips, the same way: 43455 in the Pi 4B, 5 and 500, 43456 in the Pi 400. The kernel looks for these names
 WLAN_COMMIT = 323b1ec66b69c7b8f0f5cfa47e282d085b2e129e
 WLAN_URL    = https://raw.githubusercontent.com/RPi-Distro/firmware-nonfree/$(WLAN_COMMIT)/debian/added-firmware
 firmware:
@@ -278,6 +278,9 @@ firmware:
 	    curl -fsSL -o brcmfmac43455-sdio.bin $(WLAN_URL)/cypress/cyfmac43455-sdio-minimal.bin && \
 	    curl -fsSL -o brcmfmac43455-sdio.clm_blob $(WLAN_URL)/cypress/cyfmac43455-sdio.clm_blob && \
 	    curl -fsSL -o brcmfmac43455-sdio.txt $(WLAN_URL)/brcm/brcmfmac43455-sdio.txt && \
+	    for e in bin clm_blob txt; do \
+	        curl -fsSL -o brcmfmac43456-sdio.$$e $(WLAN_URL)/brcm/brcmfmac43456-sdio.$$e || exit 1; \
+	    done && \
 	    shasum -a 256 -c ../../dist/wlan.sha256
 
 clean:

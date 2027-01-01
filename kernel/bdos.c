@@ -616,6 +616,9 @@ void bdos(struct frame *f)
         case 0x12E:         // state of the WLAN: x0 = pointer
             f->x[0] = (uint64_t)wlan_state((struct wlan_state *)f->x[0]);
             break;
+        case 0x12F:         // WLAN: read wpa_supplicant.conf again and connect
+            f->x[0] = (uint64_t)wlan_reconfigure();
+            break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;
     }

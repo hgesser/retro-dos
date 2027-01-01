@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 16:16+0100\n"
+"POT-Creation-Date: 2027-01-01 18:22+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -90,6 +90,26 @@ msgstr "Unbekannter Fehler"
 #, c-format
 msgid "%s:%d: assert(%s) failed\n"
 msgstr "%s:%d: assert(%s) trifft nicht zu\n"
+
+#: libc/netname.c
+msgid "no network in wpa_supplicant.conf"
+msgstr "kein Netz in wpa_supplicant.conf"
+
+#: libc/netname.c
+msgid "network not found"
+msgstr "Netz nicht gefunden"
+
+#: libc/netname.c
+msgid "is the password right?"
+msgstr "stimmt das Passwort?"
+
+#: libc/netname.c
+msgid "the network refuses the connection"
+msgstr "das Netz lehnt die Verbindung ab"
+
+#: libc/netname.c tools/ipconfig/ipconfig.c
+msgid "none"
+msgstr "keine"
 
 #: libc/netname.c
 msgid "no connection, see ipconfig"
@@ -757,26 +777,6 @@ msgid "%s has the address %s\n"
 msgstr "%s hat die Adresse %s\n"
 
 #: tools/ipconfig/ipconfig.c
-msgid "none"
-msgstr "keine"
-
-#: tools/ipconfig/ipconfig.c
-msgid "no network in wpa_supplicant.conf"
-msgstr "kein Netz in wpa_supplicant.conf"
-
-#: tools/ipconfig/ipconfig.c
-msgid "network not found"
-msgstr "Netz nicht gefunden"
-
-#: tools/ipconfig/ipconfig.c
-msgid "is the password right?"
-msgstr "stimmt das Passwort?"
-
-#: tools/ipconfig/ipconfig.c
-msgid "the network refuses the connection"
-msgstr "das Netz lehnt die Verbindung ab"
-
-#: tools/ipconfig/ipconfig.c
 msgid "Name"
 msgstr "Name"
 
@@ -789,7 +789,7 @@ msgstr "Verbindung"
 msgid "%u Mbit/s\n"
 msgstr "%u MBit/s\n"
 
-#: tools/ipconfig/ipconfig.c
+#: tools/ipconfig/ipconfig.c tools/wpa_cli/wpa_cli.c
 msgid "is connecting ..."
 msgstr "wird aufgebaut ..."
 
@@ -1943,6 +1943,26 @@ msgstr "wget: kann %s nicht anlegen\n"
 #, c-format
 msgid "Saving as %s\n"
 msgstr "Speichere als %s\n"
+
+#: tools/wpa_cli/wpa_cli.c
+#, c-format
+msgid "Usage: wpa_cli reconfigure\n"
+msgstr "Aufruf: wpa_cli reconfigure\n"
+
+#: tools/wpa_cli/wpa_cli.c
+#, c-format
+msgid "wpa_cli: WLAN is not ready, see dmesg -f wlan\n"
+msgstr "wpa_cli: WLAN ist nicht bereit, siehe dmesg -f wlan\n"
+
+#: tools/wpa_cli/wpa_cli.c
+#, c-format
+msgid "wpa_cli: no connection: %s\n"
+msgstr "wpa_cli: keine Verbindung: %s\n"
+
+#: tools/wpa_cli/wpa_cli.c
+#, c-format
+msgid "Connected to %s\n"
+msgstr "Verbunden mit %s\n"
 
 #: tools/x86/bios.c
 msgid "This program is a part of DOSBox and only works there"

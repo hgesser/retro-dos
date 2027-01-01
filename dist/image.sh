@@ -148,7 +148,7 @@ cp -X  libs/magic/COPYING       "$l/libmagic.txt"
 cp -X  fonts/LICENSE.spleen     "$l/spleen.txt"
 cp -X  fonts/README.font8x8     "$l/font8x8.txt"
 cp -X  dist/licenses/linux.txt dist/licenses/raspberry-pi-firmware.txt \
-       dist/licenses/bwfm.txt dist/licenses/cypress.txt "$l/"
+       dist/licenses/bwfm.txt dist/licenses/cypress.txt dist/licenses/synaptics.txt "$l/"
 cp -RX dist/licenses/dtb-source "$l/"
 text dist/licenses/readme.txt "$l/readme.txt"
 find "$work" -name .DS_Store -delete

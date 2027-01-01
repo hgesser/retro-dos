@@ -1,0 +1,49 @@
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd December 31, 2026
+.Dt WPA_CLI 1
+.Os Retro-DOS
+.Sh NAME
+.Nm wpa_cli
+.Nd neu mit einem WLAN verbinden
+.Sh ÜBERSICHT
+.Nm
+.Cm reconfigure
+.Sh BESCHREIBUNG
+.Nm
+beendet die Verbindung zum WLAN, liest
+.Pa wpa_supplicant.conf
+neu ein und verbindet sich mit einem der Netze darin.
+Nach Änderungen an dieser Datei ist also kein Neustart nötig.
+.Xr iwlist 1
+beschreibt die Datei.
+.Pp
+.Nm
+wartet, bis die Verbindung steht oder kein Netz geklappt hat, und nennt dann den
+Grund.
+Retro-DOS versucht es danach weiter, auch wenn du
+.Nm
+mit Strg-C beendest.
+.Sh DATEIEN
+.Bl -tag -width "Ds"
+.It Pa \edos\eetc\ewpa_supplicant.conf
+Namen und Passwörter der Netze, auf dem ersten Laufwerk ab C:, auf dem es die Datei
+gibt.
+.El
+.Sh RÜCKGABEWERT
+.Bl -tag -width "0" -compact
+.It 0
+Verbunden.
+.It 1
+Keine Verbindung, oder WLAN ist nicht bereit.
+.It 2
+Falsche Parameter.
+.El
+.Sh BEISPIELE
+.Dl edit d:\edos\eetc\ewpa_supplicant.conf
+.Dl wpa_cli reconfigure
+.Sh GRENZEN
+Das gleichnamige Programm unter Linux kennt viel mehr Befehle.
+.Sh SIEHE AUCH
+.Xr dmesg 1 ,
+.Xr ipconfig 1 ,
+.Xr iwlist 1

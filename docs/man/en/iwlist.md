@@ -85,12 +85,16 @@ A network without a password needs
 instead of
 `psk`.
 
-To create the file on drive D:, type these commands, change it, and restart:
+To create the file on drive D:, type these commands:
 
 	md d:\dos
 	md d:\dos\etc
 	copy a:\dos\etc\wpa_supplicant.conf d:\dos\etc
 	edit d:\dos\etc\wpa_supplicant.conf
+	wpa_cli reconfigure
+
+The last one reads the file again, see
+wpa\_cli(1).
 
 [ipconfig](ipconfig.md)
 shows whether the connection works, and
@@ -134,6 +138,7 @@ what has happened.
 
 Retro-DOS connects to open networks and to those with WPA2, but not to those that only
 have WPA, WPA3, WEP or EAP.
+On the Pi 400, the network has to use AES for all packets, not TKIP.
 Everybody who can use this computer can read the passwords in the file.
 
 **iwlist**
@@ -144,6 +149,7 @@ It shows at most 64 networks.
 # SEE ALSO
 
 [dmesg](dmesg.md),
-[ipconfig](ipconfig.md)
+[ipconfig](ipconfig.md),
+wpa\_cli(1)
 
 Retro-DOS - December 31, 2026

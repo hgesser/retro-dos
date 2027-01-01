@@ -33,3 +33,6 @@ int sdio_read_queue(int function, uint32_t address, void *data, uint32_t size);
 
 // for debugging: last failed command, its argument and its status
 extern uint32_t sdio_failed_command, sdio_failed_argument, sdio_failed_status;
+extern int      sdio_has_failed;        // 1 = these three mean something
+extern const char *sdio_step;           // what sdio_init() was doing
+extern uint32_t sdio_ocr;               // last answer about voltages and functions

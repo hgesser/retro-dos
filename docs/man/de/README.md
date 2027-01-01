@@ -72,6 +72,7 @@
 | [`unzip`](unzip.md) | Dateien aus einem ZIP-Archiv holen |
 | [`ver`](ver.md) | die Version von Retro-DOS zeigen |
 | [`wget`](wget.md) | eine Datei von einem Webserver laden |
+| [`wpa_cli`](wpa_cli.md) | neu mit einem WLAN verbinden |
 | [`x86`](x86.md) | Programme für MS-DOS ausführen |
 | [`xz`](xz.md) | eine Datei im Format xz packen oder auspacken |
 | [`zip`](zip.md) | Dateien in ein ZIP-Archiv packen |

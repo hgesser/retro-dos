@@ -31,6 +31,7 @@
 #include "sdio.h"
 #include "timer.h"
 #include "wlanconf.h"
+#include "wpa.h"
 
 // The chip has a bus of its own with 32-bit addresses. Function 1 shows 32 KB of it,
 // these registers select which
@@ -143,7 +144,7 @@ static int fail(const char *step)
     log_start(LOG_NOTICE, "wlan");
     print(step);
     print(" failed");
-    if (sdio_failed_status) {
+    if (sdio_has_failed) {
         print(", last error: command ");  print_decimal(sdio_failed_command);
         print(", argument ");             print_hex(sdio_failed_argument);
         print(", status ");               print_hex(sdio_failed_status);
@@ -165,6 +166,16 @@ int wlan_open(const struct wlan_slot *slot)
     wait(150000);                   // as in the device tree
 
     int r = sdio_init(slot->base, slot->clock);
+    if (r != SDIO_OK) {
+        log_start(LOG_NOTICE, "wlan");
+        print("controller version ");  print_hex(*(volatile uint32_t *)(slot->base + 0xFC));
+        print(", clock ");             print_decimal(slot->clock);
+        print(", step: ");             print(sdio_step);
+        print(", answer ");            print_hex(sdio_ocr);
+        print(", state ");             print_hex(*(volatile uint32_t *)(slot->base + 0x24));
+        print(" ");                    print_hex(*(volatile uint32_t *)(slot->base + 0x2C));
+        log_end();
+    }
     if (r == SDIO_NOTHING) return fail("waking up the chip");
     if (r != SDIO_OK)      return fail("identifying the chip");
     log_start(LOG_NOTICE, "wlan");
@@ -551,6 +562,8 @@ static int receive(void)
 }
 
 static void take_event(const uint8_t *p, uint32_t size);
+static void take_login_packet(const uint8_t *p, uint32_t size);
+static int  own_login;          // the chip cannot do WPA2, see join()
 
 // Packets and events begin with four more bytes. The last one tells how many follow
 // that have no meaning for us, in units of 4
@@ -562,6 +575,10 @@ static void take_packet(const uint8_t *p, uint32_t size)
     size -= PACKET_HEADER + 4 * p[3];
     p    += PACKET_HEADER + 4 * p[3];
     if (size < 14) return;
+    if (own_login && (p[12] << 8 | p[13]) == WPA_PACKET) {
+        take_login_packet(p, size);
+        return;
+    }
     if (packet_count == PACKETS || size > PACKET_ROOM) {
         dropped++;
         return;
@@ -1107,6 +1124,114 @@ static void chip_died(const char *what)
     show_log();
 }
 
+// The chip of the Pi 400 leaves the agreement on the keys to us, see wpa.h
+static uint8_t    our_address[6];
+static struct wpa wpa __attribute__((section(".bss.network")));
+// Its packets can come while we wait for the answer to a command, so they have to wait
+#define LOGIN_PACKETS 4
+static struct {
+    uint32_t size;
+    uint8_t  data[640];
+} login_packets[LOGIN_PACKETS] __attribute__((aligned(8), section(".bss.network")));
+static uint32_t login_count;
+
+static void take_login_packet(const uint8_t *p, uint32_t size)
+{
+    // The access point repeats what gets lost
+    if (login_count == LOGIN_PACKETS || size > sizeof login_packets[0].data) return;
+    login_packets[login_count].size = size;
+    __builtin_memcpy(login_packets[login_count++].data, p, size);
+}
+
+static int send_packet(const void *data, uint32_t size)
+{
+    if (wait_for_room(10000) != 0) return -1;
+    uint8_t *p = (uint8_t *)&out + HEADERS;
+    __builtin_memset(p, 0, PACKET_HEADER);
+    p[0] = 2 << 4;                                  // version of this header
+    __builtin_memcpy(p + PACKET_HEADER, data, size);
+    return send(FOR_PACKETS, HEADERS + PACKET_HEADER + size);
+}
+
+// address = for packets to and from there, 0 = for those to everybody
+#define KEY_SIZE     164
+#define KEY_LENGTH   4              // places in there, the number is at 0
+#define KEY_DATA     8
+#define KEY_METHOD   112
+#define   KEY_AES      4
+#define KEY_FLAGS    116
+#define   KEY_PRIMARY  2
+#define KEY_ADDRESS  156
+static int set_key(uint32_t index, const uint8_t key[WPA_KEY], const uint8_t *address)
+{
+    uint32_t n = put_name("wsec_key");
+    uint8_t *p = message.data + n;
+    __builtin_memset(p, 0, KEY_SIZE);
+    p[0]          = index;
+    p[KEY_LENGTH] = WPA_KEY;
+    __builtin_memcpy(p + KEY_DATA, key, WPA_KEY);
+    p[KEY_METHOD] = KEY_AES;
+    if (address) __builtin_memcpy(p + KEY_ADDRESS, address, 6);
+    else         p[KEY_FLAGS] = KEY_PRIMARY;
+    int r = command(SET_VARIABLE, FLAG_SET, n + KEY_SIZE);
+    __builtin_memset(p, 0, KEY_SIZE);
+    return r;
+}
+
+// Answer the access point and give the chip the keys
+static void agree_on_keys(void)
+{
+    while (login_count > 0) {
+        uint8_t answer[WPA_ANSWER_MAX];
+        uint32_t size;
+        int todo = wpa_receive(&wpa, login_packets[0].data, login_packets[0].size,
+                               answer, &size);
+        login_count--;
+        for (uint32_t i = 0; i < login_count; i++) login_packets[i] = login_packets[i + 1];
+
+        int r = 0;
+        if (todo & WPA_ANSWER) r = send_packet(answer, size);
+        if (r == 0 && todo & WPA_PAIR_KEY) {
+            wait(5000);             // the answer must go out without this key
+            r = set_key(0, &wpa.keys[32], wpa.address);
+        }
+        if (r == 0 && todo & WPA_GROUP) r = set_key(wpa.group_index, wpa.group_key, 0);
+        if (r == 0 && todo & WPA_PAIR_KEY) r = set_number(SET_CIPHERS, CIPHER_AES);
+        if (r != 0) {
+            failed_answer("setting the keys", r);
+            if (!last_result) last_result = WLAN_REFUSED;
+            return;
+        }
+        if (todo & WPA_PAIR_KEY) has_keys = 1;
+    }
+}
+
+static int join_name(const struct wlan_login *login)
+{
+    __builtin_memset(message.data, 0, 36);
+    message.data[0] = login->name_length;
+    __builtin_memcpy(message.data + 4, login->name, login->name_length);
+    return command(SET_NAME, FLAG_SET, 36);
+}
+
+// For a chip that only takes the keys
+static int join_ourselves(const struct wlan_login *login)
+{
+    int secret = login->password[0] != 0;
+    if (secret)
+        wpa_start(&wpa, our_address, login->password, login->name, login->name_length);
+    uint32_t n = put_name("wpaie"), size = secret ? WPA_OFFER : 0;
+    __builtin_memcpy(message.data + n, wpa_offer, size);
+    int r = command(SET_VARIABLE, FLAG_SET, n + size);
+    if (r != 0 && secret) return r;
+    r = set_number(SET_METHODS, secret ? METHOD_WPA2_PSK : 0);
+    if (r == 0) r = set_number(SET_CIPHERS, secret ? CIPHER_AES : 0);
+    if (r == 0) r = set_number(SET_INFRA, 1);
+    if (r == 0) r = set_number(SET_LOGIN, 0);
+    if (r == 0) set_variable("mfp", 0);
+    return r == 0 ? join_name(login) : r;
+}
+
 // Tell the chip what it needs and let it connect. The rest comes as events
 static int join(const struct wlan_login *login)
 {
@@ -1120,8 +1245,14 @@ static int join(const struct wlan_login *login)
     command(DO_LEAVE, FLAG_SET, 0);                 // an error if there is nothing to leave
     has_link = has_keys = 0;
     last_result = 0;
+    login_count = packet_count = 0;                 // these are from another network
     int r = set_number(SET_CIPHERS, secret ? CIPHER_AES | CIPHER_TKIP : 0);
-    if (r == 0) r = set_variable("sup_wpa", secret);
+    if (r != 0) return r;
+    // Not every firmware can agree on the keys by itself
+    r = set_variable("sup_wpa", secret);
+    if (r == NO_ANSWER) return r;
+    own_login = r != 0;
+    if (own_login) return join_ourselves(login);
     for (int i = 0; i < 2 && r == 0 && secret; i++) {
         uint32_t n = put_name(waits[i]);
         __builtin_memset(message.data + n, 0, 4);
@@ -1143,13 +1274,7 @@ static int join(const struct wlan_login *login)
     if (r == 0) r = set_number(SET_LOGIN, 0);
     if (r == 0) set_variable("mfp", 0);             // WPA3 would need it
     if (r == 0) r = set_number(SET_METHODS, secret ? METHOD_WPA2_PSK : 0);
-    if (r == 0) {
-        __builtin_memset(message.data, 0, 36);
-        message.data[0] = login->name_length;
-        __builtin_memcpy(message.data + 4, login->name, login->name_length);
-        r = command(SET_NAME, FLAG_SET, 36);
-    }
-    return r;
+    return r == 0 ? join_name(login) : r;
 }
 
 // Only notes what happens, wlan_poll() decides. An event can come while we wait for the
@@ -1216,6 +1341,8 @@ static void failed_to_join(uint32_t result)
     command(DO_LEAVE, FLAG_SET, 0);         // otherwise the chip goes on trying
     has_link = has_keys = 0;
     last_result = 0;
+    login_count = 0;
+    __builtin_memset(&wpa, 0, sizeof wpa);
     next_try = micros() + RETRY_TIME;
     if (result == WLAN_LOST) {              // the same one may be back at once
         first_round = 1;
@@ -1233,6 +1360,7 @@ void wlan_poll(void)
     if (!ready || empty_queue() != 0) return;
     if (scanning && micros() - scan_start > 15000000) scanning = 0;
     if (config.count == 0) return;
+    if (own_login && state != NET_DOWN) agree_on_keys();
 
     if (state == NET_TRYING) {
         int keys = has_keys || !config.networks[current].password[0];
@@ -1262,12 +1390,7 @@ void wlan_poll(void)
 
 int wlan_send(const void *data, uint32_t size)
 {
-    if (!wlan_up() || size > NET_FRAME || wait_for_room(10000) != 0) return -1;
-    uint8_t *p = (uint8_t *)&out + HEADERS;
-    __builtin_memset(p, 0, PACKET_HEADER);
-    p[0] = 2 << 4;                                  // version of this header
-    __builtin_memcpy(p + PACKET_HEADER, data, size);
-    if (send(FOR_PACKETS, HEADERS + PACKET_HEADER + size) != 0) return -1;
+    if (!wlan_up() || size > NET_FRAME || send_packet(data, size) != 0) return -1;
     sent++;
     return 0;
 }
@@ -1294,7 +1417,7 @@ int wlan_info(struct net_info *info)
 {
     if (!ready) return -1;
     *info = (struct net_info){ .name = "Cypress 43455 (WLAN)", .phy_address = NET_WLAN };
-    info->name[12] = chip[4];
+    if (chip[4] == '6') __builtin_strcpy(info->name, "Synaptics 43456 (WLAN)");
     info->state    = public_state();
     info->sent     = sent;
     info->received = received;
@@ -1303,6 +1426,73 @@ int wlan_info(struct net_info *info)
         __builtin_memset(message.data, 0, 4);
         if (command(GET_RATE, 0, 4) == 0) info->speed = little32(message.data) / 2;
     }
+    return 0;
+}
+
+static void read_config(void)
+{
+    char path[] = "c:\\dos\\etc\\wpa_supplicant.conf";
+    int file;
+    config.count = 0;
+    config.country[0] = 0;
+    while ((file = file_open(path, OPEN_READ)) < 0) {
+        if (path[0] == 'a') return;
+        path[0] = path[0] == 'z' ? 'a' : path[0] + 1;
+    }
+    int64_t size = file_read(file, piece, PIECE);
+    file_close(file);
+    if (size < 0) size = 0;
+    wlan_read_config(&config, (const char *)piece, size);
+    __builtin_memset(piece, 0, PIECE);
+    log_start(LOG_NOTICE, "wlan");
+    print(path);               print(": ");
+    print_decimal(config.count); print(" networks, country ");
+    print(config.country[0] ? config.country : "not set");
+    log_end();
+}
+
+static int set_country(void)
+{
+    if (!config.country[0]) return 0;
+    uint32_t n = put_name("country");
+    uint8_t *p = message.data + n;
+    __builtin_memset(p, 0, 12);
+    __builtin_memcpy(p, config.country, 2);
+    __builtin_memset(p + 4, 0xFF, 4);               // the chip chooses the version
+    __builtin_memcpy(p + 8, config.country, 2);
+    int r = command(SET_VARIABLE, FLAG_SET, n + 12);
+    if (r == NO_ANSWER) return r;
+    if (r != 0) failed_answer("setting the country", r);
+    wait(50000);
+    return 0;                        // works without it, too
+}
+
+int wlan_reconfigure(void)
+{
+    if (!ready) return ERR_NETWORK;
+    while (scanning) {                  // the chip cannot do both
+        keep_waiting();
+        wlan_poll();
+    }
+    if (!ready) return ERR_NETWORK;
+    // Without a network in the list nothing happens while we read
+    config.count = 0;
+    command(DO_LEAVE, FLAG_SET, 0);
+    state    = NET_DOWN;
+    error    = WLAN_OK;
+    has_link = has_keys = 0;
+    current  = 0;
+    login_count = last_result = 0;
+    __builtin_memset(&wpa, 0, sizeof wpa);
+    __builtin_memset(told, 0, sizeof told);
+    read_config();
+    int r = set_country();
+    if (r == NO_ANSWER) {
+        chip_died("setting the country");
+        return ERR_NETWORK;
+    }
+    next_try    = micros();
+    first_round = 1;
     return 0;
 }
 
@@ -1328,28 +1518,6 @@ int wlan_state(struct wlan_state *s)
 
 // The first one from C: on. Drive A: forgets changes, so its own one only counts if there
 // is no other, as with autoexec.bat
-static void read_config(void)
-{
-    char path[] = "c:\\dos\\etc\\wpa_supplicant.conf";
-    int file;
-    config.count = 0;
-    config.country[0] = 0;
-    while ((file = file_open(path, OPEN_READ)) < 0) {
-        if (path[0] == 'a') return;
-        path[0] = path[0] == 'z' ? 'a' : path[0] + 1;
-    }
-    int64_t size = file_read(file, piece, PIECE);
-    file_close(file);
-    if (size < 0) size = 0;
-    wlan_read_config(&config, (const char *)piece, size);
-    __builtin_memset(piece, 0, PIECE);
-    log_start(LOG_NOTICE, "wlan");
-    print(path);               print(": ");
-    print_decimal(config.count); print(" networks, country ");
-    print(config.country[0] ? config.country : "not set");
-    log_end();
-}
-
 // All chips report this address, it is in the file with the settings. The right one
 // is in the device tree, if the firmware of the Pi has loaded one
 static const uint8_t placeholder[6] = { 0xB8, 0x27, 0xEB, 0x74, 0xF2, 0x6C };
@@ -1386,22 +1554,6 @@ static int find_address(uint8_t mac[6])
     }
     log_end();
     return 0;
-}
-
-static int set_country(void)
-{
-    if (!config.country[0]) return 0;
-    uint32_t n = put_name("country");
-    uint8_t *p = message.data + n;
-    __builtin_memset(p, 0, 12);
-    __builtin_memcpy(p, config.country, 2);
-    __builtin_memset(p + 4, 0xFF, 4);               // the chip chooses the version
-    __builtin_memcpy(p + 8, config.country, 2);
-    int r = command(SET_VARIABLE, FLAG_SET, n + 12);
-    if (r == NO_ANSWER) return r;
-    if (r != 0) failed_answer("setting the country", r);
-    wait(50000);
-    return 0;                        // works without it, too
 }
 
 // ---- Start ----
@@ -1568,6 +1720,7 @@ void wlan_start(void)
         failed_answer("setting the address", r);
         return;
     }
+    __builtin_memcpy(our_address, mac, 6);
     read_config();
     r = set_country();
     if (r == 0) r = turn_on();

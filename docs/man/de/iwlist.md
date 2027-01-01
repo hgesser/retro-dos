@@ -84,13 +84,16 @@ Ein Netz ohne Passwort braucht
 statt
 `psk`.
 
-So legst du die Datei auf Laufwerk D: an.
-Danach änderst du sie und startest neu:
+So legst du die Datei auf Laufwerk D: an:
 
 	md d:\dos
 	md d:\dos\etc
 	copy a:\dos\etc\wpa_supplicant.conf d:\dos\etc
 	edit d:\dos\etc\wpa_supplicant.conf
+	wpa_cli reconfigure
+
+Der letzte Befehl liest die Datei neu ein, siehe
+wpa\_cli(1).
 
 [ipconfig](ipconfig.md)
 zeigt, ob die Verbindung steht, und
@@ -134,6 +137,7 @@ was passiert ist.
 
 Retro-DOS verbindet sich mit offenen Netzen und solchen mit WPA2, aber nicht mit
 denen, die nur WPA, WPA3, WEP oder EAP haben.
+Auf dem Pi 400 muss das Netz für alle Pakete AES benutzen, nicht TKIP.
 Wer diesen Computer benutzen kann, kann auch die Passwörter in der Datei lesen.
 
 **iwlist**
@@ -145,6 +149,7 @@ Es zeigt höchstens 64 Netze.
 # SIEHE AUCH
 
 [dmesg](dmesg.md),
-[ipconfig](ipconfig.md)
+[ipconfig](ipconfig.md),
+wpa\_cli(1)
 
 Retro-DOS - 31. Dezember 2026

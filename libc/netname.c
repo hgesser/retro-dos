@@ -93,6 +93,17 @@ char *net_wlan_name(char *buf, const uint8_t *p, int size)
     return buf;
 }
 
+const char *net_wlan_reason(uint32_t error)
+{
+    switch (error) {
+        case WLAN_NO_CONFIG: return _("no network in wpa_supplicant.conf");
+        case WLAN_NOT_FOUND: return _("network not found");
+        case WLAN_PASSWORD:  return _("is the password right?");
+        case WLAN_REFUSED:   return _("the network refuses the connection");
+        default:             return _("none");
+    }
+}
+
 const char *net_message(int error)
 {
     switch (error) {

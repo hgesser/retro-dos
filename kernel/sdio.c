@@ -13,6 +13,9 @@ static int       functions;
 static uint16_t  block_sizes[8];
 
 uint32_t sdio_failed_command, sdio_failed_argument, sdio_failed_status;
+int      sdio_has_failed;
+const char *sdio_step;
+uint32_t sdio_ocr;
 
 #define GO_IDLE        CMD(0, NO_ANSWER)
 #define SEND_ADDRESS   CMD(3, R1)
@@ -70,6 +73,7 @@ static int failed(uint32_t command, uint32_t argument, uint32_t status)
     sdio_failed_command  = command >> 24;
     sdio_failed_argument = argument;
     sdio_failed_status   = status;
+    sdio_has_failed      = 1;
 
     // Reset the lines, otherwise it accepts no more commands
     set(CLOCK, get(CLOCK) | RESET_LINES);
@@ -104,9 +108,11 @@ static int send(uint32_t command, uint32_t argument, uint32_t *answer)
     set(COMMAND, command);
     if (event(command, argument, COMMAND_DONE, 100000) != 0) return -1;
     if (answer) *answer = get(RESPONSE);
-    if ((command & R1B) == R1B)
-        return event(command, argument, TRANSFER_DONE, 1000000);
-    return 0;
+    if ((command & R1B) != R1B) return 0;
+    // The older controller does not always tell the end of a pause that was not there.
+    // Without an error and with free lines there is nothing to wait for
+    if (event(command, argument, TRANSFER_DONE, 1000000) == 0) return 0;
+    return sdio_failed_status & ANY_ERROR || get(STATE) & DATA_BUSY ? -1 : 0;
 }
 
 // ---- Registers of the device ----
@@ -238,7 +244,9 @@ static int set_clock(uint32_t clock, uint32_t wanted)
     // the divisor is 2 * n, rounded up so that it is never too fast
     uint32_t n = (clock + 2 * wanted - 1) / (2 * wanted);
     if (n > 1023) n = 1023;
-    if (wait_for(STATE, COMMAND_BUSY | DATA_BUSY, 0, 100000) != 0) return -1;
+    // After a reset the older controller is busy until it has a clock
+    if (get(CLOCK) & CLOCK_TO_SD &&
+        wait_for(STATE, COMMAND_BUSY | DATA_BUSY, 0, 100000) != 0) return -1;
 
     set(CLOCK, get(CLOCK) & ~CLOCK_TO_SD);
     set(CLOCK, TIMEOUT_MAX | (n & 0xFF) << 8 | (n >> 8) << 6 | CLOCK_ON);
@@ -255,7 +263,10 @@ int sdio_init(uintptr_t registers, uint32_t clock)
     address   = 0;
     functions = 0;
     sdio_failed_command = sdio_failed_argument = sdio_failed_status = 0;
+    sdio_has_failed = 0;
+    sdio_ocr = 0;
 
+    sdio_step = "reset";
     set(CLOCK, RESET_ALL);
     if (wait_for(CLOCK, RESET_ALL, 0, 100000) != 0) return SDIO_ERROR;
     set(HOST2, 0);                  // signals with 3.3 volts
@@ -263,31 +274,45 @@ int sdio_init(uintptr_t registers, uint32_t clock)
     wait(5000);
     set(SIGNALS_ON, 0);
     set(EVENTS_ON, 0xFFFFFFFF);
+    sdio_step = "slow clock";
     if (set_clock(clock, 400000) != 0) return SDIO_ERROR;
 
     // Without a voltage it is only a question, and the answer already tells the
     // number of functions. A memory card would not answer
+    if (get(STATE) & (COMMAND_BUSY | DATA_BUSY)) {
+        set(CLOCK, get(CLOCK) | RESET_LINES);
+        if (wait_for(CLOCK, RESET_LINES, 0, 100000) != 0) return SDIO_ERROR;
+    }
+
+    sdio_step = "first command";
     if (send(GO_IDLE, 0, 0) != 0) return SDIO_ERROR;
+    sdio_step = "question";
     int tries = 5;
     while (send(IO_SEND_OCR, 0, &r) != 0) {
         if (--tries == 0) return SDIO_NOTHING;
         wait(20000);
     }
+    sdio_step = "voltage";
     uint64_t start = micros();
     do {
         if (send(IO_SEND_OCR, OCR_3V3, &r) != 0) return SDIO_ERROR;
+        sdio_ocr = r;
         if (r & OCR_READY) break;
         wait(10000);
     } while (micros() - start < 1000000);
     if (!(r & OCR_READY)) return SDIO_ERROR;
     functions = OCR_FUNCTIONS(r);
 
+    sdio_step = "address";
     if (send(SEND_ADDRESS, 0, &r) != 0) return SDIO_ERROR;
     uint32_t its_address = r & 0xFFFF0000;
+    sdio_step = "selection";
     if (send(SELECT_DEVICE, its_address, 0) != 0) return SDIO_ERROR;
+    sdio_step = "fast clock";
     if (set_clock(clock, 25000000) != 0) return SDIO_ERROR;
     address = its_address;
 
+    sdio_step = "four lines";
     if (set_bits(0, BUS_INTERFACE, BUS_FOUR_BITS) != 0) return SDIO_ERROR;
     set(HOST, get(HOST) | FOUR_BITS);
     return SDIO_OK;

@@ -54,6 +54,8 @@ char *net_format_ip(char *buf, const uint8_t *ip);  // needs 16 characters
 // Name of a WLAN for the screen. It can contain anything, so what cannot be printed
 // becomes a question mark. buf needs 33 characters
 char *net_wlan_name(char *buf, const uint8_t *name, int size);
+// Why is there no connection? For the field error of struct wlan_state
+const char *net_wlan_reason(uint32_t error);
 int net_dns_servers(uint8_t (*ip)[4], int max);     // returns how many
 const char *net_message(int error);                 // in the language of the user
 // Next line of a configuration file with words in it, without comments (#). Returns

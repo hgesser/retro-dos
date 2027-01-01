@@ -120,6 +120,7 @@ page for every program and command, also [here on GitHub](docs/man/en/README.md)
 | `dmesg` | messages of the kernel, for example from booting: `dmesg \| less`, only problems with `dmesg -l warn,crit` |
 | `ipconfig` | network adapter with addresses and connection |
 | `iwlist` | WLANs nearby with channel, signal and encryption |
+| `wpa_cli` | `wpa_cli reconfigure` reads the names and passwords of WLANs again and connects |
 | `arp` | shows which network adapters belong to IP addresses, `arp 192.168.1.1` asks for one |
 | `host` | shows the addresses of a name, for example `host example.org` |
 | `ntpdate` | sets the clock from a time server on the network |
@@ -233,7 +234,7 @@ wait, up to 512 of them on the Pi 5 and 500 and 256 on the Pi 4 and 400.
 | 5 | UDP and DNS (`host`), time from the network (`ntpdate`) | works on the Pi 400, DNS also on the Pi 500 |
 | 6 | TCP for programs, download by HTTP (`wget`) | works on the Pi 400 and 500 |
 | 7 | Encryption, download by HTTPS (`wget`) | works on the Pi 400 and 500 |
-| 8 | WLAN: find networks (`iwlist`), connect to open ones and with WPA2 | works on the Pi 500 |
+| 8 | WLAN: find networks (`iwlist`), connect to open ones and with WPA2, read the settings again (`wpa_cli`) | works on the Pi 400 and 500 |
 
 The configuration is in text files in `\dos\etc`. Names and contents are the same as
 in `/etc` on Linux:

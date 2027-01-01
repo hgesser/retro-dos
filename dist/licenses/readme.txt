@@ -170,3 +170,8 @@ brcmfmac43455-sdio.bin, brcmfmac43455-sdio.clm_blob, brcmfmac43455-sdio.txt
   Copyright Cypress Semiconductor Corporation
   Not free software. They may be passed on unchanged, and may only be used with
   chips from Cypress: cypress.txt
+
+brcmfmac43456-sdio.bin, brcmfmac43456-sdio.clm_blob, brcmfmac43456-sdio.txt
+  Copyright Synaptics Incorporated
+  Not free software. They may be passed on unchanged, and may only be used with
+  chips from Synaptics: synaptics.txt

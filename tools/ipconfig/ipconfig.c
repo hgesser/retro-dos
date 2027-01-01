@@ -16,17 +16,6 @@ static void show_ip(const char *name, const uint8_t *ip)
     else printf("%u.%u.%u.%u\n", ip[0], ip[1], ip[2], ip[3]);
 }
 
-static const char *reason(uint32_t error)
-{
-    switch (error) {
-        case WLAN_NO_CONFIG: return _("no network in wpa_supplicant.conf");
-        case WLAN_NOT_FOUND: return _("network not found");
-        case WLAN_PASSWORD:  return _("is the password right?");
-        case WLAN_REFUSED:   return _("the network refuses the connection");
-        default:             return _("none");
-    }
-}
-
 // The lines that are different for a WLAN
 static void show_wlan(const struct net_info *net)
 {
@@ -41,7 +30,7 @@ static void show_wlan(const struct net_info *net)
     printf("  %-12s ", _("Connection"));
     if (w.state == NET_UP)          printf(_("%u Mbit/s\n"), net->speed);
     else if (w.state == NET_TRYING) printf("%s\n", _("is connecting ..."));
-    else                            printf("%s\n", reason(w.error));
+    else                            printf("%s\n", net_wlan_reason(w.error));
 }
 
 int main(int argc, char **argv)
