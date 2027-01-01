@@ -288,6 +288,7 @@ static int needs_screen(uint64_t function)
            || function == 0x109 || (function >= 0x11D && function <= 0x11F);
 }
 
+// New functions also belong in docs/bdos/functions.txt, then call "make docs"
 void bdos(struct frame *f)
 {
     if (core_number() != 0 && needs_screen(f->x[8])) {

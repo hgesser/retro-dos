@@ -36,7 +36,8 @@ all: $(MAN_PAGES)
 CLEAN_FILES += $(MAN_PAGES)
 
 # The same pages for GitHub. They are in git, so call this after changes in man. It
-# also tells which programs have no page yet
+# also tells which programs have no page yet. The table of the BDOS functions comes from
+# docs/bdos/functions.txt, this fails if it does not match kernel/bdos.c
 docs:
 	@for l in $(MAN_LANGUAGES); do \
 	    mkdir -p docs/man/$$l && rm -f docs/man/$$l/*.md || exit 1; \
@@ -49,5 +50,6 @@ docs:
 	@for l in $(MAN_LANGUAGES); do for t in $(notdir $(basename $(TOOL_FILES))); do \
 	    test -e man/$$l/$$t.1 || echo "There is no page man/$$l/$$t.1"; \
 	done; done
-	@echo "docs/man is up to date"
+	@perl docs/bdos/format.pl
+	@echo "docs/man and docs/bdos are up to date"
 .PHONY: docs
