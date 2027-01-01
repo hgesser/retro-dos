@@ -72,8 +72,10 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
 
 ## vim
 
-- The editor. `tools/vim` builds it, `tools/vi` is a second name for it. So far this is the
-  smallest version (`FEAT_TINY`), without scripts and colors for languages.
+- The editor. `tools/vim` builds it, `tools/vi` is a second name for it. It has scripts and
+  colors (`FEAT_NORMAL`), but no mouse and no `:help`.
+- The list `languages` in `import.sh` says for which types of files there are colors. To add
+  one, write its name there and run `import.sh` again. Some need more files, see `files`.
 - `src` and `runtime` only contain what `import.sh` copies from the archive. Do not change
   anything there, it is lost with the next version. What goes to `\dos\vim` is in `runtime`
   and, if it is ours, in `disk`.

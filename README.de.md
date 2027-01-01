@@ -116,7 +116,7 @@ Zu jedem Programm und Befehl gibt es eine Seite, auch
 |---|---|
 | `man` | Hilfeseiten auf Englisch und Deutsch, mit Farben und Suche |
 | `edit` | Texteditor, FreeDOS EDIT |
-| `vim`, `vi` | Texteditor Vim, eine kleine Fassung ohne Farben für Programmiersprachen, siehe `man vim` |
+| `vim`, `vi` | Texteditor Vim, mit Farben für C, BASIC, Batch-Dateien und Makefiles, siehe `man vim` |
 | `nc` | Dateimanager im Stil des Norton Commander |
 | `netcat` | sendet und empfängt Daten übers Netzwerk, als Client (`-target`) oder Server (`-listen`), siehe [hier](tools/netcat/README.md) |
 | `httpserv` | Webserver, zeigt Browsern ein Verzeichnis: `httpserv -doc_root d:\www -dir_indexes`, siehe [hier](tools/httpserv/README.md) |

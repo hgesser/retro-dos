@@ -101,6 +101,19 @@ Insert what it prints.
 .It Ic :set number , :set ff=unix
 Show line numbers, or save with line ends as on Unix.
 .El
+.Sh COLORS
+.Nm
+colors programs in C, C++ and BASIC, batch files, makefiles and simple files with settings, and indents new
+lines in them.
+It knows the type of a file by its name.
+.Bl -tag -width "Ds"
+.It Ic :syntax off , :syntax on
+Switch the colors off and on.
+.It Ic :set ft=basic
+Choose the type yourself: c, cpp, basic, freebasic, dosbatch, make or conf.
+.It Ic :filetype indent off
+No longer indent by language.
+.El
 .Sh FILES
 .Bl -tag -width "Ds"
 .It Pa a:\edos\evim
@@ -112,6 +125,14 @@ command per line without the colon.
 .Nm
 looks in the main directory of the drives from C: on, or in the directory of the variable
 .Ev HOME .
+.It Pa _viminfo
+In the same directory
+.Nm
+remembers the last commands, what was copied last and the position in each file.
+.Ic set viminfo=
+in
+.Pa _vimrc
+stops this.
 .It Pa .name.swp
 Exists beside a file while it is open.
 If the computer was switched off meanwhile,
@@ -123,8 +144,9 @@ gets the text back.
 .Dl vim -O old.txt new.txt
 .Dl dir | vim -
 .Sh LIMITATIONS
-This is the smallest version of Vim: without scripts, colors for languages, and
-.Ic :help .
+The help with
+.Ic :help
+is still missing, and so are colors for other languages.
 Text is stored in the character set 437 of DOS, not in UTF-8.
 There is no mouse.
 .Sh SEE ALSO

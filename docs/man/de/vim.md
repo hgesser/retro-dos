@@ -152,6 +152,25 @@ Strg-W w
 
 > Zeilennummern zeigen, oder mit Zeilenenden wie unter Unix speichern.
 
+# FARBEN
+
+**vim**
+färbt Programme in C, C++ und BASIC, Batch-Dateien, Makefiles und einfache Dateien mit Einstellungen, und rückt in
+ihnen neue Zeilen passend ein.
+Die Art der Datei erkennt es am Namen.
+
+**:syntax off**, **:syntax on**
+
+> Farben aus- und einschalten.
+
+**:set ft=basic**
+
+> Die Art selbst angeben: c, cpp, basic, freebasic, dosbatch, make oder conf.
+
+**:filetype indent off**
+
+> Nicht mehr nach der Sprache einrücken.
+
 # DATEIEN
 
 *a:&#92;dos&#92;vim*
@@ -166,6 +185,17 @@ Strg-W w
 > **vim**
 > sucht im Hauptverzeichnis der Laufwerke ab C: oder im Verzeichnis aus der Variable
 > `HOME`.
+
+*\_viminfo*
+
+> Hier merkt sich
+> **vim**
+> im selben Verzeichnis die letzten Befehle, das zuletzt Kopierte und die Stelle in jeder Datei.
+> Mit
+> **set viminfo=**
+> in
+> *\_vimrc*
+> lässt es das.
 
 *.name.swp*
 
@@ -184,8 +214,9 @@ Strg-W w
 
 # EINSCHRÄNKUNGEN
 
-Das ist die kleinste Fassung von Vim: ohne Skripte, ohne Farben für Programmiersprachen und ohne
-**:help**.
+Die Hilfe mit
+**:help**
+fehlt noch, ebenso Farben für andere Sprachen.
 Texte werden im Zeichensatz 437 von DOS gespeichert, nicht in UTF-8.
 Eine Maus gibt es nicht.
 

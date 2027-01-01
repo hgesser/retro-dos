@@ -152,6 +152,25 @@ Ctrl-W w
 
 > Show line numbers, or save with line ends as on Unix.
 
+# COLORS
+
+**vim**
+colors programs in C, C++ and BASIC, batch files, makefiles and simple files with settings, and indents new
+lines in them.
+It knows the type of a file by its name.
+
+**:syntax off**, **:syntax on**
+
+> Switch the colors off and on.
+
+**:set ft=basic**
+
+> Choose the type yourself: c, cpp, basic, freebasic, dosbatch, make or conf.
+
+**:filetype indent off**
+
+> No longer indent by language.
+
 # FILES
 
 *a:&#92;dos&#92;vim*
@@ -166,6 +185,16 @@ Ctrl-W w
 > **vim**
 > looks in the main directory of the drives from C: on, or in the directory of the variable
 > `HOME`.
+
+*\_viminfo*
+
+> In the same directory
+> **vim**
+> remembers the last commands, what was copied last and the position in each file.
+> **set viminfo=**
+> in
+> *\_vimrc*
+> stops this.
 
 *.name.swp*
 
@@ -184,8 +213,9 @@ Ctrl-W w
 
 # LIMITATIONS
 
-This is the smallest version of Vim: without scripts, colors for languages, and
-**:help**.
+The help with
+**:help**
+is still missing, and so are colors for other languages.
 Text is stored in the character set 437 of DOS, not in UTF-8.
 There is no mouse.
 

@@ -30,6 +30,12 @@ wieder her. Eine Zahl davor wiederholt den Befehl: \cmd{3dd} löscht drei Zeilen
 \key{w} wechselt das Fenster. \cmd{:!dir} führt einen Befehl aus, und \cmd{:r !dir} schreibt seine Ausgabe in den
 Text. Umgekehrt zeigt \cmd{dir | vim -} die Ausgabe eines Programms.
 
+\section{Farben für Programme}
+Programme in C, C++ und BASIC, Batch-Dateien und Makefiles zeigt \code{vim} in Farbe: Kommentare, Texte und Befehle
+sind leicht zu unterscheiden. Nach \key{Enter} rückt es die nächste Zeile passend ein. \cmd{:syntax off} schaltet die
+Farben aus, \cmd{:syntax on} wieder ein. Erkennt \code{vim} eine Datei nicht am Namen, hilft zum Beispiel
+\cmd{:set ft=basic}.
+
 \section{Eigene Einstellungen}
 Lege im Hauptverzeichnis von \file{C:} oder einem späteren Laufwerk eine Datei \file{_vimrc} an, zum Beispiel:
 \begin{screen}
@@ -38,7 +44,8 @@ set tabstop=4 shiftwidth=4 expandtab
 \end{screen}
 
 \begin{note}
-Das ist die kleinste Fassung von \code{vim}: Skripte, Farben für Programmiersprachen und \cmd{:help} fehlen noch.
+Die eingebaute Hilfe \cmd{:help} fehlt noch. In der Datei \file{_viminfo} merkt sich \code{vim} die letzten Befehle
+und die Stelle, an der du in einer Datei warst.
 Umlaute speichert auch \code{vim} im Zeichensatz~437. Dateien mit Zeilenenden von Unix behalten sie.
 \end{note}
 \reference{vim}

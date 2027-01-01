@@ -57,11 +57,14 @@ static void put_cell(int x, int y, uint16_t cell)
     uint8_t c = cell;
     move_to(x, y);
     set_color(cell >> 8);
-    // these have an effect as control characters, their image is missing
     if (c == 0) c = ' ';
-    if (c == '\b' || c == '\n' || c == '\r' || c == 0x1B) c = '.';
-    char s[2] = { c, 0 };
-    add(s);
+    if ((c >= '\a' && c <= '\r') || c == 0x1B) {
+        send();                         // these have an effect, but here we want the symbol
+        bdos_call(0x109, c);
+    } else {
+        char s[2] = { c, 0 };
+        add(s);
+    }
     at_x++;
     // At the end of a line, and because a terminal on the serial port does not
     // show the arrows below 32: set the position again

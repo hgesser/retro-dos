@@ -1,3 +1,9 @@
 " Retro-DOS: settings for everybody. Vim reads this file first, then your own, which is
 " _vimrc in the main directory of C: or of a later drive
+
+" Colors for languages and other useful things. Vim reads this by itself, but not if there is
+" a _vimrc. Once is enough
+source $VIMRUNTIME/defaults.vim
+let skip_defaults_vim = 1
+
 set incsearch

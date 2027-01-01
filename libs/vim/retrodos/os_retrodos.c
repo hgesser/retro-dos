@@ -246,9 +246,27 @@ int mch_inchar(char_u *buf, int maxlen, long wtime, int)
     }
 }
 
+// A search may take only so long, for example for colors. Nothing interrupts a program here,
+// so mch_breakcheck() looks at the clock. Searches call it again and again
+static volatile sig_atomic_t timeout;
+static clock_t timeout_at;                  // 0 = no limit
+
+volatile sig_atomic_t *start_timeout(long msec)
+{
+    timeout    = msec <= 0;
+    timeout_at = clock() + msec / 10 + 1;
+    return &timeout;
+}
+
+void stop_timeout(void)
+{
+    timeout = timeout_at = 0;
+}
+
 // Was Ctrl-C pressed while Vim is busy?
 void mch_breakcheck(int force)
 {
+    if (timeout_at && clock() > timeout_at) timeout = 1;
     if ((ctrl_c_interrupts || force) && !is_pipe() && key_break()) got_int = TRUE;
 }
 
@@ -374,6 +392,24 @@ int mch_call_shell(char_u *cmd, int options)
     }
     if (mode == TMODE_RAW) settmode(TMODE_RAW);
     return result;
+}
+
+// The same with a list of words, for system(). The output goes through a file
+char_u *mch_get_cmd_output_direct(char **argv, char_u *infile, int flags, int *ret_len)
+{
+    garray_T line;
+    ga_init2(&line, 1, 200);
+    for (; *argv; argv++) {
+        int quote = **argv == 0 || strpbrk(*argv, " \t");
+        if (quote) ga_append(&line, '"');
+        ga_concat(&line, (char_u *)*argv);
+        if (quote) ga_append(&line, '"');
+        if (argv[1]) ga_append(&line, ' ');
+    }
+    ga_append(&line, NUL);
+    char_u *output = get_cmd_output(line.ga_data, infile, flags, ret_len);
+    ga_clear(&line);
+    return output;
 }
 
 static int is_program(const char *name, char *found)

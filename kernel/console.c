@@ -332,6 +332,8 @@ void console_put(char c)
     if (parse(c)) return;
 
     switch (c) {
+        case '\a':                      // there is no bell. Its symbol: console_symbol()
+            return;
         case '\r':
             col = 0;
             wrap = 0;

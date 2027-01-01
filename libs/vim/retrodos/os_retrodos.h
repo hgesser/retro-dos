@@ -26,6 +26,15 @@
 #undef MOUSE_MIDDLE
 #undef MOUSE_RIGHT
 
+// Files have no owner. readdirex() gets "" for both names
+typedef int uid_t, gid_t;
+struct passwd { char *pw_name; };
+struct group  { char *gr_name; };
+#define getpwuid(id) ((struct passwd *)0)
+#define getgrgid(id) ((struct group *)0)
+#define st_uid st_mode
+#define st_gid st_mode
+
 // ---- Names of files ----
 
 // Where Vim looks for its files. A: forgets everything, so _vimrc may be in the main

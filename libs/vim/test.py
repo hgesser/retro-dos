@@ -67,10 +67,11 @@ TESTS = {
     'pipe': ({'a.txt': dos('one', 'two')},
         ['type a.txt | vim -\r', 1, 'dd:w b.txt\r', ':q\r'],
         {'b.txt': dos('two')}),
-    'settings': ({'_vimrc': dos('" mine', 'set expandtab shiftwidth=3', 'map X dd'),
+    'settings': ({'_vimrc': dos('" mine', 'set expandtab shiftwidth=3', 'map X dd', 'au BufRead a.txt set ft=basic'),
                   'a.txt': dos('one', 'two')},
-        ['vim a.txt\r', 'X>>', 'A\tx' + ESC, ':wq\r'],
-        {'a.txt': dos('   two  x')}),
+        ['vim a.txt\r', 'X>>', 'A\tx' + ESC,
+         ':call writefile([&syntax, g:syntax_on], "out.txt")\r', ':wq\r'],
+        {'a.txt': dos('   two  x'), 'out.txt': 'basic\n1\n'}),
     'large': ({'a.txt': LONG},
         ['vim a.txt\r', 1, 'G', 'Aend' + ESC, 'gg', PGDN + PGUP, ':g/5/d\r', 2, '/line 10000\r',
          'x:wq\r', 2],
@@ -91,6 +92,30 @@ TESTS = {
          ':cd c:\\\r', ':w sub\\d.txt\r', ':cd a:/dos\r', ':q\r',
          'echo here > e.txt\r'],
         {'e.txt': dos('here'), 'sub/b.txt': dos('wo'), 'c.txt': dos('wo'), 'sub/d.txt': dos('wo')}),
+    # What kind of text is where? Written by a script, which also tests the scripts
+    'colors': ({'a.c': dos('// one', 'int main(void) { return 1; }'),
+                'a.bas': dos('10 REM one', '20 PRINT "two"'),
+                'a.bat': dos('rem one', 'if exist x goto end'),
+                'makefile': '# one\nall:\n\techo two\n',
+                'kind.vim': dos('function! Kind(line, column)',
+                    '  let id = synIDtrans(synID(a:line, a:column, 1))',
+                    "  call writefile([&ft .. ' ' .. synIDattr(id, 'name')], 'out.txt', 'a')",
+                    'endfunction')},
+        ['vim a.c\r', ':so kind.vim\r', ':call Kind(1,4)\r', ':call Kind(2,1)\r',
+         ':call Kind(2,18)\r', ':e a.bas\r', ':call Kind(1,9)\r', ':call Kind(2,11)\r',
+         ':e a.bat\r', ':call Kind(1,5)\r', ':call Kind(2,1)\r',
+         ':e makefile\r', ':call Kind(1,3)\r', ':q\r'],
+        {'out.txt': 'c Comment\nc Type\nc Statement\nbasic Comment\nbasic Constant\n'
+                    'dosbatch Comment\ndosbatch Statement\nmake Comment\n'}),
+    'indent': ({'a.c': dos('int main(void)', '{', '}')},
+        ['vim a.c\r', 'jo' + 'if (x) {\rx = 1;\r}' + ESC, ':wq\r'],
+        {'a.c': dos('int main(void)', '{', '\tif (x) {', '\t\tx = 1;', '\t}', '}')}),
+    'system': ({},
+        ['vim\r', ":call writefile(split(system('echo one two')), 'out.txt')\r", ':q\r'],
+        {'out.txt': 'one\ntwo\n'}),
+    'again': ({'a.txt': dos('one', 'two', 'three')},    # _viminfo: back to the same line
+        ['vim a.txt\r', 'jj:q\r', 'vim a.txt\r', 'x:wq\r'],
+        {'a.txt': dos('one', 'two', 'hree')}),
     'break': ({'a.txt': dos('one')},
         ['vim a.txt\r', 'itwo', '\x03',  ':wq\r'],
         {'a.txt': dos('twoone')}),
@@ -130,6 +155,20 @@ def run(name):
                 qemu.stdin.write(data[i:i + 8])
                 qemu.stdin.flush()
                 time.sleep(0.02)
+        def size():
+            return os.path.getsize(log_name)
+        # Wait until something more was written, and then nothing for a while: what is typed
+        # while Vim is busy can get lost
+        def settle(old, text=b''):
+            end, last, since = time.time() + 10, -1, 0
+            while time.time() < end:
+                now = size()
+                if now != last: last, since = now, time.time()
+                if now > old and time.time() - since > 0.4:
+                    with open(log_name, 'rb') as f:
+                        f.seek(old)
+                        if text in f.read(): return
+                time.sleep(0.05)
         qemu = switch_on()
         try:
             ok = wait_for(b'A:\\>', 20)
@@ -144,8 +183,10 @@ def run(name):
                 elif isinstance(t, (int, float)):
                     time.sleep(t)
                 else:
+                    old = size()
                     send(t)
-                    time.sleep(1.0 if t.startswith(('vi', 'type')) else 0.4)
+                    # Vim has started when it shows the cursor in its own screen
+                    settle(old, b'\x1b[?25h' if t.startswith(('vi', 'type')) else b'')
             send('echo THE-%END%\r')
             ok = ok and wait_for(b'\nTHE-', 20)
             time.sleep(0.3)

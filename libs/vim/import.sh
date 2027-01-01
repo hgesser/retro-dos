@@ -23,13 +23,13 @@ cd "$(dirname "$0")"
 work=$(mktemp -d)
 trap 'rm -r "$work"' EXIT
 tar xzf "$archive" -C "$work" "vim-$VERSION/LICENSE" "vim-$VERSION/src" \
-    "vim-$VERSION/runtime/defaults.vim"
+    "vim-$VERSION/runtime"
 from=$work/vim-$VERSION
 
 # The list of its Makefile for all systems, without the files for Unix, for windows and for
 # what needs processes or a network
-skip=" os_unix.c auto/pathdef.c gui_xim.c pty.c if_cscope.c if_xcmdsrv.c image.c
-       image_kitty.c image_sixel.c hardcopy_pango.c socketserver.c terminal.c clientserver.c "
+skip=" os_unix.c auto/pathdef.c pty.c if_xcmdsrv.c image.c
+       image_kitty.c image_sixel.c hardcopy_pango.c socketserver.c terminal.c "
 skip=$(echo $skip)
 sources=$(sed -n '/^BASIC_SRC = /,/[^\\]$/p' "$from/src/Makefile" | tr -d ' \\\t' |
           grep '\.c$')
@@ -48,8 +48,20 @@ cp "$from"/src/xdiff/*.[ch] "$from/src/xdiff/COPYING" "$work/new/xdiff/"
 cp "$from/src/proto/gui_xim.pro" "$work/new/proto/"
 
 # The files that go to \dos\vim, together with those in disk/
+languages="c cpp basic freebasic dosbatch make conf"     # the types of files with colors
+files="defaults.vim filetype.vim ftplugin.vim indent.vim scripts.vim ftoff.vim ftplugof.vim
+       indoff.vim autoload/dist/ft.vim autoload/dist/script.vim plugin/matchparen.vim indent/vb.vim
+       syntax/syntax.vim syntax/synload.vim syntax/syncolor.vim syntax/nosyntax.vim
+       syntax/manual.vim colors/default.vim colors/lists/default.vim"
+for l in $languages; do
+    files="$files syntax/$l.vim ftplugin/$l.vim indent/$l.vim"
+done
 mkdir "$work/runtime"
-cp "$from/runtime/defaults.vim" "$work/runtime/"
+for f in $files; do
+    [ -f "$from/runtime/$f" ] || continue           # not every language has all three
+    mkdir -p "$work/runtime/$(dirname $f)"
+    cp "$from/runtime/$f" "$work/runtime/$f"
+done
 
 # What cannot be done without changes. A patch that does not fit any more stops everything
 # here, and src/ stays as it was

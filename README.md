@@ -110,7 +110,7 @@ page for every program and command, also [here on GitHub](docs/man/en/README.md)
 |---|---|
 | `man` | manual pages in English and German, with colors and search |
 | `edit` | text editor, FreeDOS EDIT |
-| `vim`, `vi` | text editor Vim, a small version without colors for languages, see `man vim` |
+| `vim`, `vi` | text editor Vim, with colors for C, BASIC, batch files and makefiles, see `man vim` |
 | `nc` | file manager in the style of Norton Commander |
 | `netcat` | sends and receives data over the network, as a client (`-target`) or server (`-listen`), see [here](tools/netcat/README.md) |
 | `httpserv` | web server, shows a directory to browsers: `httpserv -doc_root d:\www -dir_indexes`, see [here](tools/httpserv/README.md) |

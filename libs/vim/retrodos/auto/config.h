@@ -8,8 +8,10 @@
 
 // ---- How much of Vim ----
 
-// Stage 1: everything for editing, but no scripts and no colors for languages
-#define FEAT_TINY
+// Everything, also scripts and colors for languages, except for what needs processes, a
+// mouse or a window system
+#define FEAT_NORMAL
+#define FEAT_VIMINFO                // os_dos.h already needs it
 
 // ":version" and the first screen have to say that this Vim is modified, see LICENSE
 #define MODIFIED_BY "Retro-DOS, github.com/hgesser/retro-dos"

@@ -28,6 +28,11 @@ this. \key{u} undoes, \key{Ctrl}+\key{R} does it again. A number in front repeat
 \cmd{:!dir} runs a command, and \cmd{:r !dir} writes its output into the text. The other way round, \cmd{dir | vim -} shows the output of a
 program.
 
+\section{Colors for Programs}
+\code{vim} shows programs in C, C++ and BASIC, batch files and makefiles in color, so comments, strings and commands are easy to tell apart.
+After \key{Enter} it indents the next line. \cmd{:syntax off} switches the colors off, \cmd{:syntax on} switches them on again. If \code{vim} does not
+know a file by its name, a command such as \cmd{:set ft=basic} helps.
+
 \section{Your Own Settings}
 Create a file \file{_vimrc} in the main directory of \file{C:} or a later drive, for example:
 \begin{screen}
@@ -36,7 +41,7 @@ set tabstop=4 shiftwidth=4 expandtab
 \end{screen}
 
 \begin{note}
-This is the smallest version of \code{vim}: scripts, colors for languages and \cmd{:help} are still missing. \code{vim} also stores special
+The built-in help \cmd{:help} is still missing. In the file \file{_viminfo}, \code{vim} remembers the last commands and where you were in a file. \code{vim} also stores special
 characters such as umlauts in code page~437. Files with the line ends of Unix keep them.
 \end{note}
 \reference{vim}

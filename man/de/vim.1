@@ -101,6 +101,19 @@ Seine Ausgabe einfügen.
 .It Ic :set number , :set ff=unix
 Zeilennummern zeigen, oder mit Zeilenenden wie unter Unix speichern.
 .El
+.Sh FARBEN
+.Nm
+färbt Programme in C, C++ und BASIC, Batch-Dateien, Makefiles und einfache Dateien mit Einstellungen, und rückt in
+ihnen neue Zeilen passend ein.
+Die Art der Datei erkennt es am Namen.
+.Bl -tag -width "Ds"
+.It Ic :syntax off , :syntax on
+Farben aus- und einschalten.
+.It Ic :set ft=basic
+Die Art selbst angeben: c, cpp, basic, freebasic, dosbatch, make oder conf.
+.It Ic :filetype indent off
+Nicht mehr nach der Sprache einrücken.
+.El
 .Sh DATEIEN
 .Bl -tag -width "Ds"
 .It Pa a:\edos\evim
@@ -112,6 +125,15 @@ ohne den Doppelpunkt.
 .Nm
 sucht im Hauptverzeichnis der Laufwerke ab C: oder im Verzeichnis aus der Variable
 .Ev HOME .
+.It Pa _viminfo
+Hier merkt sich
+.Nm
+im selben Verzeichnis die letzten Befehle, das zuletzt Kopierte und die Stelle in jeder Datei.
+Mit
+.Ic set viminfo=
+in
+.Pa _vimrc
+lässt es das.
 .It Pa .name.swp
 Liegt neben einer Datei, solange sie geöffnet ist.
 Wurde der Rechner inzwischen ausgeschaltet, holt
@@ -123,8 +145,9 @@ den Text zurück.
 .Dl vim -O alt.txt neu.txt
 .Dl dir | vim -
 .Sh EINSCHRÄNKUNGEN
-Das ist die kleinste Fassung von Vim: ohne Skripte, ohne Farben für Programmiersprachen und ohne
-.Ic :help .
+Die Hilfe mit
+.Ic :help
+fehlt noch, ebenso Farben für andere Sprachen.
 Texte werden im Zeichensatz 437 von DOS gespeichert, nicht in UTF-8.
 Eine Maus gibt es nicht.
 .Sh SIEHE AUCH
