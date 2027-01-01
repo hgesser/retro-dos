@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "bdos.h"
+#include "cp437.h"
 
 #define DNS_PORT    53
 #define DNS_SIZE    NET_QUESTION    // longest message by UDP
@@ -61,6 +62,34 @@ int net_parse_ip(const char *s, uint8_t *ip)
 char *net_format_ip(char *buf, const uint8_t *ip)
 {
     snprintf(buf, 16, "%u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
+    return buf;
+}
+
+char *net_wlan_name(char *buf, const uint8_t *p, int size)
+{
+    char *to = buf;
+    if (size > 32) size = 32;
+    while (size > 0) {
+        unsigned c = *p;
+        int more = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC2 ? 1 : 0;   // UTF-8
+        if (c >= 0x80) {
+            c &= 0x3F >> more;
+            if (more == 0 || more >= size) more = 0, c = 0;
+            for (int i = 1; i <= more; i++) {
+                if ((p[i] & 0xC0) != 0x80) {
+                    more = 0;
+                    c    = 0;
+                    break;
+                }
+                c = c << 6 | (p[i] & 0x3F);
+            }
+            if (c) c = cp437_from_unicode(c);
+        }
+        *to++ = c < 0x20 || c == 0x7F ? '?' : c;
+        p    += more + 1;
+        size -= more + 1;
+    }
+    *to = 0;
     return buf;
 }
 

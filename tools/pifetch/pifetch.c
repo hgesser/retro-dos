@@ -175,6 +175,7 @@ static void show_network(void)
     static struct net_info net;
     for (unsigned n = 0; (int64_t)bdos_call2(0x10A, n, (uint64_t)&net) == 0; n++) {
         const uint8_t *ip = net.ip;
+        if (net.phy_address == NET_WLAN && net.state != NET_UP) continue;
         if (net.state != NET_UP)
             line(_("Network"), "%s", _("not connected"));
         else if (!(ip[0] | ip[1] | ip[2] | ip[3]))

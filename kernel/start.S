@@ -8,6 +8,7 @@
 .extern main
 
 _start:
+    mov x21, x0           // address of the device tree, see devicetree.c
 	mrs x0, mpidr_el1
 	and x0, x0, #0xFFFF   // the Pi 4 numbers its cores in bits 0-7, the Pi 5 in
 	cbnz x0, sleep        // bits 8-15. One core boots, core 1 follows at core_entry
@@ -75,6 +76,8 @@ clear_bss:
     str xzr, [x0], #8
     b clear_bss
 clear_bss_end:
+    ldr x0, =device_tree
+    str x21, [x0]
 
     mov w0, #'3'
     bl  early_mark

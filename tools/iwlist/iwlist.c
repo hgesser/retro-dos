@@ -5,12 +5,12 @@
 // iwlist [scan]
 
 #include <libintl.h>
+#include <netname.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "bdos.h"
-#include "cp437.h"
 #include "devices.h"
 
 #define MAX_NETWORKS 64
@@ -40,31 +40,6 @@ static const char *security(uint32_t s)
     return _("open");
 }
 
-// Names come from strangers and may contain anything, also control characters. So only
-// what can be seen is printed, and ? for the rest
-static void print_name(const uint8_t *p, int size)
-{
-    while (size > 0) {
-        unsigned c = *p, more = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC2 ? 1 : 0;
-        if (c >= 0x80) {
-            c &= 0x3F >> more;
-            if (more == 0 || c > 0x10FFFF || (int)more >= size) more = 0, c = '?';
-            for (unsigned i = 1; i <= more; i++) {
-                if ((p[i] & 0xC0) != 0x80) {
-                    more = 0;
-                    c    = '?';
-                    break;
-                }
-                c = c << 6 | (p[i] & 0x3F);
-            }
-            if (c != '?') c = cp437_from_unicode(c);
-        }
-        putchar(c < 0x20 || c == 0x7F ? '?' : c);
-        p    += more + 1;
-        size -= more + 1;
-    }
-}
-
 int main(int argc, char **argv)
 {
     if (argc > 2 || (argc == 2 && strcmp(argv[1], "scan") != 0)) {
@@ -92,9 +67,9 @@ int main(int argc, char **argv)
         printf("%4d dBm  %7u  %s  %-15s  %02x:%02x:%02x:%02x:%02x:%02x  ", (int)w->signal,
                w->channel, w->channel > 14 ? "5  " : "2.4", security(w->security),
                a[0], a[1], a[2], a[3], a[4], a[5]);
-        if (w->name_length) print_name(w->name, w->name_length);
-        else                printf(_("(hidden)"));
-        putchar('\n');
+        char name[33];
+        printf("%s\n", w->name_length ? net_wlan_name(name, w->name, w->name_length)
+                                      : _("(hidden)"));
     }
     return 0;
 }

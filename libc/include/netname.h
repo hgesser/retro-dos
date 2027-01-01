@@ -51,6 +51,9 @@ void net_query_end(struct net_query *q);
 
 int net_parse_ip(const char *s, uint8_t *ip);       // 0 = not an address
 char *net_format_ip(char *buf, const uint8_t *ip);  // needs 16 characters
+// Name of a WLAN for the screen. It can contain anything, so what cannot be printed
+// becomes a question mark. buf needs 33 characters
+char *net_wlan_name(char *buf, const uint8_t *name, int size);
 int net_dns_servers(uint8_t (*ip)[4], int max);     // returns how many
 const char *net_message(int error);                 // in the language of the user
 // Next line of a configuration file with words in it, without comments (#). Returns

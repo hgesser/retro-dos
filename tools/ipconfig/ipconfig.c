@@ -16,6 +16,34 @@ static void show_ip(const char *name, const uint8_t *ip)
     else printf("%u.%u.%u.%u\n", ip[0], ip[1], ip[2], ip[3]);
 }
 
+static const char *reason(uint32_t error)
+{
+    switch (error) {
+        case WLAN_NO_CONFIG: return _("no network in wpa_supplicant.conf");
+        case WLAN_NOT_FOUND: return _("network not found");
+        case WLAN_PASSWORD:  return _("is the password right?");
+        case WLAN_REFUSED:   return _("the network refuses the connection");
+        default:             return _("none");
+    }
+}
+
+// The lines that are different for a WLAN
+static void show_wlan(const struct net_info *net)
+{
+    struct wlan_state w;
+    char name[33];
+    if ((int64_t)bdos_call(0x12E, (uint64_t)&w) != 0) return;
+    if (w.name_length) {
+        printf("  %-12s %s", _("Name"), net_wlan_name(name, w.name, w.name_length));
+        if (w.signal) printf(", %d dBm", (int)w.signal);
+        printf("\n");
+    }
+    printf("  %-12s ", _("Connection"));
+    if (w.state == NET_UP)          printf(_("%u Mbit/s\n"), net->speed);
+    else if (w.state == NET_TRYING) printf("%s\n", _("is connecting ..."));
+    else                            printf("%s\n", reason(w.error));
+}
+
 int main(int argc, char **argv)
 {
     static struct net_info net;
@@ -37,19 +65,24 @@ int main(int argc, char **argv)
         else
             printf("%s\n", _("unknown"));
 
-        printf("  %-12s ", "PHY");
-        if (net.state == NET_NO_PHY) {
-            printf("%s\n", _("does not answer"));
-            continue;
-        }
-        printf(_("%08x at address %u\n"), net.phy_id, net.phy_address);
+        if (net.phy_address == NET_WLAN) {
+            show_wlan(&net);
+            if (net.state != NET_UP || n > 0) continue;     // n > 0: the cable is in use
+        } else {
+            printf("  %-12s ", "PHY");
+            if (net.state == NET_NO_PHY) {
+                printf("%s\n", _("does not answer"));
+                continue;
+            }
+            printf(_("%08x at address %u\n"), net.phy_id, net.phy_address);
 
-        printf("  %-12s ", _("Connection"));
-        if (net.state == NET_UP)
-            printf(_("%u Mbit/s, %s\n"), net.speed,
-                   net.full_duplex ? _("full duplex") : _("half duplex"));
-        else
-            printf("%s\n", _("none"));
+            printf("  %-12s ", _("Connection"));
+            if (net.state == NET_UP)
+                printf(_("%u Mbit/s, %s\n"), net.speed,
+                       net.full_duplex ? _("full duplex") : _("half duplex"));
+            else
+                printf("%s\n", _("none"));
+        }
 
         show_ip(_("IP address"), net.ip);
         show_ip(_("Netmask"), net.mask);

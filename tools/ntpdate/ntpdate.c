@@ -41,14 +41,18 @@ static int wait_for_network(unsigned seconds)
     int told = 0;
     for (;;) {
         struct net_info info;
-        if ((int64_t)bdos_call2(0x10A, 0, (uint64_t)&info) != 0) {
+        int n = 0, connected = 0;       // or a WLAN still tries to
+        for (; (int64_t)bdos_call2(0x10A, n, (uint64_t)&info) == 0; n++) {
+            if (info.state == NET_UP && memcmp(info.ip, none, 4) != 0) return 0;
+            if (info.state == NET_UP || info.state == NET_TRYING) connected = 1;
+        }
+        if (n == 0) {
             fprintf(stderr, _("ntpdate: no network adapter found\n"));
             return 1;
         }
-        if (info.state == NET_UP && memcmp(info.ip, none, 4) != 0) return 0;
         uint64_t passed = (net_micros() - start) / 1000000;
-        if (info.state != NET_UP && (passed >= CABLE_TIME || passed >= seconds)) {
-            fprintf(stderr, _("ntpdate: the network cable is not connected\n"));
+        if (!connected && (passed >= CABLE_TIME || passed >= seconds)) {
+            fprintf(stderr, _("ntpdate: neither a cable nor a WLAN is connected\n"));
             return 1;
         }
         if (passed >= seconds) {

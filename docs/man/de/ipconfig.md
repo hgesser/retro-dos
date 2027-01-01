@@ -26,6 +26,12 @@ PHY
 Verbindung
 
 > Geschwindigkeit, oder keine, wenn das Kabel fehlt.
+> Bei einem WLAN ohne Verbindung der Grund.
+
+Name
+
+> Nur bei einem WLAN: sein Name und die Stärke des Signals in dBm, siehe
+> [iwlist](iwlist.md).
 
 IP-Adresse, Netzmaske, Router
 
@@ -40,6 +46,15 @@ Pakete
 
 > Wie viele Pakete gesendet und empfangen wurden und wie viele davon fehlerhaft
 > waren.
+
+Der erste Adapter in der Liste ist der benutzte.
+Ein Kabel hat Vorrang vor einem WLAN.
+Wird es eingesteckt oder gezogen, wechselt Retro-DOS zum anderen und bekommt eine
+neue Adresse.
+Verbindungen, die in diesem Moment offen sind, enden.
+
+Wie man sich mit einem WLAN verbindet, steht in
+[iwlist](iwlist.md).
 
 # RÜCKGABEWERT
 
@@ -58,13 +73,13 @@ Pakete
 
 # GRENZEN
 
-Retro-DOS benutzt die Netzwerkbuchse.
-WLAN gibt es noch nicht, und die Adressen lassen sich nicht von Hand einstellen.
+Die Adressen lassen sich nicht von Hand einstellen.
 
 # SIEHE AUCH
 
 [arp](arp.md),
 [host](host.md),
+[iwlist](iwlist.md),
 [ping](ping.md)
 
 Retro-DOS - 31. Dezember 2026

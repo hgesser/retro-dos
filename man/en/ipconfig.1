@@ -18,6 +18,10 @@ The fixed address of the adapter.
 The chip that is connected to the cable.
 .It Connection
 Speed, or none if the cable is missing.
+For a WLAN that is not connected, the reason.
+.It Name
+Only for a WLAN: its name and the strength of the signal in dBm, see
+.Xr iwlist 1 .
 .It IP address, Netmask, Router
 The settings that the router gave us by DHCP.
 .It DNS server
@@ -26,6 +30,15 @@ Who is asked for names, see
 .It Packets
 How many packets were sent and received, and how many had errors.
 .El
+.Pp
+The first adapter in the list is the one in use.
+A cable has priority over a WLAN.
+When it is connected or disconnected, Retro-DOS changes to the other one and gets a new
+address.
+Connections that are open at that moment end.
+.Pp
+.Xr iwlist 1
+tells how to connect to a WLAN.
 .Sh EXIT STATUS
 .Bl -tag -width "0" -compact
 .It 0
@@ -37,9 +50,9 @@ No network adapter was found.
 has no parameters.
 .El
 .Sh LIMITATIONS
-Retro-DOS uses the network socket.
-There is no WLAN yet, and the addresses cannot be set by hand.
+The addresses cannot be set by hand.
 .Sh SEE ALSO
 .Xr arp 1 ,
 .Xr host 1 ,
+.Xr iwlist 1 ,
 .Xr ping 1

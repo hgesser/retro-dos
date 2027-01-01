@@ -61,12 +61,54 @@ Name
 > Name des Netzes (SSID).
 > Für Zeichen, die der Bildschirm nicht hat, steht ein Fragezeichen.
 
+## Verbinden
+
+Retro-DOS verbindet sich beim Start von selbst, und erneut, wenn die Verbindung
+abbricht.
+Mit welchen Netzen, steht wie unter Linux in der Datei
+*wpa\_supplicant.conf*:
+
+	country=DE
+	network={
+	    ssid="Name des Netzes"
+	    psk="Passwort"
+	}
+
+Bis zu 16 Netze sind möglich.
+Sie werden in dieser Reihenfolge versucht, oder zuerst die mit höherer
+`priority=`.
+`country`
+legt die Funkregeln deines Landes fest.
+Ein Netz ohne Passwort braucht
+`key_mgmt=NONE`
+statt
+`psk`.
+
+So legst du die Datei auf Laufwerk D: an.
+Danach änderst du sie und startest neu:
+
+	md d:\dos
+	md d:\dos\etc
+	copy a:\dos\etc\wpa_supplicant.conf d:\dos\etc
+	edit d:\dos\etc\wpa_supplicant.conf
+
+[ipconfig](ipconfig.md)
+zeigt, ob die Verbindung steht, und
+`dmesg -f wlan`,
+was passiert ist.
+
 # DATEIEN
 
 *&#92;dos&#92;firmware*
 
 > Firmware des WLAN-Chips.
 > Der Kernel lädt sie beim Start.
+
+*&#92;dos&#92;etc&#92;wpa\_supplicant.conf*
+
+> Namen und Passwörter der Netze.
+> Es zählt das erste Laufwerk ab C:, auf dem es die Datei gibt.
+> Laufwerk A: kommt zuletzt, weil es Änderungen vergisst.
 
 # RÜCKGABEWERT
 
@@ -90,7 +132,9 @@ Name
 
 # GRENZEN
 
-Retro-DOS kann sich noch nicht mit einem WLAN verbinden.
+Retro-DOS verbindet sich mit offenen Netzen und solchen mit WPA2, aber nicht mit
+denen, die nur WPA, WPA3, WEP oder EAP haben.
+Wer diesen Computer benutzen kann, kann auch die Passwörter in der Datei lesen.
 
 **iwlist**
 hört nur zu und sendet nichts.

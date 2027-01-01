@@ -173,7 +173,7 @@ More about it is in
 
 ### What is still missing
 
-Among other things sound, WLAN and support for other Pi models.
+Among other things sound and support for other Pi models.
 
 ### Web browser
 
@@ -233,7 +233,7 @@ wait, up to 512 of them on the Pi 5 and 500 and 256 on the Pi 4 and 400.
 | 5 | UDP and DNS (`host`), time from the network (`ntpdate`) | works on the Pi 400, DNS also on the Pi 500 |
 | 6 | TCP for programs, download by HTTP (`wget`) | works on the Pi 400 and 500 |
 | 7 | Encryption, download by HTTPS (`wget`) | works on the Pi 400 and 500 |
-| 8 | WLAN: load the firmware of the chip (`dmesg`), find networks (`iwlist`), no connections yet | works on the Pi 500 |
+| 8 | WLAN: find networks (`iwlist`), connect to open ones and with WPA2 | works on the Pi 500 |
 
 The configuration is in text files in `\dos\etc`. Names and contents are the same as
 in `/etc` on Linux:
@@ -244,6 +244,7 @@ in `/etc` on Linux:
 | `resolv.conf` | DNS servers (`nameserver`) and endings for names without a dot (`search`). Without a server, the one from DHCP is used |
 | `ntp.conf` | time servers (`server` or `pool`), at first `pool.ntp.org` |
 | `netsurf.conf` | search engine of the web browser (`search`), at first DuckDuckGo |
+| `wpa_supplicant.conf` | names and passwords of WLANs, see [`iwlist`](docs/man/en/iwlist.md). Retro-DOS looks for it on all drives from `C:` on and only then on `A:`, so that the passwords do not get into this repository |
 | `TZ` | time zone for `ntpdate` and `httpserv`, at first the one of Germany. The variable `TZ` has priority |
 | `ssl\cert.pem` | certificates of the authorities that `wget` trusts with `https` |
 | `httpserv.conf` | settings of the web server `httpserv`, which does not exist on Linux |
@@ -355,8 +356,8 @@ The easiest way is the finished image, see [above](#just-try-it-on-a-pi). If you
   `bcm2711-rpi-400.dtb`, for the Pi 4B `bcm2711-rpi-4-b.dtb`
 
 `start4.elf` and `fixup4.dat` must come from the same version of the firmware.
-The `.dtb` file describes the hardware. Retro-DOS does not read it, but without it
-the Pi 400 does not start.
+The `.dtb` file describes the hardware. Retro-DOS only looks there for the address of
+the WLAN chip, but without it the Pi 400 does not start.
 
 `ksync.sh` copies the three files from this project to a stick named `RDOSBOOT`.
 

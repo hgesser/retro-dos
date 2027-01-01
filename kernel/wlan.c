@@ -24,10 +24,13 @@
 #include "wlan.h"
 #include "bdos.h"
 #include "bios.h"
+#include "devicetree.h"
 #include "file.h"
 #include "log.h"
+#include "net.h"
 #include "sdio.h"
 #include "timer.h"
+#include "wlanconf.h"
 
 // The chip has a bus of its own with 32-bit addresses. Function 1 shows 32 KB of it,
 // these registers select which
@@ -466,6 +469,7 @@ static int load_settings(uint32_t program)
 // Registers of CORE_SDIO
 #define EVENTS_CHIP  0x20           // what happened, writing 1 clears it
 #define   EVENTS_FOR_US 0x200000F0u
+#define   EVENT_MESSAGE 0x40u       // there is something in the queue
 #define   EVENT_MAIL    0x80u
 #define EVENTS_MASK  0x24
 #define MAIL_TO_CHIP 0x40
@@ -479,8 +483,9 @@ static int load_settings(uint32_t program)
 // its size, the same inverted and then a second header
 #define QUEUE     2
 #define HEADERS   12
-#define FOR_COMMANDS 0              // channel, 2 = packets from the network
+#define FOR_COMMANDS 0              // channel
 #define FOR_EVENTS   1
+#define FOR_PACKETS  2
 struct message {
     uint16_t size, inverted;
     uint8_t  number, channel, next_size, data_at;
@@ -498,6 +503,18 @@ struct message {
 static struct message message __attribute__((aligned(8), section(".bss.network")));
 static uint8_t  number, allowed;
 static uint16_t request;
+static int      queue_filled;       // the chip has told that there is something in it
+static int      ready;              // the program runs and has all it needs
+
+// Packets from the network, until lwIP fetches them
+#define PACKETS     64
+#define PACKET_ROOM 1600
+static struct {
+    uint32_t size;
+    uint8_t  data[PACKET_ROOM];
+} packets[PACKETS] __attribute__((aligned(8), section(".bss.network")));
+static uint32_t packet_first, packet_count;
+static uint32_t sent, received, dropped;
 
 static uint32_t rounded(uint32_t size)
 {
@@ -510,6 +527,7 @@ static int look_for_mail(void)
     uint32_t events, mail;
     if (chip_read(sdio->base + EVENTS_CHIP, &events) != 0) return -1;
     events &= EVENTS_FOR_US;
+    if (events & EVENT_MESSAGE) queue_filled = 1;
     if (events && chip_write(sdio->base + EVENTS_CHIP, events) != 0) return -1;
     if (!(events & EVENT_MAIL)) return 0;
     if (chip_read(sdio->base + DATA_TO_US, &mail) != 0 ||
@@ -534,16 +552,49 @@ static int receive(void)
 
 static void take_event(const uint8_t *p, uint32_t size);
 
-// Everything that is not the answer to a command. Packets do not come yet
+// Packets and events begin with four more bytes. The last one tells how many follow
+// that have no meaning for us, in units of 4
+#define PACKET_HEADER 4
+
+static void take_packet(const uint8_t *p, uint32_t size)
+{
+    if (size < PACKET_HEADER || size < PACKET_HEADER + 4u * p[3]) return;
+    size -= PACKET_HEADER + 4 * p[3];
+    p    += PACKET_HEADER + 4 * p[3];
+    if (size < 14) return;
+    if (packet_count == PACKETS || size > PACKET_ROOM) {
+        dropped++;
+        return;
+    }
+    uint32_t at = (packet_first + packet_count++) % PACKETS;
+    packets[at].size = size;
+    __builtin_memcpy(packets[at].data, p, size);
+    received++;
+}
+
+// Everything that is not the answer to a command
 static void take_message(void)
 {
     if (message.data_at < HEADERS || message.data_at > message.size) return;
-    if ((message.channel & 15) == FOR_EVENTS)
-        take_event((uint8_t *)&message + message.data_at,
-                   message.size - message.data_at);
+    const uint8_t *p = (uint8_t *)&message + message.data_at;
+    uint32_t size = message.size - message.data_at;
+    if ((message.channel & 15) == FOR_EVENTS)  take_event(p, size);
+    if ((message.channel & 15) == FOR_PACKETS) take_packet(p, size);
 }
 
 #define DO_UP             2
+#define GET_RATE          12        // in 500 kbit/s
+#define SET_LOGIN         22        // 0 = the usual one, also for WPA2
+#define SET_NAME          26        // and connect
+#define DO_LEAVE          52
+#define SET_SLEEP         86        // 0 = never turn off the receiver for a while
+#define GET_SIGNAL        127
+#define SET_CIPHERS       134
+#define   CIPHER_TKIP       2
+#define   CIPHER_AES        4
+#define SET_METHODS       165
+#define   METHOD_WPA2_PSK   0x80
+#define SET_PASSWORD      268
 #define SET_INFRA         20        // networks with an access point
 #define SET_CHANNEL_TIME  185       // in ms
 #define SET_UNJOINED_TIME 187
@@ -551,45 +602,75 @@ static void take_message(void)
 #define GET_VARIABLE 262
 #define SET_VARIABLE 263
 
-// The command is in message.data, size bytes, and its answer, too. 0 = OK, -1 = no
-// answer, otherwise the error of the chip
+// What we send. Not the same as message, where something may arrive meanwhile
+static struct message out __attribute__((aligned(8), section(".bss.network")));
+
+static void take_message(void);
+
+// The chip tells with every message how many more it can take. Wait until it has room
+static int wait_for_room(uint32_t time)
+{
+    uint64_t start = micros();
+    while ((uint8_t)(allowed - number) == 0 || (uint8_t)(allowed - number) >= 128) {
+        if (micros() - start > time) return -1;
+        int r = receive();
+        if (r < 0) return -1;
+        if (r > 0) take_message();
+        else       wait(50);
+    }
+    return 0;
+}
+
+// Send what is in out behind the headers, total = with them
+static int send(uint32_t channel, uint32_t total)
+{
+    out.size      = total;
+    out.inverted  = ~total;
+    out.number    = number;
+    out.channel   = channel;
+    out.next_size = 0;
+    out.data_at   = HEADERS;
+    out.flow      = out.allowed = 0;
+    out.unused    = 0;
+    __builtin_memset((uint8_t *)&out + total, 0, rounded(total) - total);
+    if (select_window(COMMON) != 0 ||
+        sdio_write_data(QUEUE, WINDOW_WORDS, &out, rounded(total)) != 0) return -1;
+    number++;
+    return 0;
+}
+
+// The command is in message.data, size bytes, and its answer, too. 0 = OK, otherwise
+// the error of the chip (negative) or this
+#define NO_ANSWER (-1000)
 static int command(uint32_t what, uint32_t flags, uint32_t size)
 {
     uint8_t *p = (uint8_t *)&message;
-    uint32_t total = HEADERS + COMMAND_HEADER + size;
-    if (size > sizeof message.data) return -1;
-    if ((uint8_t)(allowed - number) == 0 || (uint8_t)(allowed - number) >= 128) return -1;
+    if (size > sizeof message.data) return NO_ANSWER;
+    __builtin_memcpy(out.data, message.data, size);
+    if (wait_for_room(100000) != 0) return NO_ANSWER;
     request++;
-    message.size     = total;
-    message.inverted = ~total;
-    message.number   = number++;
-    message.channel  = FOR_COMMANDS;
-    message.next_size = 0;
-    message.data_at  = HEADERS;
-    message.flow     = message.allowed = 0;
-    message.unused   = 0;
-    message.command  = what;
-    message.length   = size;
-    message.flags    = flags | (uint32_t)request << 16;
-    message.status   = 0;
-    for (uint32_t i = total; i < rounded(total); i++) p[i] = 0;
-    if (select_window(COMMON) != 0 ||
-        sdio_write_data(QUEUE, WINDOW_WORDS, p, rounded(total)) != 0) return -1;
+    out.command = what;
+    out.length  = size;
+    out.flags   = flags | (uint32_t)request << 16;
+    out.status  = 0;
+    int r = send(FOR_COMMANDS, HEADERS + COMMAND_HEADER + size);
+    __builtin_memset(out.data, 0, size);            // it can be a password
+    if (r != 0) return NO_ANSWER;
 
     uint64_t start = micros();
     while (micros() - start < 2000000) {
-        if (look_for_mail() != 0) return -1;
-        int r = receive();
-        if (r < 0) return -1;
+        if (look_for_mail() != 0) return NO_ANSWER;
+        r = receive();
+        if (r < 0) return NO_ANSWER;
         if (r == 0) {
-            wait(500);
+            wait(micros() - start < 2000 ? 50 : 500);
             continue;
         }
-        // There may be room between the headers and the data
         if ((message.channel & 15) != FOR_COMMANDS) {
             take_message();
             continue;
         }
+        // There may be room between the headers and the data
         if (message.data_at < HEADERS ||
             message.size < message.data_at + COMMAND_HEADER) continue;
         uint32_t gap = message.data_at - HEADERS;
@@ -598,10 +679,10 @@ static int command(uint32_t what, uint32_t flags, uint32_t size)
             for (uint32_t i = HEADERS; i < HEADERS + n; i++) p[i] = p[i + gap];
         }
         if (message.flags >> 16 != request) continue;
-        if (message.flags & FLAG_ERROR) return message.status ? message.status : -1;
+        if (message.flags & FLAG_ERROR) return message.status < 0 ? message.status : -1;
         return 0;
     }
-    return -1;
+    return NO_ANSWER;
 }
 
 // Variables have names. The value follows the 0 at the end, in the answer it is at
@@ -625,6 +706,14 @@ static int set_number(uint32_t what, uint32_t value)
     uint8_t v[4] = { value, value >> 8, value >> 16, value >> 24 };
     __builtin_memcpy(message.data, v, 4);
     return command(what, FLAG_SET, 4);
+}
+
+static int set_variable(const char *name, uint32_t value)
+{
+    uint32_t n = put_name(name);
+    uint8_t v[4] = { value, value >> 8, value >> 16, value >> 24 };
+    __builtin_memcpy(message.data + n, v, 4);
+    return command(SET_VARIABLE, FLAG_SET, n + 4);
 }
 
 // What the chip may do in which country. It goes there as a variable in pieces
@@ -665,7 +754,6 @@ static int load_rules(void)
 
 static struct wlan_network found[64] __attribute__((section(".bss.network")));
 static uint32_t found_count;
-static int      ready;              // the firmware runs and has all it needs
 static int      scanning;           // 1 = the chip is looking
 static int      scan_status;        // what it has said at the end
 static uint64_t scan_start;
@@ -792,6 +880,8 @@ static void take_network(const uint8_t *p, uint32_t size)
 
 // Events look like packets. Numbers in their headers are big-endian, the ones behind
 // them are not
+#define EVENT_FLAGS   26
+#define EVENT_REASON  36
 #define EVENT_MAKER   19
 #define EVENT_TYPE    28
 #define EVENT_STATUS  32
@@ -799,17 +889,25 @@ static void take_network(const uint8_t *p, uint32_t size)
 #define EVENT_DATA    72
 #define RESULT_HEADER 12
 
+static void take_connection_event(uint32_t type, uint32_t status, uint32_t reason,
+                                  uint32_t flags);
+
 static void take_event(const uint8_t *p, uint32_t size)
 {
-    if (size < 4) return;
-    uint32_t skip = 4 + 4 * p[3];
+    if (size < PACKET_HEADER) return;
+    uint32_t skip = PACKET_HEADER + 4 * p[3];
     if (size < skip + EVENT_DATA) return;
     p    += skip;
     size -= skip;
     if (big16(p + 12) != 0x886C || big32(p + EVENT_MAKER) >> 8 != 0x001018 ||
         big16(p + 22) != 1 || big32(p + EVENT_SIZE) > size - EVENT_DATA) return;
-    uint32_t status = big32(p + EVENT_STATUS);
-    if (big32(p + EVENT_TYPE) != EVENT_SCAN || !scanning) return;
+    uint32_t status = big32(p + EVENT_STATUS), type = big32(p + EVENT_TYPE);
+    if (type != EVENT_SCAN) {
+        take_connection_event(type, status, big32(p + EVENT_REASON),
+                              big16(p + EVENT_FLAGS));
+        return;
+    }
+    if (!scanning) return;
     if (status != STATUS_PARTIAL) {
         scanning    = 0;
         scan_status = status;
@@ -830,20 +928,41 @@ static void take_event(const uint8_t *p, uint32_t size)
     }
 }
 
+// For the connection
+#define EVENT_NAME      0           // the end of SET_NAME
+#define EVENT_LOGIN     3
+#define EVENT_KICKED    6           // the network has ended the connection
+#define EVENT_LEFT      11
+#define EVENT_KICKED_2  12
+#define EVENT_LINK      16          // bit 0 of the flags: 1 = connected
+#define EVENT_KEYS      46          // what came out of agreeing on the keys
+
 // Once after the start
-static int prepare_scan(void)
+static int turn_on(void)
 {
+    static const uint8_t wanted[] = {
+        EVENT_NAME, EVENT_LOGIN, EVENT_KICKED, EVENT_LEFT, EVENT_KICKED_2, EVENT_LINK,
+        EVENT_KEYS, EVENT_SCAN
+    };
     uint32_t n = put_name("event_msgs");
-    uint8_t *events = message.data + n;         // one bit for each that we want
+    uint8_t *events = message.data + n;         // one bit for each
     __builtin_memset(events, 0, (EVENT_TYPES + 7) / 8);
-    events[EVENT_SCAN / 8] |= 1 << EVENT_SCAN % 8;
+    for (uint32_t i = 0; i < sizeof wanted; i++)
+        events[wanted[i] / 8] |= 1 << wanted[i] % 8;
     int r = command(SET_VARIABLE, FLAG_SET, n + (EVENT_TYPES + 7) / 8);
     if (r == 0) r = set_number(SET_CHANNEL_TIME, 40);
     if (r == 0) r = set_number(SET_UNJOINED_TIME, 40);
     if (r == 0) r = set_number(SET_LISTEN_TIME, 120);
     if (r == 0) r = set_number(DO_UP, 0);
     if (r == 0) r = set_number(SET_INFRA, 1);
-    return r;
+    if (r != 0) return r;
+
+    // The chip could do a part of the work for TCP/IP, and send several packets at once
+    // to us. We want neither of them. Not every firmware knows all of these
+    static const char *const off[] = { "bus:txglom", "arp_ol", "arpoe", "ndoe", "toe" };
+    for (uint32_t i = 0; i < sizeof off / sizeof *off; i++)
+        if (set_variable(off[i], 0) == NO_ANSWER) return NO_ANSWER;
+    return set_number(SET_SLEEP, 0) == NO_ANSWER ? NO_ANSWER : 0;
 }
 
 // On all channels, for all names and only listening
@@ -871,19 +990,35 @@ static int start_scan(void)
 static void failed_answer(const char *what, int r);
 static void show_log(void);
 
-// Take everything that the chip has for us
+static void chip_died(const char *what);
+
+// Take what the chip has for us, as long as there is room for it
 static int empty_queue(void)
 {
-    int r;
-    if (look_for_mail() == 0) {
-        while ((r = receive()) > 0) take_message();
-        if (r == 0) return 0;
+    static uint64_t last;
+    if (look_for_mail() != 0) {
+        chip_died("receiving");
+        return -1;
     }
-    ready = scanning = 0;
-    fail("receiving");
-    show_log();
-    return -1;
+    // Usually it tells when there is something. This is only in case we missed it
+    if (!queue_filled && micros() - last < 10000) return 0;
+    last = micros();
+    while (packet_count < PACKETS) {
+        int r = receive();
+        if (r < 0) {
+            chip_died("receiving");
+            return -1;
+        }
+        if (r == 0) {
+            queue_filled = 0;
+            break;
+        }
+        take_message();
+    }
+    return 0;
 }
+
+static int connecting(void);
 
 // While this waits, its program may be ended or the other core may come. So the state is
 // not here: whoever comes waits for the same search. It is only too old if nobody has
@@ -891,7 +1026,11 @@ static int empty_queue(void)
 int64_t wlan_scan(struct wlan_network *networks, uint64_t max)
 {
     if (!ready) return ERR_NETWORK;
-    if (empty_queue() != 0) return ERR_NO_ANSWER;
+    while (connecting()) {              // the chip cannot do both
+        keep_waiting();
+        wlan_poll();
+    }
+    if (!ready || empty_queue() != 0) return ERR_NO_ANSWER;
     if (!scanning || micros() - scan_start > 10000000) {
         int r = start_scan();
         if (r != 0) {
@@ -918,6 +1057,351 @@ int64_t wlan_scan(struct wlan_network *networks, uint64_t max)
     uint32_t count = found_count < max ? found_count : max;
     for (uint32_t i = 0; i < count; i++) networks[i] = found[i];
     return count;
+}
+
+// ---- Connection ----
+
+// wpa_supplicant.conf, see wlanconf.h. Its passwords never leave the kernel, except to
+// the chip
+static struct wlan_config config __attribute__((section(".bss.network")));
+
+#define JOIN_TIME   15000000        // so long it may take, in microseconds
+#define RETRY_TIME  1000000         // pause before the next network
+#define ROUND_TIME  30000000        // pause when none of them has worked
+
+static uint32_t state = NET_DOWN;   // NET_...
+static uint32_t error;              // WLAN_...: why the last attempt has failed
+static uint32_t current;            // number in config.networks
+static uint32_t told[WLAN_NETWORKS];    // the error that dmesg knows already
+static int      has_link, has_keys;
+static uint32_t last_result;        // error while connecting, 0 = none yet
+static uint64_t join_start, next_try;
+static int      first_round;        // not all networks have had their chance
+
+static int connecting(void)
+{
+    return state == NET_TRYING;
+}
+
+int wlan_up(void)
+{
+    return ready && state == NET_UP;
+}
+
+// Names come from outside, so only print what cannot do any harm
+static void print_name(const struct wlan_login *login)
+{
+    char c[2] = { 0, 0 };
+    for (uint32_t i = 0; i < login->name_length; i++) {
+        c[0] = login->name[i] >= ' ' && login->name[i] < 127 ? login->name[i] : '?';
+        print(c);
+    }
+}
+
+static void chip_died(const char *what)
+{
+    ready = scanning = 0;
+    state = NET_DOWN;
+    error = WLAN_LOST;
+    fail(what);
+    show_log();
+}
+
+// Tell the chip what it needs and let it connect. The rest comes as events
+static int join(const struct wlan_login *login)
+{
+    int secret = login->password[0] != 0;
+    // The name "bsscfg:" means: with the number of the connection in front, we have
+    // only number 0. They change how the chip waits for the network, and whether it
+    // knows them does not matter
+    static const char *const waits[] = { "bsscfg:sup_wpa2_eapver", "bsscfg:sup_wpa_tmo" };
+    static const uint32_t values[] = { 0xFFFFFFFF, 5000 };
+
+    command(DO_LEAVE, FLAG_SET, 0);                 // an error if there is nothing to leave
+    has_link = has_keys = 0;
+    last_result = 0;
+    int r = set_number(SET_CIPHERS, secret ? CIPHER_AES | CIPHER_TKIP : 0);
+    if (r == 0) r = set_variable("sup_wpa", secret);
+    for (int i = 0; i < 2 && r == 0 && secret; i++) {
+        uint32_t n = put_name(waits[i]);
+        __builtin_memset(message.data + n, 0, 4);
+        __builtin_memcpy(message.data + n + 4, &values[i], 4);
+        command(SET_VARIABLE, FLAG_SET, n + 8);
+    }
+    if (r == 0 && secret) {
+        wait(2000);
+        uint32_t length = 0;
+        while (login->password[length]) length++;
+        __builtin_memset(message.data, 0, 68);
+        message.data[0] = length;
+        message.data[2] = 1;                        // as text
+        __builtin_memcpy(message.data + 4, login->password, length);
+        r = command(SET_PASSWORD, FLAG_SET, 68);
+        __builtin_memset(message.data, 0, 68);
+    }
+    if (r == 0) r = set_number(SET_INFRA, 1);
+    if (r == 0) r = set_number(SET_LOGIN, 0);
+    if (r == 0) set_variable("mfp", 0);             // WPA3 would need it
+    if (r == 0) r = set_number(SET_METHODS, secret ? METHOD_WPA2_PSK : 0);
+    if (r == 0) {
+        __builtin_memset(message.data, 0, 36);
+        message.data[0] = login->name_length;
+        __builtin_memcpy(message.data + 4, login->name, login->name_length);
+        r = command(SET_NAME, FLAG_SET, 36);
+    }
+    return r;
+}
+
+// Only notes what happens, wlan_poll() decides. An event can come while we wait for the
+// answer to a command
+#define KEYS_DONE      6
+#define NO_SUCH_NAME   3
+static void take_connection_event(uint32_t type, uint32_t status, uint32_t reason,
+                                  uint32_t flags)
+{
+    uint32_t result = 0;
+    switch (type) {
+        case EVENT_NAME:
+            if (status != 0 && state == NET_TRYING)
+                result = status == NO_SUCH_NAME ? WLAN_NOT_FOUND : WLAN_REFUSED;
+            break;
+        case EVENT_LOGIN:                       // 2, 5, 6: the chip tries again
+            if (status != 0 && status != 2 && status != 5 && status != 6 &&
+                state == NET_TRYING)
+                result = WLAN_REFUSED;
+            break;
+        case EVENT_LINK:
+            has_link = status == 0 && flags & 1;
+            if (!has_link && state == NET_UP) result = WLAN_LOST;
+            break;
+        case EVENT_KEYS:
+            if (status == KEYS_DONE)       has_keys = 1;
+            else if (state == NET_TRYING)  result = WLAN_PASSWORD;
+            break;
+        case EVENT_KICKED:
+        case EVENT_KICKED_2:
+            // While agreeing on the keys: 2 = they do not fit, 15 = took too long
+            if (state == NET_UP)                  result = WLAN_LOST;
+            else if (reason == 2 || reason == 15) result = WLAN_PASSWORD;
+            else                                  result = WLAN_REFUSED;
+            break;
+        case EVENT_LEFT:
+            if (state == NET_UP) result = WLAN_LOST;
+            break;
+    }
+    if (result && !last_result) last_result = result;
+}
+
+static void tell(const char *what)
+{
+    log_start(LOG_NOTICE, "wlan");
+    print_name(&config.networks[current]);
+    print(": ");
+    print(what);
+    log_end();
+}
+
+static void failed_to_join(uint32_t result)
+{
+    static const char *const texts[] = {
+        [WLAN_NOT_FOUND] = "not found",
+        [WLAN_PASSWORD]  = "no agreement on the keys, is the password right?",
+        [WLAN_REFUSED]   = "cannot connect",
+        [WLAN_LOST]      = "connection lost",
+    };
+    if (told[current] != result) tell(texts[result]);
+    told[current] = result;
+    error    = result;
+    state    = NET_DOWN;
+    command(DO_LEAVE, FLAG_SET, 0);         // otherwise the chip goes on trying
+    has_link = has_keys = 0;
+    last_result = 0;
+    next_try = micros() + RETRY_TIME;
+    if (result == WLAN_LOST) {              // the same one may be back at once
+        first_round = 1;
+        return;
+    }
+    if (++current == config.count) {
+        current     = 0;
+        first_round = 0;
+        next_try    = micros() + ROUND_TIME;
+    }
+}
+
+void wlan_poll(void)
+{
+    if (!ready || empty_queue() != 0) return;
+    if (scanning && micros() - scan_start > 15000000) scanning = 0;
+    if (config.count == 0) return;
+
+    if (state == NET_TRYING) {
+        int keys = has_keys || !config.networks[current].password[0];
+        if (last_result)
+            failed_to_join(last_result);
+        else if (has_link && keys) {
+            state = NET_UP;
+            error = WLAN_OK;
+            told[current] = 0;
+            tell("connected");
+        } else if (micros() - join_start > JOIN_TIME)
+            failed_to_join(has_link ? WLAN_PASSWORD : WLAN_REFUSED);
+    } else if (state == NET_UP) {
+        if (last_result) failed_to_join(last_result);
+    } else if (!scanning && micros() >= next_try) {
+        state      = NET_TRYING;
+        join_start = micros();
+        int r = join(&config.networks[current]);
+        if (r == NO_ANSWER) {
+            chip_died("connecting");
+        } else if (r != 0) {
+            if (told[current] != WLAN_REFUSED) failed_answer("connecting", r);
+            failed_to_join(WLAN_REFUSED);
+        }
+    }
+}
+
+int wlan_send(const void *data, uint32_t size)
+{
+    if (!wlan_up() || size > NET_FRAME || wait_for_room(10000) != 0) return -1;
+    uint8_t *p = (uint8_t *)&out + HEADERS;
+    __builtin_memset(p, 0, PACKET_HEADER);
+    p[0] = 2 << 4;                                  // version of this header
+    __builtin_memcpy(p + PACKET_HEADER, data, size);
+    if (send(FOR_PACKETS, HEADERS + PACKET_HEADER + size) != 0) return -1;
+    sent++;
+    return 0;
+}
+
+int wlan_receive(void *data, uint32_t room)
+{
+    if (packet_count == 0) return 0;
+    uint32_t size = packets[packet_first].size;
+    if (size > room) size = room;
+    __builtin_memcpy(data, packets[packet_first].data, size);
+    packet_first = (packet_first + 1) % PACKETS;
+    packet_count--;
+    return size;
+}
+
+// Until all networks have had their chance, it is worth waiting
+static uint32_t public_state(void)
+{
+    if (state == NET_DOWN && ready && config.count && first_round) return NET_TRYING;
+    return state;
+}
+
+int wlan_info(struct net_info *info)
+{
+    if (!ready) return -1;
+    *info = (struct net_info){ .name = "Cypress 43455 (WLAN)", .phy_address = NET_WLAN };
+    info->name[12] = chip[4];
+    info->state    = public_state();
+    info->sent     = sent;
+    info->received = received;
+    info->dropped  = dropped;
+    if (state == NET_UP) {
+        __builtin_memset(message.data, 0, 4);
+        if (command(GET_RATE, 0, 4) == 0) info->speed = little32(message.data) / 2;
+    }
+    return 0;
+}
+
+int wlan_state(struct wlan_state *s)
+{
+    if (!ready) return ERR_NETWORK;
+    __builtin_memset(s, 0, sizeof *s);
+    s->state = public_state();
+    if (config.count == 0) {
+        s->error = WLAN_NO_CONFIG;
+        return 0;
+    }
+    s->error = state == NET_UP ? WLAN_OK : error;
+    const struct wlan_login *login = &config.networks[current];
+    s->name_length = login->name_length;
+    __builtin_memcpy(s->name, login->name, login->name_length);
+    if (state == NET_UP) {
+        __builtin_memset(message.data, 0, 12);
+        if (command(GET_SIGNAL, 0, 12) == 0) s->signal = (int32_t)little32(message.data);
+    }
+    return 0;
+}
+
+// The first one from C: on. Drive A: forgets changes, so its own one only counts if there
+// is no other, as with autoexec.bat
+static void read_config(void)
+{
+    char path[] = "c:\\dos\\etc\\wpa_supplicant.conf";
+    int file;
+    config.count = 0;
+    config.country[0] = 0;
+    while ((file = file_open(path, OPEN_READ)) < 0) {
+        if (path[0] == 'a') return;
+        path[0] = path[0] == 'z' ? 'a' : path[0] + 1;
+    }
+    int64_t size = file_read(file, piece, PIECE);
+    file_close(file);
+    if (size < 0) size = 0;
+    wlan_read_config(&config, (const char *)piece, size);
+    __builtin_memset(piece, 0, PIECE);
+    log_start(LOG_NOTICE, "wlan");
+    print(path);               print(": ");
+    print_decimal(config.count); print(" networks, country ");
+    print(config.country[0] ? config.country : "not set");
+    log_end();
+}
+
+// All chips report this address, it is in the file with the settings. The right one
+// is in the device tree, if the firmware of the Pi has loaded one
+static const uint8_t placeholder[6] = { 0xB8, 0x27, 0xEB, 0x74, 0xF2, 0x6C };
+
+static int find_address(uint8_t mac[6])
+{
+    int r = get_variable("cur_etheraddr", 6);
+    if (r != 0) return r;
+    __builtin_memcpy(mac, message.data, 6);
+    int ours = device_tree_wlan(mac) == 0;
+    if (!ours) {
+        __builtin_memcpy(mac, message.data, 6);
+        struct net_info info;
+        if (__builtin_memcmp(mac, placeholder, 6) == 0 &&
+            bios.net_device(0, &info) == 0 && info.mac_known) {
+            // Better than the same for everybody: the one of the cable, marked as
+            // changed
+            __builtin_memcpy(mac, info.mac, 6);
+            mac[0] |= 2;
+            ours = 1;
+        }
+    }
+    if (ours) {
+        uint32_t n = put_name("cur_etheraddr");
+        __builtin_memcpy(message.data + n, mac, 6);
+        r = command(SET_VARIABLE, FLAG_SET, n + 6);
+        if (r != 0) return r;
+    }
+    log_start(LOG_NOTICE, "wlan");
+    print("address ");
+    for (int i = 0; i < 6; i++) {
+        if (i) print(":");
+        print_digits(mac[i], 2);
+    }
+    log_end();
+    return 0;
+}
+
+static int set_country(void)
+{
+    if (!config.country[0]) return 0;
+    uint32_t n = put_name("country");
+    uint8_t *p = message.data + n;
+    __builtin_memset(p, 0, 12);
+    __builtin_memcpy(p, config.country, 2);
+    __builtin_memset(p + 4, 0xFF, 4);               // the chip chooses the version
+    __builtin_memcpy(p + 8, config.country, 2);
+    int r = command(SET_VARIABLE, FLAG_SET, n + 12);
+    if (r == NO_ANSWER) return r;
+    if (r != 0) failed_answer("setting the country", r);
+    wait(50000);
+    return 0;                        // works without it, too
 }
 
 // ---- Start ----
@@ -1009,7 +1493,7 @@ static void failed_answer(const char *what, int r)
     log_start(LOG_NOTICE, "wlan");
     print(what);
     print(" failed: ");
-    if (r == -1) {
+    if (r == NO_ANSWER) {
         print("no answer");
     } else {
         print("error -");
@@ -1065,19 +1549,6 @@ void wlan_start(void)
     print((const char *)message.data);
     log_end();
 
-    r = get_variable("cur_etheraddr", 6);
-    if (r != 0) {
-        failed_answer("asking for the address", r);
-        return;
-    }
-    log_start(LOG_NOTICE, "wlan");
-    print("address ");
-    for (int i = 0; i < 6; i++) {
-        if (i) print(":");
-        print_digits(message.data[i], 2);
-    }
-    log_end();
-
     r = load_rules();
     if (r == 0) r = get_variable("clmload_status", 4);
     if (r != 0) {
@@ -1091,11 +1562,20 @@ void wlan_start(void)
         log_end();
         return;
     }
-    r = prepare_scan();
+    uint8_t mac[6];
+    r = find_address(mac);
+    if (r != 0) {
+        failed_answer("setting the address", r);
+        return;
+    }
+    read_config();
+    r = set_country();
+    if (r == 0) r = turn_on();
     if (r != 0) {
         failed_answer("turning on the radio", r);
         return;
     }
-    ready = 1;
+    ready = first_round = 1;
     log_text(LOG_NOTICE, "wlan", "radio rules loaded, ready");
+    net_add_wlan(mac);
 }

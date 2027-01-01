@@ -10,8 +10,10 @@ void net_init(void);                // after bios.find_devices()
 // Fetch packets, answer them, and whatever else is due. There are no interrupts
 // for this, so call it often. It does not wait
 void net_poll(void);
-// Add the addresses of adapter n. Its other fields come from the BIOS
-void net_addresses(uint32_t n, struct net_info *info);
+// Function 10Ah, the adapter in use is number 0. 0 = OK, -1 = no more
+int  net_device(uint32_t n, struct net_info *info);
+// The WLAN chip is ready. Its network is used when no cable is connected
+void net_add_wlan(const uint8_t mac[6]);
 // These are the BDOS functions 10Bh to 11Ch, see devices.h. Some of them wait, and
 // Ctrl-C can end the program meanwhile
 int  net_arp_entry(uint32_t n, struct arp_entry *entry);

@@ -34,6 +34,12 @@ done
     exit 1
 }
 
+# Passwords of a WLAN must not get into an image for everybody
+if grep -qE '^[[:space:]]*(psk|sae_password|wep_key[0-9]|password)[[:space:]]*=' etc/wpa_supplicant.conf; then
+    echo "There is a password in etc/wpa_supplicant.conf. It belongs on another drive"
+    exit 1
+fi
+
 # The version is the commit, so that everybody can find the source code. The
 # finished image does not count as a change
 commit=$(git rev-parse HEAD)

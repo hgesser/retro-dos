@@ -8,9 +8,11 @@
 #include "bdos.h"
 #include "bios.h"
 #include "core.h"
+#include "log.h"
 #include "net.h"
 #include "service.h"
 #include "timer.h"
+#include "wlan.h"
 
 #include "lwip/dhcp.h"
 #include "lwip/dns.h"
@@ -24,11 +26,18 @@
 #include "lwip/timeouts.h"
 #include "lwip/udp.h"
 
-#define ADAPTER       0             // so far there is at most one
+#define ADAPTER       0             // number of the one with a cable, see bios.h
 #define POLL_INTERVAL 100           // microseconds
 #define POLL_PACKETS  64            // then let the program go on
 
+// There can be a cable and a WLAN, but lwIP only knows one adapter: the one we use at the
+// moment. The cable has priority
+#define CABLE 0
+#define WLAN  1
 static struct netif adapter;
+static int     medium;              // CABLE or WLAN
+static int     there[2];            // do we have them?
+static uint8_t macs[2][6];
 static int running = 0;             // there is an adapter
 static int busy = 0;                // lwIP is working
 
@@ -139,7 +148,8 @@ static err_t send(struct netif *netif, struct pbuf *p)
     if (size > NET_FRAME) return ERR_BUF;
     static uint8_t out[NET_FRAME] __attribute__((aligned(8)));
     pbuf_copy_partial(p, out, size, ETH_PAD_SIZE);
-    if (bios.net_send(ADAPTER, out, size) != 0) return ERR_IF;
+    if ((medium == WLAN ? wlan_send(out, size)
+                        : bios.net_send(ADAPTER, out, size)) != 0) return ERR_IF;
     keep_copy(out, size);
     return ERR_OK;
 }
@@ -179,27 +189,61 @@ static void address_changed(struct netif *netif)
     print_later(0);
 }
 
-void net_init(void)
+static void start(int which, const uint8_t mac[6])
 {
-    static struct net_info info;
-    if (bios.net_device(ADAPTER, &info) != 0 || !info.mac_known) return;
-
+    there[which] = 1;
+    __builtin_memcpy(macs[which], mac, 6);
+    if (running) return;            // receive() changes to it when it is necessary
+    medium = which;
     lwip_init();
     netif_add_noaddr(&adapter, 0, adapter_init, netif_input);
     adapter.hwaddr_len = 6;
-    __builtin_memcpy(adapter.hwaddr, info.mac, 6);
+    __builtin_memcpy(adapter.hwaddr, mac, 6);
     netif_set_status_callback(&adapter, address_changed);
     netif_set_default(&adapter);
     netif_set_up(&adapter);
-    dhcp_start(&adapter);           // waits until the cable is connected
+    dhcp_start(&adapter);           // waits until there is a connection
     running = 1;
+}
+
+void net_init(void)
+{
+    static struct net_info info;
+    if (bios.net_device(ADAPTER, &info) == 0 && info.mac_known) start(CABLE, info.mac);
+}
+
+void net_add_wlan(const uint8_t mac[6])
+{
+    start(WLAN, mac);
+}
+
+// Continue with the other one. That is another network, or at least another address, so
+// all connections end
+static void change_to(int other)
+{
+    dhcp_stop(&adapter);
+    netif_set_link_down(&adapter);
+    netif_set_down(&adapter);
+    netif_set_addr(&adapter, IP4_ADDR_ANY4, IP4_ADDR_ANY4, IP4_ADDR_ANY4);
+    medium = other;
+    __builtin_memcpy(adapter.hwaddr, macs[other], 6);
+    netif_set_up(&adapter);
+    dhcp_start(&adapter);
+    log_text(LOG_NOTICE, "network", other == WLAN ? "using the WLAN" : "using the cable");
 }
 
 // Hand over one packet to lwIP. 0 = none there
 static int receive(void)
 {
-    int size = bios.net_receive(ADAPTER, frame + ETH_PAD_SIZE,
-                                sizeof frame - ETH_PAD_SIZE);
+    uint8_t *to = frame + ETH_PAD_SIZE;
+    uint32_t room = sizeof frame - ETH_PAD_SIZE;
+    int size = there[CABLE] ? bios.net_receive(ADAPTER, to, room) : -1;
+    if (size >= 0) {
+        if (medium != CABLE) change_to(CABLE);
+    } else if (wlan_up()) {
+        if (medium != WLAN) change_to(WLAN);
+        size = wlan_receive(to, room);
+    }
     if (size < 0) {
         if (netif_is_link_up(&adapter)) netif_set_link_down(&adapter);
         return 0;
@@ -221,8 +265,12 @@ void net_poll(void)
     static uint64_t last;
     if (!running || busy || micros() - last < POLL_INTERVAL) return;
     busy = 1;
+    if (there[WLAN]) wlan_poll();
     for (int i = 0; i < POLL_PACKETS && receive(); i++)
         ;
+    if (medium != WLAN)             // the same ones usually come by cable, too
+        while (wlan_receive(frame, sizeof frame) > 0)
+            ;
     sys_check_timeouts();
     netif_poll_all();               // packets to ourselves
     refuse_late_visitors();
@@ -237,14 +285,24 @@ static void copy_ip(uint8_t *to, const ip4_addr_t *ip)
     __builtin_memcpy(to, ip, 4);    // lwIP keeps them in the order of the network
 }
 
-void net_addresses(uint32_t n, struct net_info *info)
+int net_device(uint32_t n, struct net_info *info)
 {
-    if (!running || n != ADAPTER) return;
+    int cable = bios.net_device(ADAPTER, info) == 0;    // fills in info
+    uint32_t wlan_number = cable && medium == CABLE;
+    if (n == wlan_number) {
+        if (wlan_info(info) != 0) return -1;
+        __builtin_memcpy(info->mac, macs[WLAN], 6);
+        info->mac_known = 1;
+    } else if (!cable || n > 1) {
+        return -1;
+    }
+    if (!running || n != 0) return 0;
     copy_ip(info->ip,      netif_ip4_addr(&adapter));
     copy_ip(info->mask,    netif_ip4_netmask(&adapter));
     copy_ip(info->gateway, netif_ip4_gw(&adapter));
     if (!info->dns[0])                  // otherwise the adapter knows better, see
         copy_ip(info->dns, ip_2_ip4(dns_getserver(0)));     // qemunet.c
+    return 0;
 }
 
 static int have_address(void)

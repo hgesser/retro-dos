@@ -18,6 +18,10 @@ Die feste Adresse des Adapters.
 Der Chip, an dem das Kabel hängt.
 .It Verbindung
 Geschwindigkeit, oder keine, wenn das Kabel fehlt.
+Bei einem WLAN ohne Verbindung der Grund.
+.It Name
+Nur bei einem WLAN: sein Name und die Stärke des Signals in dBm, siehe
+.Xr iwlist 1 .
 .It IP-Adresse, Netzmaske, Router
 Die Einstellungen, die wir vom Router über DHCP bekommen haben.
 .It DNS-Server
@@ -27,6 +31,15 @@ Wer nach Namen gefragt wird, siehe
 Wie viele Pakete gesendet und empfangen wurden und wie viele davon fehlerhaft
 waren.
 .El
+.Pp
+Der erste Adapter in der Liste ist der benutzte.
+Ein Kabel hat Vorrang vor einem WLAN.
+Wird es eingesteckt oder gezogen, wechselt Retro-DOS zum anderen und bekommt eine
+neue Adresse.
+Verbindungen, die in diesem Moment offen sind, enden.
+.Pp
+Wie man sich mit einem WLAN verbindet, steht in
+.Xr iwlist 1 .
 .Sh RÜCKGABEWERT
 .Bl -tag -width "0" -compact
 .It 0
@@ -38,9 +51,9 @@ Kein Netzwerkadapter gefunden.
 hat keine Parameter.
 .El
 .Sh GRENZEN
-Retro-DOS benutzt die Netzwerkbuchse.
-WLAN gibt es noch nicht, und die Adressen lassen sich nicht von Hand einstellen.
+Die Adressen lassen sich nicht von Hand einstellen.
 .Sh SIEHE AUCH
 .Xr arp 1 ,
 .Xr host 1 ,
+.Xr iwlist 1 ,
 .Xr ping 1

@@ -47,11 +47,51 @@ Ein Netz mit mehreren davon steht mehrmals in der Liste.
 Name des Netzes (SSID).
 Für Zeichen, die der Bildschirm nicht hat, steht ein Fragezeichen.
 .El
+.Ss Verbinden
+Retro-DOS verbindet sich beim Start von selbst, und erneut, wenn die Verbindung
+abbricht.
+Mit welchen Netzen, steht wie unter Linux in der Datei
+.Pa wpa_supplicant.conf :
+.Bd -literal -offset indent
+country=DE
+network={
+    ssid="Name des Netzes"
+    psk="Passwort"
+}
+.Ed
+.Pp
+Bis zu 16 Netze sind möglich.
+Sie werden in dieser Reihenfolge versucht, oder zuerst die mit höherer
+.Ql priority= .
+.Ql country
+legt die Funkregeln deines Landes fest.
+Ein Netz ohne Passwort braucht
+.Ql key_mgmt=NONE
+statt
+.Ql psk .
+.Pp
+So legst du die Datei auf Laufwerk D: an.
+Danach änderst du sie und startest neu:
+.Bd -literal -offset indent
+md d:\edos
+md d:\edos\eetc
+copy a:\edos\eetc\ewpa_supplicant.conf d:\edos\eetc
+edit d:\edos\eetc\ewpa_supplicant.conf
+.Ed
+.Pp
+.Xr ipconfig 1
+zeigt, ob die Verbindung steht, und
+.Ql dmesg -f wlan ,
+was passiert ist.
 .Sh DATEIEN
 .Bl -tag -width "\edos\efirmware"
 .It Pa \edos\efirmware
 Firmware des WLAN-Chips.
 Der Kernel lädt sie beim Start.
+.It Pa \edos\eetc\ewpa_supplicant.conf
+Namen und Passwörter der Netze.
+Es zählt das erste Laufwerk ab C:, auf dem es die Datei gibt.
+Laufwerk A: kommt zuletzt, weil es Änderungen vergisst.
 .El
 .Sh RÜCKGABEWERT
 .Bl -tag -width "0" -compact
@@ -66,7 +106,9 @@ Falsche Parameter.
 .Dl iwlist
 .Dl iwlist | find \(dqWPA2\(dq
 .Sh GRENZEN
-Retro-DOS kann sich noch nicht mit einem WLAN verbinden.
+Retro-DOS verbindet sich mit offenen Netzen und solchen mit WPA2, aber nicht mit
+denen, die nur WPA, WPA3, WEP oder EAP haben.
+Wer diesen Computer benutzen kann, kann auch die Passwörter in der Datei lesen.
 .Pp
 .Nm
 hört nur zu und sendet nichts.

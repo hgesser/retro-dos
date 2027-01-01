@@ -487,8 +487,7 @@ void bdos(struct frame *f)
         {
             struct net_info *info = (struct net_info *)f->x[1];
             uint32_t n = f->x[0];
-            f->x[0] = (uint64_t)bios.net_device(n, info);
-            if (f->x[0] == 0) net_addresses(n, info);
+            f->x[0] = (uint64_t)net_device(n, info);
         }
             break;
         case 0x10B:         // known addresses: x0 = number from 0, x1 = pointer
@@ -613,6 +612,9 @@ void bdos(struct frame *f)
             break;
         case 0x12D:         // look for WLANs: x0 = pointer, x1 = how many fit there
             f->x[0] = (uint64_t)wlan_scan((struct wlan_network *)f->x[0], f->x[1]);
+            break;
+        case 0x12E:         // state of the WLAN: x0 = pointer
+            f->x[0] = (uint64_t)wlan_state((struct wlan_state *)f->x[0]);
             break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;

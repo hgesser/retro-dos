@@ -32,10 +32,11 @@ struct usb_info {
     char     product[DEVICE_NAME];
 };
 
-// Function 10Ah: network adapters
+// Function 10Ah: network adapters. Number 0 is the one in use
 #define NET_NO_PHY 0            // the chip at the cable does not answer
 #define NET_DOWN   1            // no cable, or still agreeing on the speed
 #define NET_UP     2
+#define NET_TRYING 3            // only WLAN: is connecting
 struct net_info {
     char     name[32];          // type of the controller
     uint8_t  mac[6];            // address of the adapter
@@ -44,7 +45,7 @@ struct net_info {
     uint32_t state;             // NET_...
     uint32_t speed;             // in Mbit/s, 0 = not connected
     uint32_t phy_id;            // the chip at the cable: type and address
-    uint32_t phy_address;
+    uint32_t phy_address;       // NET_WLAN = there is none, this is the WLAN chip
     uint32_t sent, received;    // number of packets since boot
     uint32_t damaged;           // arrived with errors on the way
     uint32_t dropped;           // arrived, but there was no room for them
@@ -53,6 +54,7 @@ struct net_info {
     uint8_t  gateway[4];        // the way to all other networks
     uint8_t  dns[4];            // knows the addresses that belong to names
 };
+#define NET_WLAN  0xFFFFFFFF    // more about it: function 12Eh
 #define NET_FRAME 1514          // largest packet: 14 bytes of header, 1500 data
 
 // Function 10Bh: x0 = number from 0, x1 = pointer. The addresses we know so far,
@@ -289,4 +291,21 @@ struct wlan_network {
     uint8_t  channel;           // up to 14 at 2.4 GHz, above that at 5 GHz
     int32_t  signal;            // in dBm, so always negative. -30 = very good
     uint32_t security;          // WLAN_..., 0 = open
+};
+
+// Function 12Eh: state of the WLAN chip, x0 = pointer. ERR_NETWORK = there is none, or
+// without firmware
+#define WLAN_OK          0
+#define WLAN_NO_CONFIG   1      // no network in wpa_supplicant.conf
+#define WLAN_NOT_FOUND   2      // none of these networks is there
+#define WLAN_PASSWORD    3      // no agreement on the keys, usually a wrong password
+#define WLAN_REFUSED     4      // another reason
+#define WLAN_LOST        5      // was connected
+struct wlan_state {
+    uint8_t  name[32];          // of the network: connected, or the last one it has tried
+    uint8_t  name_length;
+    uint8_t  reserved[3];
+    uint32_t state;             // NET_DOWN, NET_TRYING or NET_UP
+    uint32_t error;             // WLAN_...
+    int32_t  signal;            // in dBm, 0 = not connected
 };

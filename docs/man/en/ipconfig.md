@@ -26,6 +26,12 @@ PHY
 Connection
 
 > Speed, or none if the cable is missing.
+> For a WLAN that is not connected, the reason.
+
+Name
+
+> Only for a WLAN: its name and the strength of the signal in dBm, see
+> [iwlist](iwlist.md).
 
 IP address, Netmask, Router
 
@@ -39,6 +45,15 @@ DNS server
 Packets
 
 > How many packets were sent and received, and how many had errors.
+
+The first adapter in the list is the one in use.
+A cable has priority over a WLAN.
+When it is connected or disconnected, Retro-DOS changes to the other one and gets a new
+address.
+Connections that are open at that moment end.
+
+[iwlist](iwlist.md)
+tells how to connect to a WLAN.
 
 # EXIT STATUS
 
@@ -57,13 +72,13 @@ Packets
 
 # LIMITATIONS
 
-Retro-DOS uses the network socket.
-There is no WLAN yet, and the addresses cannot be set by hand.
+The addresses cannot be set by hand.
 
 # SEE ALSO
 
 [arp](arp.md),
 [host](host.md),
+[iwlist](iwlist.md),
 [ping](ping.md)
 
 Retro-DOS - December 31, 2026
