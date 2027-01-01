@@ -7,16 +7,20 @@
 #include <ctype.h>
 #include <dir.h>
 #include <errno.h>
+#include <getopt.h>
 #include <io.h>
+#include <libgen.h>
 #include <math.h>
 #include <netname.h>
 #include <nls.h>
 #include <process.h>
 #include <setjmp.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 
 static int tests = 0, failures = 0;
 
@@ -270,6 +274,76 @@ static void test_jump(void)
 
 // ---- Files ----
 
+static void no_signal(int number) { output = number == SIGTERM ? stderr : 0; }
+
+// What came later than the rest of the library
+static void test_more(void)
+{
+    char s[40] = "one,,two", path[] = "c:\\dir/name.txt\\", *rest = s;
+    CHECK(!strcmp(strsep(&rest, ","), "one") && !strcmp(strsep(&rest, ","), "")
+          && !strcmp(strsep(&rest, ","), "two") && !strsep(&rest, ","));
+    strcpy(s, " a  b");
+    CHECK(!strcmp(strtok_r(s, " ", &rest), "a") && !strcmp(strtok_r(0, " ", &rest), "b")
+          && !strtok_r(0, " ", &rest));
+    CHECK(strlcpy(s, "abcdef", 4) == 6 && !strcmp(s, "abc") && strlcat(s, "xyz", 6) == 6
+          && !strcmp(s, "abcxy") && strnlen(s, 3) == 3);
+    CHECK(strcasestr("Retro-DOS", "dos") && !strcasestr("Retro", "x"));
+    CHECK(!strcmp(stpcpy(stpcpy(s, "ab"), "cd") - 4, "abcd") && !memmem("abc", 3, "bd", 2));
+    CHECK(!strcmp(basename(path), "name.txt") && !strcmp(dirname(path), "c:\\dir"));
+    strcpy(path, "file");
+    CHECK(!strcmp(basename(path), "file") && !strcmp(dirname(path), "."));
+
+    char *words[] = { "x", "-ab", "3", "-c", "--size=7", "--all", "-z", "rest", 0 };
+    static const struct option longer[] = {
+        { "size", required_argument, 0, 's' }, { "all", no_argument, 0, 'A' }, { 0, 0, 0, 0 },
+    };
+    optind = 1;
+    opterr = 0;
+    CHECK(getopt(8, words, "ab:c") == 'a' && getopt(8, words, "ab:c") == 'b'
+          && !strcmp(optarg, "3") && getopt(8, words, "ab:c") == 'c');
+    CHECK(getopt_long(8, words, "", longer, 0) == 's' && !strcmp(optarg, "7")
+          && getopt_long(8, words, "", longer, 0) == 'A');
+    CHECK(getopt(8, words, "a") == '?' && optopt == 'z' && getopt(8, words, "a") == -1
+          && optind == 7);
+
+    CHECK(signal(SIGTERM, no_signal) == SIG_DFL && raise(SIGTERM) == 0 && output == stderr);
+    output = stdout;
+    CHECK(signal(SIGINT, no_signal) == SIG_ERR && errno == ENOSYS);
+
+    volatile double eight = 8;
+    CHECK(log2(eight) == 3 && exp2(eight) == 256 && cbrt(eight) == 2 && lrint(eight / 3) == 3);
+    CHECK(fabs(asinh(sinh(eight)) - 8) < 1e-14 && fabs(acosh(cosh(eight)) - 8) < 1e-14
+          && fabs(atanh(tanh(eight / 8)) - 1) < 1e-15 && log1p(eight * 1e-20) == 8e-20);
+    CHECK(remainder(eight, 3) == -1 && remainder(10, 4 + eight - 8) == 2
+          && remainder(6, eight / 2) == -2 && hypotf(3, 4) == 5 && fdim(eight, 5) == 3);
+
+    CHECK(setenv("NEW", "1", 1) == 0 && getenv("new") && unsetenv("NEW") == 0 && !getenv("NEW"));
+    uint64_t start = net_micros();
+    usleep(30000);
+    uint64_t passed = net_micros() - start;
+    CHECK(passed >= 30000 && passed < 60000);
+    CHECK(atoll("-5") == -5 && lldiv(7, 2).rem == 1 && random() >= 0);
+
+    int a = 0, b = 0;
+    double x = 0;
+    FILE *f = fopen("ctest.tmp", "w");
+    fprintf(f, "12 0x1f 2.5e1km\n%0300d\nlast", 7);
+    fclose(f);
+    f = fopen("ctest.tmp", "r");
+    CHECK(fscanf(f, "%d %i %lf", &a, &b, &x) == 3 && a == 12 && b == 31 && x == 25);
+    CHECK(fgetc(f) == 'k');
+    char *line = 0;
+    size_t size = 0;
+    CHECK(getline(&line, &size, f) == 2 && !strcmp(line, "m\n"));
+    CHECK(getline(&line, &size, f) == 301 && line[299] == '7');
+    CHECK(getline(&line, &size, f) == 4 && getline(&line, &size, f) == -1);
+    free(line);
+    fclose(f);
+    remove("ctest.tmp");
+    CHECK(sscanf("-7x", "%d%c", &a, s) == 2 && a == -7 && *s == 'x');
+    CHECK(sscanf("1ex", "%lf%s", &x, s) == 2 && x == 1 && !strcmp(s, "ex"));
+}
+
 static void test_files(void)
 {
     static const char name[] = "ctest.$$$";
@@ -499,6 +573,7 @@ int main(int argc, char **argv)
     test_sort();
     test_jump();
     test_files();
+    test_more();
     test_time();
     test_languages();
     test_cores(argv[0]);

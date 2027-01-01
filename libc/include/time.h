@@ -36,6 +36,11 @@ size_t     strftime(char *buf, size_t size, const char *format,
                     const struct tm *t);
 static inline void tzset(void) {}
 
+int        nanosleep(const struct timespec *t, struct timespec *rest);
+double     difftime(time_t end, time_t start);      // in seconds
+struct tm *localtime_r(const time_t *t, struct tm *result);
+struct tm *gmtime_r(const time_t *t, struct tm *result);
+
 #ifdef __cplusplus
 }
 #endif

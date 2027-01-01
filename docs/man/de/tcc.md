@@ -126,7 +126,20 @@ Die Meldungen sind immer englisch.
 
 *a:&#92;dos&#92;devel&#92;examples*
 
-> Beispiele.
+> Beispiele:
+> *hello.c*,
+> *system.c*
+> (ein Quelltext für mehrere Systeme),
+> *calc.c*
+> mit
+> *parser.c*
+> (mehrere Dateien),
+> *snake.c*
+> (Farben und Tasten),
+> *draw.c*
+> (Grafik und Maus) und
+> *makelib.bat*
+> (eine Bibliothek).
 
 # RÜCKGABEWERT
 
@@ -136,7 +149,7 @@ Die Meldungen sind immer englisch.
 
 	tcc hello.c
 
-	tcc main.c more.c -o game.com
+	tcc calc.c parser.c -o rechner.com
 
 Eine Bibliothek erzeugen und verwenden:
 

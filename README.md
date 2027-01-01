@@ -170,7 +170,10 @@ Programs in C can be made directly on the Pi, with the compiler TCC in `a:\dos\d
     copy a:\dos\devel\examples\*.*
     tcc hello.c
 
-The same compiler also runs on the Mac (`devel/mac/tcc`). [`devel`](devel/README.md) tells
+Among the examples are also a Snake and a drawing program for the mouse.
+
+The same compiler also runs on the Mac (`devel/mac/tcc`), and `devel/mac/cc` turns the same
+sources into programs for the Mac, even with colors and keys. [`devel`](devel/README.md) tells
 how the same source works for several systems, and how to create your own libraries.
 
 - C library in `libc/` with `stdio`, `stdlib`, `string`, `math`, `time`, regular

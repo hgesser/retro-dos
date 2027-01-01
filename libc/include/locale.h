@@ -17,6 +17,15 @@ static inline char *setlocale(int, const char *)
     return (char *)"C";
 }
 
+struct lconv {
+    char *decimal_point, *thousands_sep, *grouping;
+};
+static inline struct lconv *localeconv(void)
+{
+    static struct lconv c = { (char *)".", (char *)"", (char *)"" };
+    return &c;
+}
+
 #ifdef __cplusplus
 }
 #endif

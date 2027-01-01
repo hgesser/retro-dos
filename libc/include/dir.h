@@ -48,7 +48,7 @@ int   getdisk(void);                // 0 = A:
 int   setdisk(int drive);           // returns the number of drives
 char *getcwd(char *buf, int size);  // with drive, "A:\DOS"
 int   chdir(const char *path);
-int   mkdir(const char *path);
+int   (mkdir)(const char *path, ...);    // Unix adds permissions, they do not matter here
 int   rmdir(const char *path);
 int   setattr(const char *path, int attr);  // FA_..., also for directories
 

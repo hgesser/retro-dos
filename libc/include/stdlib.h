@@ -66,6 +66,15 @@ char *itoa(int n, char *buf, int base);
 char *ltoa(long n, char *buf, int base);
 char *ultoa(unsigned long n, char *buf, int base);
 
+typedef struct { long long quot, rem; } lldiv_t;
+long long atoll(const char *s);
+long long llabs(long long n);
+lldiv_t   lldiv(long long a, long long b);
+long  random(void);
+void  srandom(unsigned seed);
+int   putenv(char *text);
+int   unsetenv(const char *name);
+
 #ifdef __cplusplus
 }
 #endif

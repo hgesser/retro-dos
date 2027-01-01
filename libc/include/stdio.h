@@ -8,6 +8,7 @@ extern "C" {
 #endif
 #include <stdarg.h>
 #include <stddef.h>
+#include <sys/types.h>
 
 #define EOF          (-1)
 #define BUFSIZ       1024
@@ -75,8 +76,17 @@ int    vsnprintf(char *buf, size_t size, const char *format, va_list args);
 // Result in new memory, which the caller frees. -1 = none available
 int    asprintf(char **result, const char *format, ...) __PRINTF(2, 3);
 int    vasprintf(char **result, const char *format, va_list args);
-int    sscanf(const char *s, const char *format, ...)
-              __attribute__((format(scanf, 2, 3)));
+#define __SCANF(a, b)  __attribute__((format(scanf, a, b)))
+int    scanf(const char *format, ...) __SCANF(1, 2);
+int    fscanf(FILE *f, const char *format, ...) __SCANF(2, 3);
+int    sscanf(const char *s, const char *format, ...) __SCANF(2, 3);
+int    vscanf(const char *format, va_list args);
+int    vfscanf(FILE *f, const char *format, va_list args);
+int    vsscanf(const char *s, const char *format, va_list args);
+
+// Read a line with its end, *line grows with realloc(). -1 = end of the file
+ssize_t getline(char **line, size_t *size, FILE *f);
+ssize_t getdelim(char **line, size_t *size, int end, FILE *f);
 
 #ifdef __cplusplus
 }

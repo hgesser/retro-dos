@@ -93,13 +93,26 @@ die für Bildschirm, Tastatur, Grafik und Maus.
 Die C-Bibliothek.
 Sie wird immer verwendet.
 .It Pa a:\edos\edevel\eexamples
-Beispiele.
+Beispiele:
+.Pa hello.c ,
+.Pa system.c
+(ein Quelltext für mehrere Systeme),
+.Pa calc.c
+mit
+.Pa parser.c
+(mehrere Dateien),
+.Pa snake.c
+(Farben und Tasten),
+.Pa draw.c
+(Grafik und Maus) und
+.Pa makelib.bat
+(eine Bibliothek).
 .El
 .Sh RÜCKGABEWERT
 0, wenn alles geklappt hat, 1 nach einem Fehler.
 .Sh BEISPIELE
 .Dl tcc hello.c
-.Dl tcc main.c more.c -o game.com
+.Dl tcc calc.c parser.c -o rechner.com
 .Pp
 Eine Bibliothek erzeugen und verwenden:
 .Dl tcc -c shapes.c

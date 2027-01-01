@@ -39,6 +39,18 @@ char  *strlwr(char *s);
 #define strcasecmp  stricmp
 #define strncasecmp strnicmp
 
+size_t strnlen(const char *s, size_t n);
+char  *stpcpy(char *dst, const char *src);          // returns the end of dst
+size_t strlcpy(char *dst, const char *src, size_t size);
+size_t strlcat(char *dst, const char *src, size_t size);
+char  *strtok_r(char *s, const char *set, char **rest);
+char  *strsep(char **rest, const char *set);
+char  *strcasestr(const char *s, const char *what);
+int    strcoll(const char *a, const char *b);       // the same as strcmp()
+void  *memmem(const void *data, size_t size, const void *what, size_t n);
+void  *memrchr(const void *s, int c, size_t n);
+void  *memccpy(void *dst, const void *src, int c, size_t n);
+
 #ifdef __cplusplus
 }
 #endif

@@ -176,7 +176,10 @@ Programme in C entstehen direkt auf dem Pi, mit dem Compiler TCC in `a:\dos\deve
     copy a:\dos\devel\examples\*.*
     tcc hello.c
 
-Derselbe Compiler läuft auch auf dem Mac (`devel/mac/tcc`). Wie derselbe Quelltext für
+Bei den Beispielen sind auch ein Snake und ein Zeichenprogramm für die Maus.
+
+Derselbe Compiler läuft auch auf dem Mac (`devel/mac/tcc`), und mit `devel/mac/cc` werden
+aus denselben Quelltexten Programme für den Mac, sogar mit Farben und Tasten. Wie derselbe Quelltext für
 mehrere Systeme funktioniert und wie eigene Bibliotheken entstehen, steht in
 [`devel`](devel/README.md) (englisch).
 

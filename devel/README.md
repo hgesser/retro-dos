@@ -8,7 +8,9 @@ the Mac. On the Pi it is in `a:\dos\devel`, the program is in [`libs/tinycc`](..
 | `devel.bat` | prepares a drive: directories, `HOME`, `CPATH`, `LIBRARY_PATH` and `PATH`, see `man devel` |
 | `examples` | small programs and a library |
 | `disk` | generated, becomes `\dos\devel`: `tcc.com`, headers, libraries, examples |
+| `unix` | `screen.h` and `keyboard.h` for macOS and Linux |
 | `mac/tcc` | generated: the same compiler for the Mac, creates programs for Retro-DOS |
+| `mac/cc` | generated: creates programs for the Mac, with the headers from `unix` |
 
 ## On the Pi
 
@@ -21,7 +23,7 @@ the Mac. On the Pi it is in `a:\dos\devel`, the program is in [`libs/tinycc`](..
 ## On the Mac
 
     devel/mac/tcc hello.c           creates hello.com for Retro-DOS
-    cc hello.c -o hello             creates a program for the Mac
+    devel/mac/cc hello.c -o hello   creates a program for the Mac
 
 `devel/mac/tcc` uses the same headers and libraries as `tcc` on the Pi, so a source that
 compiles with one compiles with the other. The programs are the same, too, except for the last
@@ -41,8 +43,35 @@ that the compilers define:
 | `__TINYC__` | the compiler is TCC |
 | `__GNUC__` | the compiler is GCC or pretends to be |
 
-`examples/system.c` shows how to use them. `bdos.h`, `screen.h`, `keyboard.h` and `video.h`
-only exist for Retro-DOS.
+`examples/system.c` shows how to use them. All functions of the system itself are in the
+[table of BDOS functions](../docs/bdos/README.md).
+
+`devel/mac/cc` calls the compiler of the Mac and adds what Retro-DOS has beyond the C
+standard, so that more sources work without changes:
+
+| Header | On the Mac |
+|---|---|
+| `screen.h`, `keyboard.h` | work in the terminal. It gets 80 x 30 characters, if it can change its size. `screen_read()` only returns spaces |
+| `string.h`, `stdlib.h`, `io.h` | also `stricmp()`, `strupr()`, `itoa()` and the like |
+| `bdos.h`, `video.h`, `dir.h`, `netname.h` | missing, use `#ifdef __RETRODOS__` |
+
+Text in the program is CP437 on Retro-DOS and UTF-8 on the Mac. `printf()` and
+`screen_text()` do the right thing in both cases. Only who puts single characters into the
+array `screen` has to use CP437 everywhere, such as `0xC4` for a line.
+
+Other differences: `long double` is less accurate on Macs with an Intel processor, `char` has
+no sign on Retro-DOS, and `clock()` counts the time that has passed.
+
+## Examples
+
+| File | What it shows | Mac |
+|---|---|:-:|
+| `hello.c` | the first program | X |
+| `system.c` | one source for several systems, and a call of the BDOS | X |
+| `calc.c`, `parser.c` | a program from several files: `tcc calc.c parser.c` | X |
+| `snake.c` | a game with colors and keys | X |
+| `draw.c` | graphics and mouse | – |
+| `shapes.c`, `useshape.c`, `makelib.bat` | a library | – |
 
 ## Libraries
 

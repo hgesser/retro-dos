@@ -124,7 +124,20 @@ The messages are always English.
 
 *a:&#92;dos&#92;devel&#92;examples*
 
-> Examples.
+> Examples:
+> *hello.c*,
+> *system.c*
+> (one source for several systems),
+> *calc.c*
+> with
+> *parser.c*
+> (several files),
+> *snake.c*
+> (colors and keys),
+> *draw.c*
+> (graphics and mouse) and
+> *makelib.bat*
+> (a library).
 
 # EXIT STATUS
 
@@ -134,7 +147,7 @@ The messages are always English.
 
 	tcc hello.c
 
-	tcc main.c more.c -o game.com
+	tcc calc.c parser.c -o mycalc.com
 
 Create a library and use it:
 

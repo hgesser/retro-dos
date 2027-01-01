@@ -54,3 +54,28 @@ all: $(DEVEL_DIR)/done $(MAC_TCC)
 TOOL_FILES := $(filter-out $(DEVEL_TOOLS),$(TOOL_FILES))
 
 CLEAN_FILES += $(TCC1_OBJS) $(TCC1_OBJS:.o=.d) $(TCC)/libtcc1.a $(MAC_TCC)
+
+# ---- The same sources as programs for the Mac ----
+
+# devel/mac/cc is the compiler of the Mac, together with screen.h and keyboard.h. They work
+# in the terminal there
+HOST_DIR     = devel/mac
+HOST_HEADERS = $(wildcard devel/unix/include/*.h) libc/include/screen.h libc/include/keyboard.h
+HOST_SOURCES = libc/screen.c libc/keyboard.c libc/screentext.c devel/unix/terminal.c \
+               kernel/cp437.c
+$(HOST_DIR)/cc: devel/unix/cc.in devel/unix/bdos.h $(HOST_HEADERS) $(HOST_SOURCES) \
+                kernel/cp437.h libc/internal.h
+	rm -rf $(HOST_DIR)/include $(HOST_DIR)/lib
+	mkdir -p $(HOST_DIR)/include $(HOST_DIR)/lib
+	cp $(HOST_HEADERS) $(HOST_DIR)/include/
+	for f in $(HOST_SOURCES); do \
+	    $(HOST_CC) -O2 -Wall -Wno-deprecated-declarations -Idevel/unix -Ikernel \
+	        -I$(HOST_DIR)/include -c $$f -o $(HOST_DIR)/lib/`basename $$f .c`.o || exit 1; \
+	done
+	ar rcs $(HOST_DIR)/lib/libretrodos.a $(HOST_DIR)/lib/*.o
+	rm $(HOST_DIR)/lib/*.o
+	cp devel/unix/cc.in $@
+	chmod +x $@
+
+all: $(HOST_DIR)/cc
+CLEAN_FILES += $(HOST_DIR)/cc $(HOST_DIR)/include/*.h $(HOST_DIR)/lib/*.a

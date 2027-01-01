@@ -288,7 +288,6 @@ void (*signal(int number, void (*handler)(int)))(int);     // only SIGALRM
 struct rlimit { unsigned long rlim_cur, rlim_max; };
 #define getrlimit(what, limit) 0
 #define setrlimit(what, limit) 0
-static inline pid_t getpid(void) { return 1; }
 static inline pid_t getpgrp(void) { return 1; }
 static inline pid_t tcgetpgrp(int fd) { return isatty(fd) ? 1 : 0; }
 static inline pid_t fork(void) { return -1; }

@@ -27,4 +27,13 @@ C:\local\src>¦i‹makelib›
 Circle with radius 2: 12.566
 Square with side 2:   4.000
 \end{screen}
+There is also a game among the examples. \file{snake.c} shows how colors and keys work, \file{draw.c} graphics and the mouse. A
+program from several files is \file{calc.c} with \file{parser.c}:
+\begin{screen}
+C:\local\src>¦i‹tcc calc.c parser.c›
+C:\local\src>¦i‹calc "2 * (3 + sqrt 16) ^ 2"›
+98
+C:\local\src>¦i‹tcc snake.c›
+C:\local\src>¦i‹snake›
+\end{screen}
 \reference{tcc}

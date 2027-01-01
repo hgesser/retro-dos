@@ -111,7 +111,7 @@ char *getcwd(char *buf, int size)
 }
 
 int chdir(const char *path) { return result(bdos_call(0x3B, (uint64_t)path)); }
-int mkdir(const char *path) { return result(bdos_call(0x39, (uint64_t)path)); }
+int mkdir(const char *path, ...) { return result(bdos_call(0x39, (uint64_t)path)); }
 int rmdir(const char *path) { return result(bdos_call(0x3A, (uint64_t)path)); }
 
 int setattr(const char *path, int attr)

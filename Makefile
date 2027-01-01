@@ -114,6 +114,9 @@ libs/zlib/%.o: CFLAGS += -Wno-unused-parameter
 libs/bzip2/%.o: CFLAGS += -std=gnu11 -DBZ_NO_STDIO -Wno-unused-parameter \
                           -Wno-unused-but-set-variable -Wno-implicit-fallthrough
 XZ_DIRS = api common check lz lzma rangecoder simple delta
+# Their signal.h comes before ours
+libs/xz/%.o: CC += -Ilibs/xz
+libs/magic/%.o: CC += -Ilibs/magic/retrodos
 libs/xz/%.o: CFLAGS += -std=gnu11 -DHAVE_CONFIG_H -Ilibs/xz \
                        $(XZ_DIRS:%=-Ilibs/xz/%) -Wno-unused-parameter
 libs/magic/%.o: CFLAGS += -DHAVE_CONFIG_H -Ilibs/magic/retrodos -Ilibs/magic \

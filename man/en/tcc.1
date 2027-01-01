@@ -91,13 +91,26 @@ those for screen, keyboard, graphics and mouse.
 The C library.
 It is always used.
 .It Pa a:\edos\edevel\eexamples
-Examples.
+Examples:
+.Pa hello.c ,
+.Pa system.c
+(one source for several systems),
+.Pa calc.c
+with
+.Pa parser.c
+(several files),
+.Pa snake.c
+(colors and keys),
+.Pa draw.c
+(graphics and mouse) and
+.Pa makelib.bat
+(a library).
 .El
 .Sh EXIT STATUS
 0 if everything worked, 1 after an error.
 .Sh EXAMPLES
 .Dl tcc hello.c
-.Dl tcc main.c more.c -o game.com
+.Dl tcc calc.c parser.c -o mycalc.com
 .Pp
 Create a library and use it:
 .Dl tcc -c shapes.c

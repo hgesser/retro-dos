@@ -28,6 +28,18 @@ extern int errno;
 #define EFAULT  14
 #define ENOTEMPTY 39    // directory is not empty
 
+// Not from the system, for programs that need the names
+#define EPERM        1
+#define E2BIG        7
+#define EAGAIN       11
+#define EBUSY        16
+#define ENOTDIR      20
+#define EISDIR       21
+#define EPIPE        32
+#define ENAMETOOLONG 36
+#define EOVERFLOW    75
+#define EILSEQ       84
+
 #ifdef __cplusplus
 }
 #endif

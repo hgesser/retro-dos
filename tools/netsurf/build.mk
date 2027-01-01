@@ -71,7 +71,6 @@ $(NS)/libhubbub/%.o: CFLAGS += -DNDEBUG
 $(NS)/libdom/%.o: CFLAGS += -I$(NS)/libdom/bindings
 $(NS)/retrodos/%.o: CFLAGS += -I$(NS)/libnsfb/src
 # svgtiny reads XML with libdom, and that with retrodos/expat.c
-$(NS)/libsvgtiny/%.o: CFLAGS += '-Dlroundf(x)=((long)roundf(x))'
 $(NS)/libdom/bindings/xml/%.o: CFLAGS += -I$(NS)/libdom/bindings/xml
 
 # The text widgets fit their size to letters that are not made of fixed pixels

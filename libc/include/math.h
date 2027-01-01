@@ -108,6 +108,42 @@ float  logf(float x);
 float  powf(float x, float y);
 float  fmodf(float x, float y);
 
+double log2(double x);
+double exp2(double x);
+double log1p(double x);                 // log(1 + x)
+double cbrt(double x);
+double asinh(double x);
+double acosh(double x);
+double atanh(double x);
+double remainder(double x, double y);
+double nearbyint(double x);
+double fdim(double a, double b);
+long   lrint(double x);
+long long llrint(double x);
+long long llround(double x);
+
+float  asinf(float x);
+float  acosf(float x);
+float  atan2f(float y, float x);
+float  sinhf(float x);
+float  coshf(float x);
+float  tanhf(float x);
+float  exp2f(float x);
+float  log2f(float x);
+float  log10f(float x);
+float  cbrtf(float x);
+float  hypotf(float a, float b);
+float  truncf(float x);
+float  rintf(float x);
+long   lroundf(float x);
+long   lrintf(float x);
+float  fminf(float a, float b);
+float  fmaxf(float a, float b);
+float  copysignf(float x, float y);
+float  ldexpf(float x, int n);
+float  frexpf(float x, int *exponent);
+float  modff(float x, float *whole);
+
 #ifdef __cplusplus
 }
 #endif
