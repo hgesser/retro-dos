@@ -12,7 +12,9 @@
 #include "drives.h"
 #include "log.h"
 #include "memory.h"
+#include "mmu.h"
 #include "net.h"
+#include "program.h"
 #include "reboot.h"
 #include "service.h"
 #include "share.h"
@@ -624,6 +626,15 @@ void bdos(struct frame *f)
         case 0x12F:         // WLAN: read wpa_supplicant.conf again and connect
             f->x[0] = (uint64_t)wlan_reconfigure();
             break;
+        case 0x131: {       // no access to x1 bytes from x0, as the end of the stack
+            const struct slot *s = exec_slot();
+            uint64_t start = f->x[0], size = f->x[1];
+            f->x[0] = start < s->base || start > s->base + s->size
+                      || size > s->base + s->size - start
+                      ? (uint64_t)ERR_INVALID
+                      : (uint64_t)mmu_protect(exec_level(), start, size);
+            break;
+        }
         default:            // unknown function
             f->x[0] = (uint64_t)-1;
     }

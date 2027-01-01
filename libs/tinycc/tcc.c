@@ -67,6 +67,9 @@ static const char help[] =
 #endif
     "  -Wl,-opt[=val]  set linker option (see tcc -hh)\n"
     "Debugger options:\n"
+#ifdef TCC_TARGET_RETRODOS
+    "  -g0          without functions and lines for the message after a crash\n"
+#endif
     "  -g           generate stab runtime debug info\n"
     "  -gdwarf[-x]  generate dwarf runtime debug info\n"
 #ifdef TCC_TARGET_PE

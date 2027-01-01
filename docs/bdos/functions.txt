@@ -870,6 +870,10 @@ de: `wpa_supplicant.conf` neu lesen und verbinden
 en: Restart the computer, on request from another partition or once with `tryboot.txt`
 de: Den Rechner neu starten, auf Wunsch von einer anderen Partition oder einmalig mit `tryboot.txt`
 
+0x131 | Protect Memory | X - -
+en: No access to a part of the program's own memory. The C library puts it at the end of the stack
+de: Den Zugriff auf einen Teil des eigenen Speichers verbieten. Die C-Bibliothek legt ihn ans Ende des Stacks
+
 0x7143 | Set File Attributes | X - -
 en: Set the attributes of a file. The number comes from Windows 95, where 7143h gets and sets attributes of files with long names
 de: Attribute einer Datei setzen. Die Nummer stammt aus Windows 95, dort fragt 7143h Attribute von Dateien mit langen Namen ab und setzt sie

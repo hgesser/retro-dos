@@ -176,6 +176,12 @@ Among the examples are also a Snake and a drawing program for the mouse. `make` 
 them except the drawing program, and after a change only what is necessary. The same `makefile`
 works on the Mac. TCC can even compile itself on the Pi.
 
+If such a program crashes, Retro-DOS tells the function and the line:
+
+    *** crash.com crashed: reading from address 0x0, a null pointer
+        in boss_of(), crash.c line 15
+        called from main(), crash.c line 36
+
 The same compiler also runs on the Mac (`devel/mac/tcc`), and `devel/mac/cc` turns the same
 sources into programs for the Mac, even with colors and keys. [`devel`](devel/README.md) tells
 how the same source works for several systems, and how to create your own libraries.

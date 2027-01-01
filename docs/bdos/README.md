@@ -8,7 +8,7 @@ All function numbers of Retro-DOS, MS-DOS 6.22 (`int 21h`) and CP/M (`CALL 5`). 
 over the first numbers from CP/M, and Retro-DOS uses those of MS-DOS. Our own functions begin
 at 0x100.
 
-X = available, – = not available. Retro-DOS has 88 functions, MS-DOS 103 and CP/M 74.
+X = available, – = not available. Retro-DOS has 89 functions, MS-DOS 103 and CP/M 74.
 
 - **Retro-DOS** means the kernel (`kernel/bdos.c`). Programs for MS-DOS run in the emulator
   [`x86`](../../tools/x86/README.md), which offers many more functions of MS-DOS.
@@ -233,6 +233,7 @@ The last column of the table only contains what goes beyond this.
 | 0x12E | Get WLAN State | X | – | – | State of the WLAN connection |  |
 | 0x12F | WLAN Reconfigure | X | – | – | Read `wpa_supplicant.conf` again and connect |  |
 | 0x130 | Restart | X | – | – | Restart the computer, on request from another partition or once with `tryboot.txt` |  |
+| 0x131 | Protect Memory | X | – | – | No access to a part of the program's own memory. The C library puts it at the end of the stack |  |
 | 0x7143 | Set File Attributes | X | – | – | Set the attributes of a file. The number comes from Windows 95, where 7143h gets and sets attributes of files with long names | Not in MS-DOS 6.22, there 0x43 with subfunction 01h does this. Without the subfunctions of Windows 95 |
 
 ## Sources

@@ -11,6 +11,7 @@
 #include "internal.h"
 
 #define MAX_EXIT   32
+#define WALL       0x4000
 
 int main(int argc, char **argv);
 
@@ -59,8 +60,12 @@ char **__argv;                      // known to many DOS programs
 
 uint64_t dos_main(const char *args, const char *env)
 {
-    // The environment is above the stack, the free memory below it
-    __heap_init(__bss_end, (char *)env - _stklen);
+    // The environment is above the stack, the free memory below it. Between them is a small
+    // area without access, so that a full stack is noticed and destroys nothing
+    char *end = (char *)env - _stklen;
+    char *wall = (char *)((uint64_t)end & -4096) - WALL;
+    if (wall > __bss_end && bdos_call2(0x131, (uint64_t)wall, WALL) == 0) end = wall;
+    __heap_init(__bss_end, end);
     __clock_init();
     size_t length = args ? strlen(args) : 0, most = length / 2 + 2;
     char  *line = malloc(length + 1);

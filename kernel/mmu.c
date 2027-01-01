@@ -13,6 +13,7 @@
 #include "bios.h"
 #include "core.h"
 #include "log.h"
+#include "memory.h"
 #include "mmu.h"
 
 #define PAGE       4096UL
@@ -141,4 +142,59 @@ void mmu_code_loaded(uint64_t start, uint64_t size)
     for (uint64_t a = start & ~63UL; a < start + size; a += 64)
         asm volatile("dc cvau, %0" : : "r"(a));
     asm volatile("dsb sy; ic iallu; dsb sy; isb" : : : "memory");
+}
+
+// ---- The end of the stack ----
+
+static struct protected {
+    uint64_t *entry, old;                   // the entry for 2 MB as it was before
+    uint64_t  start, size;
+} protected[LEVELS];
+
+// The processor must not see two different translations at the same time. Nobody uses these
+// 2 MB in the meantime: the kernel has its own stack
+static void replace_entry(uint64_t *entry, uint64_t value)
+{
+    *(volatile uint64_t *)entry = 0;
+    asm volatile("dsb ish; tlbi vmalle1is; dsb ish; isb");
+    *(volatile uint64_t *)entry = value;
+    asm volatile("dsb ish; isb");
+}
+
+int mmu_protect(unsigned owner, uint64_t start, uint64_t size)
+{
+    const uint64_t block = 512 * PAGE;
+    struct protected *p = &protected[owner];
+
+    if (p->entry || start % PAGE || size == 0 || size % PAGE
+        || start / block != (start + size - 1) / block)
+        return ERR_INVALID;
+    uint64_t first = tables[0][start >> 30 & 511];
+    if ((first & (VALID | TABLE)) != (VALID | TABLE)) return ERR_INVALID;
+    uint64_t *entry = &((uint64_t *)(first & ADDRESS))[start / block % 512];
+    if ((*entry & (VALID | TABLE)) != VALID) return ERR_INVALID;
+    uint64_t *t = (uint64_t *)memory_allocate(PAGE);
+    if (!t) return ERR_MEMORY;
+
+    for (uint64_t i = 0; i < 512; i++) {
+        uint64_t address = start / block * block + i * PAGE;
+        t[i] = (*entry + i * PAGE) | TABLE;
+        if (address >= start && address < start + size) t[i] &= ~FOR_ALL;
+    }
+    *p = (struct protected){ entry, *entry, start, size };
+    replace_entry(entry, (uint64_t)t | VALID | TABLE);
+    return 0;
+}
+
+void mmu_unprotect(unsigned owner)
+{
+    struct protected *p = &protected[owner];
+    if (p->entry) replace_entry(p->entry, p->old);
+    p->entry = 0;
+}
+
+int mmu_protected(unsigned owner, uint64_t address)
+{
+    const struct protected *p = &protected[owner];
+    return p->entry && address >= p->start && address < p->start + p->size;
 }

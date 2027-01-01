@@ -85,7 +85,155 @@ static int retrodos_addresses(TCCState *s1, ElfW_Rel *list)
     return n;
 }
 
-static int retrodos_write(TCCState *s1, const char *filename, Section **order, int count)
+/* ---- Functions and lines, for the message after a crash ----
+
+   They follow after the program in the file, see kernel/program.h. The kernel does not load
+   them, it only reads them when it needs them */
+
+struct retrodos_entry {
+    uint32_t address, line;
+    const char *name;               /* of the function or of the file */
+    int order;
+};
+
+struct retrodos_list {
+    struct retrodos_entry *e;
+    int count, max;
+};
+
+static void retrodos_add(struct retrodos_list *l, addr_t address, int line, const char *name)
+{
+    if (l->count == l->max) {
+        l->max = l->max ? 2 * l->max : 256;
+        l->e = tcc_realloc(l->e, l->max * sizeof *l->e);
+    }
+    l->e[l->count].address = address;
+    l->e[l->count].line    = line;
+    l->e[l->count].name    = name;
+    l->e[l->count].order   = l->count;
+    l->count++;
+}
+
+static int retrodos_compare(const void *x, const void *y)
+{
+    const struct retrodos_entry *a = x, *b = y;
+    if (a->address != b->address)
+        return a->address < b->address ? -1 : 1;
+    return a->order - b->order;
+}
+
+/* Full paths are different on every computer, so only the name remains of them */
+static const char *retrodos_file_name(const char *name)
+{
+    return IS_ABSPATH(name) || (name[0] && name[1] == ':') ? tcc_basename(name) : name;
+}
+
+static void retrodos_functions(TCCState *s1, struct retrodos_list *l)
+{
+    ElfW(Sym) *sym;
+    for_each_elem(symtab_section, 1, sym, ElfW(Sym)) {
+        const char *name = (char *)symtab_section->link->data + sym->st_name;
+        int type = ELFW(ST_TYPE)(sym->st_info), bind = ELFW(ST_BIND)(sym->st_info);
+        if (sym->st_shndx == SHN_UNDEF || sym->st_shndx >= s1->nb_sections || !*name)
+            continue;
+        if (!(s1->sections[sym->st_shndx]->sh_flags & SHF_EXECINSTR))
+            continue;
+        /* Labels of assembler code only if they are global */
+        if (type == STT_FUNC || (type == STT_NOTYPE && bind != STB_LOCAL))
+            retrodos_add(l, sym->st_value, 0, name);
+    }
+}
+
+static void retrodos_lines(TCCState *s1, struct retrodos_list *l)
+{
+    Stab_Sym *sym;
+    addr_t function = 0;
+    const char *file = "", *strings;
+
+    if (!s1->do_debug || !stab_section)
+        return;
+    strings = (char *)stab_section->link->data;
+    for_each_elem(stab_section, 1, sym, Stab_Sym) {
+        const char *name = strings + sym->n_strx;
+        switch (sym->n_type) {
+        case N_SO:                  /* directory, file, and at the end an empty one */
+            function = 0;
+            file = retrodos_file_name(name);
+            if (!*name)             /* from here on nothing is known */
+                retrodos_add(l, sym->n_value, 0, "");
+            break;
+        case N_SOL:
+            file = retrodos_file_name(name);
+            break;
+        case N_FUN:
+            function = sym->n_value;
+            break;
+        case N_SLINE:
+            retrodos_add(l, function + sym->n_value, sym->n_desc, file);
+            break;
+        }
+    }
+}
+
+/* Write a list into s, and the names into strings */
+static int retrodos_store(struct retrodos_list *l, Section *s, Section *strings, int lines)
+{
+    int i, n = 0;
+    uint32_t last = 0, line = 0;        /* what is already there */
+    const char *name = NULL;
+
+    qsort(l->e, l->count, sizeof *l->e, retrodos_compare);
+    for (i = 0; i < l->count; i++) {
+        struct retrodos_entry *e = &l->e[i];
+        uint32_t *p;
+        if (lines) {                /* the last one counts, and only if something changes */
+            if (i + 1 < l->count && e[1].address == e->address)
+                continue;
+            if (name && !strcmp(name, e->name) && e->line == line)
+                continue;
+        } else if (i && e[-1].address == e->address) {
+            continue;
+        }
+        if (!name || strcmp(name, e->name)) {
+            name = e->name;
+            last = put_elf_str(strings, name);
+        }
+        line = e->line;
+        p = section_ptr_add(s, (lines ? 3 : 2) * 4);
+        write32le((unsigned char *)&p[0], e->address);
+        write32le((unsigned char *)&p[1], last);
+        if (lines)
+            write32le((unsigned char *)&p[2], e->line);
+        n++;
+    }
+    return n;
+}
+
+static Section *retrodos_debug(TCCState *s1)
+{
+    struct retrodos_list functions = { 0 }, lines = { 0 };
+    Section *s = new_section(s1, ".retrodos.debug", SHT_PROGBITS, 0);
+    Section *strings = new_section(s1, ".retrodos.names", SHT_STRTAB, 0);
+    int n;
+
+    section_ptr_add(s, 24);
+    memcpy(s->data, "RDDEBUG1", 8);
+    put_elf_str(strings, "");
+    retrodos_functions(s1, &functions);
+    n = retrodos_store(&functions, s, strings, 0);
+    write32le(s->data + 8, n);
+    retrodos_lines(s1, &lines);
+    n = retrodos_store(&lines, s, strings, 1);
+    write32le(s->data + 12, n);
+    write32le(s->data + 16, strings->data_offset);
+    memcpy(section_ptr_add(s, strings->data_offset), strings->data, strings->data_offset);
+    tcc_free(functions.e);
+    tcc_free(lines.e);
+    return s;
+}
+
+static int retrodos_write(TCCState *s1, const char *filename, Section **order, int count,
+                          Section *debug)
 {
     static const char zeros[16];
     addr_t at = RETRODOS_BASE;
@@ -110,6 +258,8 @@ static int retrodos_write(TCCState *s1, const char *filename, Section **order, i
         ok &= fwrite(s->data, 1, s->data_offset, f) == s->data_offset;
         at += s->data_offset;
     }
+    if (debug)
+        ok &= fwrite(debug->data, 1, debug->data_offset, f) == debug->data_offset;
     if (fclose(f) != 0 || !ok) {
         unlink(filename);           /* better none than half a program */
         return tcc_error_noabort("could not write '%s', is the disk full?", filename);
@@ -200,7 +350,7 @@ static int retrodos_output_file(TCCState *s1, const char *filename)
     if (s1->nb_errors)
         goto the_end;
     retrodos_addresses(s1, (ElfW_Rel *)rela->data);
-    ret = retrodos_write(s1, filename, order, count);
+    ret = retrodos_write(s1, filename, order, count, s1->do_debug ? retrodos_debug(s1) : NULL);
 the_end:
     tcc_free(order);
     return ret;

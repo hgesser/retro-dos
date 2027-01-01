@@ -56,6 +56,9 @@ Look for libraries there, too.
 Use the library
 .Pa libname.a .
 It belongs after the files that need it.
+.It Fl g0
+Leave out the names and lines for the message after a crash.
+The file gets smaller.
 .It Fl E
 Only show what the preprocessor makes of the file.
 .It Fl v
@@ -101,6 +104,8 @@ with
 (several files),
 .Pa snake.c
 (colors and keys),
+.Pa crash.c
+(typical errors),
 .Pa draw.c
 (graphics and mouse) and
 .Pa makelib.bat
@@ -110,6 +115,18 @@ The
 builds them with
 .Xr make 1 .
 .El
+.Sh CRASHES
+If a program crashes, Retro-DOS shows the function and the line, and below who called it:
+.Dl *** crash.com crashed: reading from address 0x0, a null pointer
+.Dl \& \& \& \& in boss_of(), crash.c line 15
+.Dl \& \& \& \& called from main(), crash.c line 36
+.Pp
+Functions of the C library have no line, so look at the first one of your own.
+A full stack is usually caused by a function that calls itself endlessly.
+If a program really needs more than 128 KB of stack, define a global variable:
+.Dl unsigned _stklen = 0x100000;
+.Pp
+An integer divided by 0 is no crash on this processor, the result is 0.
 .Sh EXIT STATUS
 0 if everything worked, 1 after an error.
 .Sh EXAMPLES

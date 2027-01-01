@@ -47,8 +47,7 @@ static int check_header(const struct program_header *h, uint64_t size)
     return 0;
 }
 
-// The place of a program in memory
-struct slot { uint64_t base, size; };
+static struct slot slots[LEVELS];           // where they are
 
 // If the program does not fit into the usual slot, find another one for it. The usual
 // ones are for core 0
@@ -78,8 +77,10 @@ static int64_t load_file(const char *name, struct slot *slot)
     if (n < 0) return ERR_NOT_FOUND;
     error = check_header(&h, n < (int64_t)sizeof h ? (uint64_t)n : f.size);
     if (error) return error;
-    error = find_slot(slot, f.size > h.memory_size ? f.size : h.memory_size);
+    error = find_slot(slot, h.file_size > h.memory_size ? h.file_size : h.memory_size);
     if (error) return error;
+    // What follows after the program is for crash.c
+    if (h.file_size >= sizeof h) f.size = h.file_size;
     return fat_read(l.volume, &f, (void *)slot->base) == 0 ? (int64_t)f.size
                                                     : ERR_NOT_FOUND;
 }
@@ -138,6 +139,7 @@ int exec(const char *name, const char *args, const char *env)
         env = environments[level - 1];      // that of the caller
     copy_env(own_env, env, name);
     environments[level] = own_env;
+    slots[level] = slot;
 
     handles_break[level] = 0;
     file_inherit(level);
@@ -150,6 +152,7 @@ int exec(const char *name, const char *args, const char *env)
         bios.graphics(graphics);
         bios.set_glyphs(0, 256, 0);         // images of characters as usual
     }
+    mmu_unprotect(level);
     file_close_all(level);
     net_close_all(level);
     memory_free_all(level);
@@ -165,6 +168,11 @@ unsigned exec_level(void)
 const char *exec_environment(void)
 {
     return environments[exec_level()];
+}
+
+const struct slot *exec_slot(void)
+{
+    return &slots[exec_level()];
 }
 
 int *exec_handles_break(void)

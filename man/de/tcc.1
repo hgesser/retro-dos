@@ -58,6 +58,9 @@ Die Bibliothek
 .Pa libname.a
 verwenden.
 Sie gehört hinter die Dateien, die sie brauchen.
+.It Fl g0
+Namen und Zeilen für die Meldung nach einem Absturz weglassen.
+Die Datei wird dadurch kleiner.
 .It Fl E
 Nur zeigen, was der Präprozessor aus der Datei macht.
 .It Fl v
@@ -103,6 +106,8 @@ mit
 (mehrere Dateien),
 .Pa snake.c
 (Farben und Tasten),
+.Pa crash.c
+(typische Fehler),
 .Pa draw.c
 (Grafik und Maus) und
 .Pa makelib.bat
@@ -112,6 +117,20 @@ Das
 baut sie mit
 .Xr make 1 .
 .El
+.Sh ABSTÜRZE
+Stürzt ein Programm ab, zeigt Retro-DOS Funktion und Zeile, und darunter, wer sie aufgerufen hat:
+.Dl *** crash.com crashed: reading from address 0x0, a null pointer
+.Dl \& \& \& \& in boss_of(), crash.c line 15
+.Dl \& \& \& \& called from main(), crash.c line 36
+.Pp
+Funktionen der C-Bibliothek haben keine Zeile, sieh dir also die erste eigene an.
+Ist der Stack voll
+.Pq Ql the stack is full ,
+ruft sich meist eine Funktion endlos selbst auf.
+Braucht ein Programm wirklich mehr als 128 KB Stack, definiere eine globale Variable:
+.Dl unsigned _stklen = 0x100000;
+.Pp
+Eine ganze Zahl durch 0 zu teilen ist auf diesem Prozessor kein Absturz, das Ergebnis ist 0.
 .Sh RÜCKGABEWERT
 0, wenn alles geklappt hat, 1 nach einem Fehler.
 .Sh BEISPIELE

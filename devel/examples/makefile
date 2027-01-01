@@ -6,10 +6,11 @@
 # On the Mac screen.h and keyboard.h come from the compiler devel/mac/cc:
 #     make CC=~/retro-dos/devel/mac/cc
 #
-# EXE is .com on Retro-DOS and empty elsewhere. hello, system and snake need no commands here:
+# EXE is .com on Retro-DOS and empty elsewhere. hello, system, snake and crash need no commands:
 # make knows how to get from hello.c to hello.com
 
-PROGRAMS = hello$(EXE) system$(EXE) calc$(EXE) snake$(EXE) useshape$(EXE)
+PROGRAMS = hello$(EXE) system$(EXE) calc$(EXE) snake$(EXE) crash$(EXE) \
+           useshape$(EXE)
 LIBRARY  = libshapes.a
 
 all: $(PROGRAMS)

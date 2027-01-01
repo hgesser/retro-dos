@@ -6,6 +6,7 @@
 #include "bios.h"
 #include "bdos.h"
 #include "path.h"
+#include "program.h"
 #include "clock.h"
 #include "core.h"
 #include "log.h"
@@ -66,26 +67,17 @@ void exception(uint64_t nr, struct frame *f)
         return;
     }
 
-    if (nr >= 8) kernel_lock();     // in the kernel this core already has it
-    if (core_number() != 0 && nr >= 8) {
-        // The screen belongs to another program
-        log_start(LOG_WARN, "core");
-        print("exception ");         print_hex(nr);
-        print(", ESR ");             print_hex(esr);
-        print(", ELR ");             print_hex(f->elr);
-        print(", FAR ");             print_hex(far);
-        log_end();
-        exit_user((uint64_t)-1);
+    if (nr >= 8) {                  // error in the program, not in the kernel
+        kernel_lock();
+        crash(nr, f, esr, far);
     }
 
     print_now();
-    print("\r\n*** Exception ");  print_hex(nr);
+    print("\r\n*** Error in the kernel, exception ");  print_hex(nr);
     print("\r\nESR: ");          print_hex(esr);
     print("\r\nELR: ");          print_hex(f->elr);
     print("\r\nFAR: ");          print_hex(far);
     print("\r\n");
-    if (nr >= 8)                    // error in the program, not in the kernel
-        exit_user((uint64_t)-1);
     for (;;)
         asm volatile("wfe");
 }

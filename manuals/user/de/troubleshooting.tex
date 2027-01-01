@@ -52,8 +52,9 @@ Erscheint nichts, hat er nichts Auffälliges bemerkt.
   verändert. Dann hilft \cmd{path a:\dos}.
 \item[Ein Programm hört nicht auf] \key{Strg}+\key{C} bricht es ab. Hilft das nicht, bleibt nur Ausschalten. Was nicht
   gespeichert war, ist dann verloren.
-\item[Es erscheint \code{*** Exception}] Das Programm ist abgestürzt. Kommt danach der Prompt wieder, kannst du
-  weiterarbeiten. Wenn nicht, schalte aus und wieder ein.
+\item[Hinter dem Namen eines Programms steht \code{crashed}] Das Programm hat einen Fehler gemacht, und Retro-DOS hat es beendet. Du
+  kannst weiterarbeiten. Bei eigenen Programmen verrät die Meldung, wo der Fehler steckt, siehe \code{tcc}.
+\item[Es erscheint \code{*** Error in the kernel}] Retro-DOS selbst ist abgestürzt. Schalte aus und wieder ein.
 \item[Es erscheint \code{Program ended, code}] COMMAND.COM ist abgestürzt und startet
   gerade neu. Dabei läuft \file{autoexec.bat} nicht noch einmal, Einstellungen wie die Sprache sind also weg. Mit
   \cmd{c:\autoexec} oder \cmd{a:\autoexec} holst du sie zurück.

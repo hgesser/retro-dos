@@ -48,8 +48,9 @@ If nothing appears, it has not noticed anything unusual.
   \cmd{path a:\dos} helps.
 \item[A program does not stop] \key{Ctrl}+\key{C} cancels it. If this does not help, you can only switch off. Everything that
   was not saved is lost then.
-\item[\code{*** Exception} appears] The program has crashed. If the prompt comes back, you can go on working. If not, switch off
-  and on again.
+\item[\code{crashed} appears after the name of a program] The program has made an error, and Retro-DOS has ended it. You can go
+  on working. With your own programs the message tells where the error is, see \code{tcc}.
+\item[\code{*** Error in the kernel} appears] Retro-DOS itself has crashed. Switch off and on again.
 \item[\code{Program ended, code} appears] COMMAND.COM has crashed and is starting again.
   \file{autoexec.bat} does not run a second time, so settings such as the path are gone. \cmd{c:\autoexec} or \cmd{a:\autoexec}
   brings them back.

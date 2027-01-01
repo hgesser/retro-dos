@@ -16,7 +16,8 @@ void abort(void)
     const char *text = _("Program aborted");
     bdos_call3(0x40, HANDLE_ERR, (uint64_t)text, strlen(text));
     bdos_call3(0x40, HANDLE_ERR, (uint64_t)"\r\n", 2);
-    _exit(3);
+    asm volatile("brk %0" : : "i"(BRK_ABORT));  // the kernel shows who called us
+    _exit(EXIT_ABORT);
 }
 
 static int digit(char c)

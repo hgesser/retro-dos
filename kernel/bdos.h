@@ -49,6 +49,8 @@ void bdos(struct frame *f);
 #define CTRL_C        0x03
 #define CTRL_Z        0x1A      // end of input
 #define EXIT_BREAK    255       // exit code after Ctrl-C
+#define EXIT_ABORT    3         // after abort()
+#define BRK_ABORT     0xAB0     // "brk #BRK_ABORT" ends the program and shows who called it
 
 // Values for function 33h
 #define BREAK_QUERY   0         // was Ctrl-C pressed?

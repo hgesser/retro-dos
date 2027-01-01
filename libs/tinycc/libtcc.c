@@ -886,6 +886,7 @@ LIBTCCAPI TCCState *tcc_new(void)
 #ifdef TCC_TARGET_RETRODOS
     s->cversion = 202311; /* like the GCC that builds Retro-DOS */
     s->static_link = 1;
+    s->do_debug = 1; /* lines and functions for the message after a crash, -g0 = without */
 #else
     s->cversion = 199901; /* default unless -std=c11 is supplied */
 #endif

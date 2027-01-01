@@ -100,8 +100,33 @@ no sign on Retro-DOS, and `clock()` counts the time that has passed.
 | `system.c` | one source for several systems, and a call of the BDOS | X |
 | `calc.c`, `parser.c` | a program from several files: `tcc calc.c parser.c` | X |
 | `snake.c` | a game with colors and keys | X |
+| `crash.c` | typical errors, see below | X |
 | `draw.c` | graphics and mouse | – |
 | `shapes.c`, `useshape.c`, `makelib.bat` | a library | – |
+
+## Crashes
+
+If a program makes an error that the processor notices, the kernel ends it and tells where that
+was and who called the function:
+
+    *** crash.com crashed: reading from address 0x0, a null pointer
+        in boss_of(), crash.c line 15
+        called from main(), crash.c line 36
+
+- TCC puts the names and lines behind the program in the file. They do not need memory while it
+  runs. `tcc -g0` leaves them out.
+- Functions of the C library have a name, but no line.
+- `abort()` and a failed `assert()` also show who called them.
+- Below the stack is a small area without access. So endless recursion is noticed, before it
+  destroys other data. A program that needs more than 128 KB of stack defines a global variable
+  `unsigned _stklen = 0x100000;`.
+- Programs in `tools/` are compiled by GCC and have no names. There the addresses are those of
+  the `.elf` file: `aarch64-elf-addr2line -f -e tools/less/less.elf 0x200118`.
+- Not every error is noticed: a wrong pointer into memory that exists changes something there.
+  And an integer divided by 0 is 0 on this processor.
+
+`kernel/program.h` describes the format, `libs/tinycc/tccretro.c` writes it and `kernel/crash.c`
+reads it.
 
 ## Libraries
 

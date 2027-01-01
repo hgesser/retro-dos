@@ -55,7 +55,9 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
   `2ec0af349db3f884080e94e2a9819946ae5016bc423766a7d943394658a3af61`) only what is needed for
   ARM64 is here. `config.h`, `tccretro.c` and `retrodos` come from Retro-DOS.
   `tccretro.c` writes programs with the header from `kernel/program.h` and the list of
-  addresses that `tools/crt0.S` adjusts.
+  addresses that `tools/crt0.S` adjusts. Behind the program it puts the names of the functions
+  and the lines, for the message after a crash. They come from the debug information in the
+  format stabs, which is on by default here.
 - Changed in the original files, mostly marked with `TCC_TARGET_RETRODOS`:
   - `tcc.h`, `libtcc.c`, `tcc.c`: paths with `\` and `;`, C23 as the standard, `name.com` as
     the result, no `-run` and no `-shared`

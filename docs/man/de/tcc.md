@@ -76,6 +76,11 @@ Die Meldungen sind immer englisch.
 > verwenden.
 > Sie gehört hinter die Dateien, die sie brauchen.
 
+**-g0**
+
+> Namen und Zeilen für die Meldung nach einem Absturz weglassen.
+> Die Datei wird dadurch kleiner.
+
 **-E**
 
 > Nur zeigen, was der Präprozessor aus der Datei macht.
@@ -136,6 +141,8 @@ Die Meldungen sind immer englisch.
 > (mehrere Dateien),
 > *snake.c*
 > (Farben und Tasten),
+> *crash.c*
+> (typische Fehler),
 > *draw.c*
 > (Grafik und Maus) und
 > *makelib.bat*
@@ -145,27 +152,47 @@ Die Meldungen sind immer englisch.
 > baut sie mit
 > [make](make.md).
 
+# ABSTÜRZE
+
+Stürzt ein Programm ab, zeigt Retro-DOS Funktion und Zeile, und darunter, wer sie aufgerufen hat:
+
+	*** crash.com crashed: reading from address 0x0, a null pointer
+
+	    in boss_of(), crash.c line 15
+
+	    called from main(), crash.c line 36
+
+Funktionen der C-Bibliothek haben keine Zeile, sieh dir also die erste eigene an.
+Ist der Stack voll
+('`the stack is full`'),
+ruft sich meist eine Funktion endlos selbst auf.
+Braucht ein Programm wirklich mehr als 128 KB Stack, definiere eine globale Variable:
+
+	unsigned \_stklen = 0x100000;
+
+Eine ganze Zahl durch 0 zu teilen ist auf diesem Prozessor kein Absturz, das Ergebnis ist 0.
+
 # RÜCKGABEWERT
 
 0, wenn alles geklappt hat, 1 nach einem Fehler.
 
 # BEISPIELE
 
-	tcc hello.c
+> tcc hello.c
 
-	tcc calc.c parser.c -o rechner.com
+> tcc calc.c parser.c -o rechner.com
 
 Eine Bibliothek erzeugen und verwenden:
 
-	tcc -c shapes.c
+> tcc -c shapes.c
 
-	tcc -ar rcs libshapes.a shapes.o
+> tcc -ar rcs libshapes.a shapes.o
 
-	tcc useshape.c -L. -lshapes
+> tcc useshape.c -L. -lshapes
 
 Code nur für ein System:
 
-	#ifdef __RETRODOS__
+> \#ifdef \_\_RETRODOS\_\_
 
 Dieses Makro ist hier immer definiert,
 `__TINYC__`

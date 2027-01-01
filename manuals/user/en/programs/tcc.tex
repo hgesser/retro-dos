@@ -36,4 +36,17 @@ C:\local\src>¦i‹calc "2 * (3 + sqrt 16) ^ 2"›
 C:\local\src>¦i‹tcc snake.c›
 C:\local\src>¦i‹snake›
 \end{screen}
+
+If your program crashes, Retro-DOS tells in which line. The example \file{crash.c} shows three typical errors, the first one is a
+pointer that points nowhere:
+\begin{screen}
+C:\local\src>¦i‹tcc crash.c›
+C:\local\src>¦i‹crash 1›
+The boss of Ben is Anna
+
+*** crash.com crashed: reading from address 0x0, a null pointer
+    in boss_of(), crash.c line 15
+    called from main(), crash.c line 36
+\end{screen}
+Anna has no boss. Below the line with the error is the one that called the function.
 \reference{tcc}

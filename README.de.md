@@ -182,6 +182,12 @@ Bei den Beispielen sind auch ein Snake und ein Zeichenprogramm für die Maus. `m
 außer dem Zeichenprogramm, und nach einer Änderung nur das Nötige. Dasselbe `makefile`
 funktioniert auf dem Mac. TCC kann sich auf dem Pi sogar selbst übersetzen.
 
+Stürzt so ein Programm ab, nennt Retro-DOS Funktion und Zeile:
+
+    *** crash.com crashed: reading from address 0x0, a null pointer
+        in boss_of(), crash.c line 15
+        called from main(), crash.c line 36
+
 Derselbe Compiler läuft auch auf dem Mac (`devel/mac/tcc`), und mit `devel/mac/cc` werden
 aus denselben Quelltexten Programme für den Mac, sogar mit Farben und Tasten. Wie derselbe Quelltext für
 mehrere Systeme funktioniert und wie eigene Bibliotheken entstehen, steht in

@@ -74,6 +74,11 @@ The messages are always English.
 > *libname.a*.
 > It belongs after the files that need it.
 
+**-g0**
+
+> Leave out the names and lines for the message after a crash.
+> The file gets smaller.
+
 **-E**
 
 > Only show what the preprocessor makes of the file.
@@ -134,6 +139,8 @@ The messages are always English.
 > (several files),
 > *snake.c*
 > (colors and keys),
+> *crash.c*
+> (typical errors),
 > *draw.c*
 > (graphics and mouse) and
 > *makelib.bat*
@@ -142,6 +149,24 @@ The messages are always English.
 > *makefile*
 > builds them with
 > [make](make.md).
+
+# CRASHES
+
+If a program crashes, Retro-DOS shows the function and the line, and below who called it:
+
+	*** crash.com crashed: reading from address 0x0, a null pointer
+
+	    in boss_of(), crash.c line 15
+
+	    called from main(), crash.c line 36
+
+Functions of the C library have no line, so look at the first one of your own.
+A full stack is usually caused by a function that calls itself endlessly.
+If a program really needs more than 128 KB of stack, define a global variable:
+
+	unsigned _stklen = 0x100000;
+
+An integer divided by 0 is no crash on this processor, the result is 0.
 
 # EXIT STATUS
 

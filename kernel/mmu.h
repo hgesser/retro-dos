@@ -29,6 +29,12 @@ void mmu_map(uint64_t start, uint64_t end, int kind);
 // still using memory of its own through the caches, do not destroy that
 void mmu_start(int keep);
 
+// Programs must not touch this part of their memory, any access is an exception. Once for each
+// program (owner), 0 = OK, otherwise ERR_... It needs memory of this program
+int  mmu_protect(unsigned owner, uint64_t start, uint64_t size);
+void mmu_unprotect(unsigned owner);             // before its memory belongs to others
+int  mmu_protected(unsigned owner, uint64_t address);
+
 // After loading a program: its instructions are only in the data cache so far,
 // but they are fetched through the instruction cache
 void mmu_code_loaded(uint64_t start, uint64_t size);
