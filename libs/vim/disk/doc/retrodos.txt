@@ -8,7 +8,12 @@ Different from other systems ~
 
 - Your settings are in the file _vimrc, in the main directory of C: or a later
   drive, or in the directory of the variable HOME.  _viminfo is there, too.
-- Texts are in the character set CP437.  There is no conversion from UTF-8.
+- Texts in UTF-8 and in CP437, the character set of DOS, are recognized by
+  'fileencodings' and saved in the same one.  New texts, and those with only
+  ASCII characters, get what the global value of 'fileencoding' says: cp437.
+  'encoding' is always utf-8, do not change it, nor 'termencoding'.
+- The screen shows a similar character or "?" for one that CP437 does not
+  have.  The text keeps the real one, |ga| tells which it is.
 - There are no mouse, no windows outside of the screen, no clipboard of the
   system, and no programs that run beside Vim.  |:terminal|, channels and jobs,
   and the interfaces to Python and other languages are missing.
@@ -20,8 +25,7 @@ About this help ~
 The texts are those of Vim by Bram Moolenaar and others, under the Open
 Publication License, see |manual-copyright|.  The Retro-DOS project modified
 them in January 2027: files about other systems and missing parts of Vim were
-left out, so some links lead nowhere (E149), and the characters were changed
-to CP437.  A "?" can stand for one that does not exist there.  The original is
-at https://github.com/vim/vim in runtime/doc.
+left out, so some links lead nowhere (E149).  The original is at
+https://github.com/vim/vim in runtime/doc.
 
  vim:tw=78:ts=8:noet:ft=help:norl:

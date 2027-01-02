@@ -2498,6 +2498,14 @@ get_cmd_output(
 # ifdef VMS
     len = i;	// VMS doesn't give us what we asked for...
 # endif
+#ifdef __RETRODOS__
+    // Programs write CP437
+    if (i == len)
+    {
+	buffer = vim_retro_from_dos(buffer, &len);
+	i = len;
+    }
+#endif
     if (i != len)
     {
 	semsg(_(e_cant_read_file_str), tempname);

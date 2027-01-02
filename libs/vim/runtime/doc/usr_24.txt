@@ -541,8 +541,8 @@ a 16 bit and a 32 bit number (e.g., for a Unicode character): >
 *24.9*	Digraphs
 
 Some characters are not on the keyboard.  For example, the copyright character
-(?).  To type these characters in Vim, you use digraphs, where two characters
-represent one.  To enter a ?, for example, you press three keys: >
+(¬©).  To type these characters in Vim, you use digraphs, where two characters
+represent one.  To enter a ¬©, for example, you press three keys: >
 
 	CTRL-K Co
 
@@ -552,12 +552,12 @@ To find out what digraphs are available, use the following command: >
 
 Vim will display the digraph table.  Here are three lines of it:
 
-  AC ~_ 159  NS |  160  !I ≠  161  Ct õ  162  Pd ú  163  Cu ?  164  Ye ù  165 ~
-  BB ?  166  SE ?  167  ': ?  168  Co ?  169  -a ¶  170  << Æ  171  NO ™  172 ~
-  -- -  173  Rg ?  174  'm ?  175  DG ¯  176  +- Ò  177  2S ˝  178  3S ?  179 ~
+  AC ~_ 159  NS |  160  !I ¬°  161  Ct ¬¢  162  Pd ¬£  163  Cu ¬§  164  Ye ¬•  165 ~
+  BB ¬¶  166  SE ¬ß  167  ': ¬®  168  Co ¬©  169  -a ¬™  170  << ¬´  171  NO ¬¨  172 ~
+  -- ¬≠  173  Rg ¬Æ  174  'm ¬Ø  175  DG ¬∞  176  +- ¬±  177  2S ¬≤  178  3S ¬≥  179 ~
 
 This shows, for example, that the digraph you get by typing CTRL-K Pd is the
-character (ú).  This is character number 163 (decimal).
+character (¬£).  This is character number 163 (decimal).
    Pd is short for Pound.  Most digraphs are selected to give you a hint about
 the character they will produce.  If you look through the list you will
 understand the logic.
@@ -575,7 +575,7 @@ decimal number.  Example: >
 
 	:digraph a\" 228
 
-This defines that CTRL-K a" inserts an Ñ character.  Note: we had to escape
+This defines that CTRL-K a" inserts an √§ character.  Note: we had to escape
 the " character since otherwise it would act as a comment character.
 
 More information about digraphs here: |digraphs|

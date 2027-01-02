@@ -895,7 +895,7 @@ not used.  See |complete-functions| for an explanation of how the function is
 invoked and what it should return.
 
 Here is an example that uses the "aiksaurus" command (provided by Magnus
-Groá): >
+GroÃŸ): >
 
     func Thesaur(findstart, base)
       if a:findstart

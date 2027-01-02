@@ -603,7 +603,7 @@ Files:      src/popupmenu.c, src/testdir/test_ins_complete.vim,
 
 Patch 8.2.0012
 Problem:    Some undo functionality is not tested.
-Solution:   Add a few more test cases. (Dominique PellÇ, closes #5364)
+Solution:   Add a few more test cases. (Dominique Pell√©, closes #5364)
 Files:      src/testdir/test_undo.vim
 
 Patch 8.2.0013
@@ -622,7 +622,7 @@ Files:      src/Makefile, src/testdir/Make_all.mak, src/testdir/Make_vms.mms,
 
 Patch 8.2.0015
 Problem:    Not all modeline variants are tested.
-Solution:   Add modeline tests. (Dominique PellÇ, closes #5369)
+Solution:   Add modeline tests. (Dominique Pell√©, closes #5369)
 Files:      src/testdir/test_modeline.vim
 
 Patch 8.2.0016
@@ -658,7 +658,7 @@ Files:      src/evalbuffer.c, src/testdir/test_bufwintabinfo.vim,
 
 Patch 8.2.0020
 Problem:    Mouse clicks in the command line not tested.
-Solution:   Add tests. (Dominique PellÇ, closes #5366)
+Solution:   Add tests. (Dominique Pell√©, closes #5366)
 Files:      src/testdir/test_termcodes.vim
 
 Patch 8.2.0021
@@ -674,7 +674,7 @@ Files:      src/gui.c
 
 Patch 8.2.0023
 Problem:    Command line editing not sufficiently tested.
-Solution:   Add more tests. (Dominique PellÇ, closes #5374)
+Solution:   Add more tests. (Dominique Pell√©, closes #5374)
 Files:      src/testdir/Make_all.mak, src/testdir/test_alot.vim,
             src/testdir/test_cmdline.vim, src/testdir/test_ex_mode.vim
 
@@ -702,7 +702,7 @@ Files:      src/iid_ole.c, src/indent.c, src/insexpand.c, src/iscygpty.c,
 
 Patch 8.2.0028
 Problem:    Searchpairpos() is not tested.
-Solution:   Add tests.  Also improve searchpair() testing. (Dominique PellÇ,
+Solution:   Add tests.  Also improve searchpair() testing. (Dominique Pell√©,
             closes #5388)
 Files:      src/testdir/test_search.vim
 
@@ -728,12 +728,12 @@ Files:      src/channel.c, src/testdir/test_channel.vim
 
 Patch 8.2.0033
 Problem:    Crash when make_extmatch() runs out of memory.
-Solution:   Check for NULL. (Dominique PellÇ, closes #5392)
+Solution:   Check for NULL. (Dominique Pell√©, closes #5392)
 Files:      src/regexp_bt.c, src/regexp_nfa.c
 
 Patch 8.2.0034
 Problem:    Missing check for out of memory.
-Solution:   Check for NULL after vim_strsave(). (Dominique PellÇ,
+Solution:   Check for NULL after vim_strsave(). (Dominique Pell√©,
             closes #5393)
 Files:      src/filepath.c
 
@@ -746,7 +746,7 @@ Files:      src/message.c, src/buffer.c, src/channel.c, src/drawscreen.c,
 
 Patch 8.2.0036
 Problem:    Not enough test coverage for match functions.
-Solution:   Add a few more test cases.  (Dominique PellÇ, closes #5394)
+Solution:   Add a few more test cases.  (Dominique Pell√©, closes #5394)
             Add error number.
 Files:      src/testdir/test_match.vim
 
@@ -757,7 +757,7 @@ Files:      src/highlight.c
 
 Patch 8.2.0038
 Problem:    Spell suggestions insufficiently tested.
-Solution:   Add spell suggestion tests. (Dominique PellÇ, closes #5398)
+Solution:   Add spell suggestion tests. (Dominique Pell√©, closes #5398)
 Files:      src/testdir/test_spell.vim
 
 Patch 8.2.0039
@@ -799,7 +799,7 @@ Files:      src/eval.c
 Patch 8.2.0046
 Problem:    Tests for spell suggestions are slow.
 Solution:   Use shorter words. Test with latin1 and utf-8 to cover more code.
-            (Dominique PellÇ, closes #5399)
+            (Dominique Pell√©, closes #5399)
 Files:      src/testdir/test_spell.vim
 
 Patch 8.2.0047
@@ -816,7 +816,7 @@ Files:      src/testdir/test_timers.vim
 
 Patch 8.2.0049
 Problem:    Command line completion not fully tested.
-Solution:   Add more test cases.  Make help sorting stable. (Dominique PellÇ,
+Solution:   Add more test cases.  Make help sorting stable. (Dominique Pell√©,
             closes #5402)
 Files:      src/ex_cmds.c, src/testdir/test_cd.vim,
             src/testdir/test_cmdline.vim, src/testdir/test_help.vim,
@@ -838,7 +838,7 @@ Files:      src/testdir/test_cmdline.vim
 
 Patch 8.2.0052
 Problem:    More-prompt not properly tested.
-Solution:   Add a test case. (Dominique PellÇ, closes #5404)
+Solution:   Add a test case. (Dominique Pell√©, closes #5404)
 Files:      src/testdir/test_messages.vim
 
 Patch 8.2.0053
@@ -849,7 +849,7 @@ Files:      src/gvim.exe.mnf
 
 Patch 8.2.0054
 Problem:    :diffget and :diffput don't have good completion.
-Solution:   Add proper completion. (Dominique PellÇ, closes #5409)
+Solution:   Add proper completion. (Dominique Pell√©, closes #5409)
 Files:      runtime/doc/eval.txt, src/buffer.c, src/cmdexpand.c,
             src/testdir/test_diffmode.vim, src/usercmd.c, src/vim.h
 
@@ -886,7 +886,7 @@ Solution:   Add #ifdef.
 Files:      src/scriptfile.c
 
 Patch 8.2.0060
-Problem:    Message test only runs with one encoding. (Dominique PellÇ)
+Problem:    Message test only runs with one encoding. (Dominique Pell√©)
 Solution:   Run the test with "utf-8" and "latin1".  Fix underflow. (related
             to #5410)
 Files:      src/message_test.c, src/message.c
@@ -902,32 +902,32 @@ Solution:   Add a short sleep before getting the first size.
 Files:      src/testdir/test_memory_usage.vim
 
 Patch 8.2.0063
-Problem:    Wrong size argument to vim_snprintf(). (Dominique PellÇ)
+Problem:    Wrong size argument to vim_snprintf(). (Dominique Pell√©)
 Solution:   Reduce the size by the length. (related to #5410)
 Files:      src/ops.c
 
 Patch 8.2.0064
 Problem:    Diffmode completion doesn't use per-window setting.
-Solution:   Check if a window is in diff mode. (Dominique PellÇ, closes #5419)
+Solution:   Check if a window is in diff mode. (Dominique Pell√©, closes #5419)
 Files:      src/buffer.c, src/testdir/test_diffmode.vim
 
 Patch 8.2.0065
 Problem:    Amiga and alikes: autoopen only used on Amiga OS4.
-Solution:   Adjust #ifdefs. (Ola Sîder, closes #5413)
+Solution:   Adjust #ifdefs. (Ola S√∂der, closes #5413)
 Files:      src/os_amiga.c
 
 Patch 8.2.0066
 Problem:    Some corners of vim_snprintf() are not tested.
-Solution:   Add a test in C. (Dominique PellÇ, closes #5422)
+Solution:   Add a test in C. (Dominique Pell√©, closes #5422)
 Files:      src/message_test.c
 
 Patch 8.2.0067
 Problem:    ERROR_UNKNOWN clashes on some systems.
-Solution:   Rename ERROR_ to FCERR_. (Ola Sîder, closes #5415)
+Solution:   Rename ERROR_ to FCERR_. (Ola S√∂der, closes #5415)
 Files:      src/evalfunc.c, src/userfunc.c, src/vim.h
 
 Patch 8.2.0068
-Problem:    Crash when using Python 3 with "utf32" encoding. (Dominique PellÇ)
+Problem:    Crash when using Python 3 with "utf32" encoding. (Dominique Pell√©)
 Solution:   Use "utf-8" whenever enc_utf8 is set. (closes #5423)
 Files:      src/testdir/test_python3.vim, src/if_py_both.h
 
@@ -937,7 +937,7 @@ Solution:   Rename one to use EXPR_.
 Files:      src/structs.h, src/eval.c, src/debugger.c
 
 Patch 8.2.0070
-Problem:    Crash when using Python 3 with "debug" encoding. (Dominique PellÇ)
+Problem:    Crash when using Python 3 with "debug" encoding. (Dominique Pell√©)
 Solution:   Use "euc-jp" whenever enc_dbcs is set.
 Files:      src/testdir/test_python3.vim, src/if_py_both.h
 
@@ -1029,7 +1029,7 @@ Files:      src/insexpand.c, src/dict.c
 Patch 8.2.0087
 Problem:    Crash in command line expansion when out of memory.
 Solution:   Check for NULL pointer.  Also make ExpandGeneric() static.
-            (Dominique PellÇ, closes #5437)
+            (Dominique Pell√©, closes #5437)
 Files:      src/cmdexpand.c, src/proto/cmdexpand.pro
 
 Patch 8.2.0088
@@ -1042,7 +1042,7 @@ Files:      runtime/doc/tagsrch.txt, src/tag.c,
 
 Patch 8.2.0089
 Problem:    Crash when running out of memory in :setfiletype completion.
-Solution:   Do not allocate memory. (Dominique PellÇ, closes #5438)
+Solution:   Do not allocate memory. (Dominique Pell√©, closes #5438)
 Files:      src/cmdexpand.c
 
 Patch 8.2.0090
@@ -1098,7 +1098,7 @@ Files:      src/macros.h, src/autocmd.c, src/buffer.c, src/ex_docmd.c,
 
 Patch 8.2.0099
 Problem:    Use of NULL pointer when out of memory.
-Solution:   Check for NULL pointer. (Dominique PellÇ, closes #5449)
+Solution:   Check for NULL pointer. (Dominique Pell√©, closes #5449)
 Files:      src/cmdexpand.c
 
 Patch 8.2.0100
@@ -1178,7 +1178,7 @@ Files:      src/structs.h, src/dict.c, src/eval.c, src/evalfunc.c,
 
 Patch 8.2.0112
 Problem:    Illegal memory access when using 'cindent'.
-Solution:   Check for NUL byte. (Dominique PellÇ, closes #5470)
+Solution:   Check for NUL byte. (Dominique Pell√©, closes #5470)
 Files:      src/cindent.c, src/testdir/test_cindent.vim
 
 Patch 8.2.0113 (after 8.2.0095)
@@ -1220,7 +1220,7 @@ Files:      src/popupwin.c, src/testdir/test_popupwin.vim,
 
 Patch 8.2.0119
 Problem:    Message test fails on some platforms. (Elimar Riesebieter)
-Solution:   Add type cast to vim_snprintf() argument. (Dominique PellÇ)
+Solution:   Add type cast to vim_snprintf() argument. (Dominique Pell√©)
 Files:      src/message_test.c
 
 Patch 8.2.0120
@@ -1279,13 +1279,13 @@ Files:      src/ex_docmd.c, src/option.c, src/proto/option.pro, src/vim.h,
 
 Patch 8.2.0129
 Problem:    MS-Windows installer doesn't use Turkish translations.
-Solution:   Enable the Turkish translations and fix a few. (Emir Sar?,
+Solution:   Enable the Turkish translations and fix a few. (Emir Sarƒ±,
             closes #5493)
 Files:      nsis/gvim.nsi, nsis/lang/turkish.nsi
 
 Patch 8.2.0130
 Problem:    Python3 ranges are not tested.
-Solution:   Add test. (Dominique PellÇ, closes #5498)
+Solution:   Add test. (Dominique Pell√©, closes #5498)
 Files:      src/testdir/test_python3.vim
 
 Patch 8.2.0131
@@ -1314,7 +1314,7 @@ Files:      src/testdir/test_maparg.vim, src/testdir/test_mapping.vim
 
 Patch 8.2.0135 (after 8.2.0133)
 Problem:    Bracketed paste can still cause invalid memory access. (Dominique
-            PellÇ)
+            Pell√©)
 Solution:   Check for NULL pointer.
 Files:      src/edit.c, src/testdir/test_search.vim
 
@@ -1348,7 +1348,7 @@ Files:      .travis.yml, Filelist, ci/if_ver-1.vim, ci/if_ver-2.vim,
 
 Patch 8.2.0141
 Problem:    No swift filetype detection.
-Solution:   Add swift, swiftgyb and sil. (Emir Sar?, closes #5517)
+Solution:   Add swift, swiftgyb and sil. (Emir Sarƒ±, closes #5517)
 Files:      runtime/filetype.vim, src/testdir/test_filetype.vim
 
 Patch 8.2.0142
@@ -1457,7 +1457,7 @@ Files:      src/vim9script.c, src/vim9compile.c, src/vim9execute.c,
 
 Patch 8.2.0156
 Problem:    Various typos in source files and tests.
-Solution:   Fix the typos. (Emir Sar?, closes #5532)
+Solution:   Fix the typos. (Emir Sarƒ±, closes #5532)
 Files:      Makefile, src/INSTALLvms.txt, src/Make_vms.mms, src/beval.h,
             src/buffer.c, src/charset.c, src/evalvars.c, src/ex_cmds.c,
             src/ex_docmd.c, src/getchar.c, src/gui.c, src/gui_mac.c,
@@ -1586,7 +1586,7 @@ Files:      src/osdef.sh
 
 Patch 8.2.0177
 Problem:    Memory leak in get_tags().
-Solution:   Free matches when finding a pseudo-tag line. (Dominique PellÇ,
+Solution:   Free matches when finding a pseudo-tag line. (Dominique Pell√©,
             closes #5553)
 Files:      src/tag.c
 
@@ -1650,12 +1650,12 @@ Files:      src/vim9compile.c, src/evalfunc.c, src/proto/evalfunc.pro,
 
 Patch 8.2.0186
 Problem:    A couple of tests may fail when features are missing.
-Solution:   Check for features. (Dominique PellÇ, closes #5561)
+Solution:   Check for features. (Dominique Pell√©, closes #5561)
 Files:      src/testdir/test_functions.vim, src/testdir/test_highlight.vim
 
 Patch 8.2.0187
 Problem:    Redundant code.
-Solution:   Remove unused assignments. (Dominique PellÇ, closes #5557)
+Solution:   Remove unused assignments. (Dominique Pell√©, closes #5557)
 Files:      src/vim9compile.c
 
 Patch 8.2.0188
@@ -1726,7 +1726,7 @@ Files:      src/testdir/test_global.vim, src/testdir/test_help.vim,
 
 Patch 8.2.0198
 Problem:    No tests for y/n prompt.
-Solution:   Add tests. (Dominique PellÇ, closes #5564)
+Solution:   Add tests. (Dominique Pell√©, closes #5564)
 Files:      src/testdir/test_messages.vim
 
 Patch 8.2.0199
@@ -1973,7 +1973,7 @@ Solution:   Set the environment variables later. (Yasuhiro Matsumoto,
 Files:      src/os_win32.c, src/testdir/test_channel.vim
 
 Patch 8.2.0240
-Problem:    Using memory after it was freed. (Dominique PellÇ)
+Problem:    Using memory after it was freed. (Dominique Pell√©)
 Solution:   Do not mix conversion buffer with other buffer.
 Files:      src/viminfo.c, src/vim.h
 
@@ -1984,7 +1984,7 @@ Files:      src/quickfix.c, src/testdir/test_quickfix.vim
 
 Patch 8.2.0242
 Problem:    Preview popup window test fails with long directory name. (Jakub
-            Kadzio?ka)
+            KƒÖdzio≈Çka)
 Solution:   Use "silent cd". (closes #5615)
 Files:      src/testdir/test_popupwin.vim
 
@@ -2057,7 +2057,7 @@ Files:      src/vim9compile.c
 
 Patch 8.2.0253
 Problem:    Crash when using :disassemble without argument. (Dhiraj Mishra)
-Solution:   Check for missing argument. (Dominique PellÇ, closes #5635,
+Solution:   Check for missing argument. (Dominique Pell√©, closes #5635,
             closes #5637)
 Files:      src/vim9execute.c, src/testdir/test_vim9_disassemble.vim,
             src/ex_cmds.h
@@ -2131,7 +2131,7 @@ Files:      src/testdir/test_fileformat.vim
 
 Patch 8.2.0263
 Problem:    A few new Vim9 messages are not localized.
-Solution:   Add the gettext wrapper. (Dominique PellÇ, closes #5647)
+Solution:   Add the gettext wrapper. (Dominique Pell√©, closes #5647)
 Files:      src/vim9compile.c, src/vim9execute.c
 
 Patch 8.2.0264 (after 8.2.0262)
@@ -2194,7 +2194,7 @@ Files:      src/evalfunc.c, src/feature.h, src/message.c, src/structs.h,
 
 Patch 8.2.0272
 Problem:    ":helptags ALL" gives error for directories without write
-            permission. (Matej Cepl)
+            permission. (Matƒõj Cepl)
 Solution:   Ignore errors for ":helptags ALL". (Ken Takata, closes #5026,
             closes #5652)
 Files:      src/ex_cmds.c, src/testdir/test_help.vim
@@ -2413,7 +2413,7 @@ Files:      src/ex_docmd.c, src/testdir/test_vim9_script.vim
 
 Patch 8.2.0307
 Problem:    Python 3 vim.eval not well tested.
-Solution:   Add a test. (Dominique PellÇ, closes #5680)
+Solution:   Add a test. (Dominique Pell√©, closes #5680)
 Files:      src/testdir/test_python3.vim
 
 Patch 8.2.0308
@@ -2484,7 +2484,7 @@ Files:      Filelist, src/evalvars.c, src/register.c, src/if_python3.c
 
 Patch 8.2.0320
 Problem:    No Haiku support.
-Solution:   Add support for Haiku. (Emir Sar?, closes #5605)
+Solution:   Add support for Haiku. (Emir Sarƒ±, closes #5605)
 Files:      Filelist, runtime/doc/Makefile, runtime/doc/eval.txt,
             runtime/doc/gui.txt, runtime/doc/help.txt,
             runtime/doc/options.txt, runtime/doc/os_haiku.txt,
@@ -2565,7 +2565,7 @@ Files:      src/popupwin.c
 
 Patch 8.2.0331
 Problem:    Internal error when using test_void() and test_unknown().
-            (Dominique PellÇ)
+            (Dominique Pell√©)
 Solution:   Give a normal error.
 Files:      src/evalfunc.c, src/testdir/test_functions.vim,
             src/testdir/test_vimscript.vim
@@ -2582,7 +2582,7 @@ Files:      src/testdir/test_terminal.vim,
             src/testdir/dumps/Test_terminal_popup_1.dump
 
 Patch 8.2.0334
-Problem:    Abort called when using test_void(). (Dominique PellÇ)
+Problem:    Abort called when using test_void(). (Dominique Pell√©)
 Solution:   Only give an error, don't abort.
 Files:      src/message.c, src/proto/message.pro, src/evalfunc.c,
             src/eval.c, src/json.c, src/testdir/test_functions.vim
@@ -2763,7 +2763,7 @@ Files:      src/testdir/test_cindent.vim, src/testdir/test_cmdline.vim,
 
 Patch 8.2.0364
 Problem:    Printf test failing on Haiku.
-Solution:   Make a difference between int and short. (Dominique PellÇ,
+Solution:   Make a difference between int and short. (Dominique Pell√©,
             closes #5749)
 Files:      src/message.c
 
@@ -2774,7 +2774,7 @@ Files:      src/tag.c, src/testdir/test_taglist.vim
 
 Patch 8.2.0366
 Problem:    Hardcopy command not tested enough.
-Solution:   Add tests for printing. (Dominique PellÇ, closes #5748)
+Solution:   Add tests for printing. (Dominique Pell√©, closes #5748)
 Files:      src/testdir/test_hardcopy.vim
 
 Patch 8.2.0367
@@ -2853,7 +2853,7 @@ Files:      src/textprop.c, src/testdir/test_textprop.vim
 
 Patch 8.2.0379
 Problem:    Gcc warns for ambiguous else.
-Solution:   Add braces. (Dominique PellÇ, closes #5778)
+Solution:   Add braces. (Dominique Pell√©, closes #5778)
 Files:      src/textprop.c
 
 Patch 8.2.0380
@@ -2864,7 +2864,7 @@ Files:      src/popupwin.c, src/testdir/test_terminal.vim,
 
 Patch 8.2.0381
 Problem:    Using freed memory with :lvimgrep and autocommand. (extracted from
-            POC by Dominique PellÇ)
+            POC by Dominique Pell√©)
 Solution:   Avoid deleting a dummy buffer used in a window. (closes #5777)
 Files:      src/quickfix.c, src/testdir/test_quickfix.vim
 
@@ -2910,13 +2910,13 @@ Files:      src/evalfunc.c
 Patch 8.2.0387
 Problem:    Error for possible NULL argument to qsort().
 Solution:   Don't call qsort() when there is nothing to sort. (Dominique
-            PellÇ, closes #5780)
+            Pell√©, closes #5780)
 Files:      src/spellsuggest.c
 
 Patch 8.2.0388
 Problem:    Printmbcharset option not tested.
 Solution:   Add a test.  Enable PostScript for AppVeyor build. (Dominique
-            PellÇ, closes #5783)
+            Pell√©, closes #5783)
 Files:      appveyor.yml, src/testdir/test_hardcopy.vim
 
 Patch 8.2.0389
@@ -3149,7 +3149,7 @@ Files:      src/testdir/Make_all.mak, src/testdir/gen_opt_test.vim,
 
 Patch 8.2.0426
 Problem:    Some errors were not tested for.
-Solution:   Add tests. (Dominique PellÇ, closes #5824)
+Solution:   Add tests. (Dominique Pell√©, closes #5824)
 Files:      src/testdir/test_buffer.vim, src/testdir/test_options.vim,
             src/testdir/test_tcl.vim, src/testdir/test_terminal.vim,
             src/testdir/test_window_cmd.vim
@@ -3183,7 +3183,7 @@ Files:      src/ui.c
 
 Patch 8.2.0432
 Problem:    A few tests fail in a huge terminal.
-Solution:   Make the tests pass. (Dominique PellÇ, closes #5829)
+Solution:   Make the tests pass. (Dominique Pell√©, closes #5829)
 Files:      src/testdir/test_autocmd.vim, src/testdir/test_options.vim,
             src/testdir/test_termcodes.vim, src/testdir/test_terminal.vim,
             src/testdir/test_window_cmd.vim
@@ -3191,7 +3191,7 @@ Files:      src/testdir/test_autocmd.vim, src/testdir/test_options.vim,
 Patch 8.2.0433
 Problem:    INT signal not properly tested.
 Solution:   Add a test.  Also clean up some unnecessary lines. (Dominique
-            PellÇ, closes #5828)
+            Pell√©, closes #5828)
 Files:      src/testdir/test_display.vim, src/testdir/test_ex_mode.vim,
             src/testdir/test_excmd.vim, src/testdir/test_messages.vim,
             src/testdir/test_signals.vim
@@ -3211,7 +3211,7 @@ Files:      src/channel.c
 Patch 8.2.0436
 Problem:    No warnings for incorrect printf arguments.
 Solution:   Fix attribute in declaration.  Fix uncovered mistakes. (Dominique
-            PellÇ, closes #5834)
+            Pell√©, closes #5834)
 Files:      src/proto.h, src/eval.c, src/ops.c, src/spellfile.c,
             src/vim9compile.c, src/vim9execute.c, src/viminfo.c, src/gui.c
 
@@ -3365,7 +3365,7 @@ Files:      src/evalfunc.c
 
 Patch 8.2.0461
 Problem:    Confirm test fails on amd64 system. (Alimar Riesebieter)
-Solution:   Add an extra WaitForAssert(). (Dominique PellÇ)
+Solution:   Add an extra WaitForAssert(). (Dominique Pell√©)
 Files:      src/testdir/test_excmd.vim
 
 Patch 8.2.0462
@@ -3617,7 +3617,7 @@ Files:      src/vim9compile.c
 
 Patch 8.2.0505
 Problem:    term_gettty() not sufficiently tested.
-Solution:   Add more asserts. (Dominique PellÇ, closes #5877)
+Solution:   Add more asserts. (Dominique Pell√©, closes #5877)
 Files:      src/testdir/test_terminal.vim
 
 Patch 8.2.0506
@@ -3656,7 +3656,7 @@ Files:      src/beval.c, src/popupwin.c
 
 Patch 8.2.0511
 Problem:    Cscope code not fully tested.
-Solution:   Add more test cases. (Dominique PellÇ, closes #5886)
+Solution:   Add more test cases. (Dominique Pell√©, closes #5886)
 Files:      src/testdir/test_cscope.vim
 
 Patch 8.2.0512
@@ -3723,7 +3723,7 @@ Files:      src/testdir/Make_all.mak
 
 Patch 8.2.0521
 Problem:    Crash when reading a blob fails.
-Solution:   Avoid keeping a pointer to a freed blob object. (Dominique PellÇ,
+Solution:   Avoid keeping a pointer to a freed blob object. (Dominique Pell√©,
             closes #5890)  Adjust error messages.
 Files:      src/filepath.c, src/testdir/test_blob.vim
 
@@ -3764,7 +3764,7 @@ Files:      src/filepath.c
 
 Patch 8.2.0526
 Problem:    Gcc 9 complains about empty statement.
-Solution:   Add {}. (Dominique PellÇ, closes #5894)
+Solution:   Add {}. (Dominique Pell√©, closes #5894)
 Files:      src/evalfunc.c
 
 Patch 8.2.0527
@@ -3877,7 +3877,7 @@ Files:      .travis.yml, ci/config.mk.clang.sed, ci/config.mk.gcc.sed,
 
 Patch 8.2.0542
 Problem:    No test for E386.
-Solution:   Add a test. (Dominique PellÇ, closes #5911)
+Solution:   Add a test. (Dominique Pell√©, closes #5911)
 Files:      src/testdir/test_search.vim
 
 Patch 8.2.0543
@@ -3888,7 +3888,7 @@ Files:      runtime/doc/vim9.txt, src/vim9compile.c, src/vim9execute.c,
 
 Patch 8.2.0544
 Problem:    Memory leak in search test.
-Solution:   Free msgbuf. (Dominique PellÇ, closes #5912)
+Solution:   Free msgbuf. (Dominique Pell√©, closes #5912)
 Files:      src/search.c
 
 Patch 8.2.0545
@@ -3991,7 +3991,7 @@ Files:      src/vim.h, src/blowfish.c, src/channel.c, src/charset.c,
 
 Patch 8.2.0560
 Problem:    Compiler warning in tiny build.
-Solution:   Move declaration inside #ifdef. (Dominique PellÇ, closes #5915)
+Solution:   Move declaration inside #ifdef. (Dominique Pell√©, closes #5915)
 Files:      src/ex_docmd.c
 
 Patch 8.2.0561
@@ -4064,7 +4064,7 @@ Files:      src/misc2.c
 
 Patch 8.2.0573
 Problem:    using :version twice leaks memory
-Solution:   Only initialize variables once. (Dominique PellÇ, closes #5917)
+Solution:   Only initialize variables once. (Dominique Pell√©, closes #5917)
 Files:      src/testdir/Make_all.mak, src/testdir/test_alot.vim,
             src/testdir/test_version.vim, src/version.c, src/globals.h
 
@@ -4075,12 +4075,12 @@ Files:      runtime/doc/eval.txt, src/version.c
 
 Patch 8.2.0575
 Problem:    :digraph! not tested.
-Solution:   Add a test. (Dominique PellÇ, closes #5925)
+Solution:   Add a test. (Dominique Pell√©, closes #5925)
 Files:      src/testdir/test_digraph.vim
 
 Patch 8.2.0576
 Problem:    Some errors are not covered by tests.
-Solution:   Add a few more tests. (Dominique PellÇ, closes #5920)
+Solution:   Add a few more tests. (Dominique Pell√©, closes #5920)
 Files:      src/testdir/test_buffer.vim, src/testdir/test_digraph.vim,
             src/testdir/test_expr.vim, src/testdir/test_messages.vim
 
@@ -4274,7 +4274,7 @@ Files:      src/evalvars.c
 
 Patch 8.2.0608
 Problem:    Warning from clang when building message test.
-Solution:   Use a void pointer.  (Dominique PellÇ, closes #5958)
+Solution:   Use a void pointer.  (Dominique Pell√©, closes #5958)
 Files:      src/message_test.c
 
 Patch 8.2.0609
@@ -4373,7 +4373,7 @@ Files:      src/testdir/Makefile, src/Makefile
 
 Patch 8.2.0622
 Problem:    Haiku: GUI does not compile.
-Solution:   Various fixes. (Emir Sar?, closes #5961)
+Solution:   Various fixes. (Emir Sarƒ±, closes #5961)
 Files:      Filelist, README.md, READMEdir/README_haiku.txt,
             runtime/doc/os_haiku.txt, src/Makefile, src/beval.h,
             src/gui_haiku.cc, src/proto/gui_haiku.pro
@@ -4412,7 +4412,7 @@ Files:      src/userfunc.c
 Patch 8.2.0628
 Problem:    Error in menu translations.
 Solution:   Insert a backslash before a space in one more file. (Shun Bai,
-            Emir Sar?)
+            Emir Sarƒ±)
 Files:      runtime/lang/menu_zh_cn.utf-8.vim,
             runtime/lang/menu_ca_es.latin1.vim,
             runtime/lang/menu_cs_cz.iso_8859-2.vim,
@@ -4678,7 +4678,7 @@ Files:      src/testdir/shared.vim, src/testdir/test_messages.vim,
 
 Patch 8.2.0667
 Problem:    Cannot install Haiku version from source.
-Solution:   Update Makefile and rdef file. (Emir Sar?, closes #6013)
+Solution:   Update Makefile and rdef file. (Emir Sarƒ±, closes #6013)
 Files:      Filelist, READMEdir/README_haiku.txt, runtime/doc/os_haiku.txt,
             src/Makefile, src/os_haiku.rdef.in, src/os_haiku.rdef
 
@@ -4704,7 +4704,7 @@ Files:      src/ex_getln.c, src/beval.c, src/change.c, src/edit.c, src/eval.c,
 
 Patch 8.2.0671
 Problem:    Haiku: compiler warnings.
-Solution:   Avoid the warnings. Drop display_errors() copy. (Emir Sar?,
+Solution:   Avoid the warnings. Drop display_errors() copy. (Emir Sarƒ±,
             closes #6018)
 Files:      .gitignore, src/gui.c, src/gui_haiku.cc
 
@@ -4769,7 +4769,7 @@ Solution:   Remove from autoconf. (closes #6024)
 Files:      src/configure.ac, src/auto/configure, src/config.h.in
 
 Patch 8.2.0681
-Problem:    Pattern for 'hlsearch' highlighting may leak. (Dominique PellÇ)
+Problem:    Pattern for 'hlsearch' highlighting may leak. (Dominique Pell√©)
 Solution:   Call end_search_hl() to make sure the previous pattern is freed.
             (closes #6028)
 Files:      src/screen.c
@@ -5034,7 +5034,7 @@ Files:      src/vim.h
 
 Patch 8.2.0728
 Problem:    Messages about a deadly signal are not left aligned.
-Solution:   Output a CR before the NL. (Dominique PellÇ, #6055)
+Solution:   Output a CR before the NL. (Dominique Pell√©, #6055)
 Files:      src/misc1.c, src/os_unix.c
 
 Patch 8.2.0729
@@ -5104,12 +5104,12 @@ Files:      src/if_py_both.h, src/if_tcl.c, src/main.c
 
 Patch 8.2.0741
 Problem:    Python tests fail because of changed message.
-Solution:   Adjust the expected messages (Dominique PellÇ, closes #6066)
+Solution:   Adjust the expected messages (Dominique Pell√©, closes #6066)
 Files:      src/testdir/test86.ok, src/testdir/test87.ok
 
 Patch 8.2.0742
 Problem:    Handling of a TERM signal not tested.
-Solution:   Add a test for SIGTERM. (Dominique PellÇ, closes #6055)
+Solution:   Add a test for SIGTERM. (Dominique Pell√©, closes #6055)
 Files:      src/testdir/test_signals.vim
 
 Patch 8.2.0743
@@ -5152,7 +5152,7 @@ Files:      runtime/doc/eval.txt, runtime/doc/popup.txt, src/popupwin.c,
 Patch 8.2.0749
 Problem:    TERM signal test fails on FreeBSD.
 Solution:   Do not check the messages, the may appear anywhere. (Dominique
-            PellÇ, closes #6075)
+            Pell√©, closes #6075)
 Files:      src/testdir/test_signals.vim
 
 Patch 8.2.0750
@@ -5244,7 +5244,7 @@ Files:      src/vim9compile.c, src/vim9execute.c,
             src/testdir/test_vim9_script.vim
 
 Patch 8.2.0765
-Problem:    In the GUI can't use all the modifiers. (Andri Mîll)
+Problem:    In the GUI can't use all the modifiers. (Andri M√∂ll)
 Solution:   Do not apply Alt/Meta early, do it later like with the terminal.
             Avoid the Motif test from crashing.
 Files:      src/gui_gtk_x11.c, src/gui_x11.c, src/gui_mac.c, src/gui_w32.c,
@@ -5296,7 +5296,7 @@ Files:      src/term.h, src/os_unix.c, src/term.c, src/os_amiga.c,
 
 Patch 8.2.0774
 Problem:    t_TI and t_TE are output when using 'visualbell'. (Dominique
-            PellÇ)
+            Pell√©)
 Solution:   Do not change the terminal mode for a short sleep.  Do not output
             t_TI and t_TE when switching to/from TMODE_SLEEP. Make tmode an
             enum.
@@ -5459,7 +5459,7 @@ Files:      src/libvterm/src/state.c
 
 Patch 8.2.0797
 Problem:    MS-Windows: compiler still can't handle C99 construct.
-Solution:   Change to C90 construct. (Dominique PellÇ, closes #6106)
+Solution:   Change to C90 construct. (Dominique Pell√©, closes #6106)
 Files:      src/libvterm/src/state.c
 
 Patch 8.2.0798
@@ -5576,7 +5576,7 @@ Files:      src/libvterm/include/vterm.h, src/libvterm/src/rect.h,
 
 Patch 8.2.0814
 Problem:    Clang warning for implicit conversion.
-Solution:   Add type cast. (Dominique PellÇ, closes #6124)
+Solution:   Add type cast. (Dominique Pell√©, closes #6124)
 Files:      src/evalfunc.c
 
 Patch 8.2.0815
@@ -5587,7 +5587,7 @@ Files:      src/map.c, runtime/doc/eval.txt, src/testdir/test_maparg.vim
 Patch 8.2.0816
 Problem:    Terminal test fails when compiled with Athena.
 Solution:   Do give an error when the GUI is not running. (hint by Dominique
-            PellÇ, closes #5928, closes #6132)
+            Pell√©, closes #5928, closes #6132)
 Files:      src/globals.h, src/gui.c, src/term.c, src/channel.c,
             src/testdir/test_terminal.vim
 
@@ -5788,7 +5788,7 @@ Files:      src/os_win32.c, src/proto/os_win32.pro, src/term.c
 
 Patch 8.2.0849
 Problem:    BeOS code is not maintained and probably unused.
-Solution:   Remove the BeOS code. (Emir Sar?, closes #5817)
+Solution:   Remove the BeOS code. (Emir Sarƒ±, closes #5817)
 Files:      Filelist, src/Makefile, src/configure.ac, src/auto/configure,
             src/evalfunc.c, src/normal.c, src/os_beos.c, src/os_beos.h,
             src/os_beos.rsrc, src/os_unix.c, src/proto.h,
@@ -5854,7 +5854,7 @@ Files:      Filelist, src/if_lua.c, src/optionstr.c, src/proto/if_lua.pro,
 
 Patch 8.2.0859
 Problem:    No Turkish translation of the manual.
-Solution:   Add Turkish translations. (Emir Sar?, closes #5641)
+Solution:   Add Turkish translations. (Emir Sarƒ±, closes #5641)
 Files:      Filelist, runtime/doc/Makefile, runtime/doc/evim-tr.1,
             runtime/doc/evim-tr.UTF-8.1, runtime/doc/vim-tr.1,
             runtime/doc/vim-tr.UTF-8.1, runtime/doc/vimdiff-tr.1,
@@ -5967,7 +5967,7 @@ Files:      runtime/filetype.vim, src/testdir/test_filetype.vim
 Patch 8.2.0874
 Problem:    Signals test is a bit flaky.
 Solution:   Flush the XautoOut file.  Delete files that may be left behind
-            from a failure. (Dominique PellÇ, closes #6179)
+            from a failure. (Dominique Pell√©, closes #6179)
 Files:      src/testdir/test_signals.vim
 
 Patch 8.2.0875
@@ -6064,7 +6064,7 @@ Files:      src/highlight.c
 
 Patch 8.2.0892
 Problem:    Ubsan warns for undefined behavior.
-Solution:   Use unsigned instead of signed variable. (Dominique PellÇ,
+Solution:   Use unsigned instead of signed variable. (Dominique Pell√©,
             closes #6193)
 Files:      src/regexp_nfa.c
 
@@ -6137,7 +6137,7 @@ Files:      src/getchar.c, src/testdir/test_gui.vim
 
 Patch 8.2.0905
 Problem:    Test coverage could be better.
-Solution:   Add a couple of tests. (Dominique PellÇ, closes #6202)
+Solution:   Add a couple of tests. (Dominique Pell√©, closes #6202)
 Files:      src/testdir/test_cmdline.vim, src/testdir/test_ga.vim
 
 Patch 8.2.0906
@@ -6293,7 +6293,7 @@ Files:      runtime/scripts.vim, src/testdir/test_filetype.vim
 
 Patch 8.2.0931
 Problem:    Some remarks about BeOS remain.
-Solution:   Remove BeOS remarks from the help and other files. (Emir Sar?,
+Solution:   Remove BeOS remarks from the help and other files. (Emir Sarƒ±,
             closes #6221)
 Files:      READMEdir/README_extra.txt, runtime/doc/options.txt,
             runtime/doc/os_beos.txt, runtime/doc/os_vms.txt,
@@ -6301,7 +6301,7 @@ Files:      READMEdir/README_extra.txt, runtime/doc/options.txt,
 
 Patch 8.2.0932
 Problem:    Misspelling spelllang.
-Solution:   Add an "l". (Dominique PellÇ)
+Solution:   Add an "l". (Dominique Pell√©)
 Files:      src/optionstr.c, src/proto/spell.pro, src/spell.c
 
 Patch 8.2.0933
@@ -6409,7 +6409,7 @@ Files:      src/testdir/test_spell.vim
 
 Patch 8.2.0949
 Problem:    Strptime() does not use DST.
-Solution:   Set the tm_isdst field to -1. (Tom†s Janousek, closes #6230)
+Solution:   Set the tm_isdst field to -1. (Tom√°≈° Janou≈°ek, closes #6230)
 Files:      src/time.c, src/testdir/test_functions.vim
 
 Patch 8.2.0950
@@ -6500,7 +6500,7 @@ Files:      runtime/doc/autocmd.txt, src/register.c,
 
 Patch 8.2.0965
 Problem:    Has_funcundefined() is not used.
-Solution:   Delete the function. (Dominique PellÇ, closes #6242)
+Solution:   Delete the function. (Dominique Pell√©, closes #6242)
 Files:      src/autocmd.c, src/proto/autocmd.pro
 
 Patch 8.2.0966
@@ -6830,7 +6830,7 @@ Files:      src/testdir/test_popupwin.vim
 
 Patch 8.2.1021
 Problem:    Ruby interface not tested enough.
-Solution:   Add a couple more tests. (Dominique PellÇ, closes #6301)
+Solution:   Add a couple more tests. (Dominique Pell√©, closes #6301)
 Files:      src/testdir/test_ruby.vim
 
 Patch 8.2.1022
@@ -6961,7 +6961,7 @@ Files:      runtime/doc/vim9.txt, src/vim9compile.c, src/ex_docmd.c,
 
 Patch 8.2.1043
 Problem:    %a item in 'statusline' not tested.
-Solution:   Add a test. (Dominique PellÇ, closes #6318)
+Solution:   Add a test. (Dominique Pell√©, closes #6318)
 Files:      src/testdir/test_statusline.vim
 
 Patch 8.2.1044
@@ -7695,7 +7695,7 @@ Files:      src/register.c, src/testdir/test_registers.vim
 
 Patch 8.2.1171
 Problem:    Possible crash when out of memory.
-Solution:   Check for NULL pointer. (Dominique PellÇ, closes #6432)
+Solution:   Check for NULL pointer. (Dominique Pell√©, closes #6432)
 Files:      src/syntax.c
 
 Patch 8.2.1172
@@ -7711,7 +7711,7 @@ Files:      src/tee/tee.c
 
 Patch 8.2.1174
 Problem:    No test for the "recording @x" message.
-Solution:   Add a test. (Dominique PellÇ, closes #6427)
+Solution:   Add a test. (Dominique Pell√©, closes #6427)
 Files:      src/testdir/test_registers.vim
 
 Patch 8.2.1175
@@ -7752,7 +7752,7 @@ Files:      src/ex_docmd.c
 
 Patch 8.2.1181
 Problem:    Json code not fully tested.
-Solution:   Add more test coverage. (Dominique PellÇ, closes #6433)
+Solution:   Add more test coverage. (Dominique Pell√©, closes #6433)
 Files:      src/testdir/test_json.vim
 
 Patch 8.2.1182
@@ -7817,7 +7817,7 @@ Files:      src/testdir/test_terminal2.vim
 
 Patch 8.2.1188
 Problem:    Memory leak with invalid json input.
-Solution:   Free all keys at the end. (Dominique PellÇ, closes #6443,
+Solution:   Free all keys at the end. (Dominique Pell√©, closes #6443,
             closes #6442)
 Files:      src/json.c, src/testdir/test_json.vim
 
@@ -7982,7 +7982,7 @@ Files:      src/vim9compile.c, src/ex_docmd.c, src/testdir/test_vim9_func.vim
 
 Patch 8.2.1219
 Problem:    Symlink not followed if dirname ends in //.
-Solution:   Resolve symlink earlier. (Tom†s Janousek, closes #6454)
+Solution:   Resolve symlink earlier. (Tom√°≈° Janou≈°ek, closes #6454)
 Files:      src/memline.c, src/testdir/test_swap.vim
 
 Patch 8.2.1220
@@ -8318,7 +8318,7 @@ Files:      src/eval.c, src/evalvars.c, src/testdir/test_vim9_script.vim,
 
 Patch 8.2.1275
 Problem:    Vim9: compiler warning for buffer size.
-Solution:   Change the offset from 10 to 15. (Dominique PellÇ, closes #6518)
+Solution:   Change the offset from 10 to 15. (Dominique Pell√©, closes #6518)
 Files:      src/vim9script.c
 
 Patch 8.2.1276
@@ -8412,7 +8412,7 @@ Files:      src/vim9execute.c, src/testdir/test_vim9_func.vim
 
 Patch 8.2.1292
 Problem:    AIDL filetype not recognized.
-Solution:   Add filetype detection. (Dominique PellÇ, closes #6533)
+Solution:   Add filetype detection. (Dominique Pell√©, closes #6533)
 Files:      runtime/filetype.vim, src/testdir/test_filetype.vim
 
 Patch 8.2.1293
@@ -8436,7 +8436,7 @@ Files:      src/Makefile, src/testdir/Make_all.mak, src/testdir/Make_vms.mms,
 
 Patch 8.2.1296
 Problem:    Some part of using 'smartcase' was not tested.
-Solution:   Add more tests. (Dominique PellÇ, closes #6538)
+Solution:   Add more tests. (Dominique Pell√©, closes #6538)
 Files:      src/testdir/test_search.vim
 
 Patch 8.2.1297
@@ -9718,7 +9718,7 @@ Solution:   Do not remove a comment with the EX_NOTRLCOM flag. (closes #6746)
 Files:      src/ex_docmd.c, src/vim9compile.c, src/testdir/test_vim9_cmd.vim
 
 Patch 8.2.1497
-Problem:    CursorHold test is flaky. (Jakub Kadzio?ka)
+Problem:    CursorHold test is flaky. (Jakub KƒÖdzio≈Çka)
 Solution:   Use WaitForAssert() (closes #6754)
 Files:      src/testdir/test_autocmd.vim
 
@@ -9770,7 +9770,7 @@ Files:      src/userfunc.c, src/errors.h, src/dict.c, src/list.c,
 
 Patch 8.2.1505
 Problem:    Not all file read and writecode is tested.
-Solution:   Add a few tests. (Dominique PellÇ, closes #6764)
+Solution:   Add a few tests. (Dominique Pell√©, closes #6764)
 Files:      src/testdir/test_eval_stuff.vim, src/testdir/test_fnamemodify.vim,
             src/testdir/test_functions.vim
 
@@ -9819,7 +9819,7 @@ Files:      src/eval.c, src/testdir/test_vimscript.vim,
 
 Patch 8.2.1513
 Problem:    Cannot interrupt shell used for filename expansion. (Dominique
-            PellÇ)
+            Pell√©)
 Solution:   Do set tmode in mch_delay(). (closes #6770)
 Files:      src/vim.h, src/os_unix.c, src/proto/os_unix.pro, src/term.c,
             src/channel.c, src/if_cscope.c, src/os_amiga.c, src/ui.c,
@@ -10021,7 +10021,7 @@ Files:      src/arglist.c, src/map.c, src/mbyte.c, src/tag.c, src/undo.c,
             src/libvterm/README
 
 Patch 8.2.1548
-Problem:    Cannot move position of "%%" in message translations. (Emir Sar?)
+Problem:    Cannot move position of "%%" in message translations. (Emir Sarƒ±)
 Solution:   Improve the check script.
 Files:      src/po/check.vim
 
@@ -10100,7 +10100,7 @@ Files:      src/fold.c, src/eval.c, src/spellsuggest.c, src/spellfile.c,
 
 Patch 8.2.1561
 Problem:    Using NULL pointers in fold code.
-Solution:   Avoid using a NULL pointer. (Dominique PellÇ, closes #6831,
+Solution:   Avoid using a NULL pointer. (Dominique Pell√©, closes #6831,
             closes #6831)
 Files:      src/fold.c
 
@@ -10117,7 +10117,7 @@ Files:      src/evalvars.c, src/testdir/test_vim9_func.vim
 
 Patch 8.2.1564
 Problem:    A few remaining errors from ubsan.
-Solution:   Avoid the warnings. (Dominique PellÇ, closes #6837)
+Solution:   Avoid the warnings. (Dominique Pell√©, closes #6837)
 Files:      src/spellfile.c, src/spellsuggest.c, src/viminfo.c
 
 Patch 8.2.1565
@@ -10132,7 +10132,7 @@ Files:      runtime/filetype.vim, src/testdir/test_filetype.vim
 
 Patch 8.2.1567
 Problem:    No example to use ubsan with clang.
-Solution:   Add example commands. (Dominique PellÇ, issue #6811)
+Solution:   Add example commands. (Dominique Pell√©, issue #6811)
 Files:      src/Makefile
 
 Patch 8.2.1568
@@ -10237,7 +10237,7 @@ Files:      src/po/Make_cyg.mak, src/po/Make_ming.mak, src/po/Make_mvc.mak,
 
 Patch 8.2.1586
 Problem:    :resize command not fully tested.
-Solution:   Add a couple of tests. (Dominique PellÇ, closes #6857)
+Solution:   Add a couple of tests. (Dominique Pell√©, closes #6857)
 Files:      src/testdir/test_window_cmd.vim
 
 Patch 8.2.1587
@@ -10514,7 +10514,7 @@ Files:      src/testing.c, src/errors.h, src/testdir/test_assert.vim,
 
 Patch 8.2.1633
 Problem:    Some error messages are internal but do not use iemsg().
-Solution:   Use iemsg(). (Dominique PellÇ, closes #6894)
+Solution:   Use iemsg(). (Dominique Pell√©, closes #6894)
 Files:      src/regexp.c, src/regexp_bt.c, src/regexp_nfa.c
 
 Patch 8.2.1634
@@ -10558,7 +10558,7 @@ Files:      runtime/optwin.vim
 
 Patch 8.2.1640
 Problem:    Amiga: missing header for getgrgid().
-Solution:   Add the grp.h header. (Ola Sîder, closes #6906)
+Solution:   Add the grp.h header. (Ola S√∂der, closes #6906)
 Files:      src/os_amiga.h
 
 Patch 8.2.1641
@@ -10592,7 +10592,7 @@ Files:      src/gui_gtk_x11.c
 
 Patch 8.2.1646
 Problem:    Amiga: Unnecessary #include.
-Solution:   Remove the #include. (Ola Sîder, closes #6908)
+Solution:   Remove the #include. (Ola S√∂der, closes #6908)
 Files:      src/version.c
 
 Patch 8.2.1647
@@ -10604,7 +10604,7 @@ Files:      src/vim9compile.c, src/testdir/test_vim9_script.vim,
 
 Patch 8.2.1648
 Problem:    Amiga: no common build file for Amiga (-like) systems.
-Solution:   Turn Make_morph.mak into Make_ami.mak. (Ola Sîder, closes #6805)
+Solution:   Turn Make_morph.mak into Make_ami.mak. (Ola S√∂der, closes #6805)
 Files:      Filelist, src/Make_ami.mak, src/Make_morph.mak, src/INSTALLami.txt
 
 Patch 8.2.1649
@@ -10730,7 +10730,7 @@ Files:      src/evalvars.c
 
 Patch 8.2.1670
 Problem:    A couple of gcc compiler warnings.
-Solution:   Initialize local variables. (Dominique PellÇ, closes #6944)
+Solution:   Initialize local variables. (Dominique Pell√©, closes #6944)
 Files:      src/memline.c, src/option.c
 
 Patch 8.2.1671
@@ -11011,7 +11011,7 @@ Files:      src/errors.h, src/vim9compile.c, src/testdir/test_vim9_expr.vim
 
 Patch 8.2.1720
 Problem:    Vim9: memory leak with heredoc that isn't executed. (Dominique
-            PellÇ)
+            Pell√©)
 Solution:   Don't clear the list items. (closes #6991)
 Files:      src/vim9compile.c, src/testdir/test_vim9_script.vim
 
@@ -11228,7 +11228,7 @@ Files:      src/evalvars.c
 
 Patch 8.2.1754
 Problem:    Completion with spell checking not tested.
-Solution:   Add a test case. (Dominique PellÇ, closes #7024)
+Solution:   Add a test case. (Dominique Pell√©, closes #7024)
 Files:      src/testdir/test_spell.vim
 
 Patch 8.2.1755
@@ -11323,7 +11323,7 @@ Files:      runtime/doc/popup.txt, src/getchar.c, src/evalfunc.c,
 
 Patch 8.2.1770
 Problem:    Invalid memory use when using SpellFileMissing autocmd.
-Solution:   Add test case. (Dominique PellÇ, closes #7036)  Fix using a window
+Solution:   Add test case. (Dominique Pell√©, closes #7036)  Fix using a window
             that was closed.
 Files:      src/spell.c, src/testdir/test_spell.vim
 
@@ -11514,7 +11514,7 @@ Files:      src/vim9compile.c, src/testdir/test_vim9_expr.vim
 
 Patch 8.2.1803
 Problem:    A few failures are not tested.
-Solution:   Test a few failures. (Dominique PellÇ, closes #7075)
+Solution:   Test a few failures. (Dominique Pell√©, closes #7075)
 Files:      src/testdir/test_arglist.vim, src/testdir/test_cmdline.vim,
             src/testdir/test_json.vim, src/testdir/test_listdict.vim
 
@@ -11541,7 +11541,7 @@ Files:      src/help.c, src/testdir/test_popupwin.vim
 
 Patch 8.2.1808
 Problem:    No test coverage for ":spelldump!".
-Solution:   Add a test. (Dominique PellÇ, closes #7089)
+Solution:   Add a test. (Dominique Pell√©, closes #7089)
 Files:      src/testdir/test_spell.vim
 
 Patch 8.2.1809
@@ -11845,7 +11845,7 @@ Files:      src/vim9compile.c
 
 Patch 8.2.1863
 Problem:    Json code not sufficiently tested.
-Solution:   Add more test cases. (Dominique PellÇ, closes #7166)
+Solution:   Add more test cases. (Dominique Pell√©, closes #7166)
 Files:      src/testdir/test_json.vim
 
 Patch 8.2.1864
@@ -12008,7 +12008,7 @@ Files:      src/vim9compile.c, src/eval.c, src/proto/eval.pro, src/ex_docmd.c,
 
 Patch 8.2.1892
 Problem:    Valgrind warns for using uninitialized access in tests.
-Solution:   Fix condition for breaking out of loop. (Dominique PellÇ,
+Solution:   Fix condition for breaking out of loop. (Dominique Pell√©,
             closes #7187)
 Files:      src/terminal.c
 
@@ -12034,7 +12034,7 @@ Files:      src/ex_docmd.c
 Patch 8.2.1896
 Problem:    Valgrind warns for using uninitialized memory.
 Solution:   NUL terminate the SmcOpenConnection() error message. (Dominique
-            PellÇ, closes #7194)
+            Pell√©, closes #7194)
 Files:      src/os_unix.c
 
 Patch 8.2.1897
@@ -12060,7 +12060,7 @@ Files:      src/structs.h, src/arglist.c, src/buffer.c, src/bufwrite.c,
 
 Patch 8.2.1899
 Problem:    Crash in out-of-memory situation.
-Solution:   Bail out if shell_name is NULL. (Dominique PellÇ, closes #7196)
+Solution:   Bail out if shell_name is NULL. (Dominique Pell√©, closes #7196)
 Files:      src/ex_cmds.c
 
 Patch 8.2.1900
@@ -12254,7 +12254,7 @@ Files:      src/gui_at_fs.c
 Patch 8.2.1933
 Problem:    Cannot sort using locale ordering.
 Solution:   Add a flag for :sort and sort() to use the locale. (Dominique
-            PellÇ, closes #7237)
+            Pell√©, closes #7237)
 Files:      runtime/doc/change.txt, runtime/doc/eval.txt, src/ex_cmds.c,
             src/list.c, src/testdir/test_sort.vim
 
@@ -12320,13 +12320,13 @@ Files:      src/testdir/test_netbeans.vim
 
 Patch 8.2.1945
 Problem:    Crash when passing NULL function to reduce().
-Solution:   Check for NULL pointer and give an error. (Dominique PellÇ,
+Solution:   Check for NULL pointer and give an error. (Dominique Pell√©,
             closes #7243)
 Files:      src/list.c, src/errors.h, src/testdir/test_listdict.vim
 
 Patch 8.2.1946
 Problem:    sort() with NULL string not tested.
-Solution:   Add a test.  use v:collate. (Dominique PellÇ, closes #7247)
+Solution:   Add a test.  use v:collate. (Dominique Pell√©, closes #7247)
 Files:      src/testdir/test_sort.vim
 
 Patch 8.2.1947
@@ -12439,7 +12439,7 @@ Files:      runtime/filetype.vim, src/testdir/test_filetype.vim
 
 Patch 8.2.1965
 Problem:    Vim9: tests fail without the channel feature.
-Solution:   Check if the channel feature is present. (Dominique PellÇ,
+Solution:   Check if the channel feature is present. (Dominique Pell√©,
             closes #7270)
 Files:      src/testdir/test_vim9_expr.vim
 
@@ -12784,7 +12784,7 @@ Files:      src/popupwin.c
 
 Patch 8.2.2025
 Problem:    Amiga: Not all colors are used on OS4.
-Solution:   Adjust the #ifdef to include __amigaos4__. (Ola Sîder,
+Solution:   Adjust the #ifdef to include __amigaos4__. (Ola S√∂der,
             closes #7328)
 Files:      src/term.c
 
@@ -12919,17 +12919,17 @@ Files:      src/testdir/test_autocmd.vim, src/testdir/test_backspace_opt.vim
 
 Patch 8.2.2047
 Problem:    Amiga: FEAT_ARP defined when it should not.
-Solution:   Adjust #ifdef. (Ola Sîder, closes #7370)
+Solution:   Adjust #ifdef. (Ola S√∂der, closes #7370)
 Files:      src/feature.h
 
 Patch 8.2.2048
 Problem:    Amiga: obsolete code.
-Solution:   Remove the unused lines. (Ola Sîder, closes #7373)
+Solution:   Remove the unused lines. (Ola S√∂der, closes #7373)
 Files:      src/gui.c
 
 Patch 8.2.2049
 Problem:    Amiga: obsolete function.
-Solution:   Remove the function. (Ola Sîder, closes #7374)
+Solution:   Remove the function. (Ola S√∂der, closes #7374)
 Files:      src/memfile.c
 
 Patch 8.2.2050
@@ -12956,7 +12956,7 @@ Files:      src/eval.c, src/testdir/test_vim9_expr.vim
 
 Patch 8.2.2054
 Problem:    Amiga: FEAT_ARP defined when it should not.
-Solution:   Adjust "||" to "&&" in #ifdef. (Ola Sîder, closes #7375)
+Solution:   Adjust "||" to "&&" in #ifdef. (Ola S√∂der, closes #7375)
 Files:      src/feature.h
 
 Patch 8.2.2055
@@ -12986,7 +12986,7 @@ Files:      src/session.c, src/ex_docmd.c, src/testdir/test_mksession.vim
 
 Patch 8.2.2059
 Problem:    Amiga: can't find plugins.
-Solution:   Do not use "**" in the pattern. (Ola Sîder, closes #7384)
+Solution:   Do not use "**" in the pattern. (Ola S√∂der, closes #7384)
 Files:      src/main.c
 
 Patch 8.2.2060
@@ -13221,7 +13221,7 @@ Files:      src/vim9compile.c, src/testdir/test_vim9_script.vim,
 
 Patch 8.2.2100
 Problem:    Insufficient testing for function range and dict.
-Solution:   Add a few tests. (Dominique PellÇ, closes #7428)
+Solution:   Add a few tests. (Dominique Pell√©, closes #7428)
 Files:      src/testdir/test_functions.vim, src/testdir/test_lambda.vim,
             src/testdir/test_signals.vim, src/testdir/test_user_func.vim
 
@@ -13248,7 +13248,7 @@ Files:      src/configure.ac, src/auto/configure, src/if_ruby.c
 
 Patch 8.2.2105
 Problem:    Sound test is a bit flaky.
-Solution:   Use WaitForAssert(). (Dominique PellÇ, closes #7429)
+Solution:   Use WaitForAssert(). (Dominique Pell√©, closes #7429)
 Files:      src/testdir/test_sound.vim
 
 Patch 8.2.2106
@@ -13287,7 +13287,7 @@ Files:      src/gui_gtk_x11.c
 
 Patch 8.2.2112
 Problem:    Running tests may leave some files behind.
-Solution:   Delete the right files.  Fix a few typos. (Dominique PellÇ,
+Solution:   Delete the right files.  Fix a few typos. (Dominique Pell√©,
             closes #7436)
 Files:      src/testdir/test_filetype.vim, src/testdir/test_messages.vim,
             src/testdir/test_mksession.vim
@@ -13319,7 +13319,7 @@ Files:      src/typval.c, src/proto/typval.pro, src/mbyte.c, src/filepath.c,
             src/testdir/test_vim9_builtin.vim, src/testdir/test_vim9_expr.vim
 
 Patch 8.2.2118
-Problem:    Dead code in the job support. (Dominique PellÇ)
+Problem:    Dead code in the job support. (Dominique Pell√©)
 Solution:   Define USE_ARGV before checking for it.
 Files:      src/job.c
 
@@ -13330,7 +13330,7 @@ Files:      src/gui_gtk_x11.c
 
 Patch 8.2.2120
 Problem:    Not all Perl functionality is tested.
-Solution:   Add a few more test cases. (Dominique PellÇ, closes #7440)
+Solution:   Add a few more test cases. (Dominique Pell√©, closes #7440)
 Files:      src/testdir/test_perl.vim
 
 Patch 8.2.2121
@@ -13574,7 +13574,7 @@ Files:      src/bufwrite.c, src/cindent.c, src/cmdexpand.c, src/eval.c,
 
 Patch 8.2.2161
 Problem:    Arguments -T and -x not tested yet.
-Solution:   Add a test. (Dominique PellÇ, closes #7490)
+Solution:   Add a test. (Dominique Pell√©, closes #7490)
 Files:      src/testdir/test_startup.vim
 
 Patch 8.2.2162
@@ -13618,7 +13618,7 @@ Files:      src/vim9compile.c, src/testdir/test_vim9_assign.vim
 
 Patch 8.2.2169
 Problem:    Vim9: test leaves file behind.
-Solution:   Rename script files. (Dominique PellÇ, closes #7511)
+Solution:   Rename script files. (Dominique Pell√©, closes #7511)
             Use try/finally.
 Files:      src/testdir/test_vim9_script.vim, src/testdir/vim9.vim
 
@@ -13661,7 +13661,7 @@ Files:      .github/workflows/ci.yml
 Patch 8.2.2176
 Problem:    Crash with a sequence of fold commands.
 Solution:   Bail out when there are no folds at all.  Add a test (Dominique
-            PellÇ) (closes #7515)
+            Pell√©) (closes #7515)
 Files:      src/fold.c, src/testdir/test_fold.vim
 
 Patch 8.2.2177
@@ -13672,7 +13672,7 @@ Files:      src/regexp_nfa.c, src/testdir/test_regexp_utf8.vim
 
 Patch 8.2.2178
 Problem:    Python 3: non-utf8 character cannot be handled.
-Solution:   Change the string decode. (Bjîrn Linse, closes #1053)
+Solution:   Change the string decode. (Bj√∂rn Linse, closes #1053)
 Files:      src/if_py_both.h, src/if_python.c, src/if_python3.c,
             src/testdir/test_python3.vim, src/testdir/test_python2.vim
 
@@ -13794,8 +13794,8 @@ Files:      src/move.c, src/proto/move.pro, src/textprop.c,
             src/testdir/test_textprop.vim
 
 Patch 8.2.2199
-Problem:    First write after setting 'eol' does not have NL added. (Tom†s
-            Janousek)
+Problem:    First write after setting 'eol' does not have NL added. (Tom√°≈°
+            Janou≈°ek)
 Solution:   Only use b_no_eol_lnum when doing a binary write. (closes #7535)
 Files:      src/bufwrite.c, src/testdir/test_writefile.vim
 
@@ -13838,7 +13838,7 @@ Files:      src/eval.c, src/testdir/test_cmdline.vim
 
 Patch 8.2.2207
 Problem:    Illegal memory access if popup menu items are changed while the
-            menu is visible. (Tom†s Janousek)
+            menu is visible. (Tom√°≈° Janou≈°ek)
 Solution:   Make a copy of the text. (closes #7537)
 Files:      src/popupmenu.c, src/testdir/test_popup.vim,
             src/testdir/dumps/Test_popup_command_04.dump,
@@ -14084,7 +14084,7 @@ Files:      src/term.c
 
 Patch 8.2.2249
 Problem:    Termcodes test is flaky when used over ssh with X forwarding.
-Solution:   Set 'mousetime' to a larger value. (Dominique PellÇ, closes #7576,
+Solution:   Set 'mousetime' to a larger value. (Dominique Pell√©, closes #7576,
             closes #7563)
 Files:      src/testdir/test_termcodes.vim
 
@@ -14197,7 +14197,7 @@ Files:      src/vim9compile.c, src/evalvars.c, src/eval.c, src/vim.h,
 
 Patch 8.2.2269
 Problem:    Not all :hardcopy code covered by tests.
-Solution:   Test more combinations. (Dominique PellÇ, closes #7595)
+Solution:   Test more combinations. (Dominique Pell√©, closes #7595)
 Files:      src/testdir/test_hardcopy.vim
 
 Patch 8.2.2270
@@ -14298,7 +14298,7 @@ Files:      src/testdir/test_sort.vim
 
 Patch 8.2.2287
 Problem:    Sort test fails when locale is French Canadian.
-Solution:   Expect a different sort order. (Dominique PellÇ, closes #7609)
+Solution:   Expect a different sort order. (Dominique Pell√©, closes #7609)
 Files:      src/testdir/test_sort.vim
 
 Patch 8.2.2288
@@ -14548,13 +14548,13 @@ Files:      src/vim9execute.c
 
 Patch 8.2.2328
 Problem:    Some test files may not be deleted.
-Solution:   Add a delete() call, correct name. (Dominique PellÇ, closes #7654)
+Solution:   Add a delete() call, correct name. (Dominique Pell√©, closes #7654)
 Files:      src/testdir/test_clientserver.vim,
             src/testdir/test_vim9_script.vim
 
 Patch 8.2.2329
 Problem:    Not all ways Vim can be started are tested.
-Solution:   Add a test for different program names. (Dominique PellÇ,
+Solution:   Add a test for different program names. (Dominique Pell√©,
             closes #7651)
 Files:      src/testdir/test_startup.vim
 
@@ -14658,7 +14658,7 @@ Files:      runtime/doc/eval.txt, runtime/doc/usr_41.txt, src/evalfunc.c,
 Patch 8.2.2345
 Problem:    No focus events in a terminal.
 Solution:   Add the t_fd and t_fe termcap entries and implement detecting
-            focus events. (Hayaki Saito, Magnus Gro·, closes #7673,
+            focus events. (Hayaki Saito, Magnus Gro√ü, closes #7673,
             closes #609, closes #5526)
 Files:      runtime/doc/term.txt, src/optiondefs.h, src/term.c, src/term.h
 
@@ -14740,7 +14740,7 @@ Files:      src/testdir/test_autocmd.vim
 
 Patch 8.2.2360
 Problem:    Test leaves file behind.
-Solution:   Delete the right file. (Dominique PellÇ, closes #7689)
+Solution:   Delete the right file. (Dominique Pell√©, closes #7689)
 Files:      src/testdir/test_filetype.vim
 
 Patch 8.2.2361
@@ -14787,7 +14787,7 @@ Files:      src/errors.h, src/evalfunc.c, src/list.c, src/vim9execute.c
 
 Patch 8.2.2368
 Problem:    Insufficient tests for setting options.
-Solution:   Add a few tests. (Dominique PellÇ, closes #7695)
+Solution:   Add a few tests. (Dominique Pell√©, closes #7695)
 Files:      src/testdir/test_options.vim
 
 Patch 8.2.2369
@@ -14820,7 +14820,7 @@ Files:      src/vim9compile.c, src/testdir/test_vim9_assign.vim
 
 Patch 8.2.2374
 Problem:    Accessing uninitialized memory in test_undo.
-Solution:   Do not look in typebuf.tb_buf if it is empty. (Dominique PellÇ,
+Solution:   Do not look in typebuf.tb_buf if it is empty. (Dominique Pell√©,
             closes #7697)
 Files:      src/edit.c
 
@@ -15458,7 +15458,7 @@ Files:      src/filepath.c
 
 Patch 8.2.2479
 Problem:    set/getbufline test fails without the job feature.
-Solution:   Check whether the job feature is supported. (Dominique PellÇ,
+Solution:   Check whether the job feature is supported. (Dominique Pell√©,
             closes #7790)
 Files:      src/testdir/test_bufline.vim, src/testdir/test_vim9_builtin.vim
 
@@ -15663,7 +15663,7 @@ Files:      runtime/doc/vim9.txt, runtime/doc/repeat.txt, src/ex_docmd.c,
 Patch 8.2.2512
 Problem:    Vim9: compiling error test sometimes fails.
 Solution:   use WaitForAssert() instead of sleeping for a bit. (Dominique
-            PellÇ, closes #7837)
+            Pell√©, closes #7837)
 Files:      src/testdir/term_util.vim, src/testdir/test_vim9_func.vim,
             src/testdir/test_vim9_script.vim
 
@@ -15679,7 +15679,7 @@ Files:      src/ex_docmd.c
 
 Patch 8.2.2515
 Problem:    Memory access error when truncating an empty message.
-Solution:   Check for an empty string. (Dominique PellÇ, closes #7841)
+Solution:   Check for an empty string. (Dominique Pell√©, closes #7841)
 Files:      src/message.c, src/message_test.c
 
 Patch 8.2.2516
@@ -15795,7 +15795,7 @@ Files:      src/errors.h, src/eval.c, src/evalvars.c, src/list.c,
 Patch 8.2.2534
 Problem:    Missing test coverage.
 Solution:   Improve test coverage for completion with different encodings,
-            mapset(), and term function failures. (Dominique PellÇ,
+            mapset(), and term function failures. (Dominique Pell√©,
             closes #7877)
 Files:      src/testdir/test_edit.vim, src/testdir/test_maparg.vim,
             src/testdir/test_terminal3.vim
@@ -15869,7 +15869,7 @@ Files:      src/misc2.c
 
 Patch 8.2.2547
 Problem:    "%" command not accurate for big files.
-Solution:   Make it more accurate for files up to 21M lines. (Dominique PellÇ,
+Solution:   Make it more accurate for files up to 21M lines. (Dominique Pell√©,
             closes #7889)
 Files:      src/normal.c
 
@@ -15945,7 +15945,7 @@ Files:      src/window.c, src/testdir/test_options.vim
 
 Patch 8.2.2561
 Problem:    Not all textprop code is covered by tests.
-Solution:   Add a few more test cases. (Dominique PellÇ, closes #7908)
+Solution:   Add a few more test cases. (Dominique Pell√©, closes #7908)
 Files:      src/testdir/test_textprop.vim
 
 Patch 8.2.2562
@@ -16126,7 +16126,7 @@ Files:      runtime/filetype.vim, src/testdir/test_filetype.vim
 
 Patch 8.2.2592
 Problem:    Code coverage could be improved.
-Solution:   Add a few more tests. (Dominique PellÇ, closes #7957)
+Solution:   Add a few more tests. (Dominique Pell√©, closes #7957)
 Files:      src/testdir/test_fileformat.vim, src/testdir/test_normal.vim,
             src/testdir/test_sleep.vim, src/testdir/test_textformat.vim,
             src/testdir/test_viminfo.vim
@@ -16194,7 +16194,7 @@ Files:      src/evalvars.c, src/proto/evalvars.pro, src/ex_docmd.c,
 
 Patch 8.2.2604
 Problem:    GUI-specific command line arguments not tested.
-Solution:   Add tests for several arguments. (Dominique PellÇ, closes #7962)
+Solution:   Add tests for several arguments. (Dominique Pell√©, closes #7962)
 Files:      src/testdir/test_startup.vim
 
 Patch 8.2.2605
@@ -16230,7 +16230,7 @@ Files:      src/testdir/test_startup.vim
 
 Patch 8.2.2610
 Problem:    Mouse click test fails when using remote connection.
-Solution:   Use a larger 'mousetime'. (Dominique PellÇ, closes #7968)
+Solution:   Use a larger 'mousetime'. (Dominique Pell√©, closes #7968)
 Files:      src/testdir/test_selectmode.vim
 
 Patch 8.2.2611
@@ -16300,7 +16300,7 @@ Files:      src/list.c, src/vim9script.c, src/vim9type.c,
 
 Patch 8.2.2622
 Problem:    GTK: error when starting up and -geometry is given. (Dominique
-            PellÇ)
+            Pell√©)
 Solution:   Use another function to get the monitor if the window has not been
             created yet. (closes #7978)
 Files:      src/gui_gtk_x11.c, src/proto/gui_gtk_x11.pro, src/gui_beval.c,
@@ -16324,7 +16324,7 @@ Files:      runtime/filetype.vim, src/testdir/test_filetype.vim
 
 Patch 8.2.2626
 Problem:    GTK3: error when starting up and -geometry is given. (Dominique
-            PellÇ)
+            Pell√©)
 Solution:   Use another function to get the monitor if the window has not been
             created yet. (closes #7978)
 Files:      src/gui_gtk_x11.c
@@ -16348,7 +16348,7 @@ Files:      src/errors.h, src/vim9script.c, src/ex_docmd.c,
 
 Patch 8.2.2630
 Problem:    Hard to see where a test gets stuck.
-Solution:   Print the executed test function. (Dominique PellÇ, closes #7975)
+Solution:   Print the executed test function. (Dominique Pell√©, closes #7975)
 Files:      src/testdir/Makefile
 
 Patch 8.2.2631
@@ -16359,7 +16359,7 @@ Files:      src/evalwindow.c, src/testdir/test_window_cmd.vim
 
 Patch 8.2.2632
 Problem:    Not all command line arguments are tested.
-Solution:   Add tests for -D and -serverlist. (Dominique PellÇ, closes #7992)
+Solution:   Add tests for -D and -serverlist. (Dominique Pell√©, closes #7992)
 Files:      src/testdir/test_clientserver.vim, src/testdir/test_startup.vim
 
 Patch 8.2.2633
@@ -16387,7 +16387,7 @@ Files:      src/userfunc.c, src/vim9compile.c, src/structs.h, src/globals.h,
 
 Patch 8.2.2637
 Problem:    prop_remove() causes a redraw even when nothing changed.
-Solution:   Only redraw if a property was removed. (Dominique PellÇ)
+Solution:   Only redraw if a property was removed. (Dominique Pell√©)
 Files:      src/textprop.c
 
 Patch 8.2.2638
@@ -16426,7 +16426,7 @@ Files:      src/testdir/test_edit.vim, src/testdir/test_functions.vim,
 
 Patch 8.2.2644
 Problem:    prop_clear() causes a screen update even when nothing changed.
-Solution:   Only redraw when a property was cleared. (Dominique PellÇ)
+Solution:   Only redraw when a property was cleared. (Dominique Pell√©)
 Files:      src/textprop.c
 
 Patch 8.2.2645
@@ -16494,7 +16494,7 @@ Files:      src/term.c, src/testdir/test_startup.vim
 
 Patch 8.2.2656
 Problem:    Some command line arguments and regexp errors not tested.
-Solution:   Add a few test cases. (Dominique PellÇ, closes #8013)
+Solution:   Add a few test cases. (Dominique Pell√©, closes #8013)
 Files:      src/testdir/test_regexp_latin.vim, src/testdir/test_startup.vim
 
 Patch 8.2.2657
@@ -16830,13 +16830,13 @@ Solution:   Move down to where patterns ending in star belong. (closes #8065)
 Files:      runtime/filetype.vim, src/testdir/test_filetype.vim
 
 Patch 8.2.2715
-Problem:    Vim9: tests fail without the channel feature. (Dominique PellÇ)
+Problem:    Vim9: tests fail without the channel feature. (Dominique Pell√©)
 Solution:   Check for the channel feature. (closes #8063)
 Files:      src/testdir/test_vim9_builtin.vim, src/testdir/test_vim9_expr.vim
 
 Patch 8.2.2716
 Problem:    The equivalent class regexp is missing some characters.
-Solution:   Update the list of equivalent characters. (Dominique PellÇ,
+Solution:   Update the list of equivalent characters. (Dominique Pell√©,
             closes #8029)
 Files:      src/regexp_bt.c, src/regexp_nfa.c,
             src/testdir/test_regexp_utf8.vim
@@ -17466,7 +17466,7 @@ Files:      Filelist, src/testdir/shared.vim,
 
 Patch 8.2.2825
 Problem:    Code in checkreadonly() not fully tested.
-Solution:   Add more tests. (Dominique PellÇ, closes #8169)
+Solution:   Add more tests. (Dominique Pell√©, closes #8169)
 Files:      src/testdir/test_excmd.vim
 
 Patch 8.2.2826
@@ -17477,7 +17477,7 @@ Files:      src/map.c, src/quickfix.c
 
 Patch 8.2.2827
 Problem:    Test file was not deleted.
-Solution:   Uncomment the delete() call. (Dominique PellÇ, closes #8172)
+Solution:   Uncomment the delete() call. (Dominique Pell√©, closes #8172)
 Files:      src/testdir/test_mksession.vim
 
 Patch 8.2.2828
@@ -17534,7 +17534,7 @@ Files:      src/vim9compile.c, src/vim9execute.c, src/tag.c
 
 Patch 8.2.2837
 Problem:    Various code lines not covered by tests.
-Solution:   Add test cases. (Dominique PellÇ, closes #8178)
+Solution:   Add test cases. (Dominique Pell√©, closes #8178)
 Files:      src/testdir/test_excmd.vim, src/testdir/test_functions.vim,
             src/testdir/test_options.vim, src/testdir/test_startup.vim,
             src/testdir/test_syntax.vim, src/testdir/test_vim9_cmd.vim
@@ -17595,12 +17595,12 @@ Files:      src/globals.h, src/errors.h, src/eval.c, src/evalfunc.c,
 
 Patch 8.2.2847
 Problem:    Perl not tested sufficiently.
-Solution:   Add test.  Also test W17. (Dominique PellÇ, closes #8193)
+Solution:   Add test.  Also test W17. (Dominique Pell√©, closes #8193)
 Files:      src/testdir/test_arabic.vim, src/testdir/test_perl.vim
 
 Patch 8.2.2848
 Problem:    Crash when calling partial.
-Solution:   Check for NULL pointer. (Dominique PellÇ, closes #8202)
+Solution:   Check for NULL pointer. (Dominique Pell√©, closes #8202)
 Files:      src/eval.c, src/evalfunc.c, src/testdir/test_functions.vim,
             src/testdir/test_listdict.vim
 
@@ -17726,13 +17726,13 @@ Files:      src/ex_getln.c, src/testdir/test_cmdline.vim
 Patch 8.2.2871
 Problem:    Unnecessary VIM_ISDIGIT() calls, badly indented code.
 Solution:   Call skipdigits() on the next character.  Improve indenting.
-            (Dominique PellÇ, closes #8227)
+            (Dominique Pell√©, closes #8227)
 Files:      src/charset.c, src/evalfunc.c, src/ex_docmd.c, src/json.c,
             src/ops.c, src/tag.c, src/vim9compile.c
 
 Patch 8.2.2872
 Problem:    Python tests fail without the channel feature.
-Solution:   Add a feature check. (Dominique PellÇ, closes #8226)
+Solution:   Add a feature check. (Dominique Pell√©, closes #8226)
 Files:      src/testdir/test_python2.vim, src/testdir/test_python3.vim
 
 Patch 8.2.2873
@@ -17804,7 +17804,7 @@ Files:      .gitignore, .hgignore, Filelist, Makefile, src/Make_cyg_ming.mak,
 
 Patch 8.2.2884
 Problem:    Not enough cscope code is covered by tests.
-Solution:   Add a few test cases. (Dominique PellÇ, closes #8246)
+Solution:   Add a few test cases. (Dominique Pell√©, closes #8246)
 Files:      src/testdir/test_cscope.vim
 
 Patch 8.2.2885
@@ -17872,7 +17872,7 @@ Files:      src/eval.c, src/vim9compile.c, src/testdir/test_vim9_expr.vim
 
 Patch 8.2.2896
 Problem:    Spellfile functionality not fully tested.
-Solution:   Add tests for CHECKCOMPOUNDPATTERN and COMMON. (Dominique PellÇ,
+Solution:   Add tests for CHECKCOMPOUNDPATTERN and COMMON. (Dominique Pell√©,
             closes #8270)
 Files:      src/testdir/test_spellfile.vim
 
@@ -17907,7 +17907,7 @@ Files:      src/testdir/test_cpoptions.vim, src/testdir/test_increment.vim,
 
 Patch 8.2.2902
 Problem:    Spellfile functionality not fully tested.
-Solution:   Add tests for CIRCUMFIX, NOBREAK and others. (Dominique PellÇ,
+Solution:   Add tests for CIRCUMFIX, NOBREAK and others. (Dominique Pell√©,
             closes #8283)
 Files:      src/testdir/test_spellfile.vim
 
@@ -17935,7 +17935,7 @@ Files:      src/testdir/test_startup.vim
 
 Patch 8.2.2907
 Problem:    Memory leak when running out of memory.
-Solution:   Free the allocated memory. (Dominique PellÇ, closes #8284)
+Solution:   Free the allocated memory. (Dominique Pell√©, closes #8284)
 Files:      src/term.c
 
 Patch 8.2.2908
@@ -17996,7 +17996,7 @@ Files:      src/ops.c, src/testdir/test_netbeans.vim,
 Patch 8.2.2917
 Problem:    Spellfile functionality not fully tested.
 Solution:   Add tests for SFX with removal of characters, spelling
-            suggestions with NOBREAK and others. (Dominique PellÇ,
+            suggestions with NOBREAK and others. (Dominique Pell√©,
             closes #8293)
 Files:      src/testdir/test_spellfile.vim
 
@@ -18123,7 +18123,7 @@ Files:      src/vim9compile.c, src/vim9.h, src/vim9execute.c,
 
 Patch 8.2.2937
 Problem:    Popup test fails if rightleft feature not enabled.
-Solution:   Check that the rightleft feature is available. (Dominique PellÇ,
+Solution:   Check that the rightleft feature is available. (Dominique Pell√©,
             closes #8321)
 Files:      src/testdir/test_popup.vim
 
@@ -18201,7 +18201,7 @@ Files:      src/evalfunc.c, src/float.c, src/findfile.c, src/json.c,
 
 Patch 8.2.2950
 Problem:    Sound code not fully tested.
-Solution:   Add more sound tests. (Dominique PellÇ, closes #8332)
+Solution:   Add more sound tests. (Dominique Pell√©, closes #8332)
 Files:      src/testdir/test_sound.vim
 
 Patch 8.2.2951
@@ -18252,7 +18252,7 @@ Files:      runtime/doc/usr_41.txt, src/testdir/test_function_lists.vim
 
 Patch 8.2.2959
 Problem:    sound_playfile() is not tested on MS-Windows.
-Solution:   Make it work and enable the test. (Dominique PellÇ, closes #8338)
+Solution:   Make it work and enable the test. (Dominique Pell√©, closes #8338)
 Files:      src/sound.c, src/testdir/test_sound.vim
 
 Patch 8.2.2960
@@ -18495,7 +18495,7 @@ Files:      src/vim9compile.c
 
 Patch 8.2.3002
 Problem:    Vim doesn't abort on a fatal Tcl error.
-Solution:   Change emsg() to iemsg(). (Dominique PellÇ, closes #8383)
+Solution:   Change emsg() to iemsg(). (Dominique Pell√©, closes #8383)
 Files:      src/if_tcl.c
 
 Patch 8.2.3003
@@ -18565,7 +18565,7 @@ Files:      src/vim9execute.c, src/testdir/test_debugger.vim
 
 Patch 8.2.3014
 Problem:    Coverity warns for freeing static string.
-Solution:   Do not assign static string to pointer. (Dominique PellÇ,
+Solution:   Do not assign static string to pointer. (Dominique Pell√©,
             closes #8397)
 Files:      src/vim9execute.c
 
@@ -18677,7 +18677,7 @@ Files:      src/vim9.h, src/vim9compile.c, src/vim9execute.c, src/ex_docmd.c,
 
 Patch 8.2.3030
 Problem:    Coverity reports a memory leak.
-Solution:   Fix the leak and a few typos. (Dominique PellÇ, closes #8418)
+Solution:   Fix the leak and a few typos. (Dominique Pell√©, closes #8418)
 Files:      src/crypt.c, src/errors.h
 
 Patch 8.2.3031
@@ -18728,7 +18728,7 @@ Files:      src/configure.ac, src/auto/configure
 
 Patch 8.2.3038
 Problem:    Amiga built-in version string doesn't include build date.
-Solution:   Add the build date if available. (Ola Sîder, closes #8437)
+Solution:   Add the build date if available. (Ola S√∂der, closes #8437)
 Files:      src/os_amiga.c
 
 Patch 8.2.3039
@@ -18761,13 +18761,13 @@ Files:      src/testdir/test_swap.vim
 
 Patch 8.2.3043
 Problem:    Amiga: cannot get the shell size on MorphOS and AROS.
-Solution:   Use control sequences. (Ola Sîder, closes #8438)
+Solution:   Use control sequences. (Ola S√∂der, closes #8438)
 Files:      src/os_amiga.c
 
 Patch 8.2.3044
 Problem:    Amiga MorphOS and AROS: process ID is not valid.
 Solution:   Use FindTask to return something which is unique to all processes.
-            (Ola Sîder, closes #8444)
+            (Ola S√∂der, closes #8444)
 Files:      src/os_amiga.c
 
 Patch 8.2.3045
@@ -18778,7 +18778,7 @@ Files:      src/VisVim/README_VisVim.txt, src/evalfunc.c, src/testdir/vim9.vim
 Patch 8.2.3046
 Problem:    Amiga MorphOS: Term mode is set using DOS packets.
 Solution:   Use the same way of setting term mode on all next gen Amiga-like
-            systems.  (Ola Sîder, closes #8445)
+            systems.  (Ola S√∂der, closes #8445)
 Files:      src/os_amiga.c
 
 Patch 8.2.3047
@@ -18838,7 +18838,7 @@ Files:      src/userfunc.c, src/testdir/test_vim9_func.vim
 
 Patch 8.2.3057
 Problem:    Vim9: debugger test fails with normal features and +terminal.
-            (Dominique PellÇ)
+            (Dominique Pell√©)
 Solution:   Adjust the INSTRUCTIONS macro. (closes #8460)
 Files:      src/vim9.h
 
@@ -18932,7 +18932,7 @@ Files:      runtime/doc/eval.txt, runtime/doc/options.txt,
 
 Patch 8.2.3072
 Problem:    The "zy" command does not work well when 'virtualedit' is set to
-            "block". (Johann Hîchtl)
+            "block". (Johann H√∂chtl)
 Solution:   Make endspaces zero. (Christian Brabandt, closes #8468,
             closes #8448)
 Files:      src/register.c, src/testdir/test_visual.vim
@@ -18952,9 +18952,9 @@ Files:      src/screen.c, src/proto/screen.pro, src/normal.c, src/edit.c,
             src/testdir/dumps/Test_popupwin_atcursor_pos.dump
 
 Patch 8.2.3075
-Problem:    Xxd always reports an old version string. (èsmund Ervik)
+Problem:    Xxd always reports an old version string. (√Ösmund Ervik)
 Solution:   Update the version string with the last known change date.
-            (JÅrgen Weigert, closes #8475)
+            (J√ºrgen Weigert, closes #8475)
 Files:      src/xxd/xxd.c, src/testdir/test_xxd.vim
 
 Patch 8.2.3076
@@ -18982,7 +18982,7 @@ Files:      runtime/doc/eval.txt, runtime/doc/options.txt,
             src/testdir/test_shell.vim
 
 Patch 8.2.3080
-Problem:    Recover test fails on 32bit systems. (Ondrej S£kup)
+Problem:    Recover test fails on 32bit systems. (Ond≈ôej S√∫kup)
 Solution:   Detect 32/64 bit systems. (Yegappan Lakshmanan, closes #8485,
             closes #8479)
 Files:      src/testdir/test_recover.vim
@@ -19054,18 +19054,18 @@ Files:      src/vim9compile.c, src/structs.h, src/testdir/test_vim9_func.vim
 
 Patch 8.2.3092
 Problem:    Vim9: builtin function test fails without the +channel feature.
-Solution:   Check the +channel feature is supported. (Dominique PellÇ,
+Solution:   Check the +channel feature is supported. (Dominique Pell√©,
             closes #8507)
 Files:      runtime/doc/eval.txt, src/testdir/test_vim9_builtin.vim
 
 Patch 8.2.3093
-Problem:    tablabel_tooltip test fails with Athena. (Dominique PellÇ)
+Problem:    tablabel_tooltip test fails with Athena. (Dominique Pell√©)
 Solution:   Skip the test when using Athena. (closes #8508)
 Files:      src/testdir/test_gui.vim, src/testdir/check.vim
 
 Patch 8.2.3094
 Problem:    Test_popup_atcursor_pos() fails without the conceal feature.
-Solution:   Add a check for the conceal feature. (Dominique PellÇ,
+Solution:   Add a check for the conceal feature. (Dominique Pell√©,
             closes #8505)
 Files:      src/testdir/test_popupwin.vim
 
@@ -19078,7 +19078,7 @@ Files:      src/drawscreen.c, src/testdir/test_visual.vim,
 
 Patch 8.2.3096
 Problem:    Temp files remain after running tests.
-Solution:   Delete the right files. (Dominique PellÇ, closes #8509)
+Solution:   Delete the right files. (Dominique Pell√©, closes #8509)
 Files:      src/testdir/test_debugger.vim, src/testdir/test_lambda.vim,
             src/testdir/test_visual.vim
 
@@ -19182,7 +19182,7 @@ Files:      src/eval.c, src/testdir/test_vim9_script.vim
 Patch 8.2.3114
 Problem:    Amiga-like systems: build error checking for running process
 Solution:   Only build swapfile_process_running() on systems where it is
-            actually used. (Ola Sîder, closes #8519)
+            actually used. (Ola S√∂der, closes #8519)
 Files:      src/memline.c
 
 Patch 8.2.3115
@@ -19316,7 +19316,7 @@ Files:      src/channel.c, src/errors.h, src/evalfunc.c, src/proto/typval.pro,
 
 Patch 8.2.3136
 Problem:    No test for E187 and "No swap file".
-Solution:   Add a test. (Dominique PellÇ, closes #8540)
+Solution:   Add a test. (Dominique Pell√©, closes #8540)
 Files:      src/testdir/test_cd.vim, src/testdir/test_swap.vim
 
 Patch 8.2.3137
@@ -19431,12 +19431,12 @@ Files:      src/evalfunc.c, src/testdir/test_vim9_builtin.vim
 
 Patch 8.2.3155
 Problem:    Some option related code not covered by tests.
-Solution:   Add a few test cases. (Dominique PellÇ, closes #8552)
+Solution:   Add a few test cases. (Dominique Pell√©, closes #8552)
 Files:      src/testdir/test_options.vim, src/testdir/test_set.vim
 
 Patch 8.2.3156
 Problem:    Vim9: term_getansicolors() test fails without +termguicolors.
-Solution:   Add a check for the feature. (Dominique PellÇ, closes #8555)
+Solution:   Add a check for the feature. (Dominique Pell√©, closes #8555)
 Files:      src/testdir/test_vim9_builtin.vim
 
 Patch 8.2.3157
@@ -19584,7 +19584,7 @@ Files:      src/evalvars.c
 
 Patch 8.2.3181
 Problem:    Vim9: builtin function test fails without channel feature.
-Solution:   Add feature checks. (Dominique PellÇ, closes #8586)  Make feature
+Solution:   Add feature checks. (Dominique Pell√©, closes #8586)  Make feature
             checks more consistent.
 Files:      src/testdir/test_vim9_builtin.vim
 
@@ -19793,12 +19793,12 @@ Files:      src/channel.c, src/evalfunc.c, src/evalvars.c, src/if_cscope.c,
 Patch 8.2.3212
 Problem:    Vim9: execution speed can be improved.
 Solution:   Use __builtin_expect() to have the compiler produce better code.
-            (Dominique PellÇ, closes #8613)
+            (Dominique Pell√©, closes #8613)
 Files:      src/vim9execute.c
 
 Patch 8.2.3213
 Problem:    NOCOMPOUNDSUGS entry in spell file not tested.
-Solution:   Add a test. (Dominique PellÇ, closes #8624)
+Solution:   Add a test. (Dominique Pell√©, closes #8624)
 Files:      src/testdir/test_spellfile.vim
 
 Patch 8.2.3214
@@ -19844,7 +19844,7 @@ Files:      runtime/doc/editing.txt, src/findfile.c,
 
 Patch 8.2.3220
 Problem:    Test_term_setansicolors() fails in some configurations.
-Solution:   Check available features. (Dominique PellÇ, closes #8636)
+Solution:   Check available features. (Dominique Pell√©, closes #8636)
 Files:      src/testdir/test_vim9_builtin.vim
 
 Patch 8.2.3221
@@ -20175,7 +20175,7 @@ Files:      src/userfunc.c
 
 Patch 8.2.3274
 Problem:    Macro for printf format check can be simplified.
-Solution:   Add ATTRIBUTE_FORMAT_PRINTF(). (Dominique PellÇ, issue #8635)
+Solution:   Add ATTRIBUTE_FORMAT_PRINTF(). (Dominique Pell√©, issue #8635)
 Files:      src/channel.c, src/gui_xim.c, src/if_mzsch.c, src/nbdebug.c,
             src/nbdebug.h, src/netbeans.c, src/proto.h, src/term.c, src/vim.h,
             src/vim9execute.c
@@ -20183,7 +20183,7 @@ Files:      src/channel.c, src/gui_xim.c, src/if_mzsch.c, src/nbdebug.c,
 Patch 8.2.3275
 Problem:    Optimizer can use hints about ga_grow() normally succeeding.
 Solution:   Use GA_GROW_FAILS() and GA_GROW_OK() in several places. (Dominique
-            PellÇ, issue #8635)
+            Pell√©, issue #8635)
 Files:      src/arglist.c, src/macros.h, src/vim9execute.c, src/vim9compile.c
 
 Patch 8.2.3276
@@ -20361,7 +20361,7 @@ Files:      .github/workflows/coverity.yml, Filelist
 
 Patch 8.2.3303
 Problem:    Some structures could be smaller.
-Solution:   Rearrange members to reduce size. (Dominique PellÇ, closes #8725)
+Solution:   Rearrange members to reduce size. (Dominique Pell√©, closes #8725)
 Files:      src/structs.h, src/vim9.h, src/vim9execute.c
 
 Patch 8.2.3304
@@ -20471,7 +20471,7 @@ Files:      src/alloc.c, src/channel.c, src/dict.c, src/digraph.c, src/edit.c,
 
 Patch 8.2.3321
 Problem:    Some code is not tested.
-Solution:   Add some more tests. (Dominique PellÇ, closes #8735)
+Solution:   Add some more tests. (Dominique Pell√©, closes #8735)
 Files:      src/testdir/test_excmd.vim, src/testdir/test_writefile.vim
 
 Patch 8.2.3322
@@ -20606,7 +20606,7 @@ Files:      src/testdir/test_vimscript.vim
 
 Patch 8.2.3345
 Problem:    Some code not covered by tests.
-Solution:   Add a few more tests. (Dominique PellÇ, closes #8757)
+Solution:   Add a few more tests. (Dominique Pell√©, closes #8757)
 Files:      src/testdir/test_arglist.vim, src/testdir/test_cmdline.vim,
             src/testdir/test_spellfile.vim, src/testdir/test_substitute.vim
 
@@ -20837,12 +20837,12 @@ Files:      runtime/doc/eval.txt, src/strings.c, src/testdir/test_shell.vim
 
 Patch 8.2.3386
 Problem:    Using uninitialized memory.
-Solution:   Initialize the rm_ic field. (Dominique PellÇ, closes #8800)
+Solution:   Initialize the rm_ic field. (Dominique Pell√©, closes #8800)
 Files:      src/indent.c
 
 Patch 8.2.3387
 Problem:    Compiler warning for non-static function.
-Solution:   Make the function static. (Dominique PellÇ, closes #8816)
+Solution:   Make the function static. (Dominique Pell√©, closes #8816)
 Files:      src/strings.c
 
 Patch 8.2.3388
@@ -20912,7 +20912,7 @@ Files:      src/testdir/test_breakindent.vim
 Patch 8.2.3398
 Problem:    Html text objects are not fully tested.
 Solution:   Add tests for dbcs encoding and different number of backslashes.
-            (Dominique PellÇ, closes #8831)
+            (Dominique Pell√©, closes #8831)
 Files:      src/testdir/test_textobjects.vim
 
 Patch 8.2.3399
@@ -20923,7 +20923,7 @@ Files:      runtime/autoload/dist/ft.vim, runtime/doc/filetype.txt,
 
 Patch 8.2.3400
 Problem:    ":z!" is not supported.
-Solution:   Make ":z!" work and add tests. (Dominique PellÇ, closes #8836)
+Solution:   Make ":z!" work and add tests. (Dominique Pell√©, closes #8836)
             Use display height instead of current window height.
 Files:      runtime/doc/various.txt, src/ex_cmds.h, src/ex_cmds.c,
             src/testdir/test_ex_z.vim
@@ -21039,7 +21039,7 @@ Files:      src/configure.ac, src/auto/configure
 
 Patch 8.2.3421
 Problem:    A bit of code is not covered by tests.
-Solution:   Add a few more test cases. (Dominique PellÇ, closes #8857)
+Solution:   Add a few more test cases. (Dominique Pell√©, closes #8857)
 Files:      src/testdir/test_functions.vim, src/testdir/test_history.vim,
             src/testdir/test_startup.vim
 
@@ -21328,7 +21328,7 @@ Files:      src/ex_getln.c, src/testdir/test_search.vim
 
 Patch 8.2.3472
 Problem:    Other crashes with empty search pattern not tested.
-Solution:   Add a few more test lines. (Dominique PellÇ)
+Solution:   Add a few more test lines. (Dominique Pell√©)
 Files:      src/testdir/test_search.vim
 
 Patch 8.2.3473
@@ -21369,7 +21369,7 @@ Files:      src/misc2.c, src/testdir/test_channel.vim
 
 Patch 8.2.3480 (after 8.2.3478)
 Problem:    Test does not fail without the fix for a crash.
-Solution:   Write the bad code in a file and source it. (Dominique PellÇ,
+Solution:   Write the bad code in a file and source it. (Dominique Pell√©,
             closes #8961)
 Files:      src/testdir/test_trycatch.vim
 
@@ -21465,7 +21465,7 @@ Files:      src/testdir/test_crypt.vim
 
 Patch 8.2.3497
 Problem:    Put test fails when run by itself.
-Solution:   Source check.vim. (Dominique PellÇ, closes #8990)
+Solution:   Source check.vim. (Dominique Pell√©, closes #8990)
 Files:      src/testdir/test_put.vim
 
 Patch 8.2.3498
@@ -21555,7 +21555,7 @@ Files:      src/testdir/test_stat.vim
 
 Patch 8.2.3513
 Problem:    Using freed memory when using a timer and searching. (Dominique
-            PellÇ)
+            Pell√©)
 Solution:   Allocated mr_pattern.
 Files:      src/search.c
 
@@ -21695,7 +21695,7 @@ Files:      src/testdir/test_stat.vim
 
 Patch 8.2.3535
 Problem:    If-else indenting is confusing.
-Solution:   Add curly brackets and indent. (Dominique PellÇ, closes #9010)
+Solution:   Add curly brackets and indent. (Dominique Pell√©, closes #9010)
 Files:      src/drawscreen.c
 
 Patch 8.2.3536
@@ -21878,12 +21878,12 @@ Files:      src/vim.h
 
 Patch 8.2.3567
 Problem:    CTRL-I in Insert mode is not tested
-Solution:   Add a test case. (Dominique PellÇ, closes #8866)
+Solution:   Add a test case. (Dominique Pell√©, closes #8866)
 Files:      src/testdir/test_edit.vim
 
 Patch 8.2.3568
 Problem:    Ctrl-hat test fails with Athena and Motif. (Elimar Riesebieter)
-Solution:   Run the test only with GTK. (Dominique PellÇ, closes #9069)
+Solution:   Run the test only with GTK. (Dominique Pell√©, closes #9069)
 Files:      src/testdir/test_edit.vim
 
 Patch 8.2.3569
@@ -22012,7 +22012,7 @@ Solution:   Limit to range of zero to 1000. (closes #9116)
 Files:      runtime/doc/terminal.txt, src/job.c, src/testdir/test_terminal.vim
 
 Patch 8.2.3590
-Problem:    Test for v:colornames sometimes fails. (Dominique PellÇ)
+Problem:    Test for v:colornames sometimes fails. (Dominique Pell√©)
 Solution:   Check features.  Clear v:colornames between tests. (Drew Vogel,
             closes #9105, closes #9073)
 Files:      runtime/doc/eval.txt, src/highlight.c, src/proto/highlight.pro,
@@ -22026,7 +22026,7 @@ Files:      runtime/doc/autocmd.txt, src/autocmd.c,
 
 Patch 8.2.3592
 Problem:    Test_hlset fails when terminal has many columns.
-Solution:   Set the number of columns to 80. (Dominique PellÇ, closes #9101,
+Solution:   Set the number of columns to 80. (Dominique Pell√©, closes #9101,
             closes #9100)
 Files:      src/testdir/test_highlight.vim
 
@@ -22328,7 +22328,7 @@ Files:      src/gui_gtk_x11.c
 
 Patch 8.2.3637
 Problem:    Typos in test files.
-Solution:   Correct the typos. (Dominique PellÇ, closes #9175)
+Solution:   Correct the typos. (Dominique Pell√©, closes #9175)
 Files:      src/testdir/runtest.vim, src/testdir/test_debugger.vim,
             src/testdir/test_diffmode.vim, src/testdir/test_edit.vim,
             src/testdir/test_excmd.vim, src/testdir/test_flatten.vim,
@@ -22643,7 +22643,7 @@ Files:      src/ex_docmd.c, src/testdir/test_vim9_cmd.vim
 
 Patch 8.2.3691
 Problem:    Build failure with small features.
-Solution:   Add #ifdef. (Dominique PellÇ)
+Solution:   Add #ifdef. (Dominique Pell√©)
 Files:      src/gui.c
 
 Patch 8.2.3692
@@ -22824,7 +22824,7 @@ Files:      src/errors.h, src/vim9execute.c, src/testdir/test_vim9_func.vim
 
 Patch 8.2.3721
 Problem:    Using memory freed by losing the clipboard selection. (Dominique
-            PellÇ)
+            Pell√©)
 Solution:   Check y_array is still valid after calling changed_lines().
             (closes #9253)
 Files:      src/errors.h, src/register.c
@@ -22910,13 +22910,13 @@ Files:      runtime/doc/options.txt, src/alloc.c, src/gui_xim.c,
             src/testdir/test_iminsert.vim, src/testdir/test_ins_complete.vim
 
 Patch 8.2.3736
-Problem:    Test fails without the channel feature. (Dominique PellÇ)
+Problem:    Test fails without the channel feature. (Dominique Pell√©)
 Solution:   Source the check.vim script. (closes #9277)
 Files:      src/testdir/test_vim9_fails.vim
 
 Patch 8.2.3737
 Problem:    Test fails without the 'autochdir' option.
-Solution:   Check that the option is available. (Dominique PellÇ, closes #9272)
+Solution:   Check that the option is available. (Dominique Pell√©, closes #9272)
 Files:      src/testdir/test_cd.vim
 
 Patch 8.2.3738
@@ -22952,12 +22952,12 @@ Files:      src/sign.c, src/errors.h, src/testdir/test_signs.vim
 
 Patch 8.2.3744
 Problem:    E854 is not tested; some spelling suggestions are not tested.
-Solution:   Add a couple of tests. (Dominique PellÇ, closes #9279)
+Solution:   Add a couple of tests. (Dominique Pell√©, closes #9279)
 Files:      src/testdir/test_options.vim, src/testdir/test_spell.vim
 
 Patch 8.2.3745
 Problem:    Autochdir test fails without the +channel feature.
-Solution:   Remove the ch_logfile() call. (Dominique PellÇ, closes #9281)
+Solution:   Remove the ch_logfile() call. (Dominique Pell√©, closes #9281)
 Files:      src/testdir/test_autochdir.vim
 
 Patch 8.2.3746
@@ -23493,7 +23493,7 @@ Files:      src/globals.h, src/errors.h, src/buffer.c, src/dict.c, src/diff.c,
 
 Patch 8.2.3831
 Problem:    Opfunc test fails when missing feature changes function name.
-            (Dominique PellÇ)
+            (Dominique Pell√©)
 Solution:   Check the relevant screen line instead of using a screendump.
             (closes #9360)
 Files:      src/testdir/test_vim9_func.vim,
@@ -23541,7 +23541,7 @@ Files:      src/option.c, src/testdir/dumps/Test_set_tagfunc_on_cmdline.dump,
 
 Patch 8.2.3839
 Problem:    Using \z() with \z1 not tested for syntax highlighting.
-Solution:   Add a test. (Dominique PellÇ, closes #9365)
+Solution:   Add a test. (Dominique Pell√©, closes #9365)
 Files:      src/testdir/test_syntax.vim
 
 Patch 8.2.3840
@@ -23579,7 +23579,7 @@ Files:      src/vim9type.c, src/proto/vim9type.pro, src/vim9compile.c,
 
 Patch 8.2.3845
 Problem:    Vim9: test fails when the channel feature is missing.
-Solution:   Check for the channel feature. (Dominique PellÇ, closes #9368)
+Solution:   Check for the channel feature. (Dominique Pell√©, closes #9368)
 Files:      src/testdir/test_vim9_builtin.vim
 
 Patch 8.2.3846
@@ -23993,7 +23993,7 @@ Files:      runtime/doc/vim9.txt, runtime/doc/eval.txt, src/vim9expr.c
 
 Patch 8.2.3914
 Problem:    Various spelling mistakes in comments.
-Solution:   Fix the mistakes. (Dominique PellÇ, closes #9416)
+Solution:   Fix the mistakes. (Dominique Pell√©, closes #9416)
 Files:      src/alloc.c, src/blowfish.c, src/buffer.c, src/cindent.c,
             src/clipboard.c, src/diff.c, src/drawline.c, src/edit.c,
             src/ex_cmds.c, src/ex_docmd.c, src/findfile.c, src/fold.c,
@@ -24406,7 +24406,7 @@ Files:      src/errors.h, src/clientserver.c, src/fileio.c, src/gui.c,
             src/window.c
 
 Patch 8.2.3976
-Problem:    FEARG_LAST is never used. (Dominique PellÇ)
+Problem:    FEARG_LAST is never used. (Dominique Pell√©)
 Solution:   Remove FEARG_LAST and the related code.
 Files:      src/evalfunc.c
 
@@ -24444,7 +24444,7 @@ Files:      src/vim9cmds.c, src/testdir/test_vim9_disassemble.vim
 
 Patch 8.2.3982
 Problem:    Some lines of code not covered by tests.
-Solution:   Add a few more test cases. (Dominique PellÇ, closes #9453)
+Solution:   Add a few more test cases. (Dominique Pell√©, closes #9453)
 Files:      src/testdir/test_filter_map.vim, src/testdir/test_highlight.vim,
             src/testdir/test_regexp_latin.vim, src/testdir/test_search.vim,
             src/testdir/test_vim9_builtin.vim
@@ -24692,7 +24692,7 @@ Files:      src/vim9compile.c, src/testdir/test_vim9_func.vim
 
 Patch 8.2.4017
 Problem:    Gcc warns for misleading indent in Athena menu code.
-Solution:   Add curlies around the two statements. (Dominique PellÇ,
+Solution:   Add curlies around the two statements. (Dominique Pell√©,
             closes #9480)
 Files:      src/gui_athena.c
 
@@ -24774,7 +24774,7 @@ Files:      src/evalvars.c, src/proto/evalvars.pro, src/userfunc.c,
             src/testdir/test_vim9_script.vim
 
 Patch 8.2.4031
-Problem:    Crash in xterm with only two lines. (Dominique PellÇ)
+Problem:    Crash in xterm with only two lines. (Dominique Pell√©)
 Solution:   Only perform xterm compatibility test if possible. (closes #9488)
 Files:      src/term.c, src/testdir/test_startup.vim
 
@@ -24812,7 +24812,7 @@ Files:      src/insexpand.c, src/testdir/test_ins_complete.vim
 
 Patch 8.2.4038
 Problem:    Various code not used when features are disabled.
-Solution:   Add #ifdefs. (Dominique PellÇ, closes #9491)
+Solution:   Add #ifdefs. (Dominique Pell√©, closes #9491)
 Files:      src/alloc.c, src/buffer.c, src/charset.c, src/clipboard.c,
             src/cmdhist.c, src/crypt.c, src/edit.c, src/eval.c,
             src/evalbuffer.c, src/evalfunc.c, src/ex_docmd.c, src/globals.h,
@@ -24880,12 +24880,12 @@ Files:      src/errors.h, src/regexp_bt.c, src/typval.c,
 
 Patch 8.2.4047
 Problem:    Depending on the build features error messages are unused.
-Solution:   Add #ifdefs. (Dominique PellÇ, closes #9493)
+Solution:   Add #ifdefs. (Dominique Pell√©, closes #9493)
 Files:      src/errors.h
 
 Patch 8.2.4048
 Problem:    gcc complains about use of "%p" in printf.
-Solution:   Add (void *) typecast. (Dominique PellÇ, closes #9494)
+Solution:   Add (void *) typecast. (Dominique Pell√©, closes #9494)
 Files:      src/if_py_both.h
 
 Patch 8.2.4049
@@ -25019,12 +25019,12 @@ Files:      src/eval.c, src/scriptfile.c, src/testdir/test_vim9_import.vim
 
 Patch 8.2.4070
 Problem:    Using uninitialized memory when reading empty file.
-Solution:   Check for empty file before checking for NL. (Dominique PellÇ,
+Solution:   Check for empty file before checking for NL. (Dominique Pell√©,
             closes #9511)
 Files:      src/filepath.c, src/testdir/test_eval_stuff.vim
 
 Patch 8.2.4071
-Problem:    Vim9: no detection of return in try/endtry. (Dominique PellÇ)
+Problem:    Vim9: no detection of return in try/endtry. (Dominique Pell√©)
 Solution:   Check if any of the blocks inside try/endtry did not end in
             return.
 Files:      src/vim9.h, src/vim9compile.c, src/vim9cmds.c,
@@ -25301,7 +25301,7 @@ Files:      src/usercmd.c
 
 Patch 8.2.4119
 Problem:    Build failure when disabling the channel feature.
-Solution:   Adjust #ifdef. (Dominique PellÇ, closes #9545)
+Solution:   Adjust #ifdef. (Dominique Pell√©, closes #9545)
 Files:      src/misc2.c
 
 Patch 8.2.4120
@@ -25337,7 +25337,7 @@ Files:      src/eval.c
 
 Patch 8.2.4126
 Problem:    Crash on exit when built with dynamic Tcl and EXITFREE is defined.
-            (Dominique PellÇ)
+            (Dominique Pell√©)
 Solution:   Only call Tcl_Finalize() when initialized. (closes #9546)
 Files:      src/if_tcl.c
 
@@ -25352,7 +25352,7 @@ Solution:   Don't mix up pointer names.
 Files:      src/eval.c, src/testdir/test_vim9_expr.vim
 
 Patch 8.2.4129
-Problem:    Building with +sound but without +eval fails. (Dominique PellÇ)
+Problem:    Building with +sound but without +eval fails. (Dominique Pell√©)
 Solution:   Disable canberra in tiny and small build. (closes #9548)
 Files:      src/configure.ac, src/auto/configure
 
@@ -26001,7 +26001,7 @@ Files:      runtime/doc/visual.txt, src/normal.c, src/register.c,
 
 Patch 8.2.4243
 Problem:    Lua tests fail with Lua 5.4.4.
-Solution:   Check messages like before Lua 5.4.3. (Jakub Kul°k, closes #9652)
+Solution:   Check messages like before Lua 5.4.3. (Jakub Kul√≠k, closes #9652)
 Files:      src/testdir/test_lua.vim
 
 Patch 8.2.4244
@@ -26199,7 +26199,7 @@ Files:      src/Make_cyg_ming.mak, src/Make_mvc.mak
 
 Patch 8.2.4272
 Problem:    Vim9 expr test fails without the channel feature. (Dominique
-            PellÇ)
+            Pell√©)
 Solution:   Remove "g:" before "CheckFeature". (closes #9671)
 Files:      src/testdir/test_vim9_expr.vim
 
@@ -26395,7 +26395,7 @@ Files:      src/evalfunc.c, src/testdir/test_vim9_builtin.vim
 
 Patch 8.2.4303
 Problem:    A few messages should not be translated.
-Solution:   Remove _(). (Dominique PellÇ, closes #9702)
+Solution:   Remove _(). (Dominique Pell√©, closes #9702)
 Files:      src/syntax.c
 
 Patch 8.2.4304
@@ -26565,7 +26565,7 @@ Files:      src/buffer.c, src/testdir/test_quickfix.vim
 
 Patch 8.2.4328
 Problem:    Command line complete matches cleared when typing character.
-            (Dominique PellÇ)
+            (Dominique Pell√©)
 Solution:   Only remove a popup menu if there is one.
 Files:      src/ex_getln.c, src/testdir/test_cmdline.vim,
             src/testdir/dumps/Test_wildmenu_pum_30.dump,
@@ -26655,7 +26655,7 @@ Files:      src/cmdexpand.c, src/ex_getln.c, src/popupmenu.c,
 
 Patch 8.2.4340
 Problem:    Amiga: mch_can_exe() is not implemented.
-Solution:   Implement mch_can_exe() for Amiga OS 4. (Ola Sîder, closes #9731)
+Solution:   Implement mch_can_exe() for Amiga OS 4. (Ola S√∂der, closes #9731)
 Files:      src/os_amiga.c
 
 Patch 8.2.4341
@@ -26680,7 +26680,7 @@ Files:      runtime/doc/editing.txt, runtime/doc/eval.txt, src/fileio.c,
 
 Patch 8.2.4344
 Problem:    Amiga: header file included twice.
-Solution:   Remove #include. (Ola Sîder, closes #9733)
+Solution:   Remove #include. (Ola S√∂der, closes #9733)
 Files:      src/memfile.c
 
 Patch 8.2.4345
@@ -26697,7 +26697,7 @@ Files:      src/drawscreen.c, src/testdir/test_cmdline.vim,
 
 Patch 8.2.4347
 Problem:    In some build setups UNUSED is not defined.
-Solution:   Change the logic of how UNUSED is defined. (Ola Sîder,
+Solution:   Change the logic of how UNUSED is defined. (Ola S√∂der,
             closes #9734)
 Files:      src/vim.h
 
@@ -26715,7 +26715,7 @@ Files:      src/testdir/test_filechanged.vim
 
 Patch 8.2.4350
 Problem:    FEAT_GUI_ENABLED defined but never used.
-Solution:   Remove the #define. (Ola Sîder, closes #9732)
+Solution:   Remove the #define. (Ola S√∂der, closes #9732)
 Files:      src/vim.h
 
 Patch 8.2.4351
@@ -26818,13 +26818,13 @@ Files:      src/userfunc.c, src/eval.c
 
 Patch 8.2.4368
 Problem:    Amiga: a few compiler warnings.
-Solution:   Adjust #ifdefs. Add "UNUSED". (Ola Sîder, closes #9756,
+Solution:   Adjust #ifdefs. Add "UNUSED". (Ola S√∂der, closes #9756,
             closes #9757)
 Files:      src/term.c, src/os_amiga.c
 
 Patch 8.2.4369
 Problem:    Redundant #ifdef argument.
-Solution:   Remove unused MSWIN. (Ola Sîder, closes #9758)
+Solution:   Remove unused MSWIN. (Ola S√∂der, closes #9758)
 Files:      src/feature.h
 
 Patch 8.2.4370
@@ -27253,7 +27253,7 @@ Solution:   Remove the second check. (Sean Dewar, closes #9816)
 Files:      src/window.c
 
 Patch 8.2.4435
-Problem:    Dead code in checking map() arguments. (Dominique PellÇ)
+Problem:    Dead code in checking map() arguments. (Dominique Pell√©)
 Solution:   Remove the first return statement. (closes #9815)
 Files:      src/evalfunc.c
 
@@ -27421,7 +27421,7 @@ Files:      runtime/doc/options.txt, src/buffer.c, src/cmdexpand.c,
 
 Patch 8.2.4464
 Problem:    Dtrace files are recognized as filetype D.
-Solution:   Add a pattern for Dtrace files. (Teubel Gyîrgy, closes #9841)
+Solution:   Add a pattern for Dtrace files. (Teubel Gy√∂rgy, closes #9841)
             Add some more testing.
 Files:      runtime/autoload/dist/ft.vim, runtime/filetype.vim,
             src/testdir/test_filetype.vim
@@ -27764,7 +27764,7 @@ Solution:   Define filler+lines if not declaring it.
 Files:      src/drawline.c
 
 Patch 8.2.4522 (after 8.2.4492)
-Problem:    GUI test fails with Motif. (Dominique PellÇ)
+Problem:    GUI test fails with Motif. (Dominique Pell√©)
 Solution:   Remove using an invalid value for 'guifontset'.
 Files:      src/testdir/test_gui.vim
 
@@ -27961,7 +27961,7 @@ Solution:   Limit to the text size, not the number of bytes.
 Files:      src/mouse.c, src/testdir/test_functions.vim
 
 Patch 8.2.4556
-Problem:    Test fails without the +job or +channel feature. (Dominique PellÇ)
+Problem:    Test fails without the +job or +channel feature. (Dominique Pell√©)
 Solution:   Adjust #ifdefs.  Pass on skip flag. (closes #9942)
 Files:      src/eval.c, src/vim9compile.c
 
@@ -28004,7 +28004,7 @@ Solution:   Adjust "badlen".
 Files:      src/spellsuggest.c, src/testdir/test_spell.vim
 
 Patch 8.2.4564
-Problem:    Running test leaves file behind.  (Dominique PellÇ)
+Problem:    Running test leaves file behind.  (Dominique Pell√©)
 Solution:   Run the profiling in a separate Vim instance. (closes #9952)
 Files:      src/testdir/test_vim9_script.vim
 
@@ -28211,7 +28211,7 @@ Files:      src/Makefile
 
 Patch 8.2.4597
 Problem:    LuaV_debug() not covered by tests.
-Solution:   Add a test. (Dominique PellÇ, closes #9980)
+Solution:   Add a test. (Dominique Pell√©, closes #9980)
 Files:      src/testdir/test_lua.vim
 
 Patch 8.2.4598
@@ -28297,7 +28297,7 @@ Files:      src/clientserver.c, src/drawline.c, src/drawscreen.c,
 
 Patch 8.2.4611
 Problem:    Typos in tests; one lua line not covered by test.
-Solution:   Fix typos. Add test case. (Dominique PellÇ, closes #9994)
+Solution:   Fix typos. Add test case. (Dominique Pell√©, closes #9994)
 Files:      src/testdir/test_breakindent.vim, src/testdir/test_crypt.vim,
             src/testdir/test_cursorline.vim, src/testdir/test_digraph.vim,
             src/testdir/test_gui.vim, src/testdir/test_lua.vim,
@@ -29041,7 +29041,7 @@ Files:      runtime/doc/cmdline.txt, src/errors.h, src/ex_docmd.c,
 
 Patch 8.2.4727
 Problem:    Unused code.
-Solution:   Remove code and add #ifdefs. (Dominique PellÇ, closes #10136)
+Solution:   Remove code and add #ifdefs. (Dominique Pell√©, closes #10136)
 Files:      runtime/doc/editing.txt, runtime/doc/eval.txt,
             runtime/doc/vim9.txt, src/errors.h, src/option.c, src/search.c,
             src/proto/search.pro
@@ -29841,7 +29841,7 @@ Files:      src/testdir/test_vim9_script.vim
 
 Patch 8.2.4863
 Problem:    Accessing freed memory in test without the +channel feature.
-            (Dominique PellÇ)
+            (Dominique Pell√©)
 Solution:   Do not generate PUSHCHANNEL or PUSHJOB if they are not
             implemented. (closes #10350)
 Files:      src/vim9instr.c, src/errors.h, src/vim9compile.c,
@@ -29969,7 +29969,7 @@ Files:      runtime/doc/eval.txt, src/errors.h, src/eval.c, src/evalvars.c,
             src/testdir/test_vim9_disassemble.vim
 
 Patch 8.2.4884
-Problem:    Test fails without the job/channel feature. (Dominique PellÇ)
+Problem:    Test fails without the job/channel feature. (Dominique Pell√©)
 Solution:   Add condition.
 Files:      src/testdir/test_vim9_script.vim
 
@@ -30059,7 +30059,7 @@ Files:      src/ex_getln.c, src/testdir/test_cmdline.vim
 
 Patch 8.2.4900
 Problem:    Vim9 expression test fails without the job feature.
-Solution:   Add a check for the job feature. (Dominique PellÇ, closes #10373)
+Solution:   Add a check for the job feature. (Dominique Pell√©, closes #10373)
 Files:      src/testdir/test_vim9_expr.vim
 
 Patch 8.2.4901
@@ -30529,7 +30529,7 @@ Files:      src/window.c, src/testdir/test_tagjump.vim
 
 Patch 8.2.4980
 Problem:    When 'shortmess' contains 'A' loading a session may still warn for
-            an existing swap file. (Melker ôsterberg)
+            an existing swap file. (Melker √ñsterberg)
 Solution:   Keep the 'A' flag to 'shortmess' in the session file.
             (closes #10443)
 Files:      src/session.c, src/testdir/test_mksession.vim
@@ -30818,7 +30818,7 @@ Files:      src/gui_xim.c, src/testdir/test_iminsert.vim
 
 
 Patch 8.2.5021
-Problem:    Build fails with normal features and +terminal. (Dominique PellÇ)
+Problem:    Build fails with normal features and +terminal. (Dominique Pell√©)
 Solution:   Add #ifdefs. (closes #10484)
 Files:      src/terminal.c
 
@@ -31495,7 +31495,7 @@ Files:      src/testdir/shared.vim, src/testdir/test_debugger.vim,
             src/testdir/test_search.vim
 
 Patch 8.2.5137
-Problem:    Cannot build without the +channel feature. (Dominique PellÇ)
+Problem:    Cannot build without the +channel feature. (Dominique Pell√©)
 Solution:   Add #ifdef around ch_log() calls. (closes #10598)
 Files:      src/os_unix.c, src/regexp_nfa.c, src/regexp_bt.c
 
@@ -32121,7 +32121,7 @@ Solution:   Pass the word length to valid_spell_word(). (Ken Takata,
 
 Patch 9.0.0053
 Problem:    E1281 not tested with the old regexp engine.
-Solution:   Loop over the values of 'regexp'. (Dominique PellÇ, closes #10695)
+Solution:   Loop over the values of 'regexp'. (Dominique Pell√©, closes #10695)
 
 Patch 9.0.0054
 Problem:    Compiler warning for size_t to int conversion.
@@ -32943,7 +32943,7 @@ Solution:   Install and uninstall the shared syntax files. (closes #10956)
 
 Patch 9.0.0242
 Problem:    "make install" still fails. (Wilhelm Payne)
-Solution:   Also add the directory to installrtbase. (Dominique PellÇ)
+Solution:   Also add the directory to installrtbase. (Dominique Pell√©)
 
 Patch 9.0.0243
 Problem:    Text properties "below" sort differently on MS-Windows.
@@ -33119,7 +33119,7 @@ Solution:   Ignore any nested timeout.
 
 Patch 9.0.0283
 Problem:    Cannot complete "syn list @cluster".
-Solution:   Recognize and handle "list @". (Bjîrn Linse, closes #10990)
+Solution:   Recognize and handle "list @". (Bj√∂rn Linse, closes #10990)
 
 Patch 9.0.0284
 Problem:    Using static buffer for multiple completion functions.
@@ -33335,7 +33335,7 @@ Solution:   Adjust test for items() now working on string.
 
 Patch 9.0.0334
 Problem:    Test does not properly clean up.
-Solution:   Fix typo in argument of delete(). (Dominique PellÇ, closes #11010)
+Solution:   Fix typo in argument of delete(). (Dominique Pell√©, closes #11010)
 
 Patch 9.0.0335
 Problem:    Checks for Dictionary argument often give a vague error message.
@@ -33473,7 +33473,7 @@ Solution:   Avoid the warnings. (Yegappan Lakshmanan, closes #11043)
 
 Patch 9.0.0365
 Problem:    File name used in test is unusual.
-Solution:   Rename it. (Dominique PellÇ, closes #11044)
+Solution:   Rename it. (Dominique Pell√©, closes #11044)
 
 Patch 9.0.0366
 Problem:    Cannot use import->Func() in lambda. (Israel Chauca Fuentes)
@@ -33543,7 +33543,7 @@ Solution:   Use the new 'D' flag of writefile().
 
 Patch 9.0.0381
 Problem:    Writefile test leaves files behind.
-Solution:   Fix the file names of files to be deleted. (Dominique PellÇ,
+Solution:   Fix the file names of files to be deleted. (Dominique Pell√©,
             closes #11056)
 
 Patch 9.0.0382
@@ -33705,7 +33705,7 @@ Solution:   Only update w_topline when w_buffer matches curbuf.
 
 Patch 9.0.0417
 Problem:    Jsonnet files are not recognized.
-Solution:   Add a pattern for Jsonnet files. (Cezary Drozak, closes #11073,
+Solution:   Add a pattern for Jsonnet files. (Cezary Dro≈ºak, closes #11073,
             closes #11081)
 
 Patch 9.0.0418
@@ -33905,7 +33905,7 @@ Solution:   Check for tp_col to be MAXCOL.
 
 Patch 9.0.0463
 Problem:    Command line test leaves directory behind.
-Solution:   Use the "R" flag on the first mkdir(). (Dominique PellÇ,
+Solution:   Use the "R" flag on the first mkdir(). (Dominique Pell√©,
             closes #11127)
 
 Patch 9.0.0464
@@ -33928,7 +33928,7 @@ Solution:   Add missing change.
 
 Patch 9.0.0468
 Problem:    Execution stack underflow without the +eval feature. (Dominique
-            PellÇ)
+            Pell√©)
 Solution:   Add to execution stack without FEAT_EVAL. (closes #11135)
 
 Patch 9.0.0469
@@ -34070,7 +34070,7 @@ Solution:   Redraw to avoid confusion. Adjust the error message.
 
 Patch 9.0.0501
 Problem:    Warning for using uninitialized value in mouse test.
-Solution:   Clear ScreenCols when allocating it. (Dominique PellÇ)
+Solution:   Clear ScreenCols when allocating it. (Dominique Pell√©)
 
 Patch 9.0.0502
 Problem:    A closure in a nested loop in a :def function does not work.
@@ -34323,7 +34323,7 @@ Solution:   Set a timeout of 30 seconds.
 
 Patch 9.0.0562
 Problem:    HSL playlist files are not recognized.
-Solution:   Add a pattern to recognize HSL playlist files. (Benoåt Ryder,
+Solution:   Add a pattern to recognize HSL playlist files. (Beno√Æt Ryder,
             closes #11204)
 
 Patch 9.0.0563
@@ -34433,12 +34433,12 @@ Solution:   Update to Unicode release 15. (Christian Brabandt, closes #11220)
 
 Patch 9.0.0588
 Problem:    MorphOS build is broken.
-Solution:   Add "-lm" to LDFLAGS and "-noixemul" to CFLAGS. (Ola Sîder,
+Solution:   Add "-lm" to LDFLAGS and "-noixemul" to CFLAGS. (Ola S√∂der,
             closes #11222)
 
 Patch 9.0.0589
 Problem:    On AmigaOS4 the pid is available but the task address is used.
-Solution:   Use getpid().  (Ola Sîder, closes #11224)
+Solution:   Use getpid().  (Ola S√∂der, closes #11224)
 
 Patch 9.0.0590
 Problem:    After exiting Insert mode spelling is not checked in the next
@@ -34546,7 +34546,7 @@ Solution:   Add a "vim9script" line to make indenting work.
 
 Patch 9.0.0613
 Problem:    Running source tests leaves file behind.
-Solution:   Add the "D" flag to writefile(). (Dominique PellÇ, closes #11243)
+Solution:   Add the "D" flag to writefile(). (Dominique Pell√©, closes #11243)
             Also do this for other writefile() calls and drop delete().
 
 Patch 9.0.0614
@@ -34579,7 +34579,7 @@ Solution:   Allocate the array of positions. (closes #11248)
 
 Patch 9.0.0621
 Problem:    Filetype test leaves file behind.
-Solution:   Add deferred delete flag to writefile(). (Dominique PellÇ,
+Solution:   Add deferred delete flag to writefile(). (Dominique Pell√©,
             closes #11249)
 
 Patch 9.0.0622
@@ -35084,7 +35084,7 @@ Solution:   Check for white space in Vim9 script. (closes #11351)
 Patch 9.0.0733
 Problem:    Use of strftime() is not safe.
 Solution:   Check the return value of strftime().  Use a larger buffer and
-            correctly pass the available space. (Dominique PellÇ, closes
+            correctly pass the available space. (Dominique Pell√©, closes
             #11348)
 
 Patch 9.0.0734
@@ -35504,7 +35504,7 @@ Solution:   Write CTRL-Z at the end of the file.  Update the help to explain
 
 Patch 9.0.0827
 Problem:    The <Home> key in tmux doesn't work when 'term' is set to "xterm".
-            (Dominique PellÇ)
+            (Dominique Pell√©)
 Solution:   Only use '@' in a termcap key entry for "1" when ";" follows.
             (closes #11429)
 
@@ -37225,7 +37225,7 @@ Solution:   Do not skip mark_adjust() when adding lines below the last one.
 
 Patch 9.0.1214
 Problem:    File left behind after running tests.
-Solution:   Delete the file. (Dominique PellÇ, closes #11839)
+Solution:   Delete the file. (Dominique Pell√©, closes #11839)
 
 Patch 9.0.1215
 Problem:    Using isalpha() adds dependency on current locale.
@@ -37750,7 +37750,7 @@ Solution:   Stop Visual mode when using :ball. (Pavel Mayorov, closes #11923)
 
 Patch 9.0.1332
 Problem:    Crash when using buffer-local user command in cmdline window.
-            (Karl Yngve LervÜg)
+            (Karl Yngve Lerv√•g)
 Solution:   Use the right buffer to find the user command. (closes #12030,
             closes #12029)
 
@@ -37966,7 +37966,7 @@ Solution:   Correct computation for large number. (closes #12103)
 
 Patch 9.0.1381
 Problem:    ACCESS_ names have a conflict with on some systems.
-Solution:   Rename by prepending VIM_. (Ola Sîder, closes #12105)
+Solution:   Rename by prepending VIM_. (Ola S√∂der, closes #12105)
 
 Patch 9.0.1382
 Problem:    Failing test for strptime() doesn't show returned value.
@@ -37997,12 +37997,12 @@ Solution:   Mark the scrollbar test as flaky. (Christian Brabandt,
 
 Patch 9.0.1388
 Problem:    Amiga: not all builds use gethostname().
-Solution:   Use gethostname() for all builds except AROS. (Ola Sîder,
+Solution:   Use gethostname() for all builds except AROS. (Ola S√∂der,
             closes #12107)
 
 Patch 9.0.1389
 Problem:    Amiga: a couple of include files are included twice.
-Solution:   Remove duplicate includes. (Ola Sîder, closes #12106)
+Solution:   Remove duplicate includes. (Ola S√∂der, closes #12106)
 
 Patch 9.0.1390
 Problem:    FOR_ALL_ macros are defined in an unexpected file.
@@ -38062,7 +38062,7 @@ Solution:   Give an error when trying to use a null class.
 
 Patch 9.0.1403
 Problem:    Unused variables and functions.
-Solution:   Delete items and adjust #ifdefs. (Dominique PellÇ, closes #12145)
+Solution:   Delete items and adjust #ifdefs. (Dominique Pell√©, closes #12145)
 
 Patch 9.0.1404
 Problem:    Compilation error with some compilers.
@@ -38215,7 +38215,7 @@ Solution:   Check 100 lines for something that looks like forth. (Johan
 
 Patch 9.0.1439
 Problem:    Start Insert mode when accessing a hidden prompt buffer.
-Solution:   Call leaving_window() in aucmd_restbuf(). (Thorben Trîbst,
+Solution:   Call leaving_window() in aucmd_restbuf(). (Thorben Tr√∂bst,
             closes #12148, closes #12147)
 
 Patch 9.0.1440
@@ -38276,7 +38276,7 @@ Solution:   Remove EVAL_CONSTANT. (closes #12252)
 
 Patch 9.0.1453
 Problem:    Typos in source code and tests.
-Solution:   Fix the typos. (Dominique PellÇ, closes #12217)
+Solution:   Fix the typos. (Dominique Pell√©, closes #12217)
 
 Patch 9.0.1454
 Problem:    Code indenting is confused by macros.
@@ -38470,7 +38470,7 @@ Problem:    Crash when recovering from corrupted swap file.
 Solution:   Bail out when the line index looks wrong. (closes #12276)
 
 Patch 9.0.1495
-Problem:    GTK3: hiding the mouse pointer does not work. (Rory O'Kane)
+Problem:    GTK3: hiding the mouse pointer does not work. (Rory O‚ÄôKane)
 Solution:   Set alpha level to zero. (Kenny Stauffer, closes #12293,
             closes #3256)
 
@@ -39153,7 +39153,7 @@ Solution:   Add more file names to test with. (Jonas Strittmatter,
 
 Patch 9.0.1645
 Problem:    zserio files are not recognized.
-Solution:   Add a pattern for zserio files. (Dominique PellÇ,
+Solution:   Add a pattern for zserio files. (Dominique Pell√©,
             closes #12544)
 
 Patch 9.0.1646
@@ -41142,7 +41142,7 @@ Problem:    No filetype support for xcompose files
 Solution:   Add filetype detection
 
 Patch 9.0.2099
-Problem:    Terminal control codes? are sent even when silent
+Problem:    Terminal control codes¬π are sent even when silent
             mode is on, causing the terminal to clear up
 Solution:   Block any terminal codes when silent mode is on
 
@@ -42513,10 +42513,10 @@ Solution: Only set redraw type to UPD_NOT_VALID when inserting/deleting
           changed_lines() is called after redrawWinline() (zeertzjq).
 
 Patch 9.1.0101
-Problem:  upper-case of · should be U+1E9E (CAPITAL LETTER SHARP S)
+Problem:  upper-case of √ü should be U+1E9E (CAPITAL LETTER SHARP S)
           (fenuks)
-Solution: Make gU, ~ and g~ convert the U+00DF LATIN SMALL LETTER SHARP S (·)
-          to U+1E9E LATIN CAPITAL LETTER SHARP S (?), update tests
+Solution: Make gU, ~ and g~ convert the U+00DF LATIN SMALL LETTER SHARP S (√ü)
+          to U+1E9E LATIN CAPITAL LETTER SHARP S (·∫û), update tests
           (glepnir)
 
 Patch 9.1.0102
@@ -42610,7 +42610,7 @@ Solution: Check text_or_buf_locked in f_win_splitmove() (Sean Dewar)
 Patch 9.1.0120
 Problem:  hard to get visual region using Vim script
 Solution: Add getregion() Vim script function (Shougo Matsushita, Jakub
-          ?uczynski)
+          ≈Åuczy≈Ñski)
 
 Patch 9.1.0121
 Problem:  infinite loop in win_update with 'smoothscroll' set when
@@ -43403,7 +43403,7 @@ Solution: Set bufname before save (glepnir). Define dialog_con_gui
 
 Patch 9.1.0266
 Problem:  filetype: earthfile files are not recognized
-Solution: Detect 'Earthfile' as earthfile (Gaâtan Lehmann).
+Solution: Detect 'Earthfile' as earthfile (Ga√´tan Lehmann).
 
 Patch 9.1.0267
 Problem:  File name entered in GUI dialog is ignored (after v9.1.0265)
@@ -43604,7 +43604,7 @@ Solution: Detect 'texdoc.cnf' as conf filetype (Wu, Zhenyu).
 Patch 9.1.0308
 Problem:  configure: msgfmt hardcoded (after v9.1.0173)
 Solution: use $MSGFMT instead of msgfmt in configure script,
-          regenerate the configure script (Vladim°r Marek).
+          regenerate the configure script (Vladim√≠r Marek).
 
 Patch 9.1.0309
 Problem:  crash when 'textwidth' > MAX_INT (after vv9.1.0055)
@@ -43856,7 +43856,7 @@ Solution: Refactor a few functions in vim9type.c (Yegappan Lakshmanan)
 
 Patch 9.1.0362
 Problem:  expanding rc config files does not work well
-          (Micha? Sieron, after v9.1.0327)
+          (Micha≈Ç Siero≈Ñ, after v9.1.0327)
 Solution: initialize chartab option, required to expand
           evironment variables
 
@@ -44326,7 +44326,7 @@ Solution: Set sn_autoload_prefix in check_script_symlink (nwounkn)
 
 Patch 9.1.0460
 Problem:  filetype: lintstagedrc files are not recognized
-Solution: Recognize '.lintstagedrc' files as json filetype (Ilyas Ak?n).
+Solution: Recognize '.lintstagedrc' files as json filetype (ƒ∞lyas Akƒ±n).
 
 Patch 9.1.0461
 Problem:  too many strlen() calls in drawline.c
@@ -44688,7 +44688,7 @@ Solution: Add the new "blank" value for the 'nrformat' setting. This will make
 
 Patch 9.1.0538
 Problem:  not possible to assign priority when defining a sign
-          (Mathias Fu·enegger)
+          (Mathias Fu√üenegger)
 Solution: Add the priority argument for the :sign-define ex command and
           the sign_define() function (LemonBoy).
 
@@ -44704,7 +44704,7 @@ Solution: Remove the assignment.  Also document the "priority" flag of
 Patch 9.1.0541
 Problem:  failing test with Vim configured without channel
 Solution: In the test Test_null_values() verify that the 'channel' and
-          'job' feature is present in Vim. (Dominique PellÇ).
+          'job' feature is present in Vim. (Dominique Pell√©).
 
 Patch 9.1.0542
 Problem:  Vim9: confusing string() output for object functions
@@ -44982,7 +44982,7 @@ Solution: Use empty() instead of len().  Add a test.  Fix wrong order of
 Patch 9.1.0600
 Problem:  unused function typval_compare_class() and error constants
 Solution: Remove function typval_compare_class() and ifdef out
-          unused error constants (Dominique PellÇ).
+          unused error constants (Dominique Pell√©).
 
 Patch 9.1.0601
 Problem:  Wrong cursor position with 'breakindent' when a double-width
@@ -45039,11 +45039,11 @@ Solution: Check for termcode when an upper case mapping is received and
 
 Patch 9.1.0612
 Problem:  filetype: deno.lock file not recognized
-Solution: detect 'deno.lock' as json filetype (??????).
+Solution: detect 'deno.lock' as json filetype („Ç´„ÉØ„É™„Éü‰∫∫ÂΩ¢).
 
 Patch 9.1.0613
 Problem:  tests: termdebug test may fail and leave temp file around
-          (Dominique PellÇ)
+          (Dominique Pell√©)
 Solution: Only run balloon_show() if the function exists, validate
           termdebug is running using the g: termdebug_is_running var,
           use defer to delete temporary files.
@@ -45142,7 +45142,7 @@ Solution: Fix the warnings (Ken Takata).
 Patch 9.1.0633
 Problem:  Compilation warnings with `-Wunused-parameter`
 Solution: Add the `UNUSED` macro where needed, and remove some
-          superfluous ones (Dominique PellÇ).
+          superfluous ones (Dominique Pell√©).
 
 Patch 9.1.0634
 Problem:  Ctrl-P not working by default (Jesse Pavel, after v9.1.0598)
@@ -45423,7 +45423,7 @@ Solution: Add kind_hlgroup item to complete function (glepnir).
 
 Patch 9.1.0691
 Problem:  python3: stable-abi may cause segfault on Python 3.11
-          (Audrius Kazukauskas, after v9.1.0668)
+          (Audrius Ka≈æukauskas, after v9.1.0668)
 Solution: Do not enable the stable Python ABI by default, only when used
           with --with-python3-stable-abi argument is given
 
@@ -45837,7 +45837,7 @@ Solution: Detect more config files from the PHP source
 Patch 9.1.0778
 Problem:  filetype: lf config files are not recognized
 Solution: Detect lfrc files as lf filetype, include a syntax
-           script for lf files (Andis Sprinkis).
+           script for lf files (Andis Spri≈Üƒ∑is).
 
 Patch 9.1.0779
 Problem:  filetype: neomuttlog files are not recognized
@@ -45893,7 +45893,7 @@ Solution: Correct the test (Milly).
 
 Patch 9.1.0790
 Problem:  Amiga: AmigaOS4 build should use default runtime (newlib)
-Solution: Remove clib2 from compiler / linker flags (Ola Sîder).
+Solution: Remove clib2 from compiler / linker flags (Ola S√∂der).
 
 Patch 9.1.0791
 Problem:  tests: errors in gen_opt_test.vim are not shown
@@ -47158,7 +47158,7 @@ Patch 9.1.1058
 Problem:  translation(sr): Missing Serbian translation for the tutor
 Solution: Include new Serbian translation for the new tutor,
           include translation for chapter 2 of the traditional tutor,
-          update the Makefiles for installing the runtime files (Ivan Pesic).
+          update the Makefiles for installing the runtime files (Ivan Pe≈°iƒá).
 
 Patch 9.1.1059
 Problem:  completion: input text deleted with preinsert when adding leader
@@ -47299,7 +47299,7 @@ Problem:  filetype: cmmt files are not recognized
 Solution: Detect '*.cmmt' as trace32 filetype (Christian Sax).
 
 Patch 9.1.1086
-Problem:  completion doesn't work with multi lines (?ukasz Jan Niemier)
+Problem:  completion doesn't work with multi lines (≈Åukasz Jan Niemier)
 Solution: Handle linebreaks in completion code as expected (glepnir).
 
 Patch 9.1.1087
@@ -47817,7 +47817,7 @@ Solution: Cast pointer to PyObject* (oreo639).
 
 Patch 9.1.1190
 Problem:  C indentation does not detect multibyte labels
-Solution: Correctly skip over multibyte characters (Anttoni ErkkilÑ).
+Solution: Correctly skip over multibyte characters (Anttoni Erkkil√§).
 
 Patch 9.1.1191
 Problem:  Test for Patch 9.1.1186 doesn't fail without the patch.
@@ -48426,7 +48426,7 @@ Solution: Detect BSD, GNU, or Microsoft implementation according to
 
 Patch 9.1.1308
 Problem:  During insert-mode completion, the most relevant match is often
-          the one closest to the cursor-frequently just above the current line.
+          the one closest to the cursor‚Äîfrequently just above the current line.
           However, both `<C-N>` and `<C-P>` tend to rank candidates from the
           current buffer that appear above the cursor near the bottom of the
           completion menu, rather than near the top. This ordering can feel
@@ -48582,7 +48582,7 @@ Solution: Add out-of-memory checks and fix a few other minor issues
           (John Marriott)
 
 Patch 9.1.1340
-Problem:  cannot complete :filetype arguments (Pham Bçnh An)
+Problem:  cannot complete :filetype arguments (Ph·∫°m B√¨nh An)
 Solution: Add :filetype ex command completion, add "filetypecmd"
           completion type for getcompletion()
 
@@ -48667,7 +48667,7 @@ Solution: Fix crash, allow to use :unlet (Hirohito Higashi).
 Patch 9.1.1357
 Problem:  Vim incorrectly escapes tags containing "[" in a help buffer
 Solution: Check if the buffer has the "help" filetype set, instead of
-          already being a help buffer (Pham Bçnh An).
+          already being a help buffer (Ph·∫°m B√¨nh An).
 
 Patch 9.1.1358
 Problem:  if_lua: compile warnings with gcc15
@@ -48820,7 +48820,7 @@ Patch 9.1.1384
 Problem:  still some problem with the new tutors filetype plugin
 Solution: Refactor code to enable/disable tutor mode into
           tutor#EnableInteractive() function, include a test
-          (Pham Bçnh An).
+          (Ph·∫°m B√¨nh An).
 
 Patch 9.1.1385
 Problem:  Loop that ensures "w_skipcol" is zero with 'nosmoothscroll'
@@ -48938,7 +48938,7 @@ Solution: Update tabpanelopt expansion function and expand only valid
 Patch 9.1.1404
 Problem:  wrong link to Chapter 2 in vim-01-beginner.tutor
 Solution: Fix the link to Chapter 2, add test for links in tutor files
-          (Pham Bçnh An).
+          (Ph·∫°m B√¨nh An).
 
 Patch 9.1.1405
 Problem:  tests: no test for mapping with special keys in session file.
@@ -49023,7 +49023,7 @@ Problem:  tests: need a test for the new-style tutor.tutor, Patch
           9.1.1384 broke the expected positions for the signs
 Solution: Update all number keys in tutor.tutor.json to match the
           correct line numbers in tutor.tutor, replace tabs by spaces,
-          add a screen-dump test to verify it does not regress (Pham Bçnh An).
+          add a screen-dump test to verify it does not regress (Pham B√¨nh An).
 
 Patch 9.1.1422
 Problem:  scheduling of complete function can be improved
@@ -49101,7 +49101,7 @@ Problem:  MS-Windows: internal compile error in uc_list() with VS 17.14
 Solution: Refactor code slightly (Mike Williams).
 
 Patch 9.1.1438
-Problem:  tests: Test_breakindent_list_split() fails (Pham Bçnh An)
+Problem:  tests: Test_breakindent_list_split() fails (Ph·∫°m B√¨nh An)
 Solution: Always reset "&columns" and "&lines" for GUI builds
           (Aliaksei Budavei).
 
@@ -49932,7 +49932,7 @@ Patch 9.1.1611
 Problem:  possible undefined behaviour in mb_decompose(), when using the
           same pointer as argument several times
 Solution: Use separate assignments to avoid reading and writing the same
-          object at the same time (Aron H†rn†si).
+          object at the same time (√Åron H√°rn√°si).
 
 Patch 9.1.1612
 Problem:  Ctrl-G/Ctrl-T does not ignore the end search delimiter (irisjae)
@@ -49950,7 +49950,7 @@ Problem:  Vim9: possible variable type change when using closure in a
 Solution: Use unwind_locals(..., TRUE) (Yegappan Lakshmanan).
 
 Patch 9.1.1615
-Problem:  diff format erroneously detected (Tom†s Janousek)
+Problem:  diff format erroneously detected (Tom√°≈° Janou≈°ek)
 Solution: Make the regex to detect normal diff format a bit stricter,
           while at it, fix wrong test content from Patch v9.1.1606.
 
@@ -50012,7 +50012,7 @@ Solution: Refactor ins_compl_interrupted() to also check for timeout,
 Patch 9.1.1626
 Problem:  C-indent does not handle compound literals (@44100hertz, @Jorenar)
 Solution: Detect and handle compound literal and structure
-          initialization (Anttoni ErkkilÑ).
+          initialization (Anttoni Erkkil√§).
 
 Patch 9.1.1627
 Problem:  fuzzy-matching can be improved
@@ -50278,7 +50278,7 @@ Solution: Remove the mapping. Also use blank lines more consistently in
 
 Patch 9.1.1683
 Problem:  xxd: Avoid null dereference in autoskip colorless
-Solution: Verify that colors is not null (Joakim NohlgÜrd).
+Solution: Verify that colors is not null (Joakim Nohlg√•rd).
 
 Patch 9.1.1684
 Problem:  min()/max() does not handle float data types (ubaldot)
@@ -50837,15 +50837,15 @@ Solution: Forcibly use '>' as 'listchars' "extends" if 'nowrap' was set
 
 Patch 9.1.1803
 Problem:  Amiga: build errors
-Solution: Update preprocessor conditionals (Ola Sîder).
+Solution: Update preprocessor conditionals (Ola S√∂der).
 
 Patch 9.1.1804
 Problem:  Wrong indentation of nested ifdefs in findfile.c
-Solution: Update indentation (Ola Sîder).
+Solution: Update indentation (Ola S√∂der).
 
 Patch 9.1.1805
 Problem:  Amiga: Missing build date in version string
-Solution: Set build date in CFLAGS in Makefile (Ola Sîder).
+Solution: Set build date in CFLAGS in Makefile (Ola S√∂der).
 
 Patch 9.1.1806
 Problem:  Missing PROTO defines
@@ -50873,7 +50873,7 @@ Solution: Only reset compl_get_longest when enabling autocompletion (zeertzjq)
 
 Patch 9.1.1811
 Problem:  Amiga: Initialization of random buffer can be improved
-Solution: Use RANDOM device when available (Ola Sîder)
+Solution: Use RANDOM device when available (Ola S√∂der)
 
 Patch 9.1.1812
 Problem:  completion: flicker with slow LSPs
@@ -50908,7 +50908,7 @@ Patch 9.1.1819
 Problem:  Cannot configure the inner foldlevel indicator for the
           foldcolumn
 Solution: Add "foldinner" suboption value to the 'fillchar' option
-          (Maria JosÇ Solano).
+          (Maria Jos√© Solano).
 
 Patch 9.1.1820
 Problem:  completion: some issues with 'acl' when "preinsert" and
@@ -50918,7 +50918,7 @@ Solution: Fix various issues (see details below) (Girish Palya).
 Patch 9.1.1821
 Problem:  filetype: Not all PKL files are recognized
 Solution: Detect *.pcf as pkl filetype, detect using the pkl-lsp://
-          protocol as pkl filetype, include PKL syntax script (Jan Clau·en).
+          protocol as pkl filetype, include PKL syntax script (Jan Clau√üen).
 
 Patch 9.1.1822
 Problem:  Makefile still supports Perl < 5.005
@@ -51111,7 +51111,7 @@ Patch 9.1.1861
 Problem:  Amiga: Locating runtime directory and rc files can be
           simplified.
 Solution: Use assigns since it's simpler and more in line with
-          how other Amiga applications work (Ola Sîder).
+          how other Amiga applications work (Ola S√∂der).
 
 Patch 9.1.1862
 Problem:  Wrong ifdefs for clipboard provider (after v9.1.1857)
@@ -51133,11 +51133,11 @@ Solution: Fix the whitespace issue in eval.txt, update test_codestyle to
 
 Patch 9.1.1866
 Problem:  HAVE_STRCSPN define is unused
-Solution: Remove all HAVE_STRCSPN defines (Ola Sîder).
+Solution: Remove all HAVE_STRCSPN defines (Ola S√∂der).
 
 Patch 9.1.1867
 Problem:  HAVE_STDARG_H still defined (after v7.4.1216)
-Solution: Remove all remaining occurrences of HAVE_STDARG_H (Ola Sîder).
+Solution: Remove all remaining occurrences of HAVE_STDARG_H (Ola S√∂der).
 
 Patch 9.1.1868
 Problem:  v:register is wrong in v_: command (after 9.1.1858).
@@ -51149,7 +51149,7 @@ Solution: Adjust the expected error message (Yee Cheng Chin).
 
 Patch 9.1.1870
 Problem:  :Tutor may not work as expected
-Solution: set buftype=nowrite instead of nofile (Pham Bçnh An).
+Solution: set buftype=nowrite instead of nofile (Ph·∫°m B√¨nh An).
 
 Patch 9.1.1871
 Problem:  Wrong 'showcmd' in the command-line window.
@@ -51172,7 +51172,7 @@ Solution: Use hl_combine_attr() to combine popup attribute with shadow
 Patch 9.1.1875
 Problem:  username parsing bug in netrw plugin when using remote adding
           feature
-Solution: Allow any characters except for "@" (Va?clav Kobera), add a
+Solution: Allow any characters except for "@" (VaÃÅclav Kobera), add a
           test for the netrw plugin.
 
 Patch 9.1.1876
@@ -51183,7 +51183,7 @@ Solution: Add the pre-inserted text to the complete_info() Vim script
 Patch 9.1.1877
 Problem:  cindent: wrong indentation after an array declaration
 Solution: check if the filetype if javascript before matching the syntax
-          (Anttoni ErkkilÑ).
+          (Anttoni Erkkil√§).
 
 Patch 9.1.1878
 Problem:  filetype: Soy files are not recognized
@@ -51357,7 +51357,7 @@ Solution: Set GLV_QUIET when using unlet with bang attribute.
 
 Patch 9.1.1914
 Problem:  runtime(netrw): LocalBrowseCheck() wipes unnamed buffers when
-          g:netrw_fastbrowse=0 (Carlos Falgueras Garc°a)
+          g:netrw_fastbrowse=0 (Carlos Falgueras Garc√≠a)
 Solution: Check that bufname() is not empty.
 
 Patch 9.1.1915
@@ -51616,7 +51616,7 @@ Solution: Only skip scrolling for changed lines in top area if it's
 Patch 9.1.1965
 Problem:  When exiting at the end of the more prompt (at the hit enter
           prompt) by hitting q the recording mode will be started.
-          (Jakub ?uczynski)
+          (Jakub ≈Åuczy≈Ñski)
 Solution: Don't add the q key to the typeahead buffer
           in the function wait_return (Bjoern Foersterling)
 
@@ -51642,8 +51642,8 @@ Solution: update visual end column after block insert (phanium).
 
 Patch 9.1.1971
 Problem:  Crash when buffer gets deleted inside charconvert during save
-Solution: Check for `b_saving` inside `can_unload_buffer()`, so we don't try to
-          unload a buffer while it's still being saved (glepnir).
+Solution: Check for `b_saving` inside `can_unload_buffer()`, so we don‚Äôt try to
+          unload a buffer while it‚Äôs still being saved (glepnir).
 
 Patch 9.1.1971
 Problem:  crash with invalid positional argument 0 in printf()
@@ -51850,7 +51850,7 @@ Solution:   Add a hashbang check (Stanislaw Gruszka).
 
 Patch 9.1.2008
 Problem:  filetype: hylo files are not recognized
-Solution: Detect *.hylo files as hylo filetype (Ambrus T¢th).
+Solution: Detect *.hylo files as hylo filetype (Ambrus T√≥th).
 
 Patch 9.1.2009
 Problem:  tests: "Xm4" test directory may not be deleted
@@ -51894,7 +51894,7 @@ Patch 9.1.2016
 Problem:  At "if(0) do if(0); while(0); else", else should be aligned
           with outer if, but is aligned with inner if.
 Solution: In function find_match, ignore "if" and "else" inside a
-          do-while loop, when looking for "if". (Anttoni ErkkilÑ).
+          do-while loop, when looking for "if". (Anttoni Erkkil√§).
 
 Patch 9.1.2017
 Problem:  getregionpos() depends on 'linebreak' setting
@@ -51916,7 +51916,7 @@ Problem:  When virtualedit is set to all, the cursor is supposed to be
           inconsistent values after a mode change.
 Solution: Skip this coordinate adjustment when virtual editing is fully
           enabled. By treating the line terminator as a valid, stable
-          position, the cursor's internal representation remains
+          position, the cursor‚Äôs internal representation remains
           unchanged when entering or exiting Visual mode, ensuring
           consistent coordinate reporting. Add a regression test to
           check this functionality (McAuley Penney).

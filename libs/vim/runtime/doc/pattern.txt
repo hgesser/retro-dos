@@ -610,8 +610,8 @@ Example			matches ~
 [.!?][])"']*\($\|[ ]\)	A search pattern that finds the end of a sentence,
 			with almost the same definition as the ")" command.
 
-cat\Z			Both "cat" and "ca?t" ("a" followed by 0x0300)
-			Does not match "c�t" (character 0x00e0), even
+cat\Z			Both "cat" and "càt" ("a" followed by 0x0300)
+			Does not match "càt" (character 0x00e0), even
 			though it may look the same.
 
 
@@ -1129,7 +1129,7 @@ x	A single character, with no special meaning, matches itself
 	[xyz]		any 'x', 'y' or 'z'
 	[a-zA-Z]$	any alphabetic character at the end of a line
 	\c[a-z]$	same
-	[?-???]		Russian alphabet (with utf-8 and cp1251)
+	[А-яЁё]		Russian alphabet (with utf-8 and cp1251)
 
 								*/[\n]*
 	With "\_" prepended the collection also includes the end-of-line.
@@ -1339,8 +1339,8 @@ Exception: If the pattern starts with one or more composing characters, these
 must match.
 							*/\%C*
 Use "\%C" to skip any composing characters.  For example, the pattern "a" does
-not match in "ca?t" (where the a has the composing character 0x0300), but
-"a\%C" does.  Note that this does not match "c�t" (where the � is character
+not match in "càt" (where the a has the composing character 0x0300), but
+"a\%C" does.  Note that this does not match "cát" (where the á is character
 0xe1, it does not have a compositing character).  It does match "cat" (where
 the a is just an a).
 

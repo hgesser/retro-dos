@@ -38,6 +38,14 @@ know a file by its name, a command such as \cmd{:set ft=basic} helps.
 \key{Ctrl}+\key{]} jumps to the colored subject under the cursor, \key{Ctrl}+\key{O} jumps back, and \cmd{:q} closes the help. What is different on
 Retro-DOS is described in \cmd{:help retrodos}.
 
+\section{Umlauts and Other Characters}
+DOS and the Mac store umlauts in different ways: DOS in code page~437, the Mac and Linux in UTF-8. \code{vim} finds out what a file uses and
+saves it in the same way, so you can edit texts from a Mac and copy them back. \cmd{:set fenc?} shows the character set. With
+\cmd{:set fenc=utf-8} or \cmd{:set fenc=cp437} and \cmd{:w} you convert the file.
+
+The screen only has the characters of DOS. Instead of typographic quotes you see simple ones, and a question mark for the euro sign or a smiley.
+The file keeps the real character.
+
 \section{Your Own Settings}
 Create a file \file{_vimrc} in the main directory of \file{C:} or a later drive, for example:
 \begin{screen}
@@ -46,7 +54,8 @@ set tabstop=4 shiftwidth=4 expandtab
 \end{screen}
 
 \begin{note}
-In the file \file{_viminfo}, \code{vim} remembers the last commands and where you were in a file. \code{vim} also stores special
-characters such as umlauts in code page~437. Files with the line ends of Unix keep them.
+In the file \file{_viminfo}, \code{vim} remembers the last commands and where you were in a file. \code{vim} stores new
+texts in code page~437, so that other programs of Retro-DOS show them correctly. With the line \code{set fileencoding=utf-8} in
+\file{_vimrc} it uses UTF-8. Files with the line ends of Unix keep them.
 \end{note}
 \reference{vim}

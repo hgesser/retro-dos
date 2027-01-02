@@ -75,7 +75,7 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
 - The editor. `tools/vim` builds it, `tools/vi` is a second name for it. It has scripts and
   colors (`FEAT_NORMAL`), but no mouse.
 - `doc.py`, called by `import.sh`, takes over the help: without what is about other systems,
-  in CP437, and with a new list of subjects. Our own page is `disk/doc/retrodos.txt`, also
+  and with a new list of subjects. Our own page is `disk/doc/retrodos.txt`, also
   import again after changing it. The help is under the Open Publication License, which
   wants our changes to be mentioned there.
 - The list `languages` in `import.sh` says for which types of files there are colors. To add
@@ -87,8 +87,12 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
   `auto/config.h` is what `configure` would write, and selects the parts of Vim.
   `os_retrodos.c` has the files, the keyboard and the screen, `termcap.c` the sequences of
   the screen and the keys. What Vim misses in the C library belongs into `libc`.
+- Inside of Vim all text is UTF-8. `os_retrodos.c` converts at the border: the screen, the
+  keyboard, names of files, commands and variables have CP437. `os_retrodos.h` has macros for
+  the functions of the C library that take names. Vim converts the texts in files itself, with
+  the `iconv()` of NetSurf. What it tries first is in `disk/vimrc`.
 - `patches` are the few changes without which it does not work, one file for each purpose:
-  the name of our header, the letters of CP437, a slash, and safe swap files. They are under the Vim license.
+  the name of our header, texts in CP437, a slash, and safe swap files. They are under the Vim license.
 - For a new version: download the archive, change `VERSION` and `SHA256` in `import.sh` and run
 
       bash libs/vim/import.sh vim-v9.2.1653.tar.gz

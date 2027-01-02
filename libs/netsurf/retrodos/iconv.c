@@ -90,7 +90,9 @@ static int put(int set, uint32_t u, uint8_t *s)
     switch (set) {
         case ASCII:  return 0;
         case LATIN1: return u < 0x100;
-        case DOS:    return (s[0] = cp437_from_unicode(u)) != 0;
+        case DOS:
+            if (u == 0x1E9E) u = 0xDF;      // the new capital sharp s, as it was before
+            return (s[0] = cp437_from_unicode(u)) != 0;
         case WINDOWS:
             for (int i = 0; i < 32; i++)
                 if (windows[i] == u) {

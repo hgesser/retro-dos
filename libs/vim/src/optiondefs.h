@@ -303,17 +303,11 @@ struct vimoption
 #define VI_DEFAULT  0	    // def_val[VI_DEFAULT] is Vi default value
 #define VIM_DEFAULT 1	    // def_val[VIM_DEFAULT] is Vim default value
 
-#ifdef __RETRODOS__
-# define ISK_LATIN1  (char_u *)RETRODOS_LETTERS
-#else
-# define ISK_LATIN1  (char_u *)"@,48-57,_,192-255"
-#endif
+#define ISK_LATIN1  (char_u *)"@,48-57,_,192-255"
 
 // 'isprint' for latin1 is also used for MS-Windows cp1252, where 0x80 is used
 // for the currency sign.
-#if defined(__RETRODOS__)
-# define ISP_LATIN1 (char_u *)RETRODOS_PRINTABLE
-#elif defined(MSWIN)
+#if defined(MSWIN)
 # define ISP_LATIN1 (char_u *)"@,~-255"
 #else
 # define ISP_LATIN1 (char_u *)"@,161-255"
@@ -1536,7 +1530,7 @@ static struct vimoption options[] =
 #if defined(MSWIN)
 			    (char_u *)"@,48-57,_,128-167,224-235",
 #else
-			    ISK_LATIN1,
+			    (char_u *)"@,48-57,_,192-255",
 #endif
 				(char_u *)0L} SCTX_INIT},
     {"iskeyword",   "isk",  P_STRING|P_ALLOCED|P_VIM|P_COMMA|P_NODUP,

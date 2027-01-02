@@ -12,11 +12,14 @@ $(VIM)/%.o: CC += -I$(VIM)/retrodos
 $(VIM)/%.o: CFLAGS += -std=gnu11 -DHAVE_CONFIG_H -ffunction-sections -fdata-sections \
     -I$(VIM)/src -I$(VIM)/src/proto -I$(VIM)/retrodos/auto
 
+# main() in os_retrodos.c calls the one of Vim
+$(VIM)/src/main.o: CFLAGS += -Dmain=vim_main
+
 # These files are not ours to correct
 $(VIM)/src/%.o: CFLAGS += -w
 
 tools/vim/vim.elf: LINK_FLAGS = --gc-sections
-tools/vim/vim.elf: $(VIM_OBJS)
+tools/vim/vim.elf: $(VIM_OBJS) libs/netsurf/retrodos/iconv.o
 
 # Both directories together become \dos\vim
 VIM_DIRS = $(VIM)/runtime $(VIM)/disk

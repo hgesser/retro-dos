@@ -186,6 +186,35 @@ Die Art der Datei erkennt es am Namen.
 
 > Nicht mehr nach der Sprache einrücken.
 
+# ZEICHENSÄTZE
+
+**vim**
+erkennt, ob ein Text in UTF-8 geschrieben ist, wie auf dem Mac und unter Linux, oder im Zeichensatz 437 von DOS, und
+speichert ihn wieder genauso.
+Neue Texte und solche ohne Umlaute und andere Sonderzeichen bekommen den Zeichensatz 437.
+
+**:set fenc?**
+
+> Zeigen, welcher es ist: utf-8 oder cp437.
+
+**:set fenc=utf-8**, **:set fenc=cp437**
+
+> Beim nächsten Speichern umwandeln.
+> Meldet
+> **vim**
+> dabei E513, enthält der Text ein Zeichen, das es in 437 nicht gibt.
+> Die Datei bleibt dann, wie sie war.
+
+**:e ++enc=cp1252**
+
+> Den Text neu lesen, hier mit dem Zeichensatz von Windows.
+
+**set fileencoding=utf-8**
+
+> In
+> *\_vimrc*:
+> neue Texte in UTF-8 speichern.
+
 # DATEIEN
 
 *a:&#92;dos&#92;vim*
@@ -232,7 +261,8 @@ Die Art der Datei erkennt es am Namen.
 Farben für andere Sprachen fehlen.
 Die Hilfe von Vim beschreibt auch einiges, was es hier nicht gibt, siehe
 **:help retrodos**.
-Texte werden im Zeichensatz 437 von DOS gespeichert, nicht in UTF-8.
+Der Bildschirm zeigt nur Zeichen von DOS.
+Für andere, zum Beispiel das Eurozeichen, steht dort ein ähnliches oder ein Fragezeichen, im Text bleiben sie erhalten.
 Eine Maus gibt es nicht.
 
 # SIEHE AUCH
@@ -240,4 +270,4 @@ Eine Maus gibt es nicht.
 [edit](edit.md),
 [less](less.md)
 
-Retro-DOS - 1. Januar 2027
+Retro-DOS - 2. Januar 2027

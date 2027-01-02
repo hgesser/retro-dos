@@ -953,15 +953,15 @@ We have prepared a PO file with a translation into Russian:
 
     #: ../../runtime/ftplugin/aap.vim:32 ~
     msgid "Aap Recipe Files (*.aap)\t*.aap\n" ~
-    msgstr "????? ?????????? Aap (*.aap)\t*.aap\n" ~
+    msgstr "Файлы инструкций Aap (*.aap)\t*.aap\n" ~
 
     #: ../../runtime/ftplugin/aap.vim:34 ~
     msgid "All Files (*.*)\t*\n" ~
-    msgstr "??? ????? (*.*)\t*\n" ~
+    msgstr "Все файлы (*.*)\t*\n" ~
 
     #: ../../runtime/ftplugin/aap.vim:36 ~
     msgid "All Files (*)\t*\n" ~
-    msgstr "??? ????? (*)\t*\n" ~
+    msgstr "Все файлы (*)\t*\n" ~
 
 And the PO file in German:
     # Test plugins translate~
@@ -1091,11 +1091,11 @@ When we have the translation ready in the "ja.po" file:
     #: ../../runtime/autoload/netrw.vim:51 ~
     msgid "***sorry*** this version of netrw requires vim v7.4 with patch#" ~
     msgstr "" ~
-    "***????????***????????netrw?????????vim v7.4?????#" ~
+    "***申し訳ありません***このバージョンのnetrwには、パッチ付きのvim v7.4が必要です#" ~
 
     #: ../../runtime/autoload/netrwSettings.vim:28 ~
     msgid "***warning*** this version of netrwSettings needs vim 7.0" ~
-    msgstr "***??***????????netrwSettings??vim7.0?????" ~
+    msgstr "***警告***このバージョンのnetrwSettingsにはvim7.0が必要です" ~
 
 Convert ja.po to a MO file:
 >

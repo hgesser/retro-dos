@@ -28,6 +28,7 @@
 #define HAVE_DIRENT_H 1
 #define HAVE_ERRNO_H 1
 #define HAVE_FCNTL_H 1
+#define HAVE_ICONV_H 1
 #define HAVE_INTTYPES_H 1
 #define HAVE_LOCALE_H 1
 #define HAVE_MATH_H 1
@@ -44,6 +45,7 @@
 
 #define HAVE_GETCWD 1
 #define HAVE_GETTIMEOFDAY 1
+#define HAVE_ICONV 1               // the one of NetSurf
 #define HAVE_LOCALTIME_R 1
 #define HAVE_MEMSET 1
 #define HAVE_NANOSLEEP 1
@@ -67,7 +69,7 @@
 // ---- Provided by os_retrodos.c ----
 
 #define HAVE_TGETENT 1              // what the screen understands
-#define HAVE_NL_LANGINFO_CODESET 1  // the character set is CP437
+#define HAVE_NL_LANGINFO_CODESET 1  // the character set inside of Vim is UTF-8
 #define HAVE_TOTAL_MEM 1
 
 #include "os_retrodos.h"

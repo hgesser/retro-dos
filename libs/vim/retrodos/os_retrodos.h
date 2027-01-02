@@ -74,7 +74,7 @@ typedef void (*sighandler_T)(int);
 #define mch_rename(from, to) rename(from, to)
 #define mch_chdir(x)         vim_retro_chdir(x)
 #define _commit(handle)      fsync(handle)
-#define mch_setenv(n, v, x)  setenv(n, v, x)
+#define mch_setenv(n, v, x)  setenv(n, vim_retro_name(v), x)
 #define mch_memmove(to, from, n) memmove((char *)(to), (char *)(from), n)
 
 #define dup(handle)  vim_retro_dup(handle)
@@ -85,23 +85,24 @@ int vim_retro_chdir(const char *path);
 
 // ---- Characters ----
 
-// CP437. ctype.h only knows ASCII, Vim also wants to know about umlauts
-int vim_retro_isalnum(int c);
-int vim_retro_isalpha(int c);
-int vim_retro_islower(int c);
-int vim_retro_isupper(int c);
-int vim_retro_tolower(int c);
-int vim_retro_toupper(int c);
-#define isalpha(c) vim_retro_isalpha(c)
-#define islower(c) vim_retro_islower(c)
-#define isupper(c) vim_retro_isupper(c)
-#define tolower(c) vim_retro_tolower(c)
-#define toupper(c) vim_retro_toupper(c)
-#define isalnum(c) vim_retro_isalnum(c)
+// Inside of Vim all text is UTF-8, so nothing in a file gets lost. The screen, the keyboard
+// and the system have CP437. Names of files change on their way to the C library
+char   *vim_retro_name(const void *name);
+struct dirent *vim_retro_readdir(DIR *dir);
+char   *vim_retro_getcwd(char *buf, size_t size);
+unsigned char *vim_retro_from_dos(unsigned char *text, int *length);
+int     vim_retro_is_ascii(long from, long to);
 
-// Letters of CP437, for 'iskeyword' and others. 224 to 235 are greek
-#define RETRODOS_LETTERS "@,48-57,_,128-154,160-165,224-235"
-#define RETRODOS_PRINTABLE "@,128-255"
+#define open(name, ...)     open(vim_retro_name(name), __VA_ARGS__)
+#define fopen(name, mode)   fopen(vim_retro_name(name), mode)
+#define stat(name, buf)     stat(vim_retro_name(name), buf)
+#define access(name, mode)  access(vim_retro_name(name), mode)
+#define mkdir(name, mode)   mkdir(vim_retro_name(name), mode)
+#define rmdir(name)         rmdir(vim_retro_name(name))
+#define rename(from, to)    rename(vim_retro_name(from), vim_retro_name(to))
+#define opendir(name)       opendir(vim_retro_name(name))
+#define readdir(dir)        vim_retro_readdir(dir)
+#define getcwd(buf, size)   vim_retro_getcwd(buf, size)
 
 #define CODESET 0
 char *nl_langinfo(int item);

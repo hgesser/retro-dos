@@ -21,10 +21,16 @@ OFF = None                          # switch the computer off and on again
 def dos(*lines):
     return ''.join(l + '\r\n' for l in lines)
 
+# In the files of a test there is CP437, except for this
+def utf8(*lines, end='\n', bom=''):
+    return (bom + ''.join(l + end for l in lines)).encode()
+
+def in_file(text):
+    return text if isinstance(text, bytes) else text.encode('cp437')
+
 LONG = dos(*('line %d' % i for i in range(1, 20001)))
 
-# name: files before, what is typed, files after. In the files there is CP437. A wait is a
-# number. Everything starts at the prompt C:\>
+# name: files before, what is typed, files after. A wait is a number. Everything starts at the prompt C:\>
 TESTS = {
     'insert': ({'a.txt': dos('one', 'two')},
         ['vim a.txt\r', 'ohello' + ESC, 'GAäöüß' + ESC, ':wq\r'],
@@ -123,6 +129,43 @@ TESTS = {
          ':helpgrep Uganda\r', 2, ':let v:errmsg = ""\r', ':e a:/dos/vim/vimrc\r', 1,
          ":call writefile([len(getqflist()) > 5, &ft, v:errmsg], 'out.txt', 'a')\r", ':qa\r'],
         {'out.txt': '\t\t\t\t\t\t\t*dd*\n'.join(['change.txt\n', 'retrodos.txt\nversion9.txt\n1\nvim\n\n'])}),
+    # UTF-8 stays UTF-8, also what the screen cannot show
+    'utf8': ({'a.txt': utf8('Grüße „schön“ – 5 € 😀', 'ñandú e\u0301', 'ŁÄRM')},
+        ['vim a.txt\r', 'A ä' + ESC, 'j0ix' + ESC, 'jguu', '/5 \r', 'llrö', ':wq\r'],
+        {'a.txt': utf8('Grüße „schön“ – 5 ö 😀 ä', 'xñandú e\u0301', 'łärm')}),
+    'bom': ({'a.txt': utf8('ä', end='\r\n', bom='\ufeff')},
+        ['vim a.txt\r', 'Aö' + ESC, ':wq\r'],
+        {'a.txt': utf8('äö', end='\r\n', bom='\ufeff')}),
+    'convert': ({'a.txt': dos('größer', '░▒▓│ ≈½'), 'b.txt': utf8('größer', '≈½')},
+        ['vim a.txt\r', 'x:set fenc=utf-8\r', ':w\r', ':e b.txt\r', 'x:set fenc=cp437 ff=dos\r',
+         ':wq\r'],
+        {'a.txt': utf8('rößer', '░▒▓│ ≈½', end='\r\n'), 'b.txt': dos('rößer', '≈½')}),
+    'cp1252': ({'a.txt': '5 € für „ß“\r\n'.encode('cp1252')},
+        ['vim a.txt\r', ':e ++enc=cp1252\r', 'x:w\r', ':set fenc=utf-8\r', ':w b.txt\r', ':q!\r'],
+        {'a.txt': ' € für „ß“\r\n'.encode('cp1252'), 'b.txt': utf8(' € für „ß“', end='\r\n')}),
+    # A text of DOS cannot get the euro. Then the file must stay as it was
+    'euro': ({'a.txt': dos('größer'), 'b.txt': utf8('€')},
+        ['vim a.txt\r', ':r b.txt\r', ':w\r', 1, '\r', ':w! c.txt\r', 1, '\r', ':set fenc=utf-8\r',
+         ':w d.txt\r', ':q!\r'],
+        {'a.txt': dos('größer'), 'd.txt': utf8('größer', '€', end='\r\n')}),
+    'prefer': ({'_vimrc': 'set fileencoding=utf-8\n', 'a.txt': dos('one'), 'b.txt': dos('ä')},
+        ['vim a.txt\r', 'Aö' + ESC, ':w\r', ':e b.txt\r', 'Aö' + ESC, ':w\r', ':e c.txt\r',
+         'iü' + ESC, ':wq\r'],
+        {'a.txt': utf8('oneö', end='\r\n'), 'b.txt': dos('äö'), 'c.txt': utf8('ü', end='\r\n')}),
+    'names': ({'Größe.txt': dos('one'), 'Übung/ärgerlich.txt': dos('two')},
+        ['vim größe.txt\r', 'x:w\r', ':e Üb\t\\ä\t\r', 'x:w\r', ':w ö.txt\r', ':cd Übung\r',
+         ':w ü.txt\r', ":call writefile([getcwd(), expand('%:p'), join(glob('*', 0, 1))], 'c:/out.txt')\r",
+         ':e ärgerlich.txt\r', 'x:wq\r'],
+        {'Größe.txt': dos('ne'), 'Übung/ärgerlich.txt': dos('o'), 'ö.txt': dos('wo'), 'Übung/ü.txt': dos('wo'),
+         'out.txt': utf8('C:\\Übung', 'C:\\Übung\\ärgerlich.txt', 'ärgerlich.txt ü.txt')}),
+    # Scripts and what programs write, in both character sets
+    'scripts': ({'_vimrc': 'iab eins Größe\n', 'b.vim': utf8('iab zwei Łódź'), 'a.txt': utf8('ß')},
+        ['vim a.txt\r', ':so b.vim\r', 'oeins zwei ' + ESC, ':r !echo ä\r', 1,
+         ":call append('$', [trim(system('echo ö')), trim(systemlist('echo ü')[0])])\r", 1, ':wq\r'],
+        {'a.txt': utf8('ß', 'Größe Łódź ', 'ä', 'ö', 'ü')}),
+    'umlauts': ({'a.txt': dos('zä', 'bö')},
+        ['type a.txt | vim -\r', 1, ':%!sort\r', 1, 'x:w b.txt\r', ':q\r'],
+        {'b.txt': dos('ö', 'zä')}),
     'break': ({'a.txt': dos('one')},
         ['vim a.txt\r', 'itwo', '\x03',  ':wq\r'],
         {'a.txt': dos('twoone')}),
@@ -138,7 +181,7 @@ def run(name):
         shutil.copy(BLANK, image)
         for file, text in before.items():
             if '/' in file: tool('mmd', '::/' + os.path.dirname(file), check=True)
-            with open(work + '/file', 'wb') as f: f.write(text.encode('cp437'))
+            with open(work + '/file', 'wb') as f: f.write(in_file(text))
             tool('mcopy', '-o', work + '/file', '::/' + file, check=True)
         log_name = work + '/log'
         def switch_on():
@@ -204,7 +247,7 @@ def run(name):
         for file, text in after.items():
             got = tool('mtype', '::/' + file, capture_output=True)
             got = got.stdout if got.returncode == 0 else None
-            if got != (None if text is None else text.encode('cp437')):
+            if got != (None if text is None else in_file(text)):
                 problems.append('%s is %r' % (file, got[:300] if got else got))
         if problems:
             shutil.copy(log_name, '%s/%s.log' % (tempfile.gettempdir(), 'vim-' + name))

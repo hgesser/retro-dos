@@ -186,6 +186,35 @@ It knows the type of a file by its name.
 
 > No longer indent by language.
 
+# CHARACTER SETS
+
+**vim**
+finds out whether a text is in UTF-8, as on the Mac and on Linux, or in the character set 437 of DOS, and saves it in
+the same one.
+New texts, and those without umlauts and other special characters, get the character set 437.
+
+**:set fenc?**
+
+> Show which one it is: utf-8 or cp437.
+
+**:set fenc=utf-8**, **:set fenc=cp437**
+
+> Convert when saving the next time.
+> If
+> **vim**
+> then reports E513, the text has a character that does not exist in 437.
+> The file stays as it was.
+
+**:e ++enc=cp1252**
+
+> Read the text again, here with the character set of Windows.
+
+**set fileencoding=utf-8**
+
+> In
+> *\_vimrc*:
+> save new texts in UTF-8.
+
 # FILES
 
 *a:&#92;dos&#92;vim*
@@ -231,7 +260,8 @@ It knows the type of a file by its name.
 Colors for other languages are missing.
 The help of Vim also describes some things that do not exist here, see
 **:help retrodos**.
-Text is stored in the character set 437 of DOS, not in UTF-8.
+The screen only shows characters of DOS.
+For others, for example the euro sign, there is a similar one or a question mark, but the text keeps them.
 There is no mouse.
 
 # SEE ALSO
@@ -239,4 +269,4 @@ There is no mouse.
 [edit](edit.md),
 [less](less.md)
 
-Retro-DOS - January 1, 2027
+Retro-DOS - January 2, 2027

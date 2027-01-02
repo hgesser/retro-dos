@@ -91,9 +91,9 @@ rewrite old scripts, they keep working as before.  You may want to use a few
 		similar, though may differ not just syntactically, but also
 		semantically and behaviorally.
 >vim
-			call popup_notification('entre?e'[5:]
+			call popup_notification('entrée'[5:]
 			  \ ->str2list()->string(), #{time: 7000})
-			vim9cmd popup_notification('entre?e'[5 :]
+			vim9cmd popup_notification('entrée'[5 :]
 			    ->str2list()->string(), {time: 7000})
 <
 		Notes: 1. The reason for the different output is Vim9 script
@@ -117,10 +117,10 @@ rewrite old scripts, they keep working as before.  You may want to use a few
 >vim9
 			vim9script
 			# In legacy Vim script context the popup is [769, 101]
-			legacy call popup_notification('entre?e'[5:]
+			legacy call popup_notification('entrée'[5:]
 			  \ ->str2list()->string(), #{time: 7000})
 			# In Vim9 script context the popup is [101]
-			popup_notification('entre?e'[5 :]
+			popup_notification('entrée'[5 :]
 			  ->str2list()->string(), {time: 7000})
 <
 		Vim9 script's script-local variables may be used by prefixing
@@ -456,7 +456,7 @@ In Vim9 script, trying to do something similar gives E1182:
 >vim9
 	vim9script
 	var dic: dict<list<number>> = {'ln': [0, 1, 2, 3]}
-	def dic.len(): number  # E1182: Cannot define a dict function in Vim9.
+	def dic.len(): number  # E1182: Cannot define a dict function in Vim9…
 	  return len(self.ln)
 	enddef
 <
@@ -526,7 +526,7 @@ with legacy functions, and allows the type to change.  For example:
 	n1 = true
 	echo n1->typename()	# bool
 	var n2: any
-	n2->extend(['item'])	# E712: Argument of extend() must be a List o.
+	n2->extend(['item'])	# E712: Argument of extend() must be a List o…
 <
 Arguments are accessed by name, without "a:", just like any other language.
 There is no "a:" dictionary or "a:000" list.  This example shows not only "a:"
@@ -584,13 +584,13 @@ Errors may occur when variadic arguments are not declared or passed correctly:
 - Trying to use a default for a variable argument:
 >vim9
 	vim9script
-	def F1160(...l = []): void  # E1160: Cannot use a default for variabl.
+	def F1160(...l = []): void  # E1160: Cannot use a default for variabl…
 	enddef
 <							*E1180*
 - Failing to declare a variable argument as a list<type>:
 >vim9
 	vim9script
-	def F1180(...l: string): void  # E1180: Variable arguments type must.
+	def F1180(...l: string): void  # E1180: Variable arguments type must…
 	enddef
 <
 When a function argument is optional (that is, it has a default value),
@@ -750,10 +750,10 @@ script examples.
     reasons, above, must be "s:" and an uppercase letter (|E117|):
 >vim9
 	vim9script
-	execute ('function cos()')  # E1267: Function name must start with a .
+	execute ('function cos()')  # E1267: Function name must start with a …
 < >vim9
 	vim9script
-	execute ('function s:cos()')  # E1268: Cannot use s: in Vim9 script: .
+	execute ('function s:cos()')  # E1268: Cannot use s: in Vim9 script: …
 < >vim9
 	vim9script
 	function Cos()
@@ -1185,7 +1185,7 @@ give errors when trying to add to/extend variables initialized to them:
 	vim9script
 	var eb: blob			# An empty blob can be extended
 	eb->extend(0zF09F988A)
-	echo eb->blob2str()		# ['?']
+	echo eb->blob2str()		# ['😊']
 	var nb: blob = null_blob
 	nb->extend(0zF09F988A)		# E1581: Cannot extend a null_blob
 <
@@ -1193,7 +1193,7 @@ give errors when trying to add to/extend variables initialized to them:
 	vim9script
 	var eb: blob			# An empty blob can be added to
 	eb->add(0xF0)->add(0x9F)->add(0x98)->add(0x8A)
-	echo eb->blob2str()		# ['?']
+	echo eb->blob2str()		# ['😊']
 	var nb: blob = null_blob
 	nb->add(0xF0)			# E1131: Cannot add to null_blob
 <
@@ -1331,7 +1331,7 @@ The following are examples of errors given when trying to shadow:
 	vim9script
 	var ll: list<number> = [2, 3, 1]
 	var x: number
-	echo ll->sort((x, y) => x - y)	# E1168: Argument already declared in.
+	echo ll->sort((x, y) => x - y)	# E1168: Argument already declared in…
 <
 							*E1213*
 Attempting to redefine an imported script's name will give E1213 (see also
@@ -1450,9 +1450,9 @@ Aside from declaring more than one variable at a time using unpack notation,
 each variable can either have a declared type or infer it from its value:
 >vim9
 	vim9script
-	var one: tuple<...list<any>> = (1, 'I', 'one', 'tahi', '?', '?')
+	var one: tuple<...list<any>> = (1, 'I', 'one', 'tahi', '١', '๑')
 	var [d: number, _, _, m; _] = one
-	echo $'Digit {d} is "{m}" in Maori.'
+	echo $'Digit {d} is "{m}" in Māori.'
 <
 This approach should be used only where there is a list with values.
 Declaring one variable per line usually is easier to understand.
@@ -1483,7 +1483,7 @@ script is a type mismatch:
 	def F1163(): void
 	  var lin: number
 	  var col: bool
-	  [lin, col] = getpos('w0')[1 : 2]  # E1163: Variable 2: type mismatc.
+	  [lin, col] = getpos('w0')[1 : 2]  # E1163: Variable 2: type mismatc…
 	enddef
 	F1163()
 <							*E1080*
@@ -1633,7 +1633,7 @@ that `function()` is optional:
 	enddef
 	const ASCII: func(string): string = IsASCII
 	const F_ASCII: func(string): string = function(IsASCII)
-	popup_notification(['K'->ASCII(), '?'->F_ASCII()], {time: 7000})
+	popup_notification(['K'->ASCII(), '§'->F_ASCII()], {time: 7000})
 <
 In the script-local scope, as above, both direct assignment and using
 `function()` require a function to be defined already when used in a function
@@ -1657,7 +1657,7 @@ as forward references because they are evaluated at runtime.  For example:
 	def IsASCII(c: string): string
 	   return $"{c} is{char2nr(c) > 127 ? ' not' : ''} an ASCII character"
 	enddef
-	popup_notification(['K'->ASCII(), '?'->Func_ASCII()], {time: 7000})
+	popup_notification(['K'->ASCII(), '§'->Func_ASCII()], {time: 7000})
 <
 
 Lambda using => instead of -> ~
@@ -1799,7 +1799,7 @@ This script also shows the lambda's "val" parameter typed:
 Default values are not allowed in a lambda:
 >vim9
 	vim9script
-	var F_1172 = (n = 1) => n + 1	# E1172: Cannot use default values in.
+	var F_1172 = (n = 1) => n + 1	# E1172: Cannot use default values in…
 <
 						*vim9-lambda-arguments*
 In legacy Vim script, a lambda could be called with any number of extra
@@ -2271,7 +2271,7 @@ White space is required:
 - Before and after the "=" in variable declaration:
 >vim9
 	vim9script
-	var num=234	# E1004: White space required before and after '=' at.
+	var num=234	# E1004: White space required before and after '=' at…
 	# Similarly, these would also give E1004:
 	var num= 234
 	var num =234
@@ -2280,7 +2280,7 @@ White space is required:
   gives E1004:
 >vim9
 	vim9cmd echo 'Yes' .. '!'	# Yes!
-	vim9cmd echo 'F'..'ail'		# E1004: White space required before .
+	vim9cmd echo 'F'..'ail'		# E1004: White space required before …
 <
 - In a sublist (list slice) around the ":", except at the start and end:
 >vim9
@@ -2290,20 +2290,20 @@ White space is required:
 	echo mylist[1 : 2] # [8, 9]
 	echo mylist[: 1]   # [7, 8]
 	echo mylist[2 :]   # [9]
-	echo mylist[1:2]   # E1004: White space required before and after ":".
+	echo mylist[1:2]   # E1004: White space required before and after ":"…
 <
 							*E1069*
 - After a variable name and its ":" (preceding a type declaration):
 >vim9
 	vim9script
 	var okay_list: list<any> = ['Is', 'good']
-	var fail_list:list<any> = ['Is', 'a', 'fail']	# E1069: White space .
+	var fail_list:list<any> = ['Is', 'a', 'fail']	# E1069: White space …
 <
 - Before the '#' starting a comment.  If it isn't present, errors such as
   |E121| or |E488| are given:
 >vim9
 	vim9cmd echo 'No'# E121: Undefined variable: #
-	vim9cmd var f: number = 99# E488: Trailing characters: .
+	vim9cmd var f: number = 99# E488: Trailing characters: …
 <
 White space is not allowed:
 							*E1068*
@@ -2374,7 +2374,7 @@ White space is not allowed:
 	  enddef
 	endenum
 	echo Metal.Au.Get_name()   # Gold
-	echo Metal.Hg. Get_name()  # E1202: No white space allowed after '.':.
+	echo Metal.Hg. Get_name()  # E1202: No white space allowed after '.':…
 <
 							*E1205*
 - In a `:set` command between the option name and a following "&", "!",
@@ -2425,7 +2425,7 @@ script scopes:
 	  echo 'A curly-braces-function-name: okay in legacy Vim script scope'
 	endfunction
 	legacy call s:F{s:low_line}curly()
-	F{low_line}curly()	# E1144: Command "F" is not followed by white.
+	F{low_line}curly()	# E1144: Command "F" is not followed by white…
 <
 
 Command modifiers may not always be ignored and give an error ~
@@ -2511,7 +2511,7 @@ All three are illustrated in this example:
 	var dict: dict<bool>
 	dict["key\twith\ttabs"] = true		# double quoted key
 	dict->extend({[40.9 + 1.1]: true})	# evaluated expression key
-	dict['�non-ASCII! w/ spaces'] = true	# single quoted key
+	dict['¡non–ASCII! w/ spaces'] = true	# single quoted key
 	for k in dict->keys()
 	  echo [k, dict[k]]
 	endfor
@@ -2540,7 +2540,7 @@ If the key within [] is invalid, errors such as E1139 may be given, for
 example:
 >vim9
 	vim9script
-	var E1139 = {[0?9]: 2}	# E1139: Missing matching bracket after dict .
+	var E1139 = {[0😢9]: 2}	# E1139: Missing matching bracket after dict …
 <
 							*E1014*
 An invalid key gives E1014:
@@ -2855,7 +2855,7 @@ contexts.  Most operators require either a boolean, or 0/1, or a |Special|
 type.  The falsy (|??|) and logical NOT (|expr-!|) operators use truthiness
 rules.
 
-- Strict Boolean Expressions ~
+– Strict Boolean Expressions ~
 							*vim9-boolean*
 In Vim9 script, the conditionals |:if|, |ternary|, |:while|, `||`
 (|expr-barbar|), and `&&` (|expr-&&|), require strict boolean types.  This is
@@ -2894,7 +2894,7 @@ In Vim9 script, conditional expressions (excluding `??` and `!`) have stricter
 	vim9cmd echo "9" ? 1 : 0	# E1135: Using a String as a Bool: "9"
 	vim9cmd echo "x" ? 1 : 0	# E1135: Using a String as a Bool: "x"
 <
-- Falsiness Operator ~
+– Falsiness Operator ~
 							*vim9-falsy*
 For most types there is no error using `??` (the |falsy-operator|).
 Values are either falsy or truthy, with falsy evaluated as follows:
@@ -2948,7 +2948,7 @@ Python is falsy, the same as "if []" in Vim9 script.  JavaScript is similar
 too, though it differs in its unusual truthy evaluation of an empty
 object/array.
 
-- Type Conversions and Exceptions ~
+– Type Conversions and Exceptions ~
 							*vim9-!*
 When using the logical NOT operation, "!" (|expr-!|), for inverting, there is
 no error (except with a class - |E1405|, enum - |E1421|, or typealias -
@@ -3028,7 +3028,7 @@ because "t" has already been evaluated to `true`:
 	vim9script
 	var t: bool = true
 	echo t || null_class ? true : false  # true
-	echo null_class || t ? true : false  # E1405: Class "" cannot be used.
+	echo null_class || t ? true : false  # E1405: Class "" cannot be used…
 <
 
 Predefined values ~
@@ -3132,28 +3132,28 @@ indexes instead of byte indexes.  Combining/composing characters are included.
 Example:
 >vim9
 	vim9script
-	echo 'tr�s'[2]		# � (U+00E8)
-	legacy echo 'tr�s'[2] | # <c3> (Illegal byte 0xc3)
+	echo 'très'[2]		# è (U+00E8)
+	legacy echo 'très'[2] | # <c3> (Illegal byte 0xc3)
 <
 A negative index is counting from the end, "[-1]" is the last character.
 >vim9
 	vim9script
-	echo 'fen�tre'[-4 : -1]		 # �tre
-	legacy echo 'fen�tre'[-5 : -1] | # �tre (-5 because � is two bytes)
+	echo 'fenêtre'[-4 : -1]		 # être
+	legacy echo 'fenêtre'[-5 : -1] | # être (-5 because ê is two bytes)
 <
 Using the builtin function, |slice()|, can be a good choice because it uses
 character indexes in both legacy Vim script scopes and Vim9 script scopes:
 >vim9
 	vim9script
-	echo 'fen�tre'->slice(-4)	   # �tre
-	legacy echo 'fen�tre'->slice(-4) | # �tre
+	echo 'fenêtre'->slice(-4)	   # être
+	legacy echo 'fenêtre'->slice(-4) | # être
 <
 Use |strcharpart()| to count combining characters separately.  The following
 example uses "a" (U+0061) and a combining macron (U+0304):
 >vim9
 	vim9script
-	echo 'Nga? mihi'->strcharpart(2, 1)  # a (excluding combining macron)
-	echo 'Nga? mihi'[2]		    # a? (including combining macron)
+	echo 'Ngā mihi'->strcharpart(2, 1)  # a (excluding combining macron)
+	echo 'Ngā mihi'[2]		    # ā (including combining macron)
 <
 If the index is out of range, an empty string is the result.
 >vim9
@@ -3273,8 +3273,8 @@ To avoid confusion between a `:global` or `:substitute` command and an
 expression or assignment, a few separators cannot be used when these commands
 are abbreviated to a single character: '-', '.' and ':'.  Examples using `:g`:
 >vim9
-	vim9cmd g-pattern-cmd	# E1241: Separator not supported: -pattern-cm.
-	vim9cmd g:pattern:cmd	# E1069: White space required after ':': :cmd.
+	vim9cmd g-pattern-cmd	# E1241: Separator not supported: -pattern-cm…
+	vim9cmd g:pattern:cmd	# E1069: White space required after ':': :cmd…
 	vim9cmd g.pattern.cmd	# E121: Undefined variable: g
 <
 Also, there cannot be a space between the command and the separator, unlike in
@@ -3284,7 +3284,7 @@ legacy Vim script.  For example:
 <
 whereas in Vim9 script:
 >vim9
-	vim9cmd g /[-:.]pattern/p  # E1242: No whitespace allowed before sepa.
+	vim9cmd g /[-:.]pattern/p  # E1242: No whitespace allowed before sepa…
 <
 Functions defined with `:def` compile the whole function, so any syntax or
 type errors will be detected during compilation, regardless of execution path.
@@ -4283,7 +4283,7 @@ prompts for a circle's radius and returns its area using a partial:
 	const AREA: func(float): float = CircleArea->function([3.14])
 	const RADIUS: float = "Enter a radius value: "->input()->str2float()
 	echo $"\nThe area of a circle with a radius of {RADIUS} is " ..
-	  $"{AREA(RADIUS)} (� to two d.p.)"
+	  $"{AREA(RADIUS)} (π to two d.p.)"
 <
 							*E1005*
 No more than 19 argument types may be used in a Funcref (one less than what is
@@ -4341,13 +4341,13 @@ classes, objects, and interface:
 	class Circle implements Shape
 	  var radius: float
 	  def InfoArea(): tuple<string, float>
-	    return ('Circle (� x r�)', 3.141593 * this.radius->pow(2))
+	    return ('Circle (π × r²)', 3.141593 * this.radius->pow(2))
 	  enddef
 	endclass
 	class Square implements Shape
 	  var side: float
 	  def InfoArea(): tuple<string, float>
-	    return ('Square (s�)', this.side->pow(2))
+	    return ('Square (s²)', this.side->pow(2))
 	  enddef
 	endclass
 	const INPUT: float = "Enter a float value: "->input()->str2float()
@@ -4693,8 +4693,8 @@ in Vim9 script.
 <
 - Not using a |Boolean| when required:
 >vim
-	echo char2nr('�', 2)
-	vim9cmd echo char2nr('�', 2)  # E1212: Bool required for argument 2
+	echo char2nr('¡', 2)
+	vim9cmd echo char2nr('¡', 2)  # E1212: Bool required for argument 2
 <
 - Not using a |Number| when required (|E521|):
 >vim
@@ -4872,7 +4872,7 @@ And <any> may be used to accommodate mixed types:
 	vim9script
 	var FuncSN: func(string): number
 	FuncSN = (v: any): number => v->str2nr()
-	echo FuncSN('162')->nr2char()	# �
+	echo FuncSN('162')->nr2char()	# ¢
 	echo FuncSN(162)->nr2char()	# E1013 (a runtime error)
 < >vim9
 	vim9script
@@ -5408,7 +5408,7 @@ as in the following example, lists of dictionaries:
 	  return result
 	enddef
 	const ENGLISH: list<dict<string>> = [{1: 'one'}, {2: 'two'}]
-	const MANDARIN: list<dict<string>> = [{1: '?'}, {2: '?'}]
+	const MANDARIN: list<dict<string>> = [{1: '壹'}, {2: '贰'}]
 	const ARABIC_N: list<dict<number>> = [{1: 1}, {2: 2}]
 	echo Flatten<dict<string>>([ENGLISH, MANDARIN])
 	echo Flatten<dict<any>>([ENGLISH, ARABIC_N])

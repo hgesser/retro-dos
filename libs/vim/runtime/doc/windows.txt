@@ -970,7 +970,7 @@ settings.  The option is a comma-separated list of values:
 Example: >
 	:set previewpopup=height:10,width:60
 	:set previewpopup=border:single,borderhighlight:PmenuBorder
-	:set previewpopup=border:custom:Ä;³;Ä;³;Ú;¿;Ù;À
+	:set previewpopup=border:custom:â”€;â”‚;â”€;â”‚;â”Œ;â”;â”˜;â””
 	:set previewpopup=border:round,opacity:80
 
 A few peculiarities:

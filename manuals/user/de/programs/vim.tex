@@ -42,6 +42,15 @@ Farben aus, \cmd{:syntax on} wieder ein. Erkennt \code{vim} eine Datei nicht am 
 Stichwort unter dem Cursor, auf einer deutschen Tastatur ist das \key{Strg}+\key{AltGr}+\key{9}. \key{Strg}+\key{O} springt zurück, \cmd{:q}
 schließt die Hilfe. Was auf Retro-DOS anders ist, steht unter \cmd{:help retrodos}.
 
+\section{Umlaute und andere Zeichen}
+DOS und der Mac speichern Umlaute verschieden: DOS im Zeichensatz~437, der Mac und Linux in UTF-8. \code{vim} erkennt, was
+eine Datei verwendet, und speichert sie wieder genauso. Du kannst also Texte vom Mac bearbeiten und zurückkopieren.
+\cmd{:set fenc?} zeigt den Zeichensatz. Mit \cmd{:set fenc=utf-8} oder \cmd{:set fenc=cp437} und \cmd{:w} wandelst du
+die Datei um.
+
+Der Bildschirm kennt nur die Zeichen von DOS. Für typografische Anführungszeichen siehst du einfache, für das Eurozeichen
+oder einen Smiley ein Fragezeichen. In der Datei bleibt das richtige Zeichen.
+
 \section{Eigene Einstellungen}
 Lege im Hauptverzeichnis von \file{C:} oder einem späteren Laufwerk eine Datei \file{_vimrc} an, zum Beispiel:
 \begin{screen}
@@ -52,6 +61,7 @@ set tabstop=4 shiftwidth=4 expandtab
 \begin{note}
 In der Datei \file{_viminfo} merkt sich \code{vim} die letzten Befehle
 und die Stelle, an der du in einer Datei warst.
-Umlaute speichert auch \code{vim} im Zeichensatz~437. Dateien mit Zeilenenden von Unix behalten sie.
+Neue Texte speichert \code{vim} im Zeichensatz~437, damit andere Programme von Retro-DOS sie richtig anzeigen. Mit der Zeile
+\code{set fileencoding=utf-8} in \file{_vimrc} nimmt es UTF-8. Dateien mit Zeilenenden von Unix behalten sie.
 \end{note}
 \reference{vim}

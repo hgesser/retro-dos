@@ -6,60 +6,113 @@
 #include "vim.h"
 #include <keyboard.h>
 #include <screen.h>
+#include "../../../kernel/cp437.h"
 #include "keys.h"
 
 // ---- Characters ----
 
-// Small and large letters of CP437 outside of ASCII
-static const unsigned char pairs[][2] = {
-    { 0x81, 0x9A }, { 0x82, 0x90 }, { 0x84, 0x8E }, { 0x86, 0x8F }, { 0x87, 0x80 },
-    { 0x91, 0x92 }, { 0x94, 0x99 }, { 0xA4, 0xA5 },
-};
-#define PAIRS (sizeof pairs / sizeof *pairs)
-
-int vim_retro_toupper(int c)
-{
-    if (c >= 'a' && c <= 'z') return c - 'a' + 'A';
-    if (c >= 0x80)
-        for (unsigned i = 0; i < PAIRS; i++)
-            if (pairs[i][0] == c) return pairs[i][1];
-    return c;
-}
-
-int vim_retro_tolower(int c)
-{
-    if (c >= 'A' && c <= 'Z') return c - 'A' + 'a';
-    if (c >= 0x80)
-        for (unsigned i = 0; i < PAIRS; i++)
-            if (pairs[i][1] == c) return pairs[i][0];
-    return c;
-}
-
-int vim_retro_isalpha(int c)
-{
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= 0x80 && c <= 0x9A)
-        || (c >= 0xA0 && c <= 0xA5) || (c >= 0xE0 && c <= 0xEB);
-}
-
-int vim_retro_isupper(int c)
-{
-    return vim_retro_tolower(c) != c;
-}
-
-int vim_retro_islower(int c)
-{
-    return vim_retro_isalpha(c) && !vim_retro_isupper(c);
-}
-
-int vim_retro_isalnum(int c)
-{
-    return vim_retro_isalpha(c) || (c >= '0' && c <= '9');
-}
-
-// Vim asks this for the character set of the system
+// Vim asks this for the character set of the system. Inside of Vim it is UTF-8
 char *nl_langinfo(int)
 {
-    return "cp437";
+    return "utf-8";
+}
+
+// CP437 to UTF-8. to needs three times the length, returns the new one
+static size_t from_dos(const char *from, size_t n, char_u *to)
+{
+    size_t length = 0;
+    while (n-- > 0) length += utf_char2bytes(cp437_to_unicode(*from++), to + length);
+    return length;
+}
+
+// A text in allocated memory that can be in CP437: what programs write, and scripts. Text in
+// UTF-8 stays as it is
+char_u *vim_retro_from_dos(char_u *text, int *length)
+{
+    size_t n = length ? (size_t)*length : STRLEN(text);
+    if (utf_valid_string(text, text + n)) return text;
+    char_u *new = alloc(3 * n + 1);
+    if (!new) return text;
+    n = from_dos((char *)text, n, new);
+    new[n] = NUL;
+    if (length) *length = n;
+    vim_free(text);
+    return new;
+}
+
+// UTF-8 to CP437, never longer. What does not exist there becomes the character 1, which
+// no name of a file contains
+static void to_dos(const char_u *from, char *to)
+{
+    while (*from) {
+        int n = utf_ptr2len((char_u *)from), c = utf_ptr2char((char_u *)from);
+        if (*from < 0x80 || n == 1) *to++ = *from;
+        else {
+            c = cp437_from_unicode(c);
+            *to++ = c ? c : 1;
+        }
+        from += n;
+    }
+    *to = 0;
+}
+
+// For the C library and the system. Stays valid until the function was called 8 times more
+char *vim_retro_name(const void *name)
+{
+    static char *names[8];
+    static unsigned next;
+    const char_u *s = name;
+    while (s && *s && *s < 0x80) s++;
+    if (!s || !*s) return (char *)name;             // only ASCII
+    char **to = &names[next++ % 8];
+    free(*to);
+    *to = malloc(strlen(name) + 1);
+    if (!*to) return "\1";
+    to_dos(name, *to);
+    return *to;
+}
+
+// Names in brackets are the functions of the C library and not the macros of os_retrodos.h
+struct dirent *vim_retro_readdir(DIR *dir)
+{
+    static struct dirent entry;
+    struct dirent *e = (readdir)(dir);
+    if (!e) return NULL;
+    char_u name[3 * sizeof e->d_name];
+    name[from_dos(e->d_name, strlen(e->d_name), name)] = NUL;
+    vim_strncpy((char_u *)entry.d_name, name, sizeof entry.d_name - 1);
+    return &entry;
+}
+
+char *vim_retro_getcwd(char *buf, size_t size)
+{
+    char dir[PATH_SIZE + 3];
+    char_u name[3 * sizeof dir];
+    if (!(getcwd)(dir, sizeof dir)) return NULL;
+    size_t n = from_dos(dir, strlen(dir), name);
+    if (n >= size) return NULL;
+    memcpy(buf, name, n);
+    buf[n] = 0;
+    return buf;
+}
+
+int vim_retro_is_ascii(long from, long to)
+{
+    for (; from <= to; from++)
+        for (char_u *s = ml_get(from); *s; s++)
+            if (*s >= 0x80) return FALSE;
+    return TRUE;
+}
+
+// The names of the files come from COMMAND.COM. main() of Vim has another name here, see
+// build.mk
+int vim_main(int argc, char **argv);
+
+int main(int argc, char **argv)
+{
+    for (int i = 0; i < argc; i++)
+        argv[i] = (char *)vim_retro_from_dos((char_u *)strdup(argv[i]), NULL);
+    return vim_main(argc, argv);
 }
 
 // ---- Screen ----
@@ -68,19 +121,65 @@ static uint16_t before[SCREEN_HEIGHT][SCREEN_WIDTH];    // as it was when Vim st
 static int      cursor_before = -1;
 int newline_on_exit;
 
+// What the screen shows for a character of Unicode. The text keeps the real one
+static int on_screen(int c)
+{
+    static const struct {
+        unsigned short code;
+        unsigned char  similar;
+    } others[] = {
+        { 0x00AD, '-' },  { 0x03B2, 0xE1 }, { 0x03BC, 0xE6 }, { 0x2018, '\'' }, { 0x2019, '\'' },
+        { 0x201A, ',' },  { 0x201B, '\'' }, { 0x201C, '"' },  { 0x201D, '"' },  { 0x201E, '"' },
+        { 0x201F, '"' },  { 0x2022, 0xF9 }, { 0x2026, '.' },  { 0x202F, 0xFF }, { 0x2039, '<' },
+        { 0x203A, '>' },  { 0x2190, '<' },  { 0x2191, '^' },  { 0x2192, '>' },  { 0x2193, 'v' },
+        { 0x2212, '-' },  { 0x2713, 0xFB }, { 0x1E9E, 0xE1 },
+    };
+    static const char letters[] =                   // 00C0h to 017Fh without accents
+        "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYPsaaaaaaaceeeeiiiidnooooo/ouuuuypy"
+        "AaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiIiIiIiJjKkkLlLlLlL"
+        "lLlNnNnNnnNnOoOoOoOoRrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZzZzs";
+    int known = cp437_from_unicode(c);
+    if (known) return known;
+    if (c >= 0x2010 && c <= 0x2015) return '-';
+    if (c >= 0xC0 && c < 0x180) return letters[c - 0xC0];
+    for (unsigned i = 0; i < sizeof others / sizeof *others; i++)
+        if (others[i].code == c) return others[i].similar;
+    return '?';
+}
+
 // A line end moves the cursor only down, but Vim expects it at the left, too
 void mch_write(char_u *s, int len)
 {
+    static char_u rest[8];                          // beginning of a character
+    static int rest_len;
     char buf[1024];
     int n = 0;
-    while (len-- > 0) {
-        if (*s == '\n') buf[n++] = '\r';
-        buf[n++] = *s++;
-        if (n > (int)sizeof buf - 2 || len == 0) {
+    while (len > 0) {
+        if (n > (int)sizeof buf - 2) {
             write(1, buf, n);
             n = 0;
         }
+        if (*s < 0x80) {
+            if (*s == '\n') buf[n++] = '\r';
+            buf[n++] = *s++;
+            len--;
+            rest_len = 0;
+            continue;
+        }
+        rest[rest_len++] = *s++;
+        len--;
+        int size = utf_ptr2len_len(rest, rest_len);
+        if (size > rest_len) continue;
+        int c = utf_ptr2char(rest);
+        if (size == 1) buf[n++] = '?';              // not UTF-8
+        else if (!utf_iscomposing(c)) {             // no room for accents of their own
+            int shown = on_screen(c);
+            buf[n++] = shown;
+            if (utf_char2cells(c) == 2) buf[n++] = shown;
+        }
+        rest_len = 0;
     }
+    if (n > 0) write(1, buf, n);
 }
 
 int mch_check_win(int, char **)
@@ -198,8 +297,7 @@ static int translate(char_u *buf)
         if (c == 0) return 0;
     }
     if (c == Ctrl_C && ctrl_c_interrupts) got_int = TRUE;
-    buf[0] = c;
-    return 1;
+    return utf_char2bytes(c < 0x80 ? c : (int)cp437_to_unicode(c), buf);
 }
 
 // Wait for a key, at most so many milliseconds, -1 = for ever
@@ -219,9 +317,10 @@ int mch_char_avail(void)
 int mch_inchar(char_u *buf, int maxlen, long wtime, int)
 {
     if (is_pipe()) {
-        int n = read(0, buf, maxlen);
+        char keys[256];
+        int n = read(0, keys, maxlen / 3 < (int)sizeof keys ? maxlen / 3 : (int)sizeof keys);
         if (n <= 0) read_error_exit();              // the commands end without :q
-        return n;
+        return from_dos(keys, n, buf);
     }
     for (;;) {
         if (wtime >= 0) {
@@ -291,11 +390,12 @@ void mch_early_init(void)
     environ = list;
 }
 
+static int chdir_dos(const char *path);
 static char directory[PATH_SIZE + 3];      // DOS has only one for all programs
 
 void mch_init(void)
 {
-    if (!getcwd(directory, sizeof directory)) directory[0] = 0;
+    if (!(getcwd)(directory, sizeof directory)) directory[0] = 0;
     Columns = SCREEN_WIDTH;
     Rows    = SCREEN_HEIGHT;
     out_flush();
@@ -310,7 +410,7 @@ void mch_exit(int r)
     out_flush();
     if (full_screen && cursor_before >= 0 && !silent_mode) show_screen_before();
     ml_close_all(TRUE);                     // removes the swap files
-    if (*directory) vim_retro_chdir(directory);     // ":cd" is only for Vim
+    if (*directory) chdir_dos(directory);     // ":cd" is only for Vim
     exit(r);
 }
 
@@ -366,8 +466,16 @@ static char_u *home(void)
 
 char_u *mch_getenv(char_u *name)
 {
+    static char_u *values[8];                       // those with special characters
+    static unsigned next;
     char *value = getenv((char *)name);
-    if (value && *value)                       return (char_u *)value;
+    if (value && *value) {
+        if (utf_valid_string((char_u *)value, NULL)) return (char_u *)value;
+        char_u **to = &values[next++ % 8];
+        vim_free(*to);
+        *to = vim_retro_from_dos(vim_strsave((char_u *)value), NULL);
+        return *to;
+    }
     if (STRCMP(name, "HOME") == 0)             return home();
     if (STRCMP(name, "TERM") == 0)             return (char_u *)"retrodos";
     if (STRCMP(name, "COLORFGBG") == 0)        return (char_u *)"7;0";  // light on black
@@ -384,7 +492,7 @@ int mch_call_shell(char_u *cmd, int options)
     int mode = cur_tmode;
     out_flush();
     if (options & SHELL_COOKED) settmode(TMODE_COOK);
-    int result = system(cmd ? (char *)cmd : "");
+    int result = system(cmd ? vim_retro_name(cmd) : "");
     if (result && !(options & SHELL_SILENT) && !emsg_silent) {
         msg_putchar('\n');
         msg_outnum(result);
@@ -430,7 +538,7 @@ int mch_can_exe(char_u *name, char_u **path, int use_path)
     char found[MAXPATHL], try[MAXPATHL];
     int ok = is_program((char *)name, found);
     if (!ok && use_path && !strpbrk((char *)name, "\\/:")) {
-        const char *s = getenv("PATH");
+        const char *s = (char *)mch_getenv((char_u *)"PATH");
         while (!ok && s && *s) {
             size_t n = strcspn(s, ";");
             vim_snprintf(try, sizeof try, "%.*s\\%s", (int)n, s, (char *)name);
@@ -448,11 +556,16 @@ int mch_can_exe(char_u *name, char_u **path, int use_path)
 int vim_retro_remove(const char *name)
 {
     // Vim has asked whether a write-protected file may be changed
-    return remove(name);
+    return remove(vim_retro_name(name));
 }
 
 // chdir() of DOS stays on the current drive
 int vim_retro_chdir(const char *path)
+{
+    return chdir_dos(vim_retro_name(path));
+}
+
+static int chdir_dos(const char *path)
 {
     char full[PATH_SIZE + 3];
     if (bdos_call2(0x60, (uint64_t)path, (uint64_t)full) != 0) return -1;
@@ -463,7 +576,7 @@ int vim_retro_chdir(const char *path)
 
 int mch_dirname(char_u *buf, int len)
 {
-    return getcwd((char *)buf, len) ? OK : FAIL;
+    return vim_retro_getcwd((char *)buf, len) ? OK : FAIL;
 }
 
 int mch_isFullName(char_u *name)
@@ -476,11 +589,13 @@ int mch_FullName(char_u *name, char_u *buf, int len, int force)
     char full[PATH_SIZE + 3];
     if (force || !mch_isFullName(name)) {
         if (*name == NUL) return mch_dirname(buf, len);
-        if (bdos_call2(0x60, (uint64_t)name, (uint64_t)full) != 0) {
+        if (bdos_call2(0x60, (uint64_t)vim_retro_name(name), (uint64_t)full) != 0) {
             vim_strncpy(buf, name, len - 1);
             return FAIL;
         }
-        vim_strncpy(buf, (char_u *)full, len - 1);
+        char_u long_name[3 * sizeof full];
+        long_name[from_dos(full, strlen(full), long_name)] = NUL;
+        vim_strncpy(buf, long_name, len - 1);
     } else {
         vim_strncpy(buf, name, len - 1);
     }
@@ -502,9 +617,10 @@ void fname_case(char_u *name, int)
     struct ffblk f;
     char_u *tail = gettail(name);
     if (*tail == NUL || vim_strpbrk(tail, (char_u *)"*?") != NULL) return;
-    if (findfirst((char *)name, &f, FA_DIREC | FA_HIDDEN) == 0
-            && strlen(f.ff_name) == STRLEN(tail) && STRICMP(f.ff_name, tail) == 0)
-        STRCPY(tail, f.ff_name);
+    if (findfirst(vim_retro_name(name), &f, FA_DIREC | FA_HIDDEN) != 0) return;
+    char_u found[3 * sizeof f.ff_name];
+    found[from_dos(f.ff_name, strlen(f.ff_name), found)] = NUL;
+    if (STRLEN(found) == STRLEN(tail) && MB_STRICMP(found, tail) == 0) STRCPY(tail, found);
 }
 
 // Permissions of Unix made from the attributes
@@ -512,17 +628,17 @@ long mch_getperm(char_u *name)
 {
     struct stat s;
     if (stat((char *)name, &s) != 0) return -1;
-    int64_t attr = S_ISCHR(s.st_mode) ? 0 : bdos_call(0x43, (uint64_t)name);
+    int64_t attr = S_ISCHR(s.st_mode) ? 0 : bdos_call(0x43, (uint64_t)vim_retro_name(name));
     return s.st_mode | (attr >= 0 && attr & FA_RDONLY ? 0444 : 0666);
 }
 
 static int change_attr(char_u *name, int set, int clear)
 {
-    int64_t attr = bdos_call(0x43, (uint64_t)name);
+    int64_t attr = bdos_call(0x43, (uint64_t)vim_retro_name(name));
     if (attr < 0) return FAIL;
     attr &= FA_RDONLY | FA_HIDDEN | FA_SYSTEM | FA_ARCH;
     int wanted = (attr | set) & ~clear;
-    return wanted == attr || setattr((char *)name, wanted) == 0 ? OK : FAIL;
+    return wanted == attr || setattr(vim_retro_name(name), wanted) == 0 ? OK : FAIL;
 }
 
 int mch_setperm(char_u *name, long perm)

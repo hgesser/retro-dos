@@ -1,6 +1,6 @@
 .\" Retro-DOS
 .\" SPDX-License-Identifier: GPL-2.0-or-later
-.Dd January 1, 2027
+.Dd January 2, 2027
 .Dt VIM 1
 .Os Retro-DOS
 .Sh NAME
@@ -125,6 +125,27 @@ Choose the type yourself: c, cpp, basic, freebasic, dosbatch, make or conf.
 .It Ic :filetype indent off
 No longer indent by language.
 .El
+.Sh CHARACTER SETS
+.Nm
+finds out whether a text is in UTF-8, as on the Mac and on Linux, or in the character set 437 of DOS, and saves it in
+the same one.
+New texts, and those without umlauts and other special characters, get the character set 437.
+.Bl -tag -width "Ds"
+.It Ic :set fenc?\&
+Show which one it is: utf-8 or cp437.
+.It Ic :set fenc=utf-8 , :set fenc=cp437
+Convert when saving the next time.
+If
+.Nm
+then reports E513, the text has a character that does not exist in 437.
+The file stays as it was.
+.It Ic :e ++enc=cp1252
+Read the text again, here with the character set of Windows.
+.It Ic set fileencoding=utf-8
+In
+.Pa _vimrc :
+save new texts in UTF-8.
+.El
 .Sh FILES
 .Bl -tag -width "Ds"
 .It Pa a:\edos\evim
@@ -158,7 +179,8 @@ gets the text back.
 Colors for other languages are missing.
 The help of Vim also describes some things that do not exist here, see
 .Ic :help retrodos .
-Text is stored in the character set 437 of DOS, not in UTF-8.
+The screen only shows characters of DOS.
+For others, for example the euro sign, there is a similar one or a question mark, but the text keeps them.
 There is no mouse.
 .Sh SEE ALSO
 .Xr edit 1 ,

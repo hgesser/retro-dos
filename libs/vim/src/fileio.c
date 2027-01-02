@@ -2475,6 +2475,21 @@ failed:
     // encryption was used.
 #endif
 
+#ifdef __RETRODOS__
+    // Without special characters this can be a text of DOS as well as UTF-8. Then use what
+    // new files get, unless the user asked for UTF-8
+    if (set_options && STRCMP(fenc, "utf-8") == 0 && *p_fenc != NUL
+	    && !curbuf->b_p_bomb && !curbuf->b_help
+	    && (eap == NULL || eap->force_enc == 0)
+	    && vim_retro_is_ascii(from + 1, lnum))
+    {
+	if (fenc_alloced)
+	    vim_free(fenc);
+	fenc = p_fenc;
+	fenc_alloced = FALSE;
+    }
+#endif
+
     // If editing a new file: set 'fenc' for the current buffer.
     // Also for ":read ++edit file".
     if (set_options)

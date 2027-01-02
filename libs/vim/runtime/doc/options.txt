@@ -2424,7 +2424,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 
 	Example: >
 		:set completepopup=height:10,border:single,highlight:InfoPopup
-		:set completepopup=width:60,border:custom:�;�;�;�;�;�;�;�
+		:set completepopup=width:60,border:custom:─;│;─;│;┌;┐;┘;└
 		:set completepopup=border:round,opacity:80
 <
 	When "align" is set to "item", the popup is positioned near the
@@ -5653,7 +5653,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	security reasons.
 
 	Example (for Greek, in UTF-8):				*greek*  >
-	    :set langmap=?A,?B,?C,?D,?E,�F,�G,?H,?I,?J,?K,?L,?M,?N,?O,?P,QQ,?R,�S,?T,�U,�V,WW,?X,?Y,?Z,�a,?b,?c,�d,�e,�f,?g,?h,?i,?j,?k,?l,?m,?n,?o,�p,qq,?r,�s,�t,?u,?v,?w,?x,?y,?z
+	    :set langmap=ΑA,ΒB,ΨC,ΔD,ΕE,ΦF,ΓG,ΗH,ΙI,ΞJ,ΚK,ΛL,ΜM,ΝN,ΟO,ΠP,QQ,ΡR,ΣS,ΤT,ΘU,ΩV,WW,ΧX,ΥY,ΖZ,αa,βb,ψc,δd,εe,φf,γg,ηh,ιi,ξj,κk,λl,μm,νn,οo,πp,qq,ρr,σs,τt,θu,ωv,ςw,χx,υy,ζz
 <	Example (exchanges meaning of z and y for commands): >
 	    :set langmap=zy,yz,ZY,YZ
 <
@@ -7032,7 +7032,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	Examples: >
 		:set pumborder=single
 		:set pumborder=double,margin,shadow
-		:set pumborder=custom:�;�;�;�;�;�;�;�,shadow
+		:set pumborder=custom:─;│;─;│;┌;┐;┘;└,shadow
 <
 	Border styles using box-drawing characters ("single", "double",
 	"round") are only available when 'encoding' is "utf-8" and 'ambiwidth'
@@ -7109,7 +7109,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 		:set pumopt=border:single
 		:set pumopt=border:double,margin,shadow
 		:set pumopt=height:10,width:20,opacity:80
-		:set pumopt=border:custom:�;�;�;�;�;�;�;�,shadow
+		:set pumopt=border:custom:─;│;─;│;┌;┐;┘;└,shadow
 <
 	See also: |ins-completion-menu|.
 

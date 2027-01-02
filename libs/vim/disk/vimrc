@@ -9,4 +9,10 @@ let skip_defaults_vim = 1
 " There are no colors for Lua and Python inside of Vim scripts
 let g:vimsyn_embed = ''
 
+" Texts are in UTF-8 or in CP437, Vim finds out. New texts get CP437, the character set of DOS.
+" For UTF-8 write "set fileencoding=utf-8" into your _vimrc
+set fileencodings=ucs-bom,utf-8,cp437
+set fileencoding=cp437
+set makeencoding=cp437
+
 set incsearch

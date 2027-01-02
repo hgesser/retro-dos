@@ -2719,6 +2719,11 @@ getsourceline(
 	    line = s;
 	}
     }
+#ifdef __RETRODOS__
+    // Scripts can be in CP437 without saying so
+    else if (line != NULL && !sp->source_from_buf)
+	line = vim_retro_from_dos(line, NULL);
+#endif
 
 #ifdef FEAT_EVAL
     // Did we encounter a breakpoint?

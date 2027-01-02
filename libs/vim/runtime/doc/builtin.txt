@@ -1633,10 +1633,10 @@ blob2str({blob} [, {options}])				*blob2str()*
 
 		Examples: >
 		    blob2str(0z6162)		returns ['ab']
-		    blob2str(0zC2ABC2BB)	returns ['��']
+		    blob2str(0zC2ABC2BB)	returns ['«»']
 		    blob2str(0z610A62)		returns ['a', 'b']
 		    blob2str(0z610062)		returns ['a\nb']
-		    blob2str(0zABBB, {'encoding': 'latin1'}) returns ['��']
+		    blob2str(0zABBB, {'encoding': 'latin1'}) returns ['«»']
 <
 		Can also be used as a |method|: >
 			GetBlob()->blob2str()
@@ -1915,9 +1915,9 @@ byteidx({expr}, {nr} [, {utf16}])			*byteidx()*
 		See |charidx()| and |utf16idx()| for getting the character and
 		UTF-16 index respectively from the byte index.
 		Examples: >
-			echo byteidx('a??', 2)	returns 5
-			echo byteidx('a??', 2, 1)	returns 1
-			echo byteidx('a??', 3, 1)	returns 5
+			echo byteidx('a😊😊', 2)	returns 5
+			echo byteidx('a😊😊', 2, 1)	returns 1
+			echo byteidx('a😊😊', 3, 1)	returns 5
 <
 		Can also be used as a |method|: >
 			GetName()->byteidx(idx)
@@ -2002,8 +2002,8 @@ char2nr({string} [, {utf8}])				*char2nr()*
 <		When {utf8} is omitted or zero, the current 'encoding' is
 		used.
 		Example for "utf-8": >
-			char2nr("�")		returns 225
-			char2nr("�"[0])		returns 195
+			char2nr("á")		returns 225
+			char2nr("á"[0])		returns 195
 <		When {utf8} is TRUE, always treat as UTF-8 characters.
 		A combining character is a separate character.
 		|nr2char()| does the opposite.
@@ -2039,7 +2039,7 @@ charcol({expr} [, {winid}])				*charcol()*
 		position given with {expr} instead of the byte position.
 
 		Example:
-		With the cursor on '?' in line 5 with text "????": >
+		With the cursor on '세' in line 5 with text "여보세요": >
 			charcol('.')		returns 3
 			col('.')		returns 7
 
@@ -2077,10 +2077,10 @@ charidx({string}, {idx} [, {countcc} [, {utf16}]])	*charidx()*
 		UTF-16 index from the character index.
 		Refer to |string-offset-encoding| for more information.
 		Examples: >
-			echo charidx('a?b?c?', 3)		returns 1
-			echo charidx('a?b?c?', 6, 1)	returns 4
-			echo charidx('a?b?c?', 16)		returns -1
-			echo charidx('a??', 4, 0, 1)	returns 2
+			echo charidx('áb́ć', 3)		returns 1
+			echo charidx('áb́ć', 6, 1)	returns 4
+			echo charidx('áb́ć', 16)		returns -1
+			echo charidx('a😊😊', 4, 0, 1)	returns 2
 <
 		Can also be used as a |method|: >
 			GetName()->charidx(idx)
@@ -2759,7 +2759,7 @@ diff({fromlist}, {tolist} [, {options}])		*diff()*
 		Examples, with outputs:
 >vim
 		  " Only the first item is different
-		  echo diff(['Ow!', 'A�e!'], ['Ouch!', 'A�e!'])
+		  echo diff(['Ow!', 'Aïe!'], ['Ouch!', 'Aïe!'])
 >
 			@@ -1 +1 @@
 			-Ow!
@@ -2789,8 +2789,8 @@ diff({fromlist}, {tolist} [, {options}])		*diff()*
 < >vim9
 		  vim9script
 		  # Returning only the 'to' item from indices
-		  var old: list<string> = ['A�e!', 'Aua!', 'Ow!']
-		  var new: list<string> = ['A�e!', 'Aua!', 'Ouch!']
+		  var old: list<string> = ['Aïe!', 'Aua!', 'Ow!']
+		  var new: list<string> = ['Aïe!', 'Aua!', 'Ouch!']
 		  var to_only: list<dict<number>> = diff(old, new,
 		    {'output': 'indices'})
 		    ->map((_, d) => d
@@ -2871,11 +2871,11 @@ digraph_get({chars})					*digraph_get()* *E1214*
 
 		Examples: >
 		" Get a built-in digraph
-		:echo digraph_get('00')		" Returns '�'
+		:echo digraph_get('00')		" Returns '∞'
 
 		" Get a user-defined digraph
-		:call digraph_set('aa', '?')
-		:echo digraph_get('aa')		" Returns '?'
+		:call digraph_set('aa', 'あ')
+		:echo digraph_get('aa')		" Returns 'あ'
 <
 		Can also be used as a |method|: >
 			GetChars()->digraph_get()
@@ -2931,10 +2931,10 @@ digraph_set({chars}, {digraph})				*digraph_set()*
 		|digraph_setlist()|.
 
 		Example: >
-			call digraph_set('  ', '?')
+			call digraph_set('  ', 'あ')
 <
 		Can be used as a |method|: >
-			GetString()->digraph_set('?')
+			GetString()->digraph_set('あ')
 <
 		Return type: |vim9-boolean|
 
@@ -2949,10 +2949,10 @@ digraph_setlist({digraphlist})				*digraph_setlist()*
 		where each list contains two strings with {chars} and
 		{digraph} as in |digraph_set()|. *E1216*
 		Example: >
-		    call digraph_setlist([['aa', '?'], ['ii', '?']])
+		    call digraph_setlist([['aa', 'あ'], ['ii', 'い']])
 <
 		It is similar to the following: >
-		    for [chars, digraph] in [['aa', '?'], ['ii', '?']]
+		    for [chars, digraph] in [['aa', 'あ'], ['ii', 'い']]
 			  call digraph_set(chars, digraph)
 		    endfor
 <		Except that the function returns after the first error,
@@ -4591,7 +4591,7 @@ getcharpos({expr})					*getcharpos()*
 		of the last character.
 
 		Example:
-		With the cursor on '?' in line 5 with text "????": >
+		With the cursor on '세' in line 5 with text "여보세요": >
 			getcharpos('.')		returns [0, 5, 3, 0]
 			getpos('.')		returns [0, 5, 7, 0]
 <
@@ -4860,7 +4860,7 @@ getcursorcharpos([{winid}])				*getcursorcharpos()*
 		List is a character index instead of a byte index.
 
 		Example:
-		With the cursor on '?' in line 3 with text "????": >
+		With the cursor on '보' in line 3 with text "여보세요": >
 			getcursorcharpos()	returns [0, 3, 2, 0, 3]
 			getcurpos()		returns [0, 3, 4, 0, 3]
 <
@@ -7433,7 +7433,7 @@ list2str({list} [, {utf8}])				*list2str()*
 		used.
 		When {utf8} is TRUE, always return UTF-8 characters.
 		With UTF-8 composing characters work as expected: >
-			list2str([97, 769])	returns "a?"
+			list2str([97, 769])	returns "á"
 <
 		Returns an empty string on error.
 
@@ -10737,11 +10737,11 @@ setcharpos({expr}, {list})				*setcharpos()*
 		character index instead of the byte index in the line.
 
 		Example:
-		With the text "????" in line 8: >
+		With the text "여보세요" in line 8: >
 			call setcharpos('.', [0, 8, 4, 0])
-<		positions the cursor on the fourth character '?'. >
+<		positions the cursor on the fourth character '요'. >
 			call setpos('.', [0, 8, 4, 0])
-<		positions the cursor on the second character '?'.
+<		positions the cursor on the second character '보'.
 
 		Can also be used as a |method|: >
 			GetPosition()->setcharpos('.')
@@ -10815,11 +10815,11 @@ setcursorcharpos({list})
 		character index instead of the byte index in the line.
 
 		Example:
-		With the text "????" in line 4: >
+		With the text "여보세요" in line 4: >
 			call setcursorcharpos(4, 3)
-<		positions the cursor on the third character '?'. >
+<		positions the cursor on the third character '세'. >
 			call cursor(4, 3)
-<		positions the cursor on the first character '?'.
+<		positions the cursor on the first character '여'.
 
 		Can also be used as a |method|: >
 			GetCursorPos()->setcursorcharpos()
@@ -11454,15 +11454,15 @@ sort({list} [, {how} [, {dict}]])			*sort()* *E702*
 		or set the collation locale.  |v:collate| can also be used to
 		check the current locale.  Sorting using the locale typically
 		ignores case.  Example: >
-			" � is sorted similarly to o with English locale.
+			" ö is sorted similarly to o with English locale.
 			:language collate en_US.UTF8
-			:echo sort(['n', 'o', 'O', '�', 'p', 'z'], 'l')
-<			['n', 'o', 'O', '�', 'p', 'z'] ~
+			:echo sort(['n', 'o', 'O', 'ö', 'p', 'z'], 'l')
+<			['n', 'o', 'O', 'ö', 'p', 'z'] ~
 >
-			" � is sorted after z with Swedish locale.
+			" ö is sorted after z with Swedish locale.
 			:language collate sv_SE.UTF8
-			:echo sort(['n', 'o', 'O', '�', 'p', 'z'], 'l')
-<			['n', 'o', 'O', 'p', 'z', '�'] ~
+			:echo sort(['n', 'o', 'O', 'ö', 'p', 'z'], 'l')
+<			['n', 'o', 'O', 'p', 'z', 'ö'] ~
 		This does not work properly on Mac.
 
 		When {how} is given and it is 'n' then all items will be
@@ -11796,10 +11796,10 @@ str2blob({list} [, {options}])				*str2blob()*
 
 		Examples: >
 		    str2blob(["ab"])		returns 0z6162
-		    str2blob(["��"])		returns 0zC2ABC2BB
+		    str2blob(["«»"])		returns 0zC2ABC2BB
 		    str2blob(["a\nb"])		returns 0z610062
 		    str2blob(["a","b"])		returns 0z610A62
-		    str2blob(["��"], {'encoding': 'latin1'}) returns 0zABBB
+		    str2blob(["«»"], {'encoding': 'latin1'}) returns 0zABBB
 		    str2blob(readfile('myfile.txt'))
 <
 		Can also be used as a |method|: >
@@ -11845,7 +11845,7 @@ str2list({string} [, {utf8}])				*str2list()*
 		When {utf8} is TRUE, always treat the String as UTF-8
 		characters.  With UTF-8 composing characters are handled
 		properly: >
-			str2list("a?")		returns [97, 769]
+			str2list("á")		returns [97, 769]
 
 <		Can also be used as a |method|: >
 			GetString()->str2list()
@@ -12215,10 +12215,10 @@ strutf16len({string} [, {countcc}])			*strutf16len()*
 		Also see |strlen()| and |strcharlen()|.
 		Examples: >
 		    echo strutf16len('a')		returns 1
-		    echo strutf16len('?')		returns 1
-		    echo strutf16len('?')		returns 2
-		    echo strutf16len('a??')		returns 1
-		    echo strutf16len('a??', v:true)	returns 3
+		    echo strutf16len('©')		returns 1
+		    echo strutf16len('😊')		returns 2
+		    echo strutf16len('ą́')		returns 1
+		    echo strutf16len('ą́', v:true)	returns 3
 <
 		Can also be used as a |method|: >
 			GetText()->strutf16len()
@@ -13277,7 +13277,7 @@ uri_decode({string})					*uri_decode()*
 			:echo uri_decode('c%3A%5Cmy%5Cdir%5Cfoo%20bar')
 			c:\my\dir\foo bar
 			:echo uri_decode('%CE%B1%CE%B2%CE%B3')
-			�??
+			αβγ
 <
 		Can also be used as a |method|: >
 			mystr->uri_decode()
@@ -13303,7 +13303,7 @@ uri_encode({string})					*uri_encode()*
 		Example: >
 			:echo uri_encode('c:\my\dir\foo bar')
 			c%3A%5Cmy%5Cdir%5Cfoo%20bar
-			:echo uri_encode('key=value&name=�??')
+			:echo uri_encode('key=value&name=αβγ')
 			key%3Dvalue%26name%3D%CE%B1%CE%B2%CE%B3
 <
 		Can also be used as a |method|: >
@@ -13332,13 +13332,13 @@ utf16idx({string}, {idx} [, {countcc} [, {charidx}]])	*utf16idx()*
 		character index from the UTF-16 index.
 		Refer to |string-offset-encoding| for more information.
 		Examples: >
-			echo utf16idx('a??', 3)	returns 2
-			echo utf16idx('a??', 7)	returns 4
-			echo utf16idx('a??', 1, 0, 1)	returns 2
-			echo utf16idx('a??', 2, 0, 1)	returns 4
-			echo utf16idx('aa??c', 6)		returns 2
-			echo utf16idx('aa??c', 6, 1)	returns 4
-			echo utf16idx('a??', 9)	returns -1
+			echo utf16idx('a😊😊', 3)	returns 2
+			echo utf16idx('a😊😊', 7)	returns 4
+			echo utf16idx('a😊😊', 1, 0, 1)	returns 2
+			echo utf16idx('a😊😊', 2, 0, 1)	returns 4
+			echo utf16idx('aą́c', 6)		returns 2
+			echo utf16idx('aą́c', 6, 1)	returns 4
+			echo utf16idx('a😊😊', 9)	returns -1
 <
 		Can also be used as a |method|: >
 			GetName()->utf16idx(idx)
