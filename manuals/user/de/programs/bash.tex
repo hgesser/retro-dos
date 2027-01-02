@@ -30,6 +30,13 @@ unix/      unzip.com
 \end{screen}
 \code{Esc} löscht die Zeile. Eigene Tasten gehören in die Datei \file{.inputrc} auf C: oder D:.
 
+\section{Ausgaben vergleichen}
+Viele Programme wollen den Namen einer Datei. Mit \cmd{<(befehl)} bekommen sie stattdessen die Ausgabe eines Befehls. So siehst du, was sich
+zwischen zwei Verzeichnissen unterscheidet, ohne selbst Dateien anzulegen:
+\begin{screen}
+c:/$ ¦i‹diff <(ls briefe) <(ls d:/briefe)›
+\end{screen}
+
 \section{Ein Skript}
 Ein Skript ist eine Textdatei, deren erste Zeile \code{\#!/bin/bash} lautet. Dieses hier heißt \file{gruss.sh}:
 \begin{screen}

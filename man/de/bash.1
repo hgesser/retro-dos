@@ -128,10 +128,23 @@ läuft das erste Programm bis zu seinem Ende, dann startet das zweite.
 .Ql \&&
 am Ende eines Befehls schickt ihn nicht in den Hintergrund, sondern wartet auf ihn.
 .Pp
+.Ql <(befehl)
+führt den Befehl zuerst ganz aus.
+Seine Ausgabe kommt in eine vorübergehende Datei, und das andere Programm bekommt ihren Namen.
+Der Befehl in
+.Ql >(befehl)
+läuft, wenn das andere alles geschrieben hat.
+.Nm
+löscht diese Dateien selbst.
+Sie liegen in
+.Pa a:\e
+oder in dem Verzeichnis aus
+.Ev TMPDIR .
+.Pp
 Es gibt kein
-.Ic jobs , fg , bg
-und kein
-.Ql <(befehl) .
+.Ic jobs , fg
+und
+.Ic bg .
 .Pp
 Zeilen in Dateien enden wie unter DOS.
 .Nm

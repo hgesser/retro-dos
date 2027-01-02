@@ -1,7 +1,8 @@
 /* Retro-DOS
    SPDX-License-Identifier: GPL-3.0-or-later
    config.h: what configure writes elsewhere. Made once with it and then adapted. It selects
-   the parts of Bash: no jobs, process substitution or characters with more than one byte */
+   the parts of Bash: no jobs or characters with more than one byte. For process substitution
+   see procsub.c */
 #ifndef _CONFIG_H_
 #define _CONFIG_H_
 #define DEFAULT_PATH_VALUE "a:/dos;a:/dos/unix;a:/dos/devel"
@@ -23,6 +24,8 @@
 #define BANG_HISTORY 1
 #define PROGRAMMABLE_COMPLETION 1
 #define PUSHD_AND_POPD 1
+#define PROCESS_SUBSTITUTION 1
+#define HAVE_MKFIFO 1	/* nobody calls it, see procsub.c */
 #define BRACE_EXPANSION 1
 #define HELP_BUILTIN 1
 #define RESTRICTED_SHELL 1
@@ -88,7 +91,6 @@
 #define HAVE_DECL_STRTOULL 1
 #define HAVE_DECL_STRTOUMAX 1
 #define GETPGRP_VOID 1
-#define NAMED_PIPES_MISSING 1
 #define HAVE_STD_PUTENV 1
 #define HAVE_STD_UNSETENV 1
 #define UNUSABLE_RT_SIGNALS 1

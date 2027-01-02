@@ -154,10 +154,23 @@ läuft das erste Programm bis zu seinem Ende, dann startet das zweite.
 `&`
 am Ende eines Befehls schickt ihn nicht in den Hintergrund, sondern wartet auf ihn.
 
+`<(befehl)`
+führt den Befehl zuerst ganz aus.
+Seine Ausgabe kommt in eine vorübergehende Datei, und das andere Programm bekommt ihren Namen.
+Der Befehl in
+`>(befehl)`
+läuft, wenn das andere alles geschrieben hat.
+**bash**
+löscht diese Dateien selbst.
+Sie liegen in
+*a:&#92;*
+oder in dem Verzeichnis aus
+`TMPDIR`.
+
 Es gibt kein
-**jobs**, **fg**, **bg**
-und kein
-`<(befehl)`.
+**jobs**, **fg**
+und
+**bg**.
 
 Zeilen in Dateien enden wie unter DOS.
 **bash**

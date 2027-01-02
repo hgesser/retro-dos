@@ -29,6 +29,13 @@ unix/      unzip.com
 \end{screen}
 \code{Esc} deletes the line. Keys of your own belong into the file \file{.inputrc} on C: or D:.
 
+\section{Comparing Output}
+Many programs want the name of a file. With \cmd{<(command)} they get the output of a command instead. This shows how two directories
+differ, and you do not have to make any files yourself:
+\begin{screen}
+c:/$ ¦i‹diff <(ls letters) <(ls d:/letters)›
+\end{screen}
+
 \section{A Script}
 A script is a text file with \code{\#!/bin/bash} as its first line. This one is called \file{hello.sh}:
 \begin{screen}

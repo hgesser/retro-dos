@@ -1,0 +1,243 @@
+diff -ru a/execute_cmd.c b/execute_cmd.c
+--- a/execute_cmd.c	2027-01-02 12:07:51.000000000 +0100
++++ b/execute_cmd.c	2027-01-02 12:03:12.426046265 +0100
+@@ -446,6 +446,9 @@
+ {
+   struct fd_bitmap *bitmap;
+   int result;
++#if defined (__RETRODOS__)
++  unsigned procsubs = procsub_start ();
++#endif
+ 
+   current_fds_to_close = (struct fd_bitmap *)NULL;
+   bitmap = new_fd_bitmap (FD_BITMAP_DEFAULT_SIZE);
+@@ -458,7 +461,9 @@
+   dispose_fd_bitmap (bitmap);
+   discard_unwind_frame ("execute-command");
+ 
+-#if defined (PROCESS_SUBSTITUTION)
++#if defined (__RETRODOS__)
++  procsub_finish (procsubs, 1);
++#elif defined (PROCESS_SUBSTITUTION)
+   /* don't unlink fifos if we're in a shell function; wait until the function
+      returns. */
+   if (variable_context == 0 && retain_fifos == 0)
+@@ -620,9 +625,28 @@
+    EXECUTION_SUCCESS or EXECUTION_FAILURE are the only possible
+    return values.  Executing a command with nothing in it returns
+    EXECUTION_SUCCESS. */
++#if defined (__RETRODOS__)
++static int execute_command_internal_1 (COMMAND *, int, int, int, struct fd_bitmap *);
++
++/* What is in >(...) runs after its command */
+ int
+ execute_command_internal (COMMAND *command, int asynchronous, int pipe_in, int pipe_out, struct fd_bitmap *fds_to_close)
+ {
++  unsigned procsubs = procsub_start ();
++  int result;
++
++  result = execute_command_internal_1 (command, asynchronous, pipe_in, pipe_out, fds_to_close);
++  procsub_finish (procsubs, 0);
++  return (result);
++}
++
++static int
++execute_command_internal_1 (COMMAND *command, int asynchronous, int pipe_in, int pipe_out, struct fd_bitmap *fds_to_close)
++#else
++int
++execute_command_internal (COMMAND *command, int asynchronous, int pipe_in, int pipe_out, struct fd_bitmap *fds_to_close)
++#endif
++{
+   int exec_result, user_subshell, invert, ignore_return, was_error_trap, fork_flags;
+   REDIRECT *my_undo_list, *exec_undo_list;
+   char *tcmd;
+@@ -5169,7 +5193,7 @@
+   if (variable_context == 0 || this_shell_function == 0)
+     {
+       make_funcname_visible (0);
+-#if defined (PROCESS_SUBSTITUTION)
++#if defined (PROCESS_SUBSTITUTION) && !defined (__RETRODOS__)
+       unlink_fifo_list ();
+ #endif
+     }
+@@ -5879,7 +5903,7 @@
+ 
+       subshell_environment |= SUBSHELL_FORK;	/* XXX - was just = */
+ 
+-#if defined (PROCESS_SUBSTITUTION) && !defined (HAVE_DEV_FD)
++#if defined (PROCESS_SUBSTITUTION) && !defined (HAVE_DEV_FD) && !defined (__RETRODOS__)
+       clear_fifo_list ();	/* XXX - we haven't created any FIFOs */
+ #endif
+ 
+@@ -5887,7 +5911,7 @@
+          by the redirections here? */
+       if (redirects && (do_redirections (redirects, RX_ACTIVE) != 0))
+ 	{
+-#if defined (PROCESS_SUBSTITUTION)
++#if defined (PROCESS_SUBSTITUTION) && !defined (__RETRODOS__)
+ 	  /* Try to remove named pipes that may have been created as the
+ 	     result of redirections. */
+ 	  unlink_all_fifos ();
+@@ -5895,7 +5919,7 @@
+ 	  exit (EXECUTION_FAILURE);
+ 	}
+ 
+-#if defined (PROCESS_SUBSTITUTION) && !defined (HAVE_DEV_FD)
++#if defined (PROCESS_SUBSTITUTION) && !defined (HAVE_DEV_FD) && !defined (__RETRODOS__)
+       /* This should only contain FIFOs created as part of redirection
+ 	 expansion. */
+       unlink_all_fifos ();
+@@ -6133,6 +6157,11 @@
+   char sample[HASH_BANG_BUFSIZ];
+   size_t larray;
+ 
++#if defined (__RETRODOS__)
++  /* Somebody has to remove the files of <(...) and >(...) afterwards */
++  if (fifos_pending () > 0)
++    procsub_wait ();
++#endif
+   SETOSTYPE (0);		/* Some systems use for USG/POSIX semantics */
+   execve (command, args, env);
+   i = errno;			/* error from execve() */
+diff -ru a/nojobs.c b/nojobs.c
+--- a/nojobs.c	2027-01-02 12:07:51.000000000 +0100
++++ b/nojobs.c	2027-01-02 12:00:05.577493427 +0100
+@@ -594,6 +594,9 @@
+       unset_bash_input (0);
+ #if defined (__RETRODOS__)
+       already_making_children = pipe_count = 0;
++#  if defined (PROCESS_SUBSTITUTION)
++      clear_fifo_list ();
++#  endif
+ #endif
+ 
+       CLRINTERRUPT;	/* XXX - children have their own interrupt state */
+diff -ru a/shell.c b/shell.c
+--- a/shell.c	2027-01-02 12:07:51.000000000 +0100
++++ b/shell.c	2027-01-02 12:00:05.578715540 +0100
+@@ -1000,7 +1000,7 @@
+   if (signal_is_trapped (0))
+     s = run_exit_trap ();
+ 
+-#if defined (PROCESS_SUBSTITUTION)
++#if defined (PROCESS_SUBSTITUTION) && !defined (__RETRODOS__)	/* exit () does it */
+   unlink_all_fifos ();
+ #endif /* PROCESS_SUBSTITUTION */
+ 
+diff -ru a/subst.c b/subst.c
+--- a/subst.c	2027-01-02 12:07:51.000000000 +0100
++++ b/subst.c	2027-01-02 12:00:05.574725840 +0100
+@@ -5891,6 +5891,7 @@
+ /*								 */
+ /*****************************************************************/
+ 
++#if !defined (__RETRODOS__)	/* otherwise in procsub.c, with temporary files */
+ static void reap_some_procsubs (int);
+ 
+ #if !defined (HAVE_DEV_FD)
+@@ -6345,6 +6346,7 @@
+ }
+ 
+ #endif /* HAVE_DEV_FD */
++#endif /* !__RETRODOS__ */
+ 
+ /* Return a filename that will open a connection to the process defined by
+    executing STRING.  HAVE_DEV_FD, if defined, means open a pipe and return
+@@ -6358,10 +6360,36 @@
+    writing or use the write end of the pipe in the child, and dup that
+    file descriptor to fd 1 in the child.  The parent does the opposite. */
+ 
++#if defined (__RETRODOS__)
+ static char *
+ process_substitute (char *string, int open_for_read_in_child)
+ {
+   char *pathname;
++
++  if (!string || !*string || wordexp_only)
++    return ((char *)NULL);
++  pathname = procsub_file (open_for_read_in_child ? string : (char *)NULL);
++  if (pathname == 0)
++    {
++      sys_error ("%s", _("cannot make pipe for process substitution"));
++      return ((char *)NULL);
++    }
++  if (open_for_read_in_child)	/* it runs when the file is complete */
++    return (pathname);
++  return (process_substitute_run (string, 0, pathname, -1, -1));
++}
++
++/* Run STRING with the file PATHNAME as its input or output. OUT and ERR are its standard
++   output and errors if they are not -1 */
++char *
++process_substitute_run (char *string, int open_for_read_in_child, char *pathname, int out, int err)
++{
++#else
++static char *
++process_substitute (char *string, int open_for_read_in_child)
++{
++  char *pathname;
++#endif
+   int fd, result, rc, function_value;
+   pid_t old_pid, pid;
+ #if defined (HAVE_DEV_FD)
+@@ -6375,7 +6403,9 @@
+   if (!string || !*string || wordexp_only)
+     return ((char *)NULL);
+ 
+-#if !defined (HAVE_DEV_FD)
++#if defined (__RETRODOS__)
++  ;
++#elif !defined (HAVE_DEV_FD)
+   pathname = make_named_pipe ();
+ #else /* HAVE_DEV_FD */
+   if (pipe (fildes) < 0)
+@@ -6457,7 +6487,9 @@
+   if (pid < 0)
+     {
+       sys_error ("%s", _("cannot make child for process substitution"));
++#if !defined (__RETRODOS__)
+       free (pathname);
++#endif
+ #if defined (HAVE_DEV_FD)
+       close (parent_pipe_fd);
+       close (child_pipe_fd);
+@@ -6481,7 +6513,7 @@
+ 
+ #if defined (HAVE_DEV_FD)
+       dev_fd_list[parent_pipe_fd] = pid;
+-#else
++#elif !defined (__RETRODOS__)
+       fifo_list[nfifo-1].proc = pid;
+ #endif
+ 
+@@ -6526,6 +6558,12 @@
+ 
+ #if !defined (HAVE_DEV_FD)
+   /* Open the named pipe in the child. */
++#if defined (__RETRODOS__)
++  if (out >= 0)
++    dup2 (out, 1);
++  if (err >= 0)
++    dup2 (err, 2);
++#endif
+   fd = open (pathname, open_for_read_in_child ? O_RDONLY : O_WRONLY);
+   if (fd < 0)
+     {
+diff -ru a/subst.h b/subst.h
+--- a/subst.h	2027-01-02 12:07:51.000000000 +0100
++++ b/subst.h	2027-01-02 12:03:12.427259827 +0100
+@@ -307,6 +307,14 @@
+ extern int find_procsub_child (pid_t);
+ extern void set_procsub_status (int, pid_t, int);
+ 
++#if defined (__RETRODOS__)
++extern char *process_substitute_run (char *, int, char *, int, int);
++extern char *procsub_file (const char *);
++extern unsigned procsub_start (void);
++extern void procsub_finish (unsigned, int);
++extern void procsub_wait (void);
++#endif
++
+ extern void wait_procsubs (void);
+ extern void delete_procsubs (void);
+ #endif

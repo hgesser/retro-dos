@@ -70,9 +70,9 @@ int sh_syntaxtab[256] = {
 	CNAME,		/* 9 */
 	CWORD,		/* : */
 	CSHMETA|CSHBRK,		/* ; */
-	CSHMETA|CSHBRK,		/* < */
+	CSHMETA|CSHBRK|CEXP,		/* < */
 	CSUBSTOP,		/* = */
-	CSHMETA|CSHBRK,		/* > */
+	CSHMETA|CSHBRK|CEXP,		/* > */
 	CGLOB|CXGLOB|CSPECVAR|CSUBSTOP,		/* ? */
 	CXGLOB|CSPECVAR,		/* @ */
 	CNAME|CNAMESTART,		/* A */

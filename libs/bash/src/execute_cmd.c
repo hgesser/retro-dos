@@ -446,6 +446,9 @@ execute_command (COMMAND *command)
 {
   struct fd_bitmap *bitmap;
   int result;
+#if defined (__RETRODOS__)
+  unsigned procsubs = procsub_start ();
+#endif
 
   current_fds_to_close = (struct fd_bitmap *)NULL;
   bitmap = new_fd_bitmap (FD_BITMAP_DEFAULT_SIZE);
@@ -458,7 +461,9 @@ execute_command (COMMAND *command)
   dispose_fd_bitmap (bitmap);
   discard_unwind_frame ("execute-command");
 
-#if defined (PROCESS_SUBSTITUTION)
+#if defined (__RETRODOS__)
+  procsub_finish (procsubs, 1);
+#elif defined (PROCESS_SUBSTITUTION)
   /* don't unlink fifos if we're in a shell function; wait until the function
      returns. */
   if (variable_context == 0 && retain_fifos == 0)
@@ -620,8 +625,27 @@ async_redirect_stdin (void)
    EXECUTION_SUCCESS or EXECUTION_FAILURE are the only possible
    return values.  Executing a command with nothing in it returns
    EXECUTION_SUCCESS. */
+#if defined (__RETRODOS__)
+static int execute_command_internal_1 (COMMAND *, int, int, int, struct fd_bitmap *);
+
+/* What is in >(...) runs after its command */
 int
 execute_command_internal (COMMAND *command, int asynchronous, int pipe_in, int pipe_out, struct fd_bitmap *fds_to_close)
+{
+  unsigned procsubs = procsub_start ();
+  int result;
+
+  result = execute_command_internal_1 (command, asynchronous, pipe_in, pipe_out, fds_to_close);
+  procsub_finish (procsubs, 0);
+  return (result);
+}
+
+static int
+execute_command_internal_1 (COMMAND *command, int asynchronous, int pipe_in, int pipe_out, struct fd_bitmap *fds_to_close)
+#else
+int
+execute_command_internal (COMMAND *command, int asynchronous, int pipe_in, int pipe_out, struct fd_bitmap *fds_to_close)
+#endif
 {
   int exec_result, user_subshell, invert, ignore_return, was_error_trap, fork_flags;
   REDIRECT *my_undo_list, *exec_undo_list;
@@ -5169,7 +5193,7 @@ function_misc_cleanup (void)
   if (variable_context == 0 || this_shell_function == 0)
     {
       make_funcname_visible (0);
-#if defined (PROCESS_SUBSTITUTION)
+#if defined (PROCESS_SUBSTITUTION) && !defined (__RETRODOS__)
       unlink_fifo_list ();
 #endif
     }
@@ -5879,7 +5903,7 @@ execute_disk_command (WORD_LIST *words, REDIRECT *redirects, char *command_line,
 
       subshell_environment |= SUBSHELL_FORK;	/* XXX - was just = */
 
-#if defined (PROCESS_SUBSTITUTION) && !defined (HAVE_DEV_FD)
+#if defined (PROCESS_SUBSTITUTION) && !defined (HAVE_DEV_FD) && !defined (__RETRODOS__)
       clear_fifo_list ();	/* XXX - we haven't created any FIFOs */
 #endif
 
@@ -5887,7 +5911,7 @@ execute_disk_command (WORD_LIST *words, REDIRECT *redirects, char *command_line,
          by the redirections here? */
       if (redirects && (do_redirections (redirects, RX_ACTIVE) != 0))
 	{
-#if defined (PROCESS_SUBSTITUTION)
+#if defined (PROCESS_SUBSTITUTION) && !defined (__RETRODOS__)
 	  /* Try to remove named pipes that may have been created as the
 	     result of redirections. */
 	  unlink_all_fifos ();
@@ -5895,7 +5919,7 @@ execute_disk_command (WORD_LIST *words, REDIRECT *redirects, char *command_line,
 	  exit (EXECUTION_FAILURE);
 	}
 
-#if defined (PROCESS_SUBSTITUTION) && !defined (HAVE_DEV_FD)
+#if defined (PROCESS_SUBSTITUTION) && !defined (HAVE_DEV_FD) && !defined (__RETRODOS__)
       /* This should only contain FIFOs created as part of redirection
 	 expansion. */
       unlink_all_fifos ();
@@ -6133,6 +6157,11 @@ shell_execve (char *command, char **args, char **env)
   char sample[HASH_BANG_BUFSIZ];
   size_t larray;
 
+#if defined (__RETRODOS__)
+  /* Somebody has to remove the files of <(...) and >(...) afterwards */
+  if (fifos_pending () > 0)
+    procsub_wait ();
+#endif
   SETOSTYPE (0);		/* Some systems use for USG/POSIX semantics */
   execve (command, args, env);
   i = errno;			/* error from execve() */

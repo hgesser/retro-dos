@@ -307,6 +307,14 @@ extern void clear_fifo_list (void);
 extern int find_procsub_child (pid_t);
 extern void set_procsub_status (int, pid_t, int);
 
+#if defined (__RETRODOS__)
+extern char *process_substitute_run (char *, int, char *, int, int);
+extern char *procsub_file (const char *);
+extern unsigned procsub_start (void);
+extern void procsub_finish (unsigned, int);
+extern void procsub_wait (void);
+#endif
+
 extern void wait_procsubs (void);
 extern void delete_procsubs (void);
 #endif

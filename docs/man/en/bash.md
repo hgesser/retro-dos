@@ -149,10 +149,23 @@ the first program runs to its end, then the second one starts.
 `&`
 at the end of a command does not put it into the background, but waits for it.
 
+`<(command)`
+runs the command to its end first.
+Its output goes to a temporary file, and the other program gets the name of it.
+The command in
+`>(command)`
+runs when the other one has written everything.
+**bash**
+deletes these files itself.
+They are in
+*a:&#92;*,
+or in the directory in
+`TMPDIR`.
+
 There are no
-**jobs**, **fg**, **bg**,
-and no
-`<(command)`.
+**jobs**, **fg**
+and
+**bg**.
 
 Lines in files end as in DOS.
 **bash**

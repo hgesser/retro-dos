@@ -114,12 +114,13 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
   `syntax.c`, `version.h` and the `.c` files for the `.def` files in `builtins`. Do not change
   anything there, it is lost with the next version.
 - `retrodos` comes from Retro-DOS. `config.h` is what `configure` would write, and selects the
-  parts of Bash: no jobs or process substitution yet. `termcap.c` tells the line editor what
+  parts of Bash: no jobs yet. `procsub.c` has `<(command)` and `>(command)`, which work with
+  temporary files instead of named pipes. `termcap.c` tells the line editor what
   the screen can do, and `etc/inputrc` has its keys. `unix.c` has what Bash expects from Unix: names with slashes, `/dev/null`, `/bin/sh`, what is a program, and
   the conversion of `PATH`. What is of use for other programs, too, belongs into `libc`.
 - `patches` are the changes to Bash itself: `a:/` is a full path, `;` separates in `PATH`, `.com`
   is appended, and `\r` at the end of lines is ignored. The second one is for readline, the
-  line editor: characters of CP437, names with a drive, and `ls` instead of `ls.com`. They are under the GPL 3 or later.
+  line editor: characters of CP437, names with a drive, and `ls` instead of `ls.com`. The third one calls `procsub.c`. They are under the GPL 3 or later.
 - For a new version: put the archive and the patches into one directory, change the lines at
   the beginning of `import.sh` and run
 

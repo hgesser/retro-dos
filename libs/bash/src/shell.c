@@ -1000,7 +1000,7 @@ exit_shell (int s)
   if (signal_is_trapped (0))
     s = run_exit_trap ();
 
-#if defined (PROCESS_SUBSTITUTION)
+#if defined (PROCESS_SUBSTITUTION) && !defined (__RETRODOS__)	/* exit () does it */
   unlink_all_fifos ();
 #endif /* PROCESS_SUBSTITUTION */
 

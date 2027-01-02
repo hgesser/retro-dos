@@ -594,6 +594,9 @@ make_child (char *command, int flags)
       unset_bash_input (0);
 #if defined (__RETRODOS__)
       already_making_children = pipe_count = 0;
+#  if defined (PROCESS_SUBSTITUTION)
+      clear_fifo_list ();
+#  endif
 #endif
 
       CLRINTERRUPT;	/* XXX - children have their own interrupt state */

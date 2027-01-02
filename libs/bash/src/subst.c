@@ -5891,6 +5891,7 @@ parameter_brace_remove_pattern (char *varname, char *value,
 /*								 */
 /*****************************************************************/
 
+#if !defined (__RETRODOS__)	/* otherwise in procsub.c, with temporary files */
 static void reap_some_procsubs (int);
 
 #if !defined (HAVE_DEV_FD)
@@ -6345,6 +6346,7 @@ make_dev_fd_filename (int fd)
 }
 
 #endif /* HAVE_DEV_FD */
+#endif /* !__RETRODOS__ */
 
 /* Return a filename that will open a connection to the process defined by
    executing STRING.  HAVE_DEV_FD, if defined, means open a pipe and return
@@ -6358,10 +6360,36 @@ make_dev_fd_filename (int fd)
    writing or use the write end of the pipe in the child, and dup that
    file descriptor to fd 1 in the child.  The parent does the opposite. */
 
+#if defined (__RETRODOS__)
 static char *
 process_substitute (char *string, int open_for_read_in_child)
 {
   char *pathname;
+
+  if (!string || !*string || wordexp_only)
+    return ((char *)NULL);
+  pathname = procsub_file (open_for_read_in_child ? string : (char *)NULL);
+  if (pathname == 0)
+    {
+      sys_error ("%s", _("cannot make pipe for process substitution"));
+      return ((char *)NULL);
+    }
+  if (open_for_read_in_child)	/* it runs when the file is complete */
+    return (pathname);
+  return (process_substitute_run (string, 0, pathname, -1, -1));
+}
+
+/* Run STRING with the file PATHNAME as its input or output. OUT and ERR are its standard
+   output and errors if they are not -1 */
+char *
+process_substitute_run (char *string, int open_for_read_in_child, char *pathname, int out, int err)
+{
+#else
+static char *
+process_substitute (char *string, int open_for_read_in_child)
+{
+  char *pathname;
+#endif
   int fd, result, rc, function_value;
   pid_t old_pid, pid;
 #if defined (HAVE_DEV_FD)
@@ -6375,7 +6403,9 @@ process_substitute (char *string, int open_for_read_in_child)
   if (!string || !*string || wordexp_only)
     return ((char *)NULL);
 
-#if !defined (HAVE_DEV_FD)
+#if defined (__RETRODOS__)
+  ;
+#elif !defined (HAVE_DEV_FD)
   pathname = make_named_pipe ();
 #else /* HAVE_DEV_FD */
   if (pipe (fildes) < 0)
@@ -6457,7 +6487,9 @@ process_substitute (char *string, int open_for_read_in_child)
   if (pid < 0)
     {
       sys_error ("%s", _("cannot make child for process substitution"));
+#if !defined (__RETRODOS__)
       free (pathname);
+#endif
 #if defined (HAVE_DEV_FD)
       close (parent_pipe_fd);
       close (child_pipe_fd);
@@ -6481,7 +6513,7 @@ process_substitute (char *string, int open_for_read_in_child)
 
 #if defined (HAVE_DEV_FD)
       dev_fd_list[parent_pipe_fd] = pid;
-#else
+#elif !defined (__RETRODOS__)
       fifo_list[nfifo-1].proc = pid;
 #endif
 
@@ -6526,6 +6558,12 @@ process_substitute (char *string, int open_for_read_in_child)
 
 #if !defined (HAVE_DEV_FD)
   /* Open the named pipe in the child. */
+#if defined (__RETRODOS__)
+  if (out >= 0)
+    dup2 (out, 1);
+  if (err >= 0)
+    dup2 (err, 2);
+#endif
   fd = open (pathname, open_for_read_in_child ? O_RDONLY : O_WRONLY);
   if (fd < 0)
     {
