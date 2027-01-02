@@ -396,7 +396,7 @@ After that:
 | Command | Effect |
 |---|---|
 | `make` | build everything that has changed |
-| `make disk` | copy the programs, `etc` and `autoexec.bat` to `disk.img` |
+| `make disk` | copy the programs, `etc` and `autoexec.bat` to `disk.img`, needs `mtools` (`brew install mtools`) |
 | `make run` | start in QEMU with network, Ctrl-Q quits |
 | `make dist` | build the image for SD cards and USB sticks, see [`dist`](dist/README.md) |
 | `make firmware` | fetch the Raspberry Pi firmware for it, and the one of the WLAN chip |

@@ -1,0 +1,57 @@
+#!/bin/bash
+# Retro-DOS
+# SPDX-License-Identifier: GPL-2.0-or-later
+# disk.sh: copies the programs and their files to drive A:, called by "make disk"
+#
+# Other files on the image stay. macOS could do this without mtools, but its driver for FAT
+# sometimes fails with "Input/output error". The work is done on a copy, which only becomes
+# disk.img when everything is there. So an error cannot leave half an image
+set -e
+set -o pipefail
+export LC_ALL=C                     # see image.sh
+export MTOOLS_SKIP_CHECK=1          # hdiutil writes a geometry that mtools does not like
+cd "$(dirname "$0")/.."
+. dist/drive-a.sh
+
+IMAGE=${IMAGE:-disk.img}
+
+fail() {
+    echo "make disk: $1. $IMAGE is unchanged" >&2
+    exit 1
+}
+
+command -v mcopy > /dev/null || fail "mcopy is missing (brew install mtools)"
+[ -f "$IMAGE" ] || fail "there is no $IMAGE, see README.md"
+# Whoever has it open would not see the new files, and could write to the old ones
+path=$(cd "$(dirname "$IMAGE")" && pwd -P)/$(basename "$IMAGE")
+open=
+if command -v hdiutil > /dev/null; then open=$(hdiutil info | sed -n 's/^image-path *: //p'); fi
+if grep -qxF "$path" <<< "$open"; then fail "the image is open on the Mac, eject it first"; fi
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/retro-dos.XXXXXX")
+new=$IMAGE.new
+trap 'rm -rf "$work" "$new"' EXIT
+
+mkdir "$work/a"
+drive_a "$work/a"                   # not with ||, then set -e would not work in it
+find "$work/a" -name .DS_Store -delete
+chmod -R u+w "$work/a"
+
+# The first partition begins at this block
+start=$(od -An -tu4 -j 454 -N 4 "$IMAGE" | tr -d ' ')
+cp -p "$IMAGE" "$new"
+drive=$new@@$((start * 512))
+mcopy -s -o -m -Q -i "$drive" "$work/a/dos" "$work/a/autoexec.bat" ::/ < /dev/null ||
+    fail "could not copy the files, maybe the image is full"
+
+# Read everything again, mcopy does not report every error. Not with mcopy, on the Mac it
+# changes some names
+count=0
+while IFS= read -r file; do
+    mtype -i "$drive" "::/$file" < /dev/null | cmp -s - "$work/a/$file" ||
+        fail "$file did not arrive"
+    count=$((count + 1))
+done < <(cd "$work/a" && find . -type f | sed 's,^\./,,')
+
+mv "$new" "$IMAGE"
+echo "$IMAGE: $count files copied and checked"

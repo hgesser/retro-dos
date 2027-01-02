@@ -8,7 +8,7 @@
 # nothing from disk.img of the project gets in. The same commit always leads to
 # the same image.
 #
-# TOOL_FILES, DISK_FILES, ETC_FILES and SSL_FILES come from the Makefile
+# TOOL_FILES, DISK_FILES and the others come from the Makefile, see drive-a.sh
 set -e
 set -o pipefail
 # With another language mtools creates the directory "de", but does not find it again.
@@ -16,6 +16,7 @@ set -o pipefail
 export LC_ALL=C
 cd "$(dirname "$0")/.."
 root=$PWD
+. dist/drive-a.sh
 
 IMAGE=dist/retro-dos.img            # stays for writing it directly, not in git
 ZIP=$IMAGE.zip
@@ -99,20 +100,9 @@ new_image() {
 # ---- Drive A: ----
 
 a=$work/a
-mkdir -p "$a/dos/etc/ssl" "$a/dos/netsurf" "$a/dos/man" "$a/dos/firmware" "$a/dos/devel" \
-    "$a/dos/vim"
-cp -X $TOOL_FILES $DISK_FILES "$a/dos/"
-cp -X $ETC_FILES "$a/dos/etc/"
-cp -X $SSL_FILES "$a/dos/etc/ssl/"
-cp -RX $NETSURF_RES/ "$a/dos/netsurf/"
-for d in $VIM_DIRS; do cp -RX "$d/" "$a/dos/vim/"; done
-cp -RX $MAN_DIR/ "$a/dos/man/"
-cp -RX $DEVEL_DIR/ "$a/dos/devel/"
-rm "$a/dos/devel/done"
-cp -X autoexec.bat "$a/"
-for f in $(awk '{ print $2 }' dist/wlan.sha256); do
-    cp -X "pi4_firmware/wlan/$f" "$a/dos/firmware/"
-done
+mkdir "$a"
+WLAN_FILES=$(awk '{ print "pi4_firmware/wlan/" $2 }' dist/wlan.sha256)
+drive_a "$a"
 
 # ---- The medium ----
 

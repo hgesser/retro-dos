@@ -409,7 +409,7 @@ Danach:
 | Befehl | Wirkung |
 |---|---|
 | `make` | alles übersetzen, was sich geändert hat |
-| `make disk` | Programme, `etc` und `autoexec.bat` in `disk.img` kopieren |
+| `make disk` | Programme, `etc` und `autoexec.bat` in `disk.img` kopieren, braucht `mtools` (`brew install mtools`) |
 | `make run` | in QEMU mit Netzwerk starten, Strg-Q beendet |
 | `make dist` | Image für SD-Karten und USB-Sticks bauen, siehe [`dist`](dist/README.md) |
 | `make firmware` | die Firmware des Raspberry Pi dafür holen, und die des WLAN-Chips |
