@@ -323,8 +323,8 @@ de: CP/M 3 und CP/M-86: Funktion des BIOS aufrufen
 call: programs | BREAK_... | 1 = pressed, 0
 en: Retro-DOS: has Ctrl-C been pressed? MS-DOS: get or set when Ctrl-C is checked (00h, 01h), startup drive (05h), version (06h)
 de: Retro-DOS: Wurde Strg-C gedrückt? MS-DOS: abfragen oder setzen, wann auf Strg-C geprüft wird (00h, 01h), Startlaufwerk (05h), Version (06h)
-note en: **Different meaning.** 0 = has it been pressed, 1 = the program handles Ctrl-C itself from now on, 2 = dealt with. None of the subfunctions of MS-DOS exist
-note de: **Andere Bedeutung.** 0 = wurde es gedrückt, 1 = das Programm behandelt Strg-C ab jetzt selbst, 2 = erledigt. Die Unterfunktionen von MS-DOS gibt es nicht
+note en: **Different meaning.** 0 = has it been pressed, 1 = the program handles Ctrl-C itself from now on, 2 = dealt with, 3 = Ctrl-C ends the program again. None of the subfunctions of MS-DOS exist
+note de: **Andere Bedeutung.** 0 = wurde es gedrückt, 1 = das Programm behandelt Strg-C ab jetzt selbst, 2 = erledigt, 3 = Strg-C beendet das Programm wieder. Die Unterfunktionen von MS-DOS gibt es nicht
 
 0x33 | Set DMA Base | - - X
 en: CP/M-86: segment of the address set by 0x1A
@@ -465,16 +465,19 @@ de: Retro-DOS: Ist ein Handle die Konsole? MS-DOS: 18 Unterfunktionen (00h bis 1
 note en: Only a small part of subfunction 00h: 1 = console, 0 = file or `NUL`, instead of the bits for the device
 note de: Nur ein kleiner Teil von Unterfunktion 00h: 1 = Konsole, 0 = Datei oder `NUL`, statt der Bits zum Gerät
 
-0x45 | Duplicate File Handle | - X -
+0x45 | Duplicate File Handle | X X -
+call: files | int handle, int from | new handle or error
 en: Get a second handle for an open file
 de: Zweites Handle für eine offene Datei bekommen
+note en: Returns the first free handle that is not below `from`, and never 0 to 2. Both share the position in the file, and each has to be closed
+note de: Liefert das erste freie Handle ab `from`, aber nie 0 bis 2. Beide teilen sich die Position in der Datei, und jedes muss geschlossen werden
 
 0x46 | Force Duplicate File Handle | X X -
 call: files | int handle, int which | old assignment or error
 en: Make a handle refer to another file, for redirections
 de: Ein Handle auf eine andere Datei zeigen lassen, für Umleitungen
-note en: Only handles 0 to 2 can be redirected. Returns the old assignment, so that it can be restored without 0x45. The handle -1 changes nothing and only returns it
-note de: Nur die Handles 0 bis 2 lassen sich umleiten. Liefert die alte Zuordnung, so lässt sie sich ohne 0x45 wiederherstellen. Das Handle -1 ändert nichts und liefert sie nur
+note en: Works for all handles from 0 to 63. Returns the old assignment of `which`, which can be given back as `handle`, so 0x45 is not necessary. As `handle`, 0 to 2 always mean the console, and -1 changes nothing and only returns the assignment
+note de: Geht für alle Handles von 0 bis 63. Liefert die alte Zuordnung von `which`, die sich als `handle` zurückgeben lässt, 0x45 ist dafür also nicht nötig. Als `handle` bedeuten 0 bis 2 immer die Konsole, und -1 ändert nichts und liefert nur die Zuordnung
 
 0x47 | Get Current Directory | X X -
 call: drives | int drive, char *buf | 0 or error

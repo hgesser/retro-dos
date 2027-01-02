@@ -164,6 +164,14 @@ coprocessor. Programs with a DOS extender find a DPMI host and up to 64 MB of me
 More about it is in
 [`tools/x86`](tools/x86/README.md).
 
+### Programs from Unix
+
+Programs that clearly come from the world of Unix, such as a shell, get a directory of their
+own, `a:\dos\unix`. It is in the search path, but still empty. If you use your own
+`autoexec.bat`, add it there:
+
+    path a:\dos;a:\dos\unix;a:\dos\devel
+
 ### For your own programs
 
 Programs in C can be made directly on the Pi, with the compiler TCC in `a:\dos\devel`:

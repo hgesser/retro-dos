@@ -170,6 +170,14 @@ DOS 1, residente Programme und ein Koprozessor. Programme mit einem DOS-Extender
 finden einen DPMI-Host und bis zu 64 MB Speicher vor. Mehr dazu steht in
 [`tools/x86`](tools/x86/README.md) (englisch).
 
+### Programme aus Unix
+
+Programme, die klar aus der Unix-Welt kommen wie eine Shell, bekommen das eigene Verzeichnis
+`a:\dos\unix`. Es steht im Suchpfad, ist aber noch leer. Wer eine eigene `autoexec.bat`
+benutzt, ergänzt es dort:
+
+    path a:\dos;a:\dos\unix;a:\dos\devel
+
 ### Für eigene Programme
 
 Programme in C entstehen direkt auf dem Pi, mit dem Compiler TCC in `a:\dos\devel`:

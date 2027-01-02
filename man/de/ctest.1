@@ -11,7 +11,7 @@
 .Op Ar parameter
 .br
 .Nm
-.Cm /i
+.Cm /i | /keys
 .Sh BESCHREIBUNG
 .Nm
 ist für Entwickler gedacht.
@@ -25,9 +25,12 @@ Danach startet es sich ein zweites Mal auf dem zweiten Kern des Prozessors, und 
 arbeiten gleichzeitig mit Dateien und Speicher.
 Am Ende nennt es die Zahl der Prüfungen und Fehler.
 .Sh OPTIONEN
-.Bl -tag -width "/i"
+.Bl -tag -width "/keys"
 .It Cm /i
 Nur nach einem Namen fragen, um die Tastatur zu testen.
+.It Cm /keys
+Zeigen, was Programme aus Unix von der Tastatur lesen: drei Tasten, Strg-C als Taste, eine
+verborgene Zeile, danach fünfmal Strg-C drücken und vor dem letzten Mal Enter.
 .El
 .Sh RÜCKGABEWERT
 .Bl -tag -width "0" -compact

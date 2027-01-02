@@ -15,7 +15,7 @@ what it has in addition. The headers themselves have comments, too, look at them
 \item[\header{ctype.h}, \header{wctype.h}, \header{wchar.h}] Kinds of characters. A character is always one byte.
 \item[\header{errno.h}] Numbers of errors, \func{strerror} and \func{perror} have the texts.
 \item[\header{assert.h}] Checking assumptions, see chapter~\ref{ch:errors}.
-\item[\header{signal.h}] The system sends no signals, only \func{raise} does. See chapter~\ref{ch:programs}.
+\item[\header{signal.h}] \func{signal}, \func{sigaction} and \func{sigprocmask}. The system only sends \code{SIGINT} and \code{SIGCHLD}, all others come from the program itself. See chapter~\ref{ch:programs}.
 \item[\header{setjmp.h}, \header{locale.h}, \header{inttypes.h}] as in the standard.
 \item[\header{stdint.h}, \header{stddef.h}, \header{stdarg.h}, \header{stdbool.h}, \header{limits.h}, \header{float.h}] Types and limits.
 \item[\header{stdatomic.h}, \header{stdalign.h}, \header{stdnoreturn.h}] come from the compiler.
@@ -23,8 +23,10 @@ what it has in addition. The headers themselves have comments, too, look at them
 
 \section{From Unix}
 \begin{description}[style=nextline, leftmargin=2.2em]
-\item[\header{unistd.h}] \func{sleep}, \func{usleep}, \func{fork}, \func{pipe}, \func{dup2}, \func{execv}, \func{execve}, \func{getpid} and the functions of \header{io.h} and \header{dir.h}.
-\item[\header{fcntl.h}, \header{io.h}] Files without a buffer: \func{open}, \func{read}, \func{write}, \func{lseek}, \func{close}, and also \func{access}, \func{unlink} and \func{isatty}.
+\item[\header{unistd.h}] \func{sleep}, \func{usleep}, \func{fork}, \func{pipe}, \func{getpid}, \func{execv}, \func{execvp} and their relatives, see section~\ref{sec:fork}, and the functions of \header{io.h} and \header{dir.h}.
+\item[\header{fcntl.h}, \header{io.h}] Files without a buffer: \func{open}, \func{read}, \func{write}, \func{lseek}, \func{close}, \func{dup}, \func{dup2}, \func{fcntl}, and also \func{access}, \func{unlink} and \func{isatty}.
+\item[\header{termios.h}, \code{sys/ioctl.h}] Reading single keys, without showing them or with Ctrl-C as a key: \func{tcgetattr}, \func{tcsetattr}, \func{cfmakeraw}. The settings are only for the program
+  itself. \func{ioctl} tells the size of the screen.
 \item[\header{dirent.h}, \code{sys/stat.h}] Reading directories, size and time of files.
 \item[\header{getopt.h}] Options of the command line, also long ones with \func{getopt_long}.
 \item[\header{glob.h}] \code{*} and \code{?} in file names, only in the last part of the path.

@@ -9,7 +9,7 @@ extern int errno;
 
 #define ENOENT  2       // file or path not found
 #define ESRCH   3
-#define EINTR   4       // never happens here
+#define EINTR   4       // Ctrl-C while reading, and there is a handler
 #define EIO     5
 #define ENOEXEC 8       // not a Retro-DOS program
 #define EBADF   9
@@ -22,6 +22,7 @@ extern int errno;
 #define EINVAL  22
 #define EMFILE  24      // too many open files
 #define ENOSPC  28
+#define ENOTTY  25      // not the keyboard or screen
 #define ESPIPE  29
 #define EPIPE   32      // nobody reads from the pipe
 #define EDOM    33

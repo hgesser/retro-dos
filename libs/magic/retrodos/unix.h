@@ -10,6 +10,7 @@
 #define fork    magic_fork
 #define pipe    magic_pipe
 #define dup2    magic_dup2
+#define execvp  magic_execvp
 #define waitpid magic_waitpid
 #undef MAXEXT                   // libmagic uses this name for something else
 

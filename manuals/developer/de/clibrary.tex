@@ -15,7 +15,7 @@ Diese Übersicht nennt alle Header in \file{a:\dos\devel\include}. Was eine Funk
 \item[\header{ctype.h}, \header{wctype.h}, \header{wchar.h}] Arten von Zeichen. Ein Zeichen ist immer ein Byte.
 \item[\header{errno.h}] Nummern für Fehler, \func{strerror} und \func{perror} liefern den Text dazu.
 \item[\header{assert.h}] Annahmen prüfen, siehe Kapitel~\ref{ch:errors}.
-\item[\header{signal.h}] Das System schickt keine Signale, nur \func{raise} tut es. Siehe Kapitel~\ref{ch:programs}.
+\item[\header{signal.h}] \func{signal}, \func{sigaction} und \func{sigprocmask}. Das System schickt nur \code{SIGINT} und \code{SIGCHLD}, alle anderen kommen vom Programm selbst. Siehe Kapitel~\ref{ch:programs}.
 \item[\header{setjmp.h}, \header{locale.h}, \header{inttypes.h}] wie im Standard.
 \item[\header{stdint.h}, \header{stddef.h}, \header{stdarg.h}, \header{stdbool.h}, \header{limits.h}, \header{float.h}] Typen und Grenzen.
 \item[\header{stdatomic.h}, \header{stdalign.h}, \header{stdnoreturn.h}] kommen vom Compiler.
@@ -23,8 +23,10 @@ Diese Übersicht nennt alle Header in \file{a:\dos\devel\include}. Was eine Funk
 
 \section{Aus Unix}
 \begin{description}[style=nextline, leftmargin=2.2em]
-\item[\header{unistd.h}] \func{sleep}, \func{usleep}, \func{fork}, \func{pipe}, \func{dup2}, \func{execv}, \func{execve}, \func{getpid} und die Funktionen aus \header{io.h} und \header{dir.h}.
-\item[\header{fcntl.h}, \header{io.h}] Dateien ohne Puffer: \func{open}, \func{read}, \func{write}, \func{lseek}, \func{close}, dazu \func{access}, \func{unlink} und \func{isatty}.
+\item[\header{unistd.h}] \func{sleep}, \func{usleep}, \func{fork}, \func{pipe}, \func{getpid}, \func{execv}, \func{execvp} und ihre Verwandten, siehe Abschnitt~\ref{sec:fork}, und die Funktionen aus \header{io.h} und \header{dir.h}.
+\item[\header{fcntl.h}, \header{io.h}] Dateien ohne Puffer: \func{open}, \func{read}, \func{write}, \func{lseek}, \func{close}, \func{dup}, \func{dup2}, \func{fcntl}, dazu \func{access}, \func{unlink} und \func{isatty}.
+\item[\header{termios.h}, \code{sys/ioctl.h}] Tasten einzeln, ohne Anzeige oder mit Strg-C als Taste lesen: \func{tcgetattr}, \func{tcsetattr}, \func{cfmakeraw}. Die Einstellung gilt nur für das Programm
+  selbst. \func{ioctl} liefert die Größe des Bildschirms.
 \item[\header{dirent.h}, \code{sys/stat.h}] Verzeichnisse lesen, Größe und Zeit von Dateien.
 \item[\header{getopt.h}] Optionen aus der Befehlszeile, auch lange mit \func{getopt_long}.
 \item[\header{glob.h}] \code{*} und \code{?} in Dateinamen, nur im letzten Teil des Pfads.

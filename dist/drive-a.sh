@@ -8,8 +8,9 @@
 drive_a() {
     local a=$1 d
     mkdir -p "$a/dos/etc/ssl" "$a/dos/netsurf" "$a/dos/man" "$a/dos/firmware" "$a/dos/devel" \
-        "$a/dos/vim"
+        "$a/dos/vim" "$a/dos/unix"
     cp -X $TOOL_FILES $DISK_FILES "$a/dos/"
+    [ -z "$UNIX_FILES" ] || cp -X $UNIX_FILES "$a/dos/unix/"
     cp -X $ETC_FILES "$a/dos/etc/"
     cp -X $SSL_FILES "$a/dos/etc/ssl/"
     cp -RX $NETSURF_RES/ "$a/dos/netsurf/"

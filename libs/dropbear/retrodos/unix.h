@@ -8,6 +8,7 @@
 #undef ENV_SIZE                     // Dropbear has something else with this name
 #include <dir.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <io.h>
 #include <setjmp.h>
 #include <stddef.h>
@@ -25,6 +26,14 @@
 #define dup2    dropbear_dup2
 #define waitpid dropbear_waitpid
 #define execv   dropbear_execv
+#define execvp  dropbear_execvp
+#define dup     dropbear_dup
+#define fcntl   dropbear_fcntl
+#define signal  dropbear_signal
+#define kill    dropbear_kill
+#define ioctl   dropbear_ioctl
+#define tcgetattr dropbear_tcgetattr
+#define tcsetattr dropbear_tcsetattr
 
 typedef unsigned uid_t, gid_t, socklen_t;
 typedef long suseconds_t;
@@ -47,13 +56,7 @@ typedef unsigned long u_long;
 #define STDIN_FILENO  0
 #define STDOUT_FILENO 1
 #define STDERR_FILENO 2
-#define O_NONBLOCK 0
 #define O_NOFOLLOW 0
-#define O_NOCTTY   0
-#define F_GETFL 1
-#define F_SETFL 2
-#define F_SETFD 3
-#define FD_CLOEXEC 1
 #define S_IRWXU 0700
 #define S_IRUSR 0400
 #define S_IWUSR 0200

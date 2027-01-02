@@ -56,6 +56,7 @@ void bdos(struct frame *f);
 #define BREAK_QUERY   0         // was Ctrl-C pressed?
 #define BREAK_HANDLE  1         // from now on handle it ourselves, do not end
 #define BREAK_CLEAR   2         // dealt with
+#define BREAK_DEFAULT 3         // it ends the program again
 
 // Environment variables: "NAME=value", each ending with 0, then one more 0.
 // Every program gets its own copy, dos_main(args, env). As in DOS, the bytes 1

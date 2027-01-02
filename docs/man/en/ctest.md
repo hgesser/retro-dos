@@ -11,7 +11,7 @@
 **ctest**
 \[*parameters*]  
 **ctest**
-**/i**
+**/i**&nbsp;|&nbsp;**/keys**
 
 # DESCRIPTION
 
@@ -32,6 +32,11 @@ In the end it tells the number of checks and errors.
 **/i**
 
 > Only ask for a name, to test the keyboard.
+
+**/keys**
+
+> Show what programs from Unix read from the keyboard: three keys, Ctrl-C as a key, a hidden
+> line, and then press Ctrl-C five times, and Enter before the last one.
 
 # EXIT STATUS
 

@@ -12,7 +12,6 @@
 int fork_start(struct frame *f);
 // How many copies of the running program wait for it? 0 = it is the first one
 unsigned fork_depth(void);
-unsigned fork_depth_of(unsigned level);
 // End the running program or its copy
 [[noreturn]] void program_end(uint64_t code);
 

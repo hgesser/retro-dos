@@ -49,8 +49,10 @@ schließt das System, aber was noch im Puffer von \header{stdio.h} steckt, geht 
 mit \func{key_break}:
 \snippet{break}
 Ab dem ersten Aufruf einer Funktion aus \header{keyboard.h} beendet Strg-C das Programm nicht mehr. Es ist dann dafür verantwortlich, dass der
-Benutzer es verlassen kann. \code{signal(SIGINT, SIG\_IGN)} schaltet Strg-C nur ab. Eine eigene Funktion für \code{SIGINT} ist nicht möglich,
-ebenso wenig \code{fork()} und Threads.
+Benutzer es verlassen kann. \code{signal(SIGINT, SIG\_IGN)} schaltet Strg-C nur ab.
+
+Programme aus Unix können mit \func{signal} oder \func{sigaction} auch eine eigene Funktion für \code{SIGINT} angeben. Sie läuft, sobald das Programm
+liest, schreibt, schläft oder auf ein Kind wartet, aber nicht mitten in einer Berechnung. Threads gibt es nicht.
 
 \section{Zeit}\index{Uhrzeit}
 \func{time} und \func{localtime} kennen die Uhrzeit. \func{clock} zählt Hundertstelsekunden seit dem Start, und zwar die vergangene Zeit und nicht

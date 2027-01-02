@@ -8,7 +8,7 @@ All function numbers of Retro-DOS, MS-DOS 6.22 (`int 21h`) and CP/M (`CALL 5`). 
 over the first numbers from CP/M, and Retro-DOS uses those of MS-DOS. Our own functions begin
 at 0x100.
 
-X = available, – = not available. Retro-DOS has 92 functions, MS-DOS 103 and CP/M 74.
+X = available, – = not available. Retro-DOS has 93 functions, MS-DOS 103 and CP/M 74.
 
 - **Retro-DOS** means the kernel (`kernel/bdos.c`). Programs for MS-DOS run in the emulator
   [`x86`](../../tools/x86/README.md), which offers many more functions of MS-DOS.
@@ -102,7 +102,7 @@ The last column of the table only contains what goes beyond this.
 | 0x31 | Get/Set System Control Block | – | – | X | CP/M 3: read or change variables of the system |  |
 | 0x32 | Get DPB | – | X | – | Address of the parameter block (DPB) of any drive |  |
 | 0x32 | Direct BIOS Call | – | – | X | CP/M 3 and CP/M-86: call a function of the BIOS |  |
-| 0x33 | Ctrl-C Check | X | X | – | Retro-DOS: has Ctrl-C been pressed? MS-DOS: get or set when Ctrl-C is checked (00h, 01h), startup drive (05h), version (06h) | **Different meaning.** 0 = has it been pressed, 1 = the program handles Ctrl-C itself from now on, 2 = dealt with. None of the subfunctions of MS-DOS exist |
+| 0x33 | Ctrl-C Check | X | X | – | Retro-DOS: has Ctrl-C been pressed? MS-DOS: get or set when Ctrl-C is checked (00h, 01h), startup drive (05h), version (06h) | **Different meaning.** 0 = has it been pressed, 1 = the program handles Ctrl-C itself from now on, 2 = dealt with, 3 = Ctrl-C ends the program again. None of the subfunctions of MS-DOS exist |
 | 0x33 | Set DMA Base | – | – | X | CP/M-86: segment of the address set by 0x1A |  |
 | 0x34 | Get InDOS Flag Address | – | X | – | Address of the flag that tells whether MS-DOS is busy |  |
 | 0x34 | Get DMA Address | – | – | X | CP/M-86: get segment and offset of the buffer |  |
@@ -130,8 +130,8 @@ The last column of the table only contains what goes beyond this.
 | 0x42 | Move File Pointer | X | X | – | Change the position in a file | Offset with 64 bits in one register. A position before the beginning is an error |
 | 0x43 | Get/Set File Attributes | X | X | – | Get (00h) or set (01h) the attributes of a file | Only gets them, without a subfunction. To set them there is 0x7143 |
 | 0x44 | IOCTL | X | X | – | Retro-DOS: is a handle the console? MS-DOS: 18 subfunctions (00h to 11h) for devices and drives | Only a small part of subfunction 00h: 1 = console, 0 = file or `NUL`, instead of the bits for the device |
-| 0x45 | Duplicate File Handle | – | X | – | Get a second handle for an open file |  |
-| 0x46 | Force Duplicate File Handle | X | X | – | Make a handle refer to another file, for redirections | Only handles 0 to 2 can be redirected. Returns the old assignment, so that it can be restored without 0x45. The handle -1 changes nothing and only returns it |
+| 0x45 | Duplicate File Handle | X | X | – | Get a second handle for an open file | Returns the first free handle that is not below `from`, and never 0 to 2. Both share the position in the file, and each has to be closed |
+| 0x46 | Force Duplicate File Handle | X | X | – | Make a handle refer to another file, for redirections | Works for all handles from 0 to 63. Returns the old assignment of `which`, which can be given back as `handle`, so 0x45 is not necessary. As `handle`, 0 to 2 always mean the console, and -1 changes nothing and only returns the assignment |
 | 0x47 | Get Current Directory | X | X | – | Current directory of a drive, without drive and leading `\` | The buffer needs 260 bytes instead of 64 |
 | 0x48 | Allocate Memory | X | X | – | Allocate memory | Size in bytes instead of paragraphs of 16 bytes. Returns the address, or 0 if there is not enough, and not the size of the largest free block |
 | 0x49 | Free Allocated Memory | X | X | – | Give memory back | Address instead of a segment |
@@ -275,6 +275,7 @@ count from 0 = A:.
 | 0x42 | Move File Pointer | `int handle, int64_t offset, SEEK_FROM_...` | position or error |
 | 0x43 | Get/Set File Attributes | `const char *path` | FILE_... or error |
 | 0x44 | IOCTL | `int handle` | 1 or 0 |
+| 0x45 | Duplicate File Handle | `int handle, int from` | new handle or error |
 | 0x46 | Force Duplicate File Handle | `int handle, int which` | old assignment or error |
 | 0x47 | Get Current Directory | `int drive, char *buf` | 0 or error |
 | 0x48 | Allocate Memory | `uint64_t size` | address or 0 |

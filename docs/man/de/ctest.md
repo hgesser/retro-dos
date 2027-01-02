@@ -11,7 +11,7 @@
 **ctest**
 \[*parameter*]  
 **ctest**
-**/i**
+**/i** | **/keys**
 
 # BESCHREIBUNG
 
@@ -32,6 +32,11 @@ Am Ende nennt es die Zahl der Prüfungen und Fehler.
 **/i**
 
 > Nur nach einem Namen fragen, um die Tastatur zu testen.
+
+**/keys**
+
+> Zeigen, was Programme aus Unix von der Tastatur lesen: drei Tasten, Strg-C als Taste, eine
+> verborgene Zeile, danach fünfmal Strg-C drücken und vor dem letzten Mal Enter.
 
 # RÜCKGABEWERT
 

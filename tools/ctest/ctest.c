@@ -20,9 +20,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <termios.h>
 #include <time.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 
@@ -312,7 +314,7 @@ static void test_more(void)
 
     CHECK(signal(SIGTERM, no_signal) == SIG_DFL && raise(SIGTERM) == 0 && output == stderr);
     output = stdout;
-    CHECK(signal(SIGINT, no_signal) == SIG_ERR && errno == ENOSYS);
+    CHECK(signal(SIGINT, no_signal) == SIG_DFL && signal(SIGINT, SIG_DFL) == no_signal);
 
     volatile double eight = 8;
     CHECK(log2(eight) == 3 && exp2(eight) == 256 && cbrt(eight) == 2 && lrint(eight / 3) == 3);
@@ -733,7 +735,9 @@ static void test_pipe(const char *program)
 
     CHECK(pipe(ends) == 0);
     close(ends[0]);
+    signal(SIGPIPE, SIG_IGN);
     CHECK(write(ends[1], "x", 1) == -1 && errno == EPIPE);
+    signal(SIGPIPE, SIG_DFL);
     close(ends[1]);
     int good = 0;
     for (int i = 0; i < 50; i++) {
@@ -747,8 +751,236 @@ static void test_pipe(const char *program)
     CHECK(execv("none.com", none) == -1 && errno == ENOENT);
 }
 
+// ---- Handles ----
+
+static void test_dup(void)
+{
+    static const char name[] = "dup.$$$";
+    char text[20];
+    int file = open(name, O_CREAT | O_TRUNC | O_RDWR), second = dup(file);
+    CHECK(file > 2 && second > 2 && second != file);
+    CHECK(write(file, "one ", 4) == 4 && write(second, "two ", 4) == 4);
+    CHECK(close(file) == 0 && write(file, "x", 1) == -1 && errno == EBADF);
+    CHECK(write(second, "three", 5) == 5);
+    CHECK(dup2(second, 50) == 50 && lseek(50, 0, SEEK_SET) == 0);
+    CHECK(close(second) == 0 && read(50, text, sizeof text) == 13
+          && memcmp(text, "one two three", 13) == 0);
+    CHECK(fcntl(50, F_DUPFD, 20) == 20 && fcntl(50, F_DUPFD, 20) == 21 && !isatty(21));
+    CHECK(dup2(21, 21) == 21 && dup2(21, 64) == -1 && dup2(33, 34) == -1 && dup(33) == -1);
+
+    // As a shell does it: keep the output, redirect it, and take it back
+    fflush(stdout);
+    int saved = dup(1);
+    CHECK(saved > 2 && dup2(50, 1) == 1);
+    printf("!");
+    fflush(stdout);
+    CHECK(dup2(saved, 1) == 1 && close(saved) == 0);
+    CHECK(lseek(50, 0, SEEK_CUR) == 14);
+
+    // A child closes and redirects them, and its parent does not notice
+    pid_t child = fork();
+    if (child == 0) _exit(close(50) || dup2(1, 21) != 21 || close(20) || isatty(1) != isatty(21));
+    CHECK(code_of(child) == 0 && lseek(50, 0, SEEK_CUR) == 14 && lseek(20, 0, SEEK_CUR) == 14
+          && lseek(21, 0, SEEK_CUR) == 14);
+    CHECK(remove(name) == -1);                  // it is still open
+    CHECK(close(50) == 0 && close(20) == 0 && close(21) == 0 && remove(name) == 0);
+
+    // All handles can be used and are free again
+    int count = 0, first = open("nul", O_RDONLY), last = first, h;
+    while ((h = dup(first)) >= 0) count++, last = h;
+    CHECK(errno == EMFILE && last == getdtablesize() - 1 && count == last - first);
+    while (last >= first) close(last--);
+    CHECK((h = open("nul", O_RDONLY)) == first && close(h) == 0);
+}
+
+// ---- Signals and the terminal ----
+
+static volatile int signals = 0;
+static sigjmp_buf after_signal;
+
+static void count_signal(int number)
+{
+    signals = signals * 10 + (number == SIGUSR1 ? 1 : number == SIGCHLD ? 2 : 3);
+    if (number == SIGUSR1) raise(SIGUSR2);      // has to wait because of sa_mask
+}
+
+static void jump_out(int)
+{
+    siglongjmp(after_signal, 7);
+}
+
+static void test_signals(void)
+{
+    struct sigaction action = { .sa_handler = count_signal }, old;
+    sigset_t set, before;
+    sigaddset(&action.sa_mask, SIGUSR2);
+    CHECK(sigaction(SIGUSR1, &action, &old) == 0 && old.sa_handler == SIG_DFL);
+    CHECK(sigaction(SIGUSR2, &action, 0) == 0 && sigaction(SIGKILL, &action, 0) == -1);
+    CHECK(raise(SIGUSR1) == 0 && signals == 13);        // stays, unlike with signal()
+    CHECK(kill(getpid(), SIGUSR1) == 0 && signals == 1313);
+
+    signals = 0;
+    sigemptyset(&set);
+    sigaddset(&set, SIGUSR2);
+    CHECK(sigprocmask(SIG_BLOCK, &set, &before) == 0 && raise(SIGUSR2) == 0 && signals == 0);
+    CHECK(sigpending(&set) == 0 && sigismember(&set, SIGUSR2));
+    CHECK(sigprocmask(SIG_SETMASK, &before, 0) == 0 && signals == 3);
+
+    signals = 0;
+    sigaction(SIGCHLD, &action, 0);
+    pid_t child = fork();
+    if (child == 0) raise(SIGTERM);
+    CHECK(signals == 2 && code_of(child) == 128 + SIGTERM);
+    CHECK(kill(child, 0) == -1 && errno == ESRCH);
+    sigaction(SIGCHLD, &old, 0);
+
+    action.sa_handler = jump_out;
+    sigaction(SIGUSR1, &action, 0);
+    int r = sigsetjmp(after_signal, 1);
+    if (r == 0) raise(SIGUSR1);
+    sigprocmask(SIG_BLOCK, 0, &set);
+    CHECK(r == 7 && set == before);
+    sigaction(SIGUSR1, &old, 0);
+    sigaction(SIGUSR2, &old, 0);
+    CHECK(strcmp(strsignal(SIGINT), "SIGINT") == 0);
+}
+
+static void test_terminal(void)
+{
+    struct termios before, raw;
+    struct winsize size;
+    char c;
+    if (!isatty(0)) return;
+    CHECK(tcgetattr(0, &before) == 0 && before.c_lflag & ICANON && before.c_cc[VMIN] == 1);
+    raw = before;
+    cfmakeraw(&raw);
+    raw.c_cc[VMIN]  = 0;
+    raw.c_cc[VTIME] = 2;
+    CHECK(tcsetattr(0, TCSAFLUSH, &raw) == 0);
+    uint64_t start = net_micros();
+    CHECK(read(0, &c, 1) == 0 && net_micros() - start >= 200000);
+    CHECK(tcsetattr(0, TCSANOW, &before) == 0);
+    CHECK(ioctl(0, TIOCGWINSZ, &size) == 0 && size.ws_row == 30 && size.ws_col == 80);
+    int file = open("nul", O_RDONLY);
+    CHECK(tcgetattr(file, &raw) == -1 && errno == ENOTTY);
+    close(file);
+}
+
+static void got_break(int)
+{
+    printf("[handler]");
+}
+
+static void show_key(void)
+{
+    char c = 0;
+    fflush(stdout);
+    int n = read(0, &c, 1);
+    printf("%d:%d ", n, c);
+}
+
+// ctest /keys: these need somebody who types
+static int test_keys(void)
+{
+    struct termios before, t;
+    char text[20];
+    int n;
+    tcgetattr(0, &before);
+    t = before;
+    t.c_lflag &= ~(ICANON | ECHO);
+    tcsetattr(0, TCSANOW, &t);
+    printf("Keys: ");
+    for (int i = 0; i < 3; i++) show_key();
+    t.c_lflag &= ~ISIG;
+    tcsetattr(0, TCSANOW, &t);
+    printf("\nCtrl-C as a key: ");
+    show_key();
+    t.c_lflag |= ICANON | ISIG;
+    tcsetattr(0, TCSANOW, &t);
+    printf("\nPassword: ");
+    fflush(stdout);
+    n = read(0, text, sizeof text);
+    printf("%d characters, %.*s", n, n, text);
+    tcsetattr(0, TCSANOW, &before);
+
+    struct sigaction action = { .sa_handler = got_break };
+    sigaction(SIGINT, &action, 0);
+    printf("Ctrl-C with a handler: ");
+    fflush(stdout);
+    n = read(0, text, sizeof text);
+    printf("%d %d\n", n, errno == EINTR);
+    printf("Sleep: ");
+    fflush(stdout);
+    printf("%d\n", sleep(20) > 0);
+    printf("Child: ");
+    fflush(stdout);
+    pid_t child = fork();
+    if (child == 0) {
+        signal(SIGINT, SIG_DFL);
+        sleep(20);
+        _exit(0);
+    }
+    printf("%d\n", code_of(child));
+    action.sa_handler = SIG_IGN;
+    sigaction(SIGINT, &action, 0);
+    printf("Ignored: ");
+    fflush(stdout);
+    n = read(0, text, sizeof text);
+    printf("%d\n", n);
+    action.sa_handler = SIG_DFL;
+    sigaction(SIGINT, &action, 0);
+    printf("And now it ends: ");
+    fflush(stdout);
+    sleep(20);
+    printf("ERROR\n");
+    return 1;
+}
+
+// ---- execvp() ----
+
+static int run_by_name(const char *name, const char *arg)
+{
+    char *args[] = { (char *)name, "/child", (char *)arg, "b", 0 };
+    fflush(stdout);
+    pid_t child = fork();
+    if (child == 0) {
+        dup2(open("nul", O_WRONLY), 1);
+        execvp(name, args);
+        _exit(errno == ENOENT ? 99 : 98);
+    }
+    return code_of(child);
+}
+
+static void test_exec(const char *program)
+{
+    char path[300];
+    strcpy(path, program);
+    *strrchr(path, '.') = 0;
+    CHECK(run_by_name("ctest", "a") == 42 && run_by_name("ctest.com", "a") == 42);
+    CHECK(run_by_name(path, "a") == 42);
+    for (char *s = path; *s; s++) if (*s == '\\') *s = '/';
+    CHECK(run_by_name(path, "a") == 42);
+    CHECK(run_by_name("nothing", "a") == 99 && run_by_name("ctest", "\"") == 98);
+
+    FILE *f = fopen("exectest.bat", "w");
+    CHECK(f && fprintf(f, "@ctest %%1 %%2 %%3\n") > 0 && fclose(f) == 0);
+    CHECK(run_by_name("exectest", "a") == 42);
+    remove("exectest.bat");
+    pid_t child = fork();
+    if (child == 0) execlp("ctest", "ctest", "/variable", NULL);
+    CHECK(code_of(child) == 1);
+    child = fork();
+    if (child == 0) {
+        char *args[] = { "ctest", "/variable", 0 }, *env[] = { "FORKTEST=x", 0 };
+        execve(program, args, env);
+    }
+    CHECK(code_of(child) == 0);
+}
+
 int main(int argc, char **argv)
 {
+    if (argc == 2 && strcmp(argv[1], "/keys") == 0) return test_keys();
+    if (argc == 2 && strcmp(argv[1], "/variable") == 0) return getenv("FORKTEST") == 0;
     if (argc == 4 && strcmp(argv[1], "/child") == 0) {      // see test_pipe()
         printf("[%s][%s]\n", argv[2], argv[3]);
         return 42;
@@ -790,6 +1022,10 @@ int main(int argc, char **argv)
     test_fork_memory();
     test_fork_files();
     test_pipe(argv[0]);
+    test_dup();
+    test_signals();
+    test_terminal();
+    test_exec(argv[0]);
     test_cores(argv[0]);
     printf("%d checks, %d errors\n", tests, failures);
     return failures != 0;

@@ -20,9 +20,13 @@ int64_t file_read(int handle, void *buf, uint64_t n);   // bytes read
 int64_t file_write(int handle, const void *buf, uint64_t n);
 int64_t file_seek(int handle, int64_t offset, int from);    // new position
 
-// Redirection: handles 0 to 2 of the running program point to the console or to
-// an open file
-int     file_redirect(int handle, int nr);      // returns the old assignment
+#define HANDLES 64              // of each program, 0 to 2 = input, output, errors
+
+// Redirection: nr of the running program now refers to the same as handle. 0 to 2 as handle
+// are the console. Returns the old assignment of nr, which can be given back as handle. With
+// handle -1 only that
+int     file_redirect(int handle, int nr);
+int     file_duplicate(int handle, int from);   // a second handle, at least from
 int     file_is_console(int handle);
 void    file_inherit(unsigned level);           // take over from the caller
 
@@ -30,14 +34,14 @@ void    file_inherit(unsigned level);           // take over from the caller
 // else runs while the program reads, so an empty pipe is at its end
 int     file_pipe(int *handles);
 
-// For fork.c: the child begins with the same files. At its end the parent gets back its
-// redirections and what the child has closed
-void    file_fork(void);
-void    file_end_fork(void);
+// For fork.c: the child begins with the same handles, and the kernel keeps those of the
+// parent in saved[HANDLES]
+void    file_fork(uint8_t *saved);
+void    file_end_fork(const uint8_t *saved);
 
 // The medium is gone: its files only return errors now
 struct volume;
 void    file_forget(const struct volume *v);
 
 // close all files a program has left open
-void    file_close_all(unsigned owner);
+void    file_close_all(unsigned level);

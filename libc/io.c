@@ -5,6 +5,8 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <io.h>
+#include <signal.h>
+#include <stdarg.h>
 #include <string.h>
 #include <sys/stat.h>
 #include "internal.h"
@@ -29,13 +31,15 @@ int open(const char *path, int flags, ...)
 
 ssize_t read(int handle, void *buf, size_t n)
 {
-    int64_t r = bdos_call3(0x3F, handle, (uint64_t)buf, n);
+    int64_t r = __read(handle, buf, n);
     return r < 0 ? __set_errno(r) : r;
 }
 
 ssize_t write(int handle, const void *buf, size_t n)
 {
     int64_t r = bdos_call3(0x40, handle, (uint64_t)buf, n);
+    __check_break(0);
+    if (r == ERR_BROKEN) raise(SIGPIPE);
     return r < 0 ? __set_errno(r) : r;
 }
 
@@ -49,6 +53,48 @@ int close(int handle)
 {
     int64_t r = bdos_call(0x3E, handle);
     return r < 0 ? __set_errno(r) : 0;
+}
+
+int dup(int handle)
+{
+    int64_t r = bdos_call2(0x45, handle, 0);
+    return r < 0 ? __set_errno(r) : r;
+}
+
+int dup2(int from, int to)
+{
+    // 0 to 2 would be the console, not where they are redirected to
+    int64_t file = from >= 0 && from <= 2 ? (int64_t)bdos_call2(0x46, -1, from) : from;
+    if (from == to && file >= 0) return bdos_call2(0x46, -1, to) == (uint64_t)ERR_HANDLE
+                                        ? __set_errno(ERR_HANDLE) : to;
+    int64_t r = file < 0 ? ERR_HANDLE : (int64_t)bdos_call2(0x46, file, to);
+    return r < 0 ? __set_errno(r) : to;
+}
+
+int fcntl(int handle, int what, ...)
+{
+    va_list args;
+    va_start(args, what);
+    int value = va_arg(args, int);
+    va_end(args);
+    if (bdos_call2(0x46, -1, handle) == (uint64_t)ERR_HANDLE) return __set_errno(ERR_HANDLE);
+    switch (what) {
+        case F_DUPFD:
+        case F_DUPFD_CLOEXEC: {
+            int64_t r = bdos_call2(0x45, handle, value);
+            return r < 0 ? __set_errno(r) : r;
+        }
+        case F_GETFD: return handle > 2 ? FD_CLOEXEC : 0;
+        case F_SETFD:
+        case F_SETFL: return 0;
+        case F_GETFL: return O_RDWR;
+    }
+    return __set_errno(ERR_INVALID);
+}
+
+int getdtablesize(void)
+{
+    return 64;
 }
 
 int fsync(int handle)

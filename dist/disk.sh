@@ -41,6 +41,10 @@ chmod -R u+w "$work/a"
 start=$(od -An -tu4 -j 454 -N 4 "$IMAGE" | tr -d ' ')
 cp -p "$IMAGE" "$new"
 drive=$new@@$((start * 512))
+# Delete the old files first: mcopy 4.0.43 sometimes never ends when it replaces several
+old=()
+while IFS= read -r file; do old+=("::/$file"); done < <(cd "$work/a" && find . -type f | sed 's,^\./,,')
+mdel -i "$drive" "${old[@]}" < /dev/null > /dev/null 2>&1 || true   # new ones are not there
 mcopy -s -o -m -Q -i "$drive" "$work/a/dos" "$work/a/autoexec.bat" ::/ < /dev/null ||
     fail "could not copy the files, maybe the image is full"
 

@@ -326,6 +326,7 @@ void bdos(struct frame *f)
             break;
         case 0x33:          // Ctrl-C, see BREAK_...
             if (f->x[0] == BREAK_HANDLE) *exec_handles_break() = 1;
+            if (f->x[0] == BREAK_DEFAULT) *exec_handles_break() = 0;
             if (f->x[0] == BREAK_CLEAR && core_number() == 0) break_seen = 0;
             check_break();
             f->x[0] = break_wanted();
@@ -407,7 +408,10 @@ void bdos(struct frame *f)
         case 0x44:          // handle x0: 1 = console, 0 = file or NUL
             f->x[0] = (uint64_t)file_is_console((int)f->x[0]);
             break;
-        case 0x46:          // redirect: x1 = 0 to 2 now refers to x0.
+        case 0x45:          // second handle for x0, the first free one from x1 on
+            f->x[0] = (uint64_t)file_duplicate((int)f->x[0], (int)f->x[1]);
+            break;
+        case 0x46:          // redirect: x1 now refers to x0, see file.h.
                             // Returns the old assignment. x0 = -1: only that
             f->x[0] = (uint64_t)file_redirect((int)f->x[0], (int)f->x[1]);
             break;

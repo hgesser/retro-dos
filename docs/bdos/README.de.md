@@ -8,7 +8,7 @@ Alle Funktionsnummern von Retro-DOS, MS-DOS 6.22 (`int 21h`) und CP/M (`CALL 5`)
 die ersten Nummern von CP/M übernommen, und Retro-DOS benutzt die von MS-DOS. Unsere eigenen
 Funktionen beginnen bei 0x100.
 
-X = enthalten, – = nicht enthalten. Retro-DOS hat 92 Funktionen, MS-DOS 103 und CP/M 74.
+X = enthalten, – = nicht enthalten. Retro-DOS hat 93 Funktionen, MS-DOS 103 und CP/M 74.
 
 - **Retro-DOS** meint den Kernel (`kernel/bdos.c`). Programme für MS-DOS laufen im Emulator
   [`x86`](../../tools/x86/README.md), der viele weitere Funktionen von MS-DOS anbietet.
@@ -102,7 +102,7 @@ In der letzten Spalte der Tabelle steht nur, was darüber hinausgeht.
 | 0x31 | Get/Set System Control Block | – | – | X | CP/M 3: Variablen des Systems lesen oder ändern |  |
 | 0x32 | Get DPB | – | X | – | Adresse des Parameterblocks (DPB) eines beliebigen Laufwerks |  |
 | 0x32 | Direct BIOS Call | – | – | X | CP/M 3 und CP/M-86: Funktion des BIOS aufrufen |  |
-| 0x33 | Ctrl-C Check | X | X | – | Retro-DOS: Wurde Strg-C gedrückt? MS-DOS: abfragen oder setzen, wann auf Strg-C geprüft wird (00h, 01h), Startlaufwerk (05h), Version (06h) | **Andere Bedeutung.** 0 = wurde es gedrückt, 1 = das Programm behandelt Strg-C ab jetzt selbst, 2 = erledigt. Die Unterfunktionen von MS-DOS gibt es nicht |
+| 0x33 | Ctrl-C Check | X | X | – | Retro-DOS: Wurde Strg-C gedrückt? MS-DOS: abfragen oder setzen, wann auf Strg-C geprüft wird (00h, 01h), Startlaufwerk (05h), Version (06h) | **Andere Bedeutung.** 0 = wurde es gedrückt, 1 = das Programm behandelt Strg-C ab jetzt selbst, 2 = erledigt, 3 = Strg-C beendet das Programm wieder. Die Unterfunktionen von MS-DOS gibt es nicht |
 | 0x33 | Set DMA Base | – | – | X | CP/M-86: Segment der mit 0x1A gesetzten Adresse |  |
 | 0x34 | Get InDOS Flag Address | – | X | – | Adresse der Anzeige, ob MS-DOS gerade beschäftigt ist |  |
 | 0x34 | Get DMA Address | – | – | X | CP/M-86: Segment und Offset des Puffers abfragen |  |
@@ -130,8 +130,8 @@ In der letzten Spalte der Tabelle steht nur, was darüber hinausgeht.
 | 0x42 | Move File Pointer | X | X | – | Position in einer Datei ändern | Abstand mit 64 Bit in einem Register. Eine Position vor dem Anfang ist ein Fehler |
 | 0x43 | Get/Set File Attributes | X | X | – | Attribute einer Datei abfragen (00h) oder setzen (01h) | Fragt nur ab, ohne Unterfunktion. Zum Setzen gibt es 0x7143 |
 | 0x44 | IOCTL | X | X | – | Retro-DOS: Ist ein Handle die Konsole? MS-DOS: 18 Unterfunktionen (00h bis 11h) für Geräte und Laufwerke | Nur ein kleiner Teil von Unterfunktion 00h: 1 = Konsole, 0 = Datei oder `NUL`, statt der Bits zum Gerät |
-| 0x45 | Duplicate File Handle | – | X | – | Zweites Handle für eine offene Datei bekommen |  |
-| 0x46 | Force Duplicate File Handle | X | X | – | Ein Handle auf eine andere Datei zeigen lassen, für Umleitungen | Nur die Handles 0 bis 2 lassen sich umleiten. Liefert die alte Zuordnung, so lässt sie sich ohne 0x45 wiederherstellen. Das Handle -1 ändert nichts und liefert sie nur |
+| 0x45 | Duplicate File Handle | X | X | – | Zweites Handle für eine offene Datei bekommen | Liefert das erste freie Handle ab `from`, aber nie 0 bis 2. Beide teilen sich die Position in der Datei, und jedes muss geschlossen werden |
+| 0x46 | Force Duplicate File Handle | X | X | – | Ein Handle auf eine andere Datei zeigen lassen, für Umleitungen | Geht für alle Handles von 0 bis 63. Liefert die alte Zuordnung von `which`, die sich als `handle` zurückgeben lässt, 0x45 ist dafür also nicht nötig. Als `handle` bedeuten 0 bis 2 immer die Konsole, und -1 ändert nichts und liefert nur die Zuordnung |
 | 0x47 | Get Current Directory | X | X | – | Aktuelles Verzeichnis eines Laufwerks, ohne Laufwerk und führenden `\` | Der Puffer braucht 260 statt 64 Bytes |
 | 0x48 | Allocate Memory | X | X | – | Speicher belegen | Größe in Byte statt in Paragrafen zu 16 Byte. Liefert die Adresse oder 0, wenn der Platz nicht reicht, und nicht die Größe des größten freien Blocks |
 | 0x49 | Free Allocated Memory | X | X | – | Speicher zurückgeben | Adresse statt Segment |
@@ -275,6 +275,7 @@ negativen Zahlen `ERR_...`. Bei Laufwerken bedeutet 0 das aktuelle, 1 = A: und s
 | 0x42 | Move File Pointer | `int handle, int64_t offset, SEEK_FROM_...` | position or error |
 | 0x43 | Get/Set File Attributes | `const char *path` | FILE_... or error |
 | 0x44 | IOCTL | `int handle` | 1 or 0 |
+| 0x45 | Duplicate File Handle | `int handle, int from` | new handle or error |
 | 0x46 | Force Duplicate File Handle | `int handle, int which` | old assignment or error |
 | 0x47 | Get Current Directory | `int drive, char *buf` | 0 or error |
 | 0x48 | Allocate Memory | `uint64_t size` | address or 0 |

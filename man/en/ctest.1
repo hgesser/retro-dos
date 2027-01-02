@@ -10,7 +10,7 @@
 .Nm
 .Op Ar parameters
 .Nm
-.Cm /i
+.Cm /i | /keys
 .Sh DESCRIPTION
 .Nm
 is for developers.
@@ -24,9 +24,12 @@ Then it runs itself a second time on the second core of the processor, and both 
 with files and memory at the same time.
 In the end it tells the number of checks and errors.
 .Sh OPTIONS
-.Bl -tag -width "/i"
+.Bl -tag -width "/keys"
 .It Cm /i
 Only ask for a name, to test the keyboard.
+.It Cm /keys
+Show what programs from Unix read from the keyboard: three keys, Ctrl-C as a key, a hidden
+line, and then press Ctrl-C five times, and Enter before the last one.
 .El
 .Sh EXIT STATUS
 .Bl -tag -width "0" -compact

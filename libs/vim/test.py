@@ -259,7 +259,9 @@ with tempfile.TemporaryDirectory() as shared:
     shutil.copy(ROOT + '/disk.img', DRIVE_A)
     with open(shared + '/autoexec.bat', 'w') as f: f.write('path a:\\dos\r\n')
     a = ['-i', DRIVE_A + '@@512']
-    subprocess.run(['mmd', *a, '::/dos/vim'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # All of it anew: mcopy sometimes never ends when it replaces several files
+    subprocess.run(['mdeltree', *a, '::/dos/vim'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(['mmd', *a, '::/dos/vim'], check=True)
     subprocess.run(['mcopy', '-o', *a, shared + '/autoexec.bat', '::/'], check=True)
     subprocess.run(['mcopy', '-o', *a, *(ROOT + '/tools/' + t for t in (
         'vim/vim.com', 'vi/vi.com', 'command/command.com', 'sort/sort.com')), '::/dos/'], check=True)

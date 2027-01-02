@@ -4,6 +4,7 @@
 
 #include <errno.h>
 #include <stdint.h>
+#include <signal.h>
 #include <stdio.h>
 #include <string.h>
 #include "internal.h"
@@ -50,6 +51,8 @@ static int flush(FILE *f)
     if (n == 0) return 0;
     if (f->append) seek(f, 0, SEEK_END);
     int64_t done = bdos_call3(0x40, f->handle, (uint64_t)f->buf, n);
+    __check_break(0);
+    if (done == ERR_BROKEN) raise(SIGPIPE);
     if (done < 0) return fail(f, done);
     if (done < n) return fail(f, ERR_FULL);
     return 0;
@@ -129,7 +132,7 @@ static int get_raw(FILE *f)
 {
     if (f->pos == f->len) {
         if (f == stdin) flush(stdout);
-        int64_t n = bdos_call3(0x3F, f->handle, (uint64_t)f->buf, BUFSIZ);
+        int64_t n = __read(f->handle, f->buf, BUFSIZ);
         f->pos = f->len = 0;
         if (n < 0) return fail(f, n);
         if (n == 0) {

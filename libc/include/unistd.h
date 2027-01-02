@@ -27,12 +27,17 @@ pid_t fork(void);
 pid_t getpid(void);
 pid_t getppid(void);                    // 0 = not created by fork()
 int   pipe(int handles[2]);             // [0] for reading, [1] for writing
-int   dup2(int from, int to);           // to = 0, 1 or 2
 
-// Start another program and end with its exit code. They only return after an error. An
-// argument cannot contain quotation marks
+// Start another program and end with its exit code. They only return after an error. The
+// name can do without .com or .bat. Those with p look in the current directory and in PATH.
+// An argument cannot contain quotation marks. Only the handles 0 to 2 are passed on
 int execv(const char *path, char *const argv[]);
 int execve(const char *path, char *const argv[], char *const env[]);
+int execvp(const char *name, char *const argv[]);
+int execl(const char *path, const char *arg0, ...);         // ends with NULL
+int execlp(const char *name, const char *arg0, ...);
+
+int getdtablesize(void);                // that many handles
 
 unsigned sleep(unsigned seconds);
 int      usleep(unsigned micros);

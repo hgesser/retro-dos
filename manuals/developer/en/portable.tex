@@ -46,8 +46,8 @@ Programs that start a child and wait for its end do not notice this. Other thing
 \begin{itemize}
 \item Two processes cannot talk to each other. What the child reads from a pipe must be there before \func{fork}. Reading never waits, an empty pipe is at its end.
 \item A child that does not end by itself also stops the parent. Ctrl-C ends both.
-\item \func{dup2} only redirects the handles 0 to 2. There is no \code{dup()}, and there are no signals between processes.
-\item \func{execv} starts the other program and then ends with its exit code. Until then the old memory stays in use.
+\item There are no signals between processes.
+\item \func{execv} starts the other program and then ends with its exit code. Until then the old memory stays in use. Only the handles 0 to 2 are passed on to the new program. \func{execvp} also looks for it in \code{PATH}.
 \item Both share network connections. If the child closes one, it is closed in the parent, too.
 \end{itemize}
 

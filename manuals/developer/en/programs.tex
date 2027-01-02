@@ -47,8 +47,10 @@ Below the stack is a small area without access. So a full stack leads to a messa
 what is still in the buffer of \header{stdio.h} gets lost. A program that has to clean up asks by itself with \func{key_break}:
 \snippet{break}
 From the first call of a function of \header{keyboard.h} on, Ctrl-C does not end the program any more. Then it has to make sure that the user can
-leave it. \code{signal(SIGINT, SIG\_IGN)} only switches Ctrl-C off. A function of your own for \code{SIGINT} is not possible, and neither are
-\code{fork()} and threads.
+leave it. \code{signal(SIGINT, SIG\_IGN)} only switches Ctrl-C off.
+
+Programs from Unix can also use \func{signal} or \func{sigaction} to give a function of their own for \code{SIGINT}. It runs as soon as the program reads,
+writes, sleeps or waits for a child, but not in the middle of a calculation. There are no threads.
 
 \section{Time}\index{time}
 \func{time} and \func{localtime} know the time of day. \func{clock} counts hundredths of a second since the start, and that is the time that has passed, not

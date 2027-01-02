@@ -46,8 +46,8 @@ Programme, die ein Kind starten und auf sein Ende warten, merken davon nichts. A
 \begin{itemize}
 \item Zwei Prozesse können nicht miteinander reden. Was das Kind aus einer Pipe liest, muss schon vor \func{fork} darin stehen. Lesen wartet nie, eine leere Pipe ist zu Ende.
 \item Ein Kind, das nicht von selbst endet, hält auch den Elternteil auf. Strg-C beendet beide.
-\item \func{dup2} leitet nur die Handles 0 bis 2 um. Es gibt kein \code{dup()} und keine Signale zwischen Prozessen.
-\item \func{execv} startet das andere Programm und endet danach mit dessen Rückgabewert. Der alte Speicher bleibt solange belegt.
+\item Es gibt keine Signale zwischen Prozessen.
+\item \func{execv} startet das andere Programm und endet danach mit dessen Rückgabewert. Der alte Speicher bleibt solange belegt. Nur die Handles 0 bis 2 gehen an das neue Programm über. \func{execvp} sucht es auch in \code{PATH}.
 \item Netzwerkverbindungen haben beide gemeinsam. Schließt das Kind eine, ist sie auch im Elternteil zu.
 \end{itemize}
 

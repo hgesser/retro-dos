@@ -21,6 +21,7 @@ struct waiting {
     struct frame   *place, frame;       // registers, and where they have to be
     uint64_t        stack, pid;
     int             handles_break;
+    uint8_t         files[HANDLES];
     uint8_t         fp[528] __attribute__((aligned(16)));
 };
 
@@ -28,11 +29,6 @@ static struct waiting *last[LEVELS];
 static unsigned        depths[LEVELS];
 
 void *memcpy(void *dst, const void *src, __SIZE_TYPE__ n);      // lib.c
-
-unsigned fork_depth_of(unsigned level)
-{
-    return depths[level];
-}
 
 unsigned fork_depth(void)
 {
@@ -79,7 +75,7 @@ int fork_start(struct frame *f)
 
     last[level] = w;
     depths[level]++;
-    file_fork();
+    file_fork(w->files);
     f->x[0] = 0;
     f->x[1] = pid;
     return 0;
@@ -91,7 +87,7 @@ int fork_start(struct frame *f)
     const unsigned level = exec_level();
     const struct slot *slot = exec_slot();
 
-    file_end_fork();
+    file_end_fork(w->files);
     memory_end_fork();
     last[level] = w->before;
     depths[level]--;

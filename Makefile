@@ -45,6 +45,11 @@ TOOL_SOURCES = $(wildcard tools/*/*.c tools/*/*.cpp)
 TOOLS        = $(sort $(notdir $(patsubst %/,%,$(dir $(TOOL_SOURCES)))))
 TOOL_FILES   = $(foreach t,$(TOOLS),tools/$(t)/$(t).com)
 
+# Programs from the world of Unix that go to \dos\unix instead of \dos, such as "bash". Their
+# names are added here or in their build.mk
+UNIX_TOOLS =
+UNIX_FILES = $(foreach t,$(UNIX_TOOLS),tools/$(t)/$(t).com)
+
 # Every language has a file po/<language>.po. "make LANGUAGES=" does without
 # them and does not need msgfmt
 LANGUAGES = de
@@ -254,7 +259,8 @@ sdcard.img:
 WLAN_FILES = $(wildcard pi4_firmware/wlan/brcmfmac*)
 
 # What belongs on drive A:, see dist/drive-a.sh
-DRIVE_A = TOOL_FILES="$(TOOL_FILES)" DISK_FILES="$(DISK_FILES)" ETC_FILES="$(ETC_FILES)" \
+DRIVE_A = TOOL_FILES="$(filter-out $(UNIX_FILES),$(TOOL_FILES))" UNIX_FILES="$(UNIX_FILES)" \
+	    DISK_FILES="$(DISK_FILES)" ETC_FILES="$(ETC_FILES)" \
 	    SSL_FILES="$(SSL_FILES)" NETSURF_RES="$(NETSURF_RES)" VIM_DIRS="$(VIM_DIRS)" MAN_DIR="$(MAN_DIR)" \
 	    DEVEL_DIR="$(DEVEL_DIR)" WLAN_FILES="$(WLAN_FILES)"
 

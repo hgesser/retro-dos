@@ -1732,7 +1732,7 @@ uint64_t dos_main(const char *args, const char *own_env)
     bdos_call(0x33, BREAK_HANDLE);
     env = (char *)own_env;
     __environment = env;                // "set LANG=de" takes effect at once
-    if (!get_env("PATH")) set_env("PATH", "A:\\DOS");
+    if (!get_env("PATH")) set_env("PATH", "A:\\DOS;A:\\DOS\\UNIX");
     if (!get_env("COMSPEC")) set_env("COMSPEC", "A:\\DOS\\COMMAND.COM");
 
     int permanent = option(args, 'P'), once = option(args, 'C');
