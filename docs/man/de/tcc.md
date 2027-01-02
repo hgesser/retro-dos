@@ -151,6 +151,8 @@ Die Meldungen sind immer englisch.
 > (Netzwerk),
 > *twocores.c*
 > (zweiter Kern),
+> *fork.c*
+> (zwei Prozesse und eine Pipe),
 > *draw.c*
 > (Grafik und Maus) und
 > *makelib.bat*

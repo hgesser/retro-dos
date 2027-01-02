@@ -23,7 +23,7 @@ what it has in addition. The headers themselves have comments, too, look at them
 
 \section{From Unix}
 \begin{description}[style=nextline, leftmargin=2.2em]
-\item[\header{unistd.h}] \func{sleep}, \func{usleep} and the functions of \header{io.h} and \header{dir.h}.
+\item[\header{unistd.h}] \func{sleep}, \func{usleep}, \func{fork}, \func{pipe}, \func{dup2}, \func{execv}, \func{execve}, \func{getpid} and the functions of \header{io.h} and \header{dir.h}.
 \item[\header{fcntl.h}, \header{io.h}] Files without a buffer: \func{open}, \func{read}, \func{write}, \func{lseek}, \func{close}, and also \func{access}, \func{unlink} and \func{isatty}.
 \item[\header{dirent.h}, \code{sys/stat.h}] Reading directories, size and time of files.
 \item[\header{getopt.h}] Options of the command line, also long ones with \func{getopt_long}.
@@ -38,6 +38,7 @@ what it has in addition. The headers themselves have comments, too, look at them
 \item[\header{screen.h}, \header{keyboard.h}] The whole screen and single keys, see chapter~\ref{ch:screen}.
 \item[\header{video.h}] Graphics and mouse, see chapter~\ref{ch:graphics}.
 \item[\header{dir.h}] Directories with the names from Turbo C: \func{findfirst}, \func{fnsplit}, \func{fnmerge}, \func{getdisk}, \func{setdisk}, \func{setattr}.
+\item[\header{sys/wait.h}] \func{wait} and \func{waitpid}, see section~\ref{sec:fork}.
 \item[\header{process.h}] \func{spawnl} starts programs. So does \func{run_program}, also those for MS-DOS, with the emulator \code{x86}.
 \item[\header{netname.h}] Names on the network, see chapter~\ref{ch:network}.
 \item[\header{nls.h}] Dates, separators and answers such as y/n in the language that is set.

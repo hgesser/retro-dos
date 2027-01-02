@@ -39,6 +39,10 @@ int path_in_use(const struct volume *v, uint32_t dir);
 
 // Core n gets the current directories of this core
 void path_inherit(unsigned n);
+// Remember all current directories of this core in a buffer of this size
+unsigned path_state_size(void);
+void path_save(void *to);
+void path_restore(const void *from);
 void path_reset(void);                          // root directory of all drives
 int path_change(const char *path);              // set current directory
 int path_current(int drive, char *buf);         // and get it

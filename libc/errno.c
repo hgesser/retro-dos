@@ -31,6 +31,7 @@ int __set_errno(int64_t error)
         case ERR_MEMORY:    errno = ENOMEM;     break;
         case ERR_FULL:      errno = ENOSPC;     break;
         case ERR_EXISTS:    errno = EEXIST;     break;
+        case ERR_BROKEN:    errno = EPIPE;      break;
         case ERR_DEVICE:    errno = EXDEV;      break;
         default:            errno = EIO;
     }
@@ -50,6 +51,8 @@ char *strerror(int error)
         case EEXIST:    return _("Name already exists");
         case EXDEV:     return _("Different drives");
         case ENODEV:    return _("Drive not found");
+        case ECHILD:    return _("No child process");
+        case EPIPE:     return _("Nobody reads from the pipe");
         case EINVAL:    return _("Invalid argument");
         case EMFILE:    return _("Too many open files");
         case ENOSPC:    return _("Disk full");

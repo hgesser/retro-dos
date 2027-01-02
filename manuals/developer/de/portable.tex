@@ -24,8 +24,31 @@ Header & Auf dem Mac\\\midrule
 \item \textbf{Zeichen:} Im fertigen Programm sind Texte auf \RD{} in CP437, auf dem Mac in UTF-8. \func{printf} und \func{screen_text} kommen mit beidem zurecht. Schreibst du einzelne
   Zeichen in das Feld \code{screen}, dann überall in CP437, zum Beispiel \code{0xC4} für einen Strich.
 \item \textbf{\func{clock}} zählt auf \RD{} die vergangene Zeit, auf dem Mac nur die Rechenzeit.
-\item \textbf{Fertiges aus Unix:} Programme, die nur Dateien und Text verarbeiten, laufen oft mit wenigen Änderungen. Was \code{fork()}, Threads, Sockets aus Unix oder
-  \code{mmap()} braucht, muss umgeschrieben werden.
+\item \textbf{Fertiges aus Unix:} Programme, die nur Dateien und Text verarbeiten, laufen oft mit wenigen Änderungen. Was Threads, Sockets aus Unix oder
+  \code{mmap()} braucht, muss umgeschrieben werden. \code{fork()} gibt es mit Einschränkungen, siehe den nächsten Abschnitt.
+\end{itemize}
+
+\section{Prozesse wie in Unix}\label{sec:fork}\index{fork@\code{fork()}}\index{Pipe}
+\func{fork} verdoppelt ein Programm wie in Unix. Weil immer nur ein Programm läuft, geschieht das aber nacheinander: Erst läuft das Kind bis zu seinem Ende, dann kehrt \func{fork} im
+Elternteil zurück, und der findet seinen Speicher so vor, wie er vorher war.
+\example{fork}
+\begin{screen}
+C:\>¦i‹fork›
+Process 1: number is 1
+Process 2, child of 1: number is now 2
+Process 1: child 2 has ended with 7, number is still 1
+The parent reads 69 characters:
+line 1 from process 3
+line 2 from process 3
+line 3 from process 3
+\end{screen}
+Programme, die ein Kind starten und auf sein Ende warten, merken davon nichts. Anderes geht nicht:
+\begin{itemize}
+\item Zwei Prozesse können nicht miteinander reden. Was das Kind aus einer Pipe liest, muss schon vor \func{fork} darin stehen. Lesen wartet nie, eine leere Pipe ist zu Ende.
+\item Ein Kind, das nicht von selbst endet, hält auch den Elternteil auf. Strg-C beendet beide.
+\item \func{dup2} leitet nur die Handles 0 bis 2 um. Es gibt kein \code{dup()} und keine Signale zwischen Prozessen.
+\item \func{execv} startet das andere Programm und endet danach mit dessen Rückgabewert. Der alte Speicher bleibt solange belegt.
+\item Netzwerkverbindungen haben beide gemeinsam. Schließt das Kind eine, ist sie auch im Elternteil zu.
 \end{itemize}
 
 \section{Der Compiler übersetzt sich selbst}

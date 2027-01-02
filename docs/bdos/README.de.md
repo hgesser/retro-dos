@@ -8,7 +8,7 @@ Alle Funktionsnummern von Retro-DOS, MS-DOS 6.22 (`int 21h`) und CP/M (`CALL 5`)
 die ersten Nummern von CP/M übernommen, und Retro-DOS benutzt die von MS-DOS. Unsere eigenen
 Funktionen beginnen bei 0x100.
 
-X = enthalten, – = nicht enthalten. Retro-DOS hat 90 Funktionen, MS-DOS 103 und CP/M 74.
+X = enthalten, – = nicht enthalten. Retro-DOS hat 92 Funktionen, MS-DOS 103 und CP/M 74.
 
 - **Retro-DOS** meint den Kernel (`kernel/bdos.c`). Programme für MS-DOS laufen im Emulator
   [`x86`](../../tools/x86/README.md), der viele weitere Funktionen von MS-DOS anbietet.
@@ -131,7 +131,7 @@ In der letzten Spalte der Tabelle steht nur, was darüber hinausgeht.
 | 0x43 | Get/Set File Attributes | X | X | – | Attribute einer Datei abfragen (00h) oder setzen (01h) | Fragt nur ab, ohne Unterfunktion. Zum Setzen gibt es 0x7143 |
 | 0x44 | IOCTL | X | X | – | Retro-DOS: Ist ein Handle die Konsole? MS-DOS: 18 Unterfunktionen (00h bis 11h) für Geräte und Laufwerke | Nur ein kleiner Teil von Unterfunktion 00h: 1 = Konsole, 0 = Datei oder `NUL`, statt der Bits zum Gerät |
 | 0x45 | Duplicate File Handle | – | X | – | Zweites Handle für eine offene Datei bekommen |  |
-| 0x46 | Force Duplicate File Handle | X | X | – | Ein Handle auf eine andere Datei zeigen lassen, für Umleitungen | Nur die Handles 0 bis 2 lassen sich umleiten. Liefert die alte Zuordnung, so lässt sie sich ohne 0x45 wiederherstellen |
+| 0x46 | Force Duplicate File Handle | X | X | – | Ein Handle auf eine andere Datei zeigen lassen, für Umleitungen | Nur die Handles 0 bis 2 lassen sich umleiten. Liefert die alte Zuordnung, so lässt sie sich ohne 0x45 wiederherstellen. Das Handle -1 ändert nichts und liefert sie nur |
 | 0x47 | Get Current Directory | X | X | – | Aktuelles Verzeichnis eines Laufwerks, ohne Laufwerk und führenden `\` | Der Puffer braucht 260 statt 64 Bytes |
 | 0x48 | Allocate Memory | X | X | – | Speicher belegen | Größe in Byte statt in Paragrafen zu 16 Byte. Liefert die Adresse oder 0, wenn der Platz nicht reicht, und nicht die Größe des größten freien Blocks |
 | 0x49 | Free Allocated Memory | X | X | – | Speicher zurückgeben | Adresse statt Segment |
@@ -234,6 +234,8 @@ In der letzten Spalte der Tabelle steht nur, was darüber hinausgeht.
 | 0x12F | WLAN Reconfigure | X | – | – | `wpa_supplicant.conf` neu lesen und verbinden |  |
 | 0x130 | Restart | X | – | – | Den Rechner neu starten, auf Wunsch von einer anderen Partition oder einmalig mit `tryboot.txt` |  |
 | 0x131 | Protect Memory | X | – | – | Den Zugriff auf einen Teil des eigenen Speichers verbieten. Die C-Bibliothek legt ihn ans Ende des Stacks |  |
+| 0x132 | Fork Program | X | – | – | Das Programm zweimal fortsetzen wie `fork()` in Unix, aber nacheinander: Das Kind bekommt 0 und läuft zuerst. Endet es, bekommt sein Elternteil Speicher, Register, Umleitungen und aktuelle Verzeichnisse zurück und macht mit der Nummer des Kindes weiter. In x1 steht dann der Rückgabewert des Kindes, im Kind dessen eigene Nummer. Bis zu 15 Kopien ineinander |  |
+| 0x133 | Create Pipe | X | – | – | Eine Pipe im Speicher anlegen: Was nach `handles[1]` geschrieben wird, lässt sich aus `handles[0]` lesen. Lesen wartet nie, eine leere Pipe ist zu Ende. Bis zu 64 MB können darin warten |  |
 | 0x7143 | Set File Attributes | X | – | – | Attribute einer Datei setzen. Die Nummer stammt aus Windows 95, dort fragt 7143h Attribute von Dateien mit langen Namen ab und setzt sie | Nicht in MS-DOS 6.22, dort erledigt das 0x43 mit Unterfunktion 01h. Ohne die Unterfunktionen von Windows 95 |
 
 ## Aufruf der Funktionen von Retro-DOS
@@ -336,6 +338,8 @@ negativen Zahlen `ERR_...`. Bei Laufwerken bedeutet 0 das aktuelle, 1 = A: und s
 | 0x12F | WLAN Reconfigure |  | 0 or error |
 | 0x130 | Restart | `int partition, RESTART_...` | error |
 | 0x131 | Protect Memory | `void *start, uint64_t size` | 0 or error |
+| 0x132 | Fork Program |  | 0 or number of the child, or error |
+| 0x133 | Create Pipe | `int *handles` | 0 or error |
 | 0x7143 | Set File Attributes | `const char *path, int attributes` | 0 or error |
 
 ## Quellen

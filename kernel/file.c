@@ -6,13 +6,25 @@
 #include "clock.h"
 #include "core.h"
 #include "file.h"
+#include "fork.h"
+#include "memory.h"
 #include "path.h"
+
+void *memcpy(void *dst, const void *src, __SIZE_TYPE__ n);      // lib.c
 
 #define FIRST_FILE 3            // before that: keyboard, screen, errors
 #define MAX_FILES  20
+#define PIPE_MAX   0x4000000UL     // 64 MB may wait in a pipe
+
+static struct pipe {
+    uint8_t *data;
+    uint64_t size, from, to;            // what nobody has read yet
+} pipes[MAX_FILES / 2];
 
 static struct open_file {
     int                  used;
+    uint32_t             handles;   // bit n: copy n of the program has not closed it, see
+                                    // fork.c. 0 = only a redirection needs it
     unsigned             owner;     // level of the program, see exec.c
     struct volume       *volume;    // 0 = medium was removed
     struct fat_entry     entry;     // entry in the directory
@@ -22,14 +34,15 @@ static struct open_file {
     int                  changed;   // entry still has to be written
     int                  keep_time; // time was set with 57h
     int                  full;      // something did not fit any more
-    int                  device;    // CON or NUL instead of a file
+    int                  device;    // CON, NUL or a pipe instead of a file
+    struct pipe         *pipe;
 } files[MAX_FILES];
 
-enum { NO_DEVICE, DEVICE_CON, DEVICE_NUL };
+enum { NO_DEVICE, DEVICE_CON, DEVICE_NUL, DEVICE_PIPE };
 
 // Where do handles 0 to 2 point? For each program: 0 to 2 = console, otherwise
-// the handle of an open file
-static int std[LEVELS][FIRST_FILE];
+// the handle of an open file. Every copy of a program has its own ones
+static int std[LEVELS][FORKS + 1][FIRST_FILE];
 
 static struct open_file *get_file(int handle)
 {
@@ -38,35 +51,95 @@ static struct open_file *get_file(int handle)
     return &files[i];
 }
 
+// The same for a number from the program. It may have closed the file, but only for itself
+static struct open_file *own_file(int handle)
+{
+    struct open_file *f = get_file(handle);
+    return f && f->owner == exec_level() && !(f->handles & 1U << fork_depth()) ? 0 : f;
+}
+
+// The file the program means, 0 = none
+static struct open_file *file_of(int handle)
+{
+    if (handle < 0 || handle >= FIRST_FILE) return own_file(handle);
+    return get_file(std[exec_level()][fork_depth()][handle]);
+}
+
 static int resolve(int handle)
 {
     if (handle < 0 || handle >= FIRST_FILE) return handle;
-    return std[exec_level()][handle];
+    return std[exec_level()][fork_depth()][handle];
 }
 
 int file_is_console(int handle)
 {
     int h = resolve(handle);
-    const struct open_file *f = get_file(h);
+    const struct open_file *f = file_of(handle);
     if (core_number() != 0) return 0;           // there is none
     return f ? f->device == DEVICE_CON : h < FIRST_FILE;
+}
+
+// Does any program have a redirection to this file?
+static int is_redirected(const struct open_file *f)
+{
+    const int *s = &std[0][0][0], *end = s + sizeof std / sizeof *s;
+    while (s < end && *s != f - files + FIRST_FILE) s++;
+    return s < end;
+}
+
+static int finish_file(struct open_file *f);
+
+// End it if nobody needs it any more
+static int release(struct open_file *f)
+{
+    return f && f->used && !f->handles && !is_redirected(f) ? finish_file(f) : 0;
 }
 
 int file_redirect(int handle, int nr)
 {
     if (nr < 0 || nr >= FIRST_FILE) return ERR_HANDLE;
+    int *entry = &std[exec_level()][fork_depth()][nr];
+    int old = *entry;
+    if (handle == -1) return old;
+    // The file of a redirection may be given back, even if the program has closed it
     if (handle < 0 || (handle >= FIRST_FILE && !get_file(handle)))
         return ERR_HANDLE;
-    int *entry = &std[exec_level()][nr];
-    int old = *entry;
     *entry = handle;
+    release(get_file(old));
     return old;
 }
 
+static void no_redirections(unsigned level, unsigned depth)
+{
+    for (int i = 0; i < FIRST_FILE; i++) std[level][depth][i] = i;
+}
+
+// The caller is the last copy of its program
 void file_inherit(unsigned level)
 {
-    for (int i = 0; i < FIRST_FILE; i++)
-        std[level][i] = level % (PROG_MAX + 1) > 1 ? std[level - 1][i] : i;
+    no_redirections(level, 0);
+    if (level % (PROG_MAX + 1) <= 1) return;
+    unsigned depth = fork_depth_of(level - 1);
+    for (int i = 0; i < FIRST_FILE; i++) std[level][0][i] = std[level - 1][depth][i];
+}
+
+void file_fork(void)
+{
+    const unsigned level = exec_level(), depth = fork_depth();
+    for (int i = 0; i < FIRST_FILE; i++) std[level][depth][i] = std[level][depth - 1][i];
+    for (struct open_file *f = files; f < files + MAX_FILES; f++)
+        if (f->used && f->owner == level && f->handles & 1U << (depth - 1))
+            f->handles |= 1U << depth;
+}
+
+void file_end_fork(void)
+{
+    const unsigned level = exec_level(), depth = fork_depth();
+    no_redirections(level, depth);
+    for (struct open_file *f = files; f < files + MAX_FILES; f++) {
+        if (f->owner == level) f->handles &= ~(1U << depth);
+        release(f);
+    }
 }
 
 static int device_name(const char *path)
@@ -103,6 +176,7 @@ static int start_file(struct open_file *f, struct volume *v,
                       const struct fat_entry *e, int writable)
 {
     f->used      = 1;
+    f->handles   = 1U << fork_depth();
     f->owner     = exec_level();
     f->volume    = v;
     f->entry     = *e;
@@ -112,6 +186,7 @@ static int start_file(struct open_file *f, struct volume *v,
     f->keep_time = 0;
     f->full      = 0;
     f->device    = NO_DEVICE;
+    f->pipe      = 0;
     fat_open(&f->cursor, e);
     return f - files + FIRST_FILE;
 }
@@ -124,6 +199,64 @@ static int start_device(int device)
     int handle = start_file(f, 0, &none, 1);
     f->device = device;
     return handle;
+}
+
+int file_pipe(int *handles)
+{
+    struct pipe *p = pipes;
+    for (struct open_file *f = files; f < files + MAX_FILES; f++)
+        if (f->used && f->pipe == p) {          // look at the next one, from the beginning
+            if (++p == pipes + MAX_FILES / 2) return ERR_TOO_MANY;
+            f = files - 1;
+        }
+    int in = start_device(DEVICE_PIPE);
+    if (in < 0) return in;
+    int out = start_device(DEVICE_PIPE);
+    if (out < 0) {
+        finish_file(get_file(in));
+        return out;
+    }
+    *p = (struct pipe){ 0 };
+    get_file(in)->pipe  = get_file(out)->pipe = p;
+    get_file(in)->writable = 0;
+    handles[0] = in;
+    handles[1] = out;
+    return 0;
+}
+
+// Is another end of this pipe open, for writing or for reading?
+static int has_end(const struct pipe *p, int writable)
+{
+    for (struct open_file *f = files; f < files + MAX_FILES; f++)
+        if (f->used && f->pipe == p && f->writable == writable) return 1;
+    return 0;
+}
+
+static int64_t read_pipe(struct pipe *p, uint8_t *buf, uint64_t n)
+{
+    if (n > p->to - p->from) n = p->to - p->from;
+    memcpy(buf, p->data + p->from, n);
+    p->from += n;
+    return n;
+}
+
+static int64_t write_pipe(struct pipe *p, const uint8_t *buf, uint64_t n)
+{
+    if (!has_end(p, 0)) return ERR_BROKEN;      // nobody will ever read it
+    if (p->from == p->to) p->from = p->to = 0;
+    if (n > PIPE_MAX - (p->to - p->from)) return ERR_FULL;
+    if (p->to + n > p->size) {
+        uint64_t size = 0x10000, used = p->to - p->from;
+        while (size < 2 * (used + n)) size *= 2;
+        uint8_t *data = (uint8_t *)memory_allocate_for(MEMORY_KERNEL, size);
+        if (!data) return ERR_FULL;
+        memcpy(data, p->data + p->from, used);
+        if (p->data) memory_release((uint64_t)p->data);
+        *p = (struct pipe){ data, size, 0, used };
+    }
+    memcpy(p->data + p->to, buf, n);
+    p->to += n;
+    return n;
 }
 
 int file_open(const char *path, int mode)
@@ -248,7 +381,7 @@ int dir_delete(const char *path)
 // Remember the time for the entry, it is written on close
 int file_set_time(int handle, uint16_t date, uint16_t time)
 {
-    struct open_file *f = get_file(handle);
+    struct open_file *f = own_file(handle);
     if (!f) return ERR_HANDLE;
     if (!f->writable) return ERR_ACCESS;
     f->entry.date = date;
@@ -276,21 +409,28 @@ static int write_entry(struct open_file *f)
 static int finish_file(struct open_file *f)
 {
     f->used = 0;
+    struct pipe *p = f->pipe;
+    if (p && p->data && !has_end(p, 0) && !has_end(p, 1)) {
+        memory_release((uint64_t)p->data);
+        p->data = 0;
+    }
     return write_entry(f);
 }
 
 // The file stays open, but what was written so far is safe from now on
 int file_commit(int handle)
 {
-    struct open_file *f = get_file(resolve(handle));
+    struct open_file *f = file_of(handle);
     return f ? write_entry(f) : ERR_HANDLE;
 }
 
 int file_close(int handle)
 {
     if (handle >= 0 && handle < FIRST_FILE) return 0;
-    struct open_file *f = get_file(handle);
+    struct open_file *f = own_file(handle);
     if (!f) return ERR_HANDLE;
+    f->handles = f->owner == exec_level() ? f->handles & ~(1U << fork_depth()) : 0;
+    if (f->handles || is_redirected(f)) return write_entry(f);
     return finish_file(f);
 }
 
@@ -302,9 +442,12 @@ void file_forget(const struct volume *v)
 
 void file_close_all(unsigned owner)
 {
+    no_redirections(owner, 0);
     for (int i = 0; i < MAX_FILES; i++)
         if (files[i].used && files[i].owner == owner)
             finish_file(&files[i]);
+        else
+            release(&files[i]);
 }
 
 // Keyboard: returns whole lines with \r\n at the end. What does not fit into
@@ -344,10 +487,12 @@ int64_t file_read(int handle, void *buf, uint64_t n)
     if (handle == HANDLE_IN && resolve(handle) < FIRST_FILE)
         return read_console(buf, n);
 
-    struct open_file *f = get_file(resolve(handle));
+    struct open_file *f = file_of(handle);
     if (!f) return ERR_HANDLE;
     if (f->device == DEVICE_CON) return read_console(buf, n);
     if (f->device == DEVICE_NUL) return 0;
+    if (f->device == DEVICE_PIPE)
+        return f->writable ? ERR_ACCESS : read_pipe(f->pipe, buf, n);
     if (!f->volume) return ERR_DRIVE;
     int64_t done = fat_read_at(f->volume, &f->cursor, f->pos, buf, n);
     if (done > 0) f->pos += done;
@@ -368,10 +513,12 @@ int64_t file_write(int handle, const void *buf, uint64_t n)
         && resolve(handle) < FIRST_FILE)
         return write_console(buf, n);
 
-    struct open_file *f = get_file(resolve(handle));
+    struct open_file *f = file_of(handle);
     if (!f) return ERR_HANDLE;
     if (f->device == DEVICE_CON) return write_console(buf, n);
     if (f->device == DEVICE_NUL) return n;
+    if (f->device == DEVICE_PIPE)
+        return f->writable ? write_pipe(f->pipe, buf, n) : ERR_ACCESS;
     if (!f->volume) return ERR_DRIVE;
     if (!f->writable) return ERR_ACCESS;
     int64_t done = fat_write_at(f->volume, &f->cursor, f->pos, buf, n);
@@ -386,8 +533,9 @@ int64_t file_write(int handle, const void *buf, uint64_t n)
 
 int64_t file_seek(int handle, int64_t offset, int from)
 {
-    struct open_file *f = get_file(resolve(handle));
+    struct open_file *f = file_of(handle);
     if (!f) return ERR_HANDLE;
+    if (f->device == DEVICE_PIPE) return ERR_SEEK;
     if (f->device) return 0;
 
     int64_t pos = offset;

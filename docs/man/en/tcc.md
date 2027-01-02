@@ -149,6 +149,8 @@ The messages are always English.
 > (network),
 > *twocores.c*
 > (second core),
+> *fork.c*
+> (two processes and a pipe),
 > *draw.c*
 > (graphics and mouse) and
 > *makelib.bat*

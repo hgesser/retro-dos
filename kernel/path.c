@@ -187,6 +187,42 @@ void path_inherit(unsigned n)
     current_drives[n] = current_drive;
 }
 
+struct state {
+    struct location dirs[MAX_DRIVES];
+    int             drive;
+};
+
+unsigned path_state_size(void)
+{
+    return sizeof(struct state);
+}
+
+void path_save(void *to)
+{
+    struct state *s = to;
+    for (int i = 0; i < MAX_DRIVES; i++) s->dirs[i] = current_dir[i];
+    s->drive = current_drive;
+}
+
+// In the meantime a directory may have been deleted, or the medium changed. So look for it
+// again if it is not the current one anyway. If it is gone, stay in the main directory
+void path_restore(const void *from)
+{
+    const struct state *s = from;
+    for (int i = 0; i < MAX_DRIVES; i++) {
+        struct location *now = &current_dir[i];
+        const struct location *before = &s->dirs[i];
+        if (!now->volume || (now->dir == before->dir && same_name(now->path, before->path)))
+            continue;
+        now->dir     = now->volume->root_cluster;
+        now->path[0] = 0;
+        char path[PATH_SIZE + 3] = { 'A' + i, ':', '\\' };
+        if (before->volume && before->path[0] && append(path, before->path) == 0)
+            path_change(path);
+    }
+    if (get_drive(s->drive)) current_drive = s->drive;
+}
+
 void path_reset(void)
 {
     for (int i = 0; i < MAX_DRIVES; i++) {

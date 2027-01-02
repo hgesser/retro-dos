@@ -107,6 +107,7 @@ no sign on Retro-DOS, and `clock()` counts the time that has passed.
 | `draw.c` | graphics and mouse | – |
 | `web.c` | fetching a page over the network | – |
 | `twocores.c` | calculating on the second core | – |
+| `fork.c` | `fork()` and a pipe, as in Unix | X |
 | `shapes.c`, `useshape.c`, `makelib.bat` | a library | – |
 
 ## Crashes

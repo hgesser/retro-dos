@@ -24,8 +24,31 @@ Header & On the Mac\\\midrule
 \item \textbf{Characters:} In the finished program, texts are CP437 on \RD{} and UTF-8 on the Mac. \func{printf} and \func{screen_text} can handle both. If you write single characters into
   the array \code{screen}, use CP437 everywhere, for example \code{0xC4} for a line.
 \item \textbf{\func{clock}} counts the time that has passed on \RD, on the Mac only the time of calculating.
-\item \textbf{Programs from Unix} that only work with files and text often run with a few changes. What needs \code{fork()}, threads, sockets from Unix or \code{mmap()} has to be
-  rewritten.
+\item \textbf{Programs from Unix} that only work with files and text often run with a few changes. What needs threads, sockets from Unix or \code{mmap()} has to be
+  rewritten. \code{fork()} exists with limitations, see the next section.
+\end{itemize}
+
+\section{Processes as in Unix}\label{sec:fork}\index{fork@\code{fork()}}\index{pipe}
+\func{fork} turns a program into two, as in Unix. But only one program runs at a time, so this happens one after the other: first the child runs to its end, then \func{fork} returns in
+the parent, which finds its memory as it was before.
+\example{fork}
+\begin{screen}
+C:\>¦i‹fork›
+Process 1: number is 1
+Process 2, child of 1: number is now 2
+Process 1: child 2 has ended with 7, number is still 1
+The parent reads 69 characters:
+line 1 from process 3
+line 2 from process 3
+line 3 from process 3
+\end{screen}
+Programs that start a child and wait for its end do not notice this. Other things are not possible:
+\begin{itemize}
+\item Two processes cannot talk to each other. What the child reads from a pipe must be there before \func{fork}. Reading never waits, an empty pipe is at its end.
+\item A child that does not end by itself also stops the parent. Ctrl-C ends both.
+\item \func{dup2} only redirects the handles 0 to 2. There is no \code{dup()}, and there are no signals between processes.
+\item \func{execv} starts the other program and then ends with its exit code. Until then the old memory stays in use.
+\item Both share network connections. If the child closes one, it is closed in the parent, too.
 \end{itemize}
 
 \section{The Compiler Compiles Itself}

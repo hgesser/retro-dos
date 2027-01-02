@@ -4,7 +4,13 @@
 #pragma once
 #include <limits.h>
 #include <sys/types.h>
+#include <sys/wait.h>
 #include <unistd.h>
+// The functions of our C library would even work, but these programs do not exist here
+#define fork    magic_fork
+#define pipe    magic_pipe
+#define dup2    magic_dup2
+#define waitpid magic_waitpid
 #undef MAXEXT                   // libmagic uses this name for something else
 
 #define STDIN_FILENO  0
@@ -22,6 +28,7 @@ pid_t  fork(void);
 pid_t  vfork(void);
 int    pipe(int *handles);
 int    dup2(int from, int to);
+pid_t  waitpid(pid_t pid, int *status, int options);
 int    execvp(const char *program, char *const *args);
 int    mkstemp(char *name);
 mode_t umask(mode_t mask);

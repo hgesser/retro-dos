@@ -6,6 +6,7 @@
 #include "bdos.h"
 #include "bios.h"
 #include "core.h"
+#include "fork.h"
 #include "log.h"
 #include "mmu.h"
 #include "path.h"
@@ -292,7 +293,7 @@ void crash(uint64_t nr, struct frame *f, uint64_t esr, uint64_t far)
             find_calls(s, f);
             show_calls(s);
         }
-        exit_user(EXIT_ABORT);
+        program_end(EXIT_ABORT);
     }
     if (core_number() == 0) {
         bios.graphics(0);               // otherwise nobody can read it
@@ -309,5 +310,5 @@ void crash(uint64_t nr, struct frame *f, uint64_t esr, uint64_t far)
     end_line();
     find_calls(s, f);
     show_calls(s);
-    exit_user((uint64_t)-1);
+    program_end((uint64_t)-1);
 }

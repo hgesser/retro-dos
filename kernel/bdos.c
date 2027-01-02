@@ -10,6 +10,7 @@
 #include "console.h"
 #include "core.h"
 #include "drives.h"
+#include "fork.h"
 #include "log.h"
 #include "memory.h"
 #include "mmu.h"
@@ -195,7 +196,7 @@ static void check_break(void)
     poll_keys();
     if (break_wanted() && !*exec_handles_break()) {
         if (core_number() == 0) print_str("^C\r\n");
-        exit_user(EXIT_BREAK);
+        program_end(EXIT_BREAK);
     }
 }
 
@@ -407,7 +408,7 @@ void bdos(struct frame *f)
             f->x[0] = (uint64_t)file_is_console((int)f->x[0]);
             break;
         case 0x46:          // redirect: x1 = 0 to 2 now refers to x0.
-                            // Returns the old assignment
+                            // Returns the old assignment. x0 = -1: only that
             f->x[0] = (uint64_t)file_redirect((int)f->x[0], (int)f->x[1]);
             break;
         case 0x47:          // current directory of a drive,
@@ -445,7 +446,7 @@ void bdos(struct frame *f)
             f->x[0] = exec_code();
             break;
         case 0x4C:          // end the program, code in x0
-            exit_user(f->x[0]);
+            program_end(f->x[0]);
         // From 100h: screen, which in DOS is the job of the BIOS (int 10h)
         case 0x100:         // graphics on or off, returns the old value
             f->x[0] = (uint64_t)bios.graphics(f->x[0] != 0);
@@ -632,12 +633,21 @@ void bdos(struct frame *f)
         case 0x131: {       // no access to x1 bytes from x0, as the end of the stack
             const struct slot *s = exec_slot();
             uint64_t start = f->x[0], size = f->x[1];
-            f->x[0] = start < s->base || start > s->base + s->size
+            f->x[0] = fork_depth() > 0 || start < s->base || start > s->base + s->size
                       || size > s->base + s->size - start
                       ? (uint64_t)ERR_INVALID
                       : (uint64_t)mmu_protect(exec_level(), start, size);
             break;
         }
+        case 0x132: {       // copy the program. Returns 0 to the child and its number to
+                            // the parent, there x1 is the exit code of the child
+            int error = fork_start(f);
+            if (error) f->x[0] = (uint64_t)error;
+            break;
+        }
+        case 0x133:         // pipe: x0 = pointer to two int, for reading and writing
+            f->x[0] = (uint64_t)file_pipe((int *)f->x[0]);
+            break;
         default:            // unknown function
             f->x[0] = (uint64_t)-1;
     }

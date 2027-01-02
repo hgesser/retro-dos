@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // io.c: files without a buffer, directly through the BDOS
 
+#include <errno.h>
 #include <fcntl.h>
 #include <io.h>
 #include <string.h>
@@ -63,6 +64,10 @@ int fstat(int handle, struct stat *s)
     s->st_mode = S_IFCHR;
     if (isatty(handle)) return 0;
     off_t here = lseek(handle, 0, SEEK_FROM_POS);
+    if (here < 0 && errno == EINVAL) {      // a file always has a position
+        s->st_mode = S_IFIFO;
+        return 0;
+    }
     if (here < 0) return -1;
     s->st_mode = S_IFREG;
     s->st_size = lseek(handle, 0, SEEK_FROM_END);

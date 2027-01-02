@@ -22,6 +22,9 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
 
 static int tests = 0, failures = 0;
 
@@ -556,8 +559,200 @@ static void test_cores(const char *program)
     check(info.code == EXIT_BREAK, "end a program on the second core");
 }
 
+// ---- Processes ----
+
+static int code_of(pid_t child)
+{
+    int status;
+    return waitpid(child, &status, 0) == child && WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+}
+
+static int nested(int depth)            // every child creates another one
+{
+    if (depth == 0) return 0;
+    pid_t child = fork();
+    if (child < 0) return 100;
+    if (child == 0) _exit(nested(depth - 1) + 1);
+    return code_of(child);
+}
+
+static void test_fork_memory(void)
+{
+    static int global = 1;
+    volatile int local = 1;
+    volatile double number = 1.5;
+    const size_t large = 10000000;      // more than the program has: comes from the BDOS
+    char *block = malloc(large);
+    int status;
+    CHECK(block != 0);
+    if (!block) return;
+    memset(block, 'p', large);
+
+    pid_t self = getpid(), child = fork();
+    if (child == 0) {
+        int ok = getpid() != self && getppid() == self && global == 1 && local == 1
+                 && number == 1.5 && block[0] == 'p' && block[large - 1] == 'p';
+        global = local = 2;
+        number = 3;
+        memset(block, 'c', large);
+        free(block);
+        block = malloc(2 * large);      // and the parent does not lose it
+        if (block) memset(block, 'd', 2 * large);
+        setenv("FORKTEST", "child", 1);
+        _exit(ok && block ? 7 : 8);
+    }
+    CHECK(child > 0 && getpid() == self);
+    CHECK(global == 1 && local == 1 && number == 1.5);
+    size_t same = 0;
+    while (same < large && block[same] == 'p') same++;
+    CHECK(same == large);
+    CHECK(getenv("FORKTEST") == 0);
+    CHECK(code_of(child) == 7);
+    CHECK(waitpid(child, &status, 0) == -1 && errno == ECHILD);
+    free(block);
+
+    // The memory of the children is free again
+    uint64_t start = bdos_call(0x48, 0x1000);
+    bdos_call(0x49, start);
+    int good = 0;
+    uint64_t began = net_micros();
+    for (int i = 0; i < 100; i++) {
+        child = fork();
+        if (child == 0) {
+            bdos_call(0x48, 0x100000);
+            _exit(i);
+        }
+        good += child > 0 && code_of(child) == i;
+    }
+    CHECK(good == 100);
+    printf("fork() takes %d microseconds\n", (int)((net_micros() - began) / 100));
+    uint64_t again = bdos_call(0x48, 0x1000);
+    bdos_call(0x49, again);
+    CHECK(start == again);
+    CHECK(nested(5) == 5);
+    CHECK(nested(30) == 115);           // the 16th one is refused
+
+    // Two children, and the first one is asked for last
+    pid_t first = fork();
+    if (first == 0) _exit(1);
+    pid_t second = fork();
+    if (second == 0) _exit(2);
+    CHECK(code_of(second) == 2 && wait(&status) == first && WEXITSTATUS(status) == 1);
+
+    // A crash ends only the child
+    printf("Now a crash on purpose:\n");
+    fflush(stdout);
+    child = fork();
+    int *volatile wrong = (int *)8;
+    if (child == 0) *wrong = 1;
+    CHECK(code_of(child) == 255);
+}
+
+static void test_fork_files(void)
+{
+    static const char name[] = "fork.$$$";
+    char dir[300], here[300], text[100];
+
+    // The position is common, closing is not
+    int file = open(name, O_CREAT | O_TRUNC | O_RDWR);
+    CHECK(file > 2 && write(file, "one ", 4) == 4);
+    pid_t child = fork();
+    if (child == 0) {
+        int ok = write(file, "two ", 4) == 4 && close(file) == 0 && write(file, "x", 1) == -1;
+        _exit(ok);
+    }
+    CHECK(code_of(child) == 1);
+    CHECK(write(file, "three", 5) == 5 && lseek(file, 0, SEEK_SET) == 0);
+    CHECK(read(file, text, sizeof text) == 13 && memcmp(text, "one two three", 13) == 0);
+
+    // Redirections of the child are over with it, and dup2() keeps a closed file open
+    lseek(file, 0, SEEK_SET);
+    child = fork();
+    if (child == 0) {
+        dup2(file, 1);
+        close(file);
+        _exit(write(1, "1234", 4) != 4 || isatty(1));
+    }
+    CHECK(code_of(child) == 0);
+    CHECK(lseek(file, 0, SEEK_CUR) == 4 && lseek(1, 0, SEEK_CUR) != 4);
+    CHECK(close(file) == 0 && remove(name) == 0);
+
+    // The current directory
+    getcwd(here, sizeof here);
+    CHECK(mkdir("forkdir") == 0);
+    child = fork();
+    if (child == 0) _exit(chdir("forkdir") != 0);
+    CHECK(code_of(child) == 0 && getcwd(dir, sizeof dir) && strcmp(dir, here) == 0);
+    chdir("forkdir");
+    child = fork();
+    if (child == 0) _exit(chdir("..") || rmdir("forkdir"));
+    CHECK(code_of(child) == 0 && getcwd(dir, sizeof dir) && strlen(dir) == 3);
+    chdir(here);
+    CHECK(rmdir("forkdir") == -1);
+}
+
+static void test_pipe(const char *program)
+{
+    char text[100];
+    int ends[2];
+
+    // Larger than any buffer
+    CHECK(pipe(ends) == 0);
+    pid_t child = fork();
+    if (child == 0) {
+        close(ends[0]);
+        for (int i = 0; i < 100000; i++)
+            if (write(ends[1], &i, sizeof i) != sizeof i) _exit(1);
+        _exit(0);
+    }
+    close(ends[1]);
+    CHECK(code_of(child) == 0);
+    int value, count = 0;
+    while (read(ends[0], &value, sizeof value) == sizeof value && value == count) count++;
+    CHECK(count == 100000);
+    struct stat s;
+    CHECK(fstat(ends[0], &s) == 0 && S_ISFIFO(s.st_mode));
+    CHECK(close(ends[0]) == 0 && read(ends[0], text, 1) == -1);
+
+    // Another program as its source
+    CHECK(pipe(ends) == 0);
+    child = fork();
+    if (child == 0) {
+        char *args[] = { (char *)program, "/child", "two words", "", 0 };
+        dup2(ends[1], 1);
+        close(ends[0]);
+        close(ends[1]);
+        execv(program, args);
+        _exit(99);
+    }
+    close(ends[1]);
+    CHECK(code_of(child) == 42);
+    int n = read(ends[0], text, sizeof text);
+    CHECK(n == 15 && memcmp(text, "[two words][]\r\n", 15) == 0);
+    close(ends[0]);
+
+    CHECK(pipe(ends) == 0);
+    close(ends[0]);
+    CHECK(write(ends[1], "x", 1) == -1 && errno == EPIPE);
+    close(ends[1]);
+    int good = 0;
+    for (int i = 0; i < 50; i++) {
+        good += pipe(ends) == 0;
+        close(ends[0]);
+        close(ends[1]);
+    }
+    CHECK(good == 50);
+
+    char *none[] = { "none", 0 };
+    CHECK(execv("none.com", none) == -1 && errno == ENOENT);
+}
+
 int main(int argc, char **argv)
 {
+    if (argc == 4 && strcmp(argv[1], "/child") == 0) {      // see test_pipe()
+        printf("[%s][%s]\n", argv[2], argv[3]);
+        return 42;
+    }
     if (argc > 1 && strcmp(argv[1], "/core") == 0) {        // see test_cores()
         int errors = 0;
         for (int i = 0; i < 3; i++) {
@@ -591,6 +786,10 @@ int main(int argc, char **argv)
     test_more();
     test_time();
     test_languages();
+    fflush(stdout);
+    test_fork_memory();
+    test_fork_files();
+    test_pipe(argv[0]);
     test_cores(argv[0]);
     printf("%d checks, %d errors\n", tests, failures);
     return failures != 0;

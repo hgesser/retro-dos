@@ -8,7 +8,7 @@ All function numbers of Retro-DOS, MS-DOS 6.22 (`int 21h`) and CP/M (`CALL 5`). 
 over the first numbers from CP/M, and Retro-DOS uses those of MS-DOS. Our own functions begin
 at 0x100.
 
-X = available, – = not available. Retro-DOS has 90 functions, MS-DOS 103 and CP/M 74.
+X = available, – = not available. Retro-DOS has 92 functions, MS-DOS 103 and CP/M 74.
 
 - **Retro-DOS** means the kernel (`kernel/bdos.c`). Programs for MS-DOS run in the emulator
   [`x86`](../../tools/x86/README.md), which offers many more functions of MS-DOS.
@@ -131,7 +131,7 @@ The last column of the table only contains what goes beyond this.
 | 0x43 | Get/Set File Attributes | X | X | – | Get (00h) or set (01h) the attributes of a file | Only gets them, without a subfunction. To set them there is 0x7143 |
 | 0x44 | IOCTL | X | X | – | Retro-DOS: is a handle the console? MS-DOS: 18 subfunctions (00h to 11h) for devices and drives | Only a small part of subfunction 00h: 1 = console, 0 = file or `NUL`, instead of the bits for the device |
 | 0x45 | Duplicate File Handle | – | X | – | Get a second handle for an open file |  |
-| 0x46 | Force Duplicate File Handle | X | X | – | Make a handle refer to another file, for redirections | Only handles 0 to 2 can be redirected. Returns the old assignment, so that it can be restored without 0x45 |
+| 0x46 | Force Duplicate File Handle | X | X | – | Make a handle refer to another file, for redirections | Only handles 0 to 2 can be redirected. Returns the old assignment, so that it can be restored without 0x45. The handle -1 changes nothing and only returns it |
 | 0x47 | Get Current Directory | X | X | – | Current directory of a drive, without drive and leading `\` | The buffer needs 260 bytes instead of 64 |
 | 0x48 | Allocate Memory | X | X | – | Allocate memory | Size in bytes instead of paragraphs of 16 bytes. Returns the address, or 0 if there is not enough, and not the size of the largest free block |
 | 0x49 | Free Allocated Memory | X | X | – | Give memory back | Address instead of a segment |
@@ -234,6 +234,8 @@ The last column of the table only contains what goes beyond this.
 | 0x12F | WLAN Reconfigure | X | – | – | Read `wpa_supplicant.conf` again and connect |  |
 | 0x130 | Restart | X | – | – | Restart the computer, on request from another partition or once with `tryboot.txt` |  |
 | 0x131 | Protect Memory | X | – | – | No access to a part of the program's own memory. The C library puts it at the end of the stack |  |
+| 0x132 | Fork Program | X | – | – | Continue the program twice, like `fork()` in Unix, but one after the other: the child gets 0 and runs first. When it ends, its parent gets back its memory, registers, redirections and current directories, and continues with the number of the child. Then x1 is the exit code of the child, in the child x1 is its own number. Up to 15 copies in each other |  |
+| 0x133 | Create Pipe | X | – | – | Create a pipe in memory: what is written to `handles[1]` can be read from `handles[0]`. Reading never waits, an empty pipe is at its end. Up to 64 MB can wait there |  |
 | 0x7143 | Set File Attributes | X | – | – | Set the attributes of a file. The number comes from Windows 95, where 7143h gets and sets attributes of files with long names | Not in MS-DOS 6.22, there 0x43 with subfunction 01h does this. Without the subfunctions of Windows 95 |
 
 ## Calling the functions of Retro-DOS
@@ -336,6 +338,8 @@ count from 0 = A:.
 | 0x12F | WLAN Reconfigure |  | 0 or error |
 | 0x130 | Restart | `int partition, RESTART_...` | error |
 | 0x131 | Protect Memory | `void *start, uint64_t size` | 0 or error |
+| 0x132 | Fork Program |  | 0 or number of the child, or error |
+| 0x133 | Create Pipe | `int *handles` | 0 or error |
 | 0x7143 | Set File Attributes | `const char *path, int attributes` | 0 or error |
 
 ## Sources

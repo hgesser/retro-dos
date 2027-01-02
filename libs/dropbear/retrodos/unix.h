@@ -18,6 +18,14 @@
 #include <sys/types.h>
 #include <time.h>
 
+// Our C library has these, too, but there a child runs to its end before the parent goes on.
+// Dropbear needs both at once, see process.c
+#define fork    dropbear_fork
+#define pipe    dropbear_pipe
+#define dup2    dropbear_dup2
+#define waitpid dropbear_waitpid
+#define execv   dropbear_execv
+
 typedef unsigned uid_t, gid_t, socklen_t;
 typedef long suseconds_t;
 typedef unsigned u_int;

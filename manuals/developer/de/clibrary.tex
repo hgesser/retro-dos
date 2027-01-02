@@ -23,7 +23,7 @@ Diese Übersicht nennt alle Header in \file{a:\dos\devel\include}. Was eine Funk
 
 \section{Aus Unix}
 \begin{description}[style=nextline, leftmargin=2.2em]
-\item[\header{unistd.h}] \func{sleep}, \func{usleep} und die Funktionen aus \header{io.h} und \header{dir.h}.
+\item[\header{unistd.h}] \func{sleep}, \func{usleep}, \func{fork}, \func{pipe}, \func{dup2}, \func{execv}, \func{execve}, \func{getpid} und die Funktionen aus \header{io.h} und \header{dir.h}.
 \item[\header{fcntl.h}, \header{io.h}] Dateien ohne Puffer: \func{open}, \func{read}, \func{write}, \func{lseek}, \func{close}, dazu \func{access}, \func{unlink} und \func{isatty}.
 \item[\header{dirent.h}, \code{sys/stat.h}] Verzeichnisse lesen, Größe und Zeit von Dateien.
 \item[\header{getopt.h}] Optionen aus der Befehlszeile, auch lange mit \func{getopt_long}.
@@ -38,6 +38,7 @@ Diese Übersicht nennt alle Header in \file{a:\dos\devel\include}. Was eine Funk
 \item[\header{screen.h}, \header{keyboard.h}] der ganze Bildschirm und einzelne Tasten, siehe Kapitel~\ref{ch:screen}.
 \item[\header{video.h}] Grafik und Maus, siehe Kapitel~\ref{ch:graphics}.
 \item[\header{dir.h}] Verzeichnisse mit den Namen aus Turbo C: \func{findfirst}, \func{fnsplit}, \func{fnmerge}, \func{getdisk}, \func{setdisk}, \func{setattr}.
+\item[\header{sys/wait.h}] \func{wait} und \func{waitpid}, siehe Abschnitt~\ref{sec:fork}.
 \item[\header{process.h}] \func{spawnl} startet Programme. \func{run_program} ebenso, auch solche für MS-DOS, mit dem Emulator \code{x86}.
 \item[\header{netname.h}] Namen im Netzwerk, siehe Kapitel~\ref{ch:network}.
 \item[\header{nls.h}] Datum, Trennzeichen und Antworten wie j/n in der eingestellten Sprache.

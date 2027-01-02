@@ -13,6 +13,7 @@ extern int errno;
 #define EIO     5
 #define ENOEXEC 8       // not a Retro-DOS program
 #define EBADF   9
+#define ECHILD  10      // no child to wait for
 #define ENOMEM  12
 #define EACCES  13
 #define EEXIST  17
@@ -22,6 +23,7 @@ extern int errno;
 #define EMFILE  24      // too many open files
 #define ENOSPC  28
 #define ESPIPE  29
+#define EPIPE   32      // nobody reads from the pipe
 #define EDOM    33
 #define ERANGE  34
 #define ENOSYS  38      // does not exist here
@@ -35,7 +37,6 @@ extern int errno;
 #define EBUSY        16
 #define ENOTDIR      20
 #define EISDIR       21
-#define EPIPE        32
 #define ENAMETOOLONG 36
 #define EOVERFLOW    75
 #define EILSEQ       84
