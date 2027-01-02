@@ -1,0 +1,128 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd January 2, 2027
+.Dt BASH 1
+.Os Retro-DOS
+.Sh NAME
+.Nm bash
+.Nd Kommandozeile und Skripte wie unter Unix
+.Sh SYNTAX
+.Nm
+.Op Ar skript Op Ar parameter
+.Nm
+.Fl c Ar befehle
+.Sh BESCHREIBUNG
+.Nm
+ist die Shell von Linux.
+Ohne Parameter liest sie Befehle von der Tastatur, bis
+.Ic exit
+kommt.
+Sie führt auch Skripte aus:
+Variablen, Schleifen, Funktionen, Felder, Muster und Rechnungen funktionieren wie unter
+Linux.
+Sie liegt in
+.Pa a:\edos\eunix
+und ist immer englisch.
+.Ss Pfade
+Der umgekehrte Schrägstrich schützt in der
+.Nm
+Zeichen, deshalb stehen Pfade mit normalem Schrägstrich:
+.Ql a:/dos .
+In
+.Ev PATH
+trennen
+.Ql \&;
+und
+.Ql \&:
+die Verzeichnisse.
+Andere Programme bekommen die Variable in der Form von DOS.
+.Ss Befehle
+Jedes Programm lässt sich starten, auch ohne
+.Pa .com ,
+.Pa .exe
+oder
+.Pa .bat .
+Eine Datei ist ein Skript, wenn ihre erste Zeile mit
+.Ql #!
+beginnt.
+.Pp
+An der Tastatur gibt es auch
+.Ic dir , copy , move , ren , del , md , rd
+und
+.Ic cls
+von COMMAND.COM und als andere Namen dafür
+.Ic ls , cat , cp , mv , rm , mkdir , rmdir
+und
+.Ic clear ,
+ohne Optionen.
+In Skripten fehlen sie.
+.Ss Unterschiede zu Linux
+Es läuft immer nur ein Programm.
+.Pp
+Bei
+.Ql a | b
+läuft das erste Programm bis zu seinem Ende, dann startet das zweite.
+.Pp
+.Ql \&&
+am Ende eines Befehls schickt ihn nicht in den Hintergrund, sondern wartet auf ihn.
+.Pp
+Es gibt kein
+.Ic jobs , fg , bg ,
+keinen Verlauf mit
+.Ic \&! ,
+kein Ergänzen mit Tab und kein
+.Ql <(befehl) .
+.Pp
+Zeilen in Dateien enden wie unter DOS.
+.Nm
+liest beide Arten und überliest das Zeichen \er.
+.Pp
+Programme bekommen höchstens 4096 Zeichen an Variablen.
+.Sh OPTIONEN
+.Bl -tag -width "-c befehle"
+.It Fl c Ar befehle
+Diese Befehle ausführen und enden.
+.It Fl n
+Das Skript nur auf Fehler prüfen.
+.It Fl x
+Jeden Befehl zeigen, bevor er ausgeführt wird.
+.It Fl e
+Nach dem ersten Befehl enden, der scheitert.
+.It Fl -version
+Die Version zeigen.
+.El
+.Sh DATEIEN
+.Bl -tag -width "a:\edos\eetc\ebash.bashrc"
+.It Pa a:\edos\eetc\ebash.bashrc
+Wird beim Start gelesen, wenn die Befehle von der Tastatur kommen.
+.It Pa .bashrc
+Danach, im Verzeichnis
+.Ev HOME .
+Ohne diese Variable ist es
+.Pa c:/ ,
+.Pa d:/
+oder
+.Pa a:/ ,
+das erste, das es gibt.
+.El
+.Sh RÜCKGABEWERT
+Der des letzten Befehls oder der von
+.Ic exit .
+.Sh BEISPIELE
+Bis drei zählen:
+.Pp
+.Dl for i in 1 2 3; do echo $i; done
+.Pp
+Ein Befehl aus COMMAND.COM heraus:
+.Pp
+.Dl bash -c \(dqecho $((6 * 7))\(dq
+.Pp
+.Ic help
+nennt alle Befehle in der
+.Nm ,
+.Ic help for
+erklärt einen.
+.Sh SIEHE AUCH
+.Xr command 1 ,
+.Xr path 1 ,
+.Xr vim 1

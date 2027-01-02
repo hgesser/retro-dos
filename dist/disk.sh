@@ -39,14 +39,36 @@ chmod -R u+w "$work/a"
 
 # The first partition begins at this block
 start=$(od -An -tu4 -j 454 -N 4 "$IMAGE" | tr -d ' ')
-cp -p "$IMAGE" "$new"
 drive=$new@@$((start * 512))
-# Delete the old files first: mcopy 4.0.43 sometimes never ends when it replaces several
 old=()
 while IFS= read -r file; do old+=("::/$file"); done < <(cd "$work/a" && find . -type f | sed 's,^\./,,')
-mdel -i "$drive" "${old[@]}" < /dev/null > /dev/null 2>&1 || true   # new ones are not there
-mcopy -s -o -m -Q -i "$drive" "$work/a/dos" "$work/a/autoexec.bat" ::/ < /dev/null ||
-    fail "could not copy the files, maybe the image is full"
+
+# On the Mac mcopy 4.0.43 sometimes never ends, at least with UTF-8 in LC_ALL. So delete the old
+# files first, and if it takes too long, try again with a new copy of the image
+copy_files() {
+    cp -p "$IMAGE" "$new"
+    mdel -i "$drive" "${old[@]}" < /dev/null > /dev/null 2>&1 || true   # new ones are missing
+    mcopy -s -o -m -Q -i "$drive" "$work/a/dos" "$work/a/autoexec.bat" ::/ < /dev/null &
+    local pid=$! tenths=0
+    while kill -0 $pid 2> /dev/null; do
+        if [ $tenths -ge $((${DISK_SECONDS:-30} * 10)) ]; then
+            kill $pid
+            wait $pid 2> /dev/null || true
+            return 2
+        fi
+        sleep 0.1
+        tenths=$((tenths + 1))
+    done
+    wait $pid
+}
+for try in 1 2 3; do
+    result=0
+    copy_files || result=$?
+    [ $result -eq 2 ] || break
+    echo "mcopy does not end, starting again" >&2
+done
+[ $result -ne 2 ] || fail "mcopy did not end three times"
+[ $result -eq 0 ] || fail "could not copy the files, maybe the image is full"
 
 # Read everything again, mcopy does not report every error. Not with mcopy, on the Mac it
 # changes some names

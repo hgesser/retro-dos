@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 04:13+0100\n"
+"POT-Creation-Date: 2027-01-02 05:11+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -69,6 +69,14 @@ msgstr "Kein Kindprozess"
 #: libc/errno.c
 msgid "Nobody reads from the pipe"
 msgstr "Niemand liest aus der Pipe"
+
+#: libc/errno.c
+msgid "A pipe has no position"
+msgstr "Eine Pipe hat keine Position"
+
+#: libc/errno.c
+msgid "No such process"
+msgstr "Diesen Prozess gibt es nicht"
 
 #: libc/errno.c
 msgid "Invalid argument"

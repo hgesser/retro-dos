@@ -56,6 +56,8 @@ char *strerror(int error)
         case ENOTTY:    return _("Not the keyboard or screen");
         case ECHILD:    return _("No child process");
         case EPIPE:     return _("Nobody reads from the pipe");
+        case ESPIPE:    return _("A pipe has no position");
+        case ESRCH:     return _("No such process");
         case EINVAL:    return _("Invalid argument");
         case EMFILE:    return _("Too many open files");
         case ENOSPC:    return _("Disk full");

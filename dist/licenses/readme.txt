@@ -62,6 +62,11 @@ Vim 9.2.1653 (vim.com, directory vim), text editor, modified by Retro-DOS
   https://opencontent.org/openpub/. Modified, see vim\doc\retrodos.txt
   Source code and all changes: directory libs/vim at the address above
 
+GNU Bash 5.3.20 (unix\bash.com), shell, modified by Retro-DOS
+  Copyright (C) Free Software Foundation, Inc. https://www.gnu.org/software/bash/
+  GNU GPL, version 3 or later: bash.txt
+  Source code and all changes: directory libs/bash at the address above
+
 pdpmake 2.0.4 (devel\make.com), make, with changes
   by Ron Yorston. https://github.com/rmyorston/pdpmake
   Public domain

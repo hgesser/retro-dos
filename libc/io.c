@@ -46,7 +46,11 @@ ssize_t write(int handle, const void *buf, size_t n)
 off_t lseek(int handle, off_t offset, int from)
 {
     int64_t r = bdos_call3(0x42, handle, offset, from);
-    return r < 0 ? __set_errno(r) : r;
+    if (r >= 0) return r;
+    __set_errno(r);
+    // A file always has a position, a pipe never
+    if (r == ERR_SEEK && bdos_call3(0x42, handle, 0, SEEK_FROM_POS) == ERR_SEEK) errno = ESPIPE;
+    return -1;
 }
 
 int close(int handle)
@@ -110,7 +114,7 @@ int fstat(int handle, struct stat *s)
     s->st_mode = S_IFCHR;
     if (isatty(handle)) return 0;
     off_t here = lseek(handle, 0, SEEK_FROM_POS);
-    if (here < 0 && errno == EINVAL) {      // a file always has a position
+    if (here < 0 && errno == ESPIPE) {
         s->st_mode = S_IFIFO;
         return 0;
     }

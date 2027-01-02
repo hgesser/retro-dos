@@ -29,8 +29,9 @@ pid_t getppid(void);                    // 0 = not created by fork()
 int   pipe(int handles[2]);             // [0] for reading, [1] for writing
 
 // Start another program and end with its exit code. They only return after an error. The
-// name can do without .com or .bat. Those with p look in the current directory and in PATH.
-// An argument cannot contain quotation marks. Only the handles 0 to 2 are passed on
+// name can do without .com, .exe or .bat. Those with p look in the current directory and in
+// PATH. Arguments with quotation marks only reach programs with this C library. Only the
+// handles 0 to 2 are passed on
 int execv(const char *path, char *const argv[]);
 int execve(const char *path, char *const argv[], char *const env[]);
 int execvp(const char *name, char *const argv[]);

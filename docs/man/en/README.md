@@ -7,6 +7,7 @@
 | Name | Purpose |
 |---|---|
 | [`arp`](arp.md) | show which network adapter has an IP address |
+| [`bash`](bash.md) | command line and scripts as in Unix |
 | [`bzip2`](bzip2.md) | pack or unpack a file in bzip2 format |
 | [`call`](call.md) | run a batch file and come back |
 | [`cd`, `chdir`](cd.md) | show or change the current directory |

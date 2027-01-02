@@ -9,6 +9,12 @@
 
 int  __set_errno(int64_t error);    // translate BDOS errors, returns -1
 
+// The line of parameters usually separates them with spaces. If one of them contains a
+// quotation mark or one of these two characters, execve() instead writes ARGUMENT before
+// each of them. Inside of one, ESCAPE with 1 or 2 stands for these characters
+#define ARGUMENT 1
+#define ESCAPE   2
+
 // Ctrl-C, see signal.c. Was it pressed, and the program has a handler? Then run that.
 // 0 = no, 1 = yes, and the call goes on, -1 = it fails with EINTR. reading: with SIG_IGN, too
 int  __check_break(int reading);

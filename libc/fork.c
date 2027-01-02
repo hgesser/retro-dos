@@ -8,6 +8,7 @@
 #include <process.h>
 #include <signal.h>
 #include <stdarg.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
@@ -74,16 +75,16 @@ int pipe(int handles[2])
     return r < 0 ? __set_errno(r) : 0;
 }
 
-// The program for a name: "sort" and "a:/dos/sort" also find sort.com, and sort.bat after
-// that. 0 = there is none
+// The program for a name: "sort" and "a:/dos/sort" also find sort.com, sort.exe or
+// sort.bat. 0 = there is none
 static int find_program(const char *name, char *full)
 {
-    static const char types[][5] = { "", ".com", ".bat" };
+    static const char types[][5] = { "", ".com", ".exe", ".bat" };
     const char *last = name;
     for (const char *s = name; *s; s++)
         if (*s == '/' || *s == '\\' || *s == ':') last = s + 1;
     if (!*last) return 0;
-    for (int i = strchr(last, '.') ? 0 : 1; i < 3; i++) {
+    for (int i = strchr(last, '.') ? 0 : 1; i < 4; i++) {
         if (strlen(name) + 5 > PATH_SIZE) return 0;
         strcat(strcpy(full, name), types[i]);
         int64_t attr = bdos_call(0x43, (uint64_t)full);
@@ -108,11 +109,14 @@ int execve(const char *path, char *const argv[], char *const env[])
 {
     char full[PATH_SIZE];
     if (!find_program(path, full)) return __set_errno(ERR_NOT_FOUND);
+    const int batch = strlen(full) > 4 && stricmp(full + strlen(full) - 4, ".bat") == 0;
+    int quotes = 0;
     size_t size = strlen(full) + 8, env_size = 2;
     for (int i = 1; argv[0] && argv[i]; i++) {
-        size += strlen(argv[i]) + 3;
-        if (strchr(argv[i], '"')) return __set_errno(ERR_INVALID);  // no way to pass it
+        size += 2 * strlen(argv[i]) + 3;
+        if (strpbrk(argv[i], "\"\1\2")) quotes = 1;
     }
+    if (quotes && batch) return __set_errno(ERR_INVALID);       // no way to pass them
     for (int i = 0; env && env[i]; i++) env_size += strlen(env[i]) + 1;
     char *line = calloc(size, 1), *block = calloc(env_size, 1);
     if (!line || !block) {
@@ -123,13 +127,24 @@ int execve(const char *path, char *const argv[], char *const env[])
     }
 
     const char *program = full;
-    if (strlen(full) > 4 && stricmp(full + strlen(full) - 4, ".bat") == 0) {
+    if (batch) {
         program = getenv("COMSPEC");            // only COMMAND.COM can run these
         if (!program) program = "a:\\dos\\command.com";
         add_argument(line, "/c");
         add_argument(line, full);
     }
-    for (int i = 1; argv[0] && argv[i]; i++) add_argument(line, argv[i]);
+    for (int i = 1, n = 0; argv[0] && argv[i]; i++) {
+        if (!quotes) {
+            add_argument(line, argv[i]);
+            continue;
+        }
+        line[n++] = ARGUMENT;
+        for (const char *s = argv[i]; *s; s++) {
+            if (*s == ARGUMENT || *s == ESCAPE) line[n++] = ESCAPE, line[n++] = '0' + *s;
+            else                                line[n++] = *s;
+        }
+        line[n] = 0;
+    }
     char *end = block;
     for (int i = 0; env && env[i]; i++) end = strcpy(end, env[i]) + strlen(env[i]) + 1;
 

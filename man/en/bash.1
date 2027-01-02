@@ -1,0 +1,125 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd January 2, 2027
+.Dt BASH 1
+.Os Retro-DOS
+.Sh NAME
+.Nm bash
+.Nd command line and scripts as in Unix
+.Sh SYNOPSIS
+.Nm
+.Op Ar script Op Ar parameters
+.Nm
+.Fl c Ar commands
+.Sh DESCRIPTION
+.Nm
+is the shell of Linux.
+Without parameters it reads commands from the keyboard until
+.Ic exit .
+It can also run scripts:
+variables, loops, functions, arrays, patterns and calculations work as in Linux.
+It is in
+.Pa a:\edos\eunix
+and is always in English.
+.Ss Paths
+The backslash protects characters in
+.Nm ,
+so write paths with a slash:
+.Ql a:/dos .
+In
+.Ev PATH
+both
+.Ql \&;
+and
+.Ql \&:
+separate the directories.
+Other programs get it in the form of DOS.
+.Ss Commands
+Every program can be started, also without
+.Pa .com ,
+.Pa .exe
+or
+.Pa .bat .
+A file is a script if its first line begins with
+.Ql #! .
+.Pp
+At the keyboard there are also
+.Ic dir , copy , move , ren , del , md , rd
+and
+.Ic cls
+of COMMAND.COM, and
+.Ic ls , cat , cp , mv , rm , mkdir , rmdir
+and
+.Ic clear
+as other names for them, without options.
+Scripts do not have them.
+.Ss What is different from Linux
+Only one program runs at a time.
+.Pp
+In
+.Ql a | b
+the first program runs to its end, then the second one starts.
+.Pp
+.Ql \&&
+at the end of a command does not put it into the background, but waits for it.
+.Pp
+There are no
+.Ic jobs , fg , bg ,
+no history with
+.Ic \&! ,
+no completion with Tab, and no
+.Ql <(command) .
+.Pp
+Lines in files end as in DOS.
+.Nm
+reads both kinds and ignores the character \er.
+.Pp
+Programs get at most 4096 characters of variables.
+.Sh OPTIONS
+.Bl -tag -width "-c commands"
+.It Fl c Ar commands
+Execute these commands and end.
+.It Fl n
+Only check the script for errors.
+.It Fl x
+Show every command before it is executed.
+.It Fl e
+End after the first command that fails.
+.It Fl -version
+Show the version.
+.El
+.Sh FILES
+.Bl -tag -width "a:\edos\eetc\ebash.bashrc"
+.It Pa a:\edos\eetc\ebash.bashrc
+Read at the start, if the commands come from the keyboard.
+.It Pa .bashrc
+After that, in the directory
+.Ev HOME .
+Without this variable it is
+.Pa c:/ ,
+.Pa d:/
+or
+.Pa a:/ ,
+the first one that exists.
+.El
+.Sh EXIT STATUS
+That of the last command, or the one given to
+.Ic exit .
+.Sh EXAMPLES
+Count to three:
+.Pp
+.Dl for i in 1 2 3; do echo $i; done
+.Pp
+One command from COMMAND.COM:
+.Pp
+.Dl bash -c \(dqecho $((6 * 7))\(dq
+.Pp
+.Ic help
+lists all commands inside of
+.Nm ,
+.Ic help for
+explains one.
+.Sh SEE ALSO
+.Xr command 1 ,
+.Xr path 1 ,
+.Xr vim 1

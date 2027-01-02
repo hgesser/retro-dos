@@ -22,13 +22,14 @@ The rest comes from others, fetched on December 29 to 31, 2026:
 | `freetype` | FreeType 2.15.0, https://freetype.org | GPL 2 or later, or FreeType license, see `freetype/LICENSE.TXT` |
 | `dropbear` | Dropbear 2026.95 with LibTomCrypt 1.18.2 and LibTomMath, https://matt.ucc.asn.au/dropbear/dropbear.html | MIT and similar, see `dropbear/LICENSE`; the libraries: see `LICENSE` in their directories |
 | `tinycc` | TinyCC 0.9.28rc, commit `ec246b34fea6d0ff5851f954194a9cfa392067ce`, https://github.com/TinyCC/tinycc | LGPL 2 or later, see `tinycc/COPYING`; `lib/lib-arm64.c` MIT-like, see there |
+| `bash` | GNU Bash 5.3 with patches 1 to 20, https://ftp.gnu.org/gnu/bash/ | GPL 3 or later, see `bash/COPYING` |
 | `vim` | Vim 9.2.1653, https://github.com/vim/vim | Vim license, see `vim/LICENSE` |
 | `netsurf` | NetSurf 3.13 and ten libraries, https://www.netsurf-browser.org/ | NetSurf: GPL 2 only, see `netsurf/netsurf/COPYING`; libraries: MIT, see `COPYING` in their directories |
 | `png` | libpng 1.6.59, http://www.libpng.org/pub/png/libpng.html | libpng license, see `png/LICENSE` |
 | `jpeg` | libjpeg-turbo 3.2.2, https://libjpeg-turbo.org | IJG license and 3-clause BSD, see `jpeg/LICENSE.md` and `jpeg/README.ijg` |
 | `webp` | libwebp 1.6.0, https://developers.google.com/speed/webp | 3-clause BSD, see `webp/COPYING` and `webp/PATENTS` |
 
-Except for one line and for `tinycc` and `vim` these files are unchanged, only files that are not needed
+Except for one line and for `tinycc`, `vim` and `bash` these files are unchanged, only files that are not needed
 are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DOS.
 
 ## mbedtls
@@ -103,6 +104,27 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
   function from the system, the linker tells its name, it begins with `mch_`. `test.py`
   types into Vim in QEMU and compares the files afterwards. Then change the version number
   here, in both `README`s and in `dist/licenses/readme.txt`.
+
+## bash
+
+- The shell. `tools/bash` builds it, it goes to `\dos\unix`. `etc/bash.bashrc` is what it
+  reads first at the keyboard.
+- `src` only contains what `import.sh` copies from the archive or makes with programs of Bash:
+  `syntax.c`, `version.h` and the `.c` files for the `.def` files in `builtins`. Do not change
+  anything there, it is lost with the next version.
+- `retrodos` comes from Retro-DOS. `config.h` is what `configure` would write, and selects the
+  parts of Bash: no line editor, history, jobs or process substitution yet. `unix.c` has what
+  Bash expects from Unix: names with slashes, `/dev/null`, `/bin/sh`, what is a program, and
+  the conversion of `PATH`. What is of use for other programs, too, belongs into `libc`.
+- `patches` are the changes to Bash itself: `a:/` is a full path, `;` separates in `PATH`, `.com`
+  is appended, and `\r` at the end of lines is ignored. They are under the GPL 3 or later.
+- For a new version: put the archive and the patches into one directory, change the lines at
+  the beginning of `import.sh` and run
+
+      bash libs/bash/import.sh directory
+      make
+
+  Then change the version number here, in both `README`s and in `dist/licenses/readme.txt`.
 
 ## dropbear
 

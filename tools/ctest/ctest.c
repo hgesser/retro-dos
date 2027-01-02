@@ -960,7 +960,8 @@ static void test_exec(const char *program)
     CHECK(run_by_name(path, "a") == 42);
     for (char *s = path; *s; s++) if (*s == '\\') *s = '/';
     CHECK(run_by_name(path, "a") == 42);
-    CHECK(run_by_name("nothing", "a") == 99 && run_by_name("ctest", "\"") == 98);
+    CHECK(run_by_name("nothing", "a") == 99 && run_by_name("ctest", "\"") == 43 &&
+          run_by_name("ctest", "\1 \2") == 44);
 
     FILE *f = fopen("exectest.bat", "w");
     CHECK(f && fprintf(f, "@ctest %%1 %%2 %%3\n") > 0 && fclose(f) == 0);
@@ -983,7 +984,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "/variable") == 0) return getenv("FORKTEST") == 0;
     if (argc == 4 && strcmp(argv[1], "/child") == 0) {      // see test_pipe()
         printf("[%s][%s]\n", argv[2], argv[3]);
-        return 42;
+        return strcmp(argv[2], "\"") == 0 ? 43 : strcmp(argv[2], "\1 \2") == 0 ? 44 : 42;
     }
     if (argc > 1 && strcmp(argv[1], "/core") == 0) {        // see test_cores()
         int errors = 0;

@@ -10,6 +10,8 @@
 # on C: byte by byte. Needs QEMU and mtools, and disk.img, of which it uses a copy
 
 import os, shutil, subprocess, sys, tempfile, time
+
+os.environ['LC_ALL'] = 'C'             # with UTF-8 mcopy sometimes never ends on the Mac
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -259,7 +261,7 @@ with tempfile.TemporaryDirectory() as shared:
     shutil.copy(ROOT + '/disk.img', DRIVE_A)
     with open(shared + '/autoexec.bat', 'w') as f: f.write('path a:\\dos\r\n')
     a = ['-i', DRIVE_A + '@@512']
-    # All of it anew: mcopy sometimes never ends when it replaces several files
+    # All of it anew, without files from an older version
     subprocess.run(['mdeltree', *a, '::/dos/vim'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     subprocess.run(['mmd', *a, '::/dos/vim'], check=True)
     subprocess.run(['mcopy', '-o', *a, shared + '/autoexec.bat', '::/'], check=True)

@@ -31,6 +31,20 @@ static int exit_count = 0;
 static int split(char *s, char **argv, int most)
 {
     int argc = 1;                   // argv[0] is the program path
+    if (*s == ARGUMENT) {           // from execve(), see internal.h
+        while (*s && argc < most) {
+            *s++ = 0;
+            argv[argc++] = s;
+            char *dst = s;
+            while (*s && *s != ARGUMENT) {
+                if (*s == ESCAPE && s[1]) s++, *dst++ = *s++ - '0';
+                else                      *dst++ = *s++;
+            }
+            if (dst < s) *dst = 0;
+        }
+        argv[argc] = 0;
+        return argc;
+    }
     while (argc < most) {
         while (*s == ' ' || *s == '\t') s++;
         if (*s == 0) break;

@@ -1,0 +1,39 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{bash}{die Shell aus der Unix-Welt}
+\code{bash} ist die Kommandozeile von Linux. Wenn du sie von dort kennst, kannst du in \RD{} genauso arbeiten und deine Skripte mitbringen.
+\begin{screen}
+C:\>¦i‹bash›
+c:/$ ¦i‹for i in 1 2 3; do echo Zeile $i; done›
+Zeile 1
+Zeile 2
+Zeile 3
+c:/$ ¦i‹exit›
+C:\>
+\end{screen}
+\cmd{help} nennt alle eingebauten Befehle, \cmd{help for} erklärt einen davon, auf Englisch.
+
+\section{Pfade und Befehle}
+Der umgekehrte Schrägstrich hat in der Bash eine andere Aufgabe. Schreibe Pfade deshalb so: \cmd{cd a:/dos}. Programme startest du wie gewohnt.
+An der Tastatur gehen auch \code{dir}, \code{copy} und \code{del}, und wer Linux gewohnt ist, nimmt \code{ls}, \code{cp} und \code{rm}. Das sind
+dieselben Befehle, Optionen wie \code{-l} kennen sie nicht.
+
+\section{Ein Skript}
+Ein Skript ist eine Textdatei, deren erste Zeile \code{\#!/bin/bash} lautet. Dieses hier heißt \file{gruss.sh}:
+\begin{screen}
+#!/bin/bash
+for name in "$@"; do
+    echo "Hallo, $name! Dein Name hat ${#name} Zeichen."
+done
+\end{screen}
+In der Bash startest du es mit einem Punkt und einem Schrägstrich davor, in COMMAND.COM mit \cmd{bash gruss.sh}:
+\begin{screen}
+c:/$ ¦i‹./gruss.sh Anna "Karl Heinz"›
+Hallo, Anna! Dein Name hat 4 Zeichen.
+Hallo, Karl Heinz! Dein Name hat 10 Zeichen.
+\end{screen}
+
+\section{Was anders ist}
+In \RD{} läuft immer nur ein Programm. Bei \cmd{a | b} startet das zweite erst, wenn das erste fertig ist, und \code{\&} schickt nichts in den
+Hintergrund. Auch das Ergänzen mit der Tabulatortaste fehlt noch. Eigene Einstellungen gehören in die Datei \file{.bashrc} auf C: oder D:.
+\reference{bash}

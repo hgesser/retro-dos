@@ -1,0 +1,39 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{bash}{the Shell from the World of Unix}
+\code{bash} is the command line of Linux. If you know it from there, you can work the same way in \RD{} and bring your scripts.
+\begin{screen}
+C:\>¦i‹bash›
+c:/$ ¦i‹for i in 1 2 3; do echo Line $i; done›
+Line 1
+Line 2
+Line 3
+c:/$ ¦i‹exit›
+C:\>
+\end{screen}
+\cmd{help} lists all commands inside of it, \cmd{help for} explains one of them.
+
+\section{Paths and Commands}
+The backslash has another purpose in Bash. So write paths like this: \cmd{cd a:/dos}. Programs start as usual.
+At the keyboard \code{dir}, \code{copy} and \code{del} work, too, and those who are used to Linux take \code{ls}, \code{cp} and \code{rm}. These are
+the same commands, they do not know options such as \code{-l}.
+
+\section{A Script}
+A script is a text file with \code{\#!/bin/bash} as its first line. This one is called \file{hello.sh}:
+\begin{screen}
+#!/bin/bash
+for name in "$@"; do
+    echo "Hello, $name! Your name has ${#name} characters."
+done
+\end{screen}
+In Bash you start it with a dot and a slash before its name, in COMMAND.COM with \cmd{bash hello.sh}:
+\begin{screen}
+c:/$ ¦i‹./hello.sh Anna "John Paul"›
+Hello, Anna! Your name has 4 characters.
+Hello, John Paul! Your name has 9 characters.
+\end{screen}
+
+\section{What is Different}
+In \RD{} only one program runs at a time. With \cmd{a | b} the second one only starts when the first one is ready, and \code{\&} puts nothing into
+the background. Completion with the Tab key is missing, too. Your own settings belong into the file \file{.bashrc} on C: or D:.
+\reference{bash}
