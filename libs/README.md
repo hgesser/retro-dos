@@ -242,7 +242,8 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
 - `ls`, `grep`, `sed` and many other commands from Unix in one program. `tools/busybox` builds
   it, it goes to `\dos\unix`, with a link for every command in `commands.txt`. What a link is
   says `kernel/program.h`.
-- `options` selects the commands and their features, with the names of BusyBox.
+- `options` selects the commands and their features, with the names of BusyBox. `NAME=32` sets
+  a number.
 - `src` and `commands.txt` only contain what `import.sh` copies from the archive or makes with
   programs of BusyBox: the files in `include` with the configuration, the tables and the help.
   Do not change anything there, it is lost with the next version.

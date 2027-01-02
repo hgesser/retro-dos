@@ -48,9 +48,10 @@ done
     { cat "$work/log"; exit 1; }
 perl -e '
     open my $f, $ARGV[0] or die;
-    while (<$f>) { s/#.*//; $on{$_} = 1 for split }
+    while (<$f>) { s/#.*//; /(\w+)=(\w+)/ ? $value{$1} = $2 : $on{$_}++ for split }
     open $f, $ARGV[1] or die;
     while (<$f>) {
+        $_ = "CONFIG_$1=$value{$1}\n" if /^CONFIG_(\w+)=/ && $value{$1};
         $_ = "# CONFIG_$1 is not set\n" if /^CONFIG_(\w+)=y/;
         print unless /^# CONFIG_(\w+) is not set/ && $on{$1};
     }
@@ -61,7 +62,7 @@ perl -e '
     open my $f, $ARGV[0] or die;
     while (<$f>) { s/#.*//; $on{$_} = 1 for split }
     open $f, $ARGV[1] or die;
-    while (<$f>) { delete $on{$1} if /^CONFIG_(\w+)=y/ }
+    while (<$f>) { delete $on{"$1=$2"} if /^CONFIG_(\w+)=(\w+)/; delete $on{$1} if /^CONFIG_(\w+)=y/ }
     die "not possible in options: ", join(" ", sort keys %on), "\n" if %on' options "$from/.config"
 
 # Some files are made by programs, which run on the Mac

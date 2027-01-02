@@ -40,6 +40,7 @@ ssize_t write(int handle, const void *buf, size_t n)
     int64_t r = bdos_call3(0x40, handle, (uint64_t)buf, n);
     __check_break(0);
     if (r == ERR_BROKEN) raise(SIGPIPE);
+    if (r == 0 && n > 0) r = ERR_FULL;      // programs from Unix would try forever
     return r < 0 ? __set_errno(r) : r;
 }
 
