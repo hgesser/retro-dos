@@ -50,12 +50,21 @@ An der Tastatur gibt es auch
 .Ic dir , copy , move , ren , del , md , rd
 und
 .Ic cls
-von COMMAND.COM und als andere Namen dafür
-.Ic ls , cat , cp , mv , rm , mkdir , rmdir
-und
-.Ic clear ,
-ohne Optionen.
+von COMMAND.COM.
 In Skripten fehlen sie.
+.Pp
+.Ic ls , cp , grep , sed
+und viele andere Kommandos aus Unix gehören zu
+.Xr busybox 1 .
+Die
+.Nm
+findet sie vor denen aus DOS,
+.Ic sort
+und
+.Ic find
+sind also die aus Unix.
+.Ic command /c sort
+startet das aus DOS, ebenso Batch-Dateien.
 .Ss Unterschiede zu Linux
 Es läuft immer nur ein Programm.
 .Pp
@@ -123,6 +132,7 @@ nennt alle Befehle in der
 .Ic help for
 erklärt einen.
 .Sh SIEHE AUCH
+.Xr busybox 1 ,
 .Xr command 1 ,
 .Xr path 1 ,
 .Xr vim 1

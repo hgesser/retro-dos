@@ -1,0 +1,33 @@
+%% Retro-DOS
+%% SPDX-License-Identifier: GPL-2.0-or-later
+\toolchapter{busybox}{Kommandos aus Unix}
+\code{ls}, \code{grep}, \code{sed}, \code{awk}, \code{diff} und etwa 70 andere Kommandos stecken in einem einzigen Programm, BusyBox. Du startest sie
+unter ihren eigenen Namen, in COMMAND.COM und in der Bash:
+\begin{screen}
+C:\>¦i‹ls -l *.txt›
+-rw-r--r--    1 user     users          812 Jan  2 10:14 farben.txt
+-rw-r--r--    1 user     users         2310 Jan  2 10:20 preise.txt
+C:\>¦i‹grep -n rot farben.txt›
+3:rotwein
+C:\>
+\end{screen}
+\cmd{ls --help} erklärt die Optionen von \code{ls}, und \cmd{busybox} allein nennt alle Kommandos, beides auf Englisch.
+
+\section{Nützlich für jeden Tag}
+\cmd{du -sh spiele} zeigt, wie viel Platz ein Verzeichnis braucht, \cmd{tree spiele} zeichnet es auf. \cmd{diff alt.txt neu.txt} vergleicht zwei
+Texte. Mit \cmd{sed -i "s/rot/blau/g" farben.txt} ersetzt du ein Wort überall in einer Datei. Und \cmd{sha256sum datei.zip} berechnet die
+Prüfsumme, die viele Download-Seiten nennen.
+
+\section{Zwei mit demselben Namen}
+\code{find} und \code{sort} gibt es in DOS und in Unix. In COMMAND.COM bekommst du die Fassung aus DOS, in der Bash die aus Unix.
+\cmd{busybox find} nimmt immer die aus Unix.
+
+\section{Anführungszeichen}
+In COMMAND.COM hält nur \code{"} ein Argument zusammen, \code{'} ist dort ein gewöhnliches Zeichen. Schreibe also
+\cmd{awk "{ print $1 }" preise.txt}. In der Bash gehen beide wie gewohnt.
+
+\section{Eigene Namen}
+Jedes dieser Kommandos ist eine kleine Textdatei in \file{a:\dos\unix}, in der nur steht, welches Programm starten soll. Das kannst du auch:
+Schreibe eine Datei \file{texte.com} mit der Zeile \code{\#!link a:\bs{}dos\bs{}edit.com} in ein Verzeichnis deines Suchpfads, und \cmd{texte} startet
+den Editor. BusyBox richtet sich nach dem Namen, deshalb muss ein Verweis darauf so heißen wie das Kommando.
+\reference{busybox}

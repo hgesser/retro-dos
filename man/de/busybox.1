@@ -1,0 +1,126 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd January 2, 2027
+.Dt BUSYBOX 1
+.Os Retro-DOS
+.Sh NAME
+.Nm busybox
+.Nd Kommandos aus Unix: ls, grep, sed, awk und andere
+.Sh SYNTAX
+.Ar kommando
+.Op Ar optionen
+.Op Ar dateien
+.Nm
+.Ar kommando
+.Op Ar optionen
+.Op Ar dateien
+.Sh BESCHREIBUNG
+.Nm
+ist ein einziges Programm mit vielen Kommandos aus der Unix-Welt.
+Es liegt in
+.Pa a:\edos\eunix
+und ist immer englisch.
+.Pp
+Zu jedem Kommando gibt es eine kleine Datei mit einem Verweis darauf, zum Beispiel
+.Pa ls.com .
+Deshalb lässt sich
+.Ic ls
+wie ein eigenes Programm benutzen.
+.Ic ls --help
+erklärt die Optionen, und das geht bei fast jedem Kommando.
+.Ss Dateien und Verzeichnisse
+.Ic cat , chmod , cp , dd , du , find , ls , mkdir , mktemp , mv , rm , rmdir , split , stat ,
+.Ic touch , tree , truncate
+.Ss Texte
+.Ic awk , comm , cut , diff , dos2unix , egrep , expand , fgrep , fold , grep , head , nl ,
+.Ic paste , patch , rev , sed , shuf , sort , tac , tail , tee , tr , unexpand , uniq ,
+.Ic unix2dos , wc
+.Ss Bytes und Prüfsummen
+.Ic base64 , cksum , cmp , hexdump , md5sum , od , sha1sum , sha256sum , strings , xxd
+.Ss Für Skripte
+.Ic basename , bc , clear , date , dirname , echo , env , expr , false , id , printenv , printf ,
+.Ic pwd , readlink , realpath , seq , sleep , test , true , uname , which , whoami , xargs , yes
+.Ss Kommandos, die es auch in DOS gibt
+.Ic find , sort , date , echo
+und einige andere haben in DOS einen Verwandten mit demselben Namen.
+In COMMAND.COM startet dieser, in der
+.Xr bash 1
+das Kommando aus Unix.
+.Ic busybox find
+meint immer das aus Unix.
+.Ss Dateinamen
+In der Ausgabe trennt ein normaler Schrägstrich die Verzeichnisse.
+Als Argument nehmen die meisten Kommandos auch den umgekehrten.
+.Pp
+In COMMAND.COM werden aus Mustern wie
+.Ql *.txt
+die Namen der Dateien.
+Anführungszeichen verhindern das.
+Nimm dafür
+.Ql \(dq ,
+denn COMMAND.COM kennt
+.Ql '
+nicht.
+.Ss Zeilenenden
+Kommandos für Texte lesen Zeilen mit \er\en und mit \en und schreiben \er\en, wie in DOS
+üblich.
+Das gilt auch für
+.Ic sed -i
+und
+.Ic patch .
+.Ic cat , head , tail , tee , tr , split , dd
+und
+.Ic cp
+lassen jedes Byte, wie es ist.
+.Ic unix2dos
+und
+.Ic dos2unix
+wandeln eine Datei um.
+.Ss Unterschiede zu Linux
+Es gibt keine symbolischen oder harten Links und nur einen Benutzer.
+.Ic chmod
+weiß nur, ob eine Datei beschrieben werden darf.
+.Pp
+Es läuft immer nur ein Programm, deshalb hört
+.Ic yes
+nach 1 MB auf, wenn die Ausgabe nicht auf den Bildschirm geht.
+.Pp
+Befehle in
+.Ic awk
+startet die
+.Xr bash 1 .
+.Sh VERWEISE
+Ein Verweis ist eine Textdatei mit der Endung
+.Pa .com
+und einer Zeile:
+.Pp
+.Dl #!link busybox.com
+.Pp
+Gestartet wird dann das Programm dahinter, und es sieht den Namen des Verweises.
+Ohne Verzeichnis muss es in dem des Verweises liegen.
+Eigene Verweise auf beliebige Programme kannst du mit
+.Xr edit 1
+schreiben.
+.Sh BEISPIELE
+Die fünf größten Dateien eines Verzeichnisses:
+.Pp
+.Dl ls -lS | head -5
+.Pp
+Alle Zeilen mit
+.Ql path
+in den Dateien eines Verzeichnisses und aller darunter:
+.Pp
+.Dl grep -rn path c:/arbeit
+.Pp
+Ein Wort in einer Datei ersetzen:
+.Pp
+.Dl sed -i \(dqs/rot/blau/g\(dq farben.txt
+.Pp
+Die Summe der zweiten Spalte:
+.Pp
+.Dl awk \(dq{ s += $2 } END { print s }\(dq preise.txt
+.Sh SIEHE AUCH
+.Xr bash 1 ,
+.Xr find 1 ,
+.Xr less 1 ,
+.Xr sort 1

@@ -31,6 +31,8 @@ int set_current_drive(int drive);       // 0 = OK
 int path_walk(const char *path, struct location *l, const char **last);
 // Find the file or directory of a path, 0 = found
 int path_find(const char *path, struct location *l, struct fat_entry *f);
+// The same for a program, also through links, see program.h
+int program_find(const char *name, struct location *l, struct fat_entry *f);
 
 // Is dir the directory top or inside it?
 int path_inside(const struct volume *v, uint32_t dir, uint32_t top);

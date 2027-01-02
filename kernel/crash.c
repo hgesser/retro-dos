@@ -76,7 +76,7 @@ static int get(struct source *s, uint32_t position, void *to, uint32_t size)
 static int open_source(struct source *s, const char *name)
 {
     struct program_header p;
-    if (path_find(name, &s->l, &s->f) != 0) return 0;
+    if (program_find(name, &s->l, &s->f) != 0) return 0;
     fat_open(&s->c, &s->f);
     if (!get(s, 0, &p, sizeof p)) return 0;
     s->start = p.file_size;

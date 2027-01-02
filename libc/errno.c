@@ -62,6 +62,8 @@ char *strerror(int error)
         case EMFILE:    return _("Too many open files");
         case ENOSPC:    return _("Disk full");
         case ENOTEMPTY: return _("Directory is not empty");
+        case EISDIR:    return _("Is a directory");
+        case ENOTDIR:   return _("Is not a directory");
         case ENOSYS:    return _("Not supported here");
         case EDOM:      return _("Value not allowed");
         case ERANGE:    return _("Number too large");

@@ -47,12 +47,21 @@ At the keyboard there are also
 .Ic dir , copy , move , ren , del , md , rd
 and
 .Ic cls
-of COMMAND.COM, and
-.Ic ls , cat , cp , mv , rm , mkdir , rmdir
-and
-.Ic clear
-as other names for them, without options.
+of COMMAND.COM.
 Scripts do not have them.
+.Pp
+.Ic ls , cp , grep , sed
+and many other commands of Unix come from
+.Xr busybox 1 .
+In
+.Nm
+they are found before those of DOS, so
+.Ic sort
+and
+.Ic find
+are the ones from Unix.
+.Ic command /c sort
+starts the one from DOS, and so do batch files.
 .Ss What is different from Linux
 Only one program runs at a time.
 .Pp
@@ -120,6 +129,7 @@ lists all commands inside of
 .Ic help for
 explains one.
 .Sh SEE ALSO
+.Xr busybox 1 ,
 .Xr command 1 ,
 .Xr path 1 ,
 .Xr vim 1

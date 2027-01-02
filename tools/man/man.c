@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // man.c: shows the manual page of a program
 //
-// man [name]      without a name: list of all pages
+// man [name]      without a name: list of all pages. "man ls" shows the page of busybox, since
+//                 ls.com is a link to it
 //
 // The pages are finished texts in a:\dos\man\<language>, see man/README.md. "x\bx"
 // is a bold character and "_\bx" an underlined one, here they become colors.
@@ -17,6 +18,7 @@
 #include "pager.h"
 
 #define DIRECTORY "a:\\dos\\man"
+#define LINKS     "a:\\dos\\unix"
 #define MAX_SIZE  0x100000
 #define WIDTH     79                    // of a page, one column is free at the left
 
@@ -37,6 +39,18 @@ static FILE *open_page(const char *lang, const char *name)
     char path[80];
     snprintf(path, sizeof path, DIRECTORY "\\%s\\%s.txt", lang, name);
     return fopen(path, "rb");
+}
+
+// "ls" -> "busybox": the program behind a link in \dos\unix, see kernel/program.h. 0 = none
+static int link_target(const char *name, char target[64])
+{
+    char path[80];
+    snprintf(path, sizeof path, LINKS "\\%s.com", name);
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    const int found = fscanf(f, "#!link %63[^.\r\n]", target) == 1 && !strpbrk(target, "\\/:");
+    fclose(f);
+    return found;
 }
 
 // Pass the page to the pager, 0 = not enough memory or damaged
@@ -75,7 +89,7 @@ static int read_page(FILE *f)
 int main(int argc, char **argv)
 {
     const char *name = argc == 2 ? argv[1] : "index";
-    char lang[9];
+    char lang[9], target[64];
     if (argc > 2 || name[0] == '-' || (name[0] == '/' && name[1])) {
         fprintf(stderr, _("Usage: man [name]\n"));
         return 2;
@@ -85,6 +99,10 @@ int main(int argc, char **argv)
     if (strlen(name) < 40 && !strpbrk(name, "\\/:*?\"<>|.")) {
         f = open_page(lang, name);
         if (!f) f = open_page("en", name);
+        if (!f && link_target(name, target)) {
+            f = open_page(lang, target);
+            if (!f) f = open_page("en", target);
+        }
     }
     if (!f) {
         fprintf(stderr, _("man: there is no page about %s, \"man\" lists all of them\n"),

@@ -8,6 +8,7 @@
 |---|---|
 | [`arp`](arp.md) | zeigen, welcher Netzwerkadapter eine IP-Adresse hat |
 | [`bash`](bash.md) | Kommandozeile und Skripte wie unter Unix |
+| [`busybox`](busybox.md) | Kommandos aus Unix: ls, grep, sed, awk und andere |
 | [`bzip2`](bzip2.md) | eine Datei im Format bzip2 packen oder auspacken |
 | [`call`](call.md) | eine Batch-Datei ausführen und zurückkehren |
 | [`cd`, `chdir`](cd.md) | das aktuelle Verzeichnis zeigen oder wechseln |

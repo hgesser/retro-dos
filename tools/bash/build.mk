@@ -23,6 +23,7 @@ tools/bash/bash.elf: LINK_FLAGS = --gc-sections
 tools/bash/bash.elf: $(BASH_OBJS)
 
 UNIX_TOOLS += bash
+UNIX_LINKS += sh=bash
 
 CLEAN_FILES += $(BASH_OBJS) $(BASH_OBJS:.o=.d)
 -include $(BASH_OBJS:.o=.d)

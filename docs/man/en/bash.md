@@ -54,12 +54,21 @@ At the keyboard there are also
 **dir**, **copy**, **move**, **ren**, **del**, **md**, **rd**
 and
 **cls**
-of COMMAND.COM, and
-**ls**, **cat**, **cp**, **mv**, **rm**, **mkdir**, **rmdir**
-and
-**clear**
-as other names for them, without options.
+of COMMAND.COM.
 Scripts do not have them.
+
+**ls**, **cp**, **grep**, **sed**
+and many other commands of Unix come from
+[busybox](busybox.md).
+In
+**bash**
+they are found before those of DOS, so
+**sort**
+and
+**find**
+are the ones from Unix.
+**command /c sort**
+starts the one from DOS, and so do batch files.
 
 ## What is different from Linux
 
@@ -147,6 +156,7 @@ explains one.
 
 # SEE ALSO
 
+[busybox](busybox.md),
 [command](command.md),
 [path](path.md),
 [vim](vim.md)

@@ -1,0 +1,119 @@
+--- a/coreutils/uniq.c
++++ b/coreutils/uniq.c
+@@ -72,8 +72,8 @@
+ 		const char *output;
+ 
+ 		if (input_filename[0] != '-' || input_filename[1]) {
+-			close(STDIN_FILENO); /* == 0 */
+-			xopen(input_filename, O_RDONLY); /* fd will be 0 */
++			/* Retro-DOS: a closed 0 is the keyboard again */
++			xmove_fd(xopen(input_filename, O_RDONLY), STDIN_FILENO);
+ 		}
+ 		output = argv[1];
+ 		if (output) {
+--- a/editors/diff.c
++++ b/editors/diff.c
+@@ -729,7 +729,8 @@
+ 		/* Our diff implementation is using seek.
+ 		 * When we meet non-seekable file, we must make a temp copy.
+ 		 */
+-		if (lseek(fd, 0, SEEK_SET) == -1 && errno == ESPIPE) {
++		/* Retro-DOS: and of files with \r\n, the copy has only \n */
++		if (rd_has_cr(fd) || (lseek(fd, 0, SEEK_SET) == -1 && errno == ESPIPE)) {
+ 			char name[] = "/tmp/difXXXXXX";
+ 			int fd_tmp = xmkstemp(name);
+ 
+--- a/include/platform.h
++++ b/include/platform.h
+@@ -553,6 +553,30 @@
+ # undef HAVE_PRINTF_PERCENTM
+ #endif
+ 
++#if defined(__RETRODOS__)
++# undef HAVE_CLEARENV
++# undef HAVE_FDATASYNC
++# undef HAVE_DPRINTF
++# undef HAVE_MKDTEMP
++# undef HAVE_TTYNAME_R
++# undef HAVE_PTSNAME_R
++# undef HAVE_SETBIT
++# undef HAVE_SIGHANDLER_T
++# undef HAVE_STPNCPY
++# undef HAVE_MEMPCPY
++# undef HAVE_STRCHRNUL
++# undef HAVE_STRVERSCMP
++# undef HAVE_UNLOCKED_STDIO
++# undef HAVE_UNLOCKED_LINE_OPS
++# undef HAVE_XTABS
++# undef HAVE_MNTENT_H
++# undef HAVE_NET_ETHERNET_H
++# undef HAVE_SYS_STATFS_H
++# undef HAVE_PRINTF_PERCENTM
++# undef HAVE_WAIT3
++# undef HAVE_DEV_FD
++#endif
++
+ /*
+  * Now, define prototypes for all the functions defined in platform.c
+  * These must come after all the HAVE_* macros are defined (or not)
+--- a/libbb/executable.c
++++ b/libbb/executable.c
+@@ -38,28 +38,8 @@
+ 	 * initial colon preceding the rest of the list, or as a trailing colon
+ 	 * following the rest of the list.
+ 	 */
+-	char *p, *n;
+-
+-	p = *PATHp;
+-	while (p) {
+-		int ex;
+-
+-		n = strchr(p, ':');
+-		if (n) *n = '\0';
+-		p = concat_path_file(
+-			p[0] ? p : ".", /* handle "::" case */
+-			filename
+-		);
+-		ex = file_is_executable(p);
+-		if (n) *n++ = ':';
+-		if (ex) {
+-			*PATHp = n;
+-			return p;
+-		}
+-		free(p);
+-		p = n;
+-	} /* on loop exit p == NULL */
+-	return p;
++	/* Retro-DOS: semicolons between the directories, and .com is optional */
++	return rd_find_program(filename, PATHp);
+ }
+ 
+ /* search $PATH for an executable file;
+--- a/libbb/getopt32.c
++++ b/libbb/getopt32.c
+@@ -534,7 +534,7 @@
+ 	 * wget $'-\203' "Test: test" http://kernel.org/
+ 	 * (supposed to act as --header, but doesn't) */
+ #if ENABLE_LONG_OPTS
+-	while ((c = getopt_long(argc, argv, applet_opts,
++	while ((c = rd_getopt_long(argc, argv, applet_opts,
+ 			long_options, NULL)) != -1) {
+ #else
+ 	while ((c = getopt(argc, argv, applet_opts)) != -1) {
+--- a/libbb/vfork_daemon_rexec.c
++++ b/libbb/vfork_daemon_rexec.c
+@@ -181,6 +181,14 @@
+ 
+ 	fflush_all();
+ 
++	/* Retro-DOS: the child cannot tell us that there is no such program */
++	char *found = rd_which(argv[0]);
++	if (!found) {
++		errno = ENOENT;
++		return -1;
++	}
++	free(found);
++
+ 	/* Be nice to nommu machines. */
+ 	failed = 0;
+ 	pid = vfork();

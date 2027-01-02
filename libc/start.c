@@ -28,12 +28,18 @@ static int exit_count = 0;
 
 // Split the line into words, "..." keeps spaces together. Every program expands
 // wildcards such as *.txt itself, as in DOS
+//
+// A program for Unix may want to do that only without quotation marks, and can have this
+// function, which is called with the number of every argument that stays as it is
+__attribute__((weak)) void __quoted_argument(int n);
+
 static int split(char *s, char **argv, int most)
 {
     int argc = 1;                   // argv[0] is the program path
     if (*s == ARGUMENT) {           // from execve(), see internal.h
         while (*s && argc < most) {
             *s++ = 0;
+            if (__quoted_argument) __quoted_argument(argc);
             argv[argc++] = s;
             char *dst = s;
             while (*s && *s != ARGUMENT) {
@@ -52,8 +58,11 @@ static int split(char *s, char **argv, int most)
         int quoted = 0;
         argv[argc++] = dst;
         while (*s && (quoted || (*s != ' ' && *s != '\t'))) {
-            if (*s == '"') quoted = !quoted;
-            else           *dst++ = *s;
+            if (*s != '"') *dst++ = *s;
+            else {
+                quoted = !quoted;
+                if (__quoted_argument) __quoted_argument(argc - 1);
+            }
             s++;
         }
         if (*s) s++;

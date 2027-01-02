@@ -951,6 +951,45 @@ static int run_by_name(const char *name, const char *arg)
     return code_of(child);
 }
 
+// Write a link to another program, see kernel/program.h, and run it. The exit code is that of
+// /child, or 45 if the program does not see the name of the link
+static int run_link(const char *text)
+{
+    FILE *f = fopen("linktest.com", "wb");
+    if (!f || fputs(text, f) < 0 || fclose(f) != 0) return -1;
+    int code = run_by_name("linktest", "link");
+    remove("linktest.com");
+    return code;
+}
+
+static void test_links(const char *program)
+{
+    char text[400];
+    sprintf(text, "#!link %s\r\n", program);
+    CHECK(run_link(text) == 46);
+    sprintf(text, "#!link  %s", program);
+    CHECK(run_link(text) == 46);
+    CHECK(run_link("#!link nothing.com\n") == 99);             // no such program
+    CHECK(run_link("#!link linktest.com\n") == 98);            // leads to itself
+    CHECK(run_link("#!link \n") == 98);
+
+    // Without a directory it is seen from that of the link, not from the current one
+    FILE *f = fopen("linktes2.com", "wb");
+    CHECK(f && fprintf(f, "#!link %s", program) > 0 && fclose(f) == 0);
+    CHECK(run_link("#!link linktes2.com") == 46);
+    char here[300], name[310];
+    CHECK(getcwd(here, sizeof here) != 0);
+    CHECK((f = fopen("linktest.com", "wb")) != 0 && fputs("#!link linktes2.com", f) >= 0
+          && fclose(f) == 0);
+    sprintf(name, "%s%slinktest.com", here, here[strlen(here) - 1] == '\\' ? "" : "\\");
+    CHECK(mkdir("linkdir") == 0 && chdir("linkdir") == 0);
+    CHECK(run_by_name(name, "link") == 46);
+    chdir(here);
+    rmdir("linkdir");
+    remove("linktest.com");
+    remove("linktes2.com");
+}
+
 static void test_exec(const char *program)
 {
     char path[300];
@@ -984,6 +1023,8 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "/variable") == 0) return getenv("FORKTEST") == 0;
     if (argc == 4 && strcmp(argv[1], "/child") == 0) {      // see test_pipe()
         printf("[%s][%s]\n", argv[2], argv[3]);
+        if (strcmp(argv[2], "link") == 0)                   // see run_link()
+            return strstr(argv[0], "LINKTEST.COM") || strstr(argv[0], "linktest.com") ? 46 : 45;
         return strcmp(argv[2], "\"") == 0 ? 43 : strcmp(argv[2], "\1 \2") == 0 ? 44 : 42;
     }
     if (argc > 1 && strcmp(argv[1], "/core") == 0) {        // see test_cores()
@@ -1027,6 +1068,7 @@ int main(int argc, char **argv)
     test_signals();
     test_terminal();
     test_exec(argv[0]);
+    test_links(argv[0]);
     test_cores(argv[0]);
     printf("%d checks, %d errors\n", tests, failures);
     return failures != 0;

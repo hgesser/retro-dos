@@ -117,6 +117,7 @@ Zu jedem Programm und Befehl gibt es eine Seite, auch
 | `man` | Hilfeseiten auf Englisch und Deutsch, mit Farben und Suche |
 | `edit` | Texteditor, FreeDOS EDIT |
 | `bash` | die Shell von Linux, für Skripte und die Kommandozeile, in `\dos\unix`, siehe `man bash` |
+| `busybox` | `ls`, `grep`, `sed`, `awk`, `diff` und etwa 70 andere Kommandos aus Unix, in `\dos\unix`, siehe `man busybox` |
 | `vim`, `vi` | Texteditor Vim, mit Farben für C, BASIC, Batch-Dateien und Makefiles, siehe `man vim` |
 | `nc` | Dateimanager im Stil des Norton Commander |
 | `netcat` | sendet und empfängt Daten übers Netzwerk, als Client (`-target`) oder Server (`-listen`), siehe [hier](tools/netcat/README.md) |
@@ -174,10 +175,14 @@ finden einen DPMI-Host und bis zu 64 MB Speicher vor. Mehr dazu steht in
 ### Programme aus Unix
 
 Programme, die klar aus der Unix-Welt kommen wie eine Shell, bekommen das eigene Verzeichnis
-`a:\dos\unix`. Es steht im Suchpfad, und als Erstes liegt dort die `bash`. Wer eine eigene `autoexec.bat`
-benutzt, ergänzt es dort:
+`a:\dos\unix`. Dort liegen die Shell `bash` und die Kommandos von BusyBox wie `ls`, `grep` und `sed`. Das
+Verzeichnis steht im Suchpfad. Wer eine eigene `autoexec.bat` benutzt, ergänzt es dort:
 
     path a:\dos;a:\dos\unix;a:\dos\devel
+
+Alle Kommandos von BusyBox stecken in einem einzigen Programm. `ls.com` ist nur ein Verweis darauf, eine
+Textdatei mit der Zeile `#!link busybox.com`. Solche Verweise kann man auch selbst schreiben, auf jedes
+Programm.
 
 ### Für eigene Programme
 
@@ -502,6 +507,7 @@ seriellen Anschlüsse. Die Ziffern 123 am Anfang sind seine ersten Lebenszeichen
 | Zertifikate der Stellen, denen Mozilla vertraut | [curl.se](https://curl.se/docs/caextract.html) | MPL 2.0 | [`etc/ssl`](etc/ssl/cert.pem) |
 | C-Compiler: TinyCC 0.9.28rc von Fabrice Bellard und anderen | [repo.or.cz/tinycc](https://repo.or.cz/tinycc.git), [TinyCC/tinycc](https://github.com/TinyCC/tinycc) | LGPL ab 2 | [`libs/tinycc`](libs/README.md#tinycc) |
 | Shell: GNU Bash 5.3.20 | [gnu.org/software/bash](https://www.gnu.org/software/bash/) | GPL 3 oder neuer | [`libs/bash`](libs/README.md#bash) |
+| Kommandos aus Unix: BusyBox 1.36.1 | [busybox.net](https://busybox.net) | nur GPL 2 | [`libs/busybox`](libs/README.md#busybox) |
 | Texteditor: Vim 9.2.1653 von Bram Moolenaar und anderen | [vim/vim](https://github.com/vim/vim) | Vim-Lizenz, verträgt sich mit der GPL | [`libs/vim`](libs/README.md#vim) |
 | `make`: pdpmake 2.0.4 von Ron Yorston | [rmyorston/pdpmake](https://github.com/rmyorston/pdpmake) | gemeinfrei | [`tools/make`](tools/make/README.md) |
 | Reguläre Ausdrücke: TRE von Ville Laurikari, aus musl 1.1.21 | [musl.libc.org](https://musl.libc.org) | BSD, 2 Klauseln, und MIT | [`libc/regex`](libc/regex/README.md) |
@@ -570,7 +576,7 @@ jeder späteren Version, siehe [`LICENSE`](LICENSE). Es gibt keinerlei Garantie.
 Das gilt für alles in diesem Repository außer den übernommenen Teilen. Diese
 behalten die Lizenzen aus der Tabelle oben. In ihren Ordnern (`tools/edit`,
 `tools/gwbasic`, `tools/make`, `tools/nc`, `tools/netcat`, `tools/httpserv`, `tools/ircjr`,
-`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic`, `libs/png`, `libs/jpeg`, `libs/webp`, `libs/freetype`, `libs/tinycc`, `libs/dropbear`, `libs/vim/patches`, `libs/bash/patches` und den Bibliotheken in `libs/netsurf`) stehen auch unsere Änderungen und
+`libc/math`, `libc/regex`, `libs/zlib`, `libs/bzip2`, `libs/xz`, `libs/magic`, `libs/png`, `libs/jpeg`, `libs/webp`, `libs/freetype`, `libs/tinycc`, `libs/dropbear`, `libs/vim/patches`, `libs/bash/patches`, `libs/busybox/patches` und den Bibliotheken in `libs/netsurf`) stehen auch unsere Änderungen und
 Ergänzungen unter der Lizenz des Ordners. Die Schriften, die Listen in `ids`
 und die Zertifikate in `etc/ssl` behalten ebenfalls ihre eigenen Lizenzen.
 `libs/mtcp` ist von uns, steht aber wie die Programme aus mTCP, die es benutzen,

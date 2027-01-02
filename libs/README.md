@@ -23,13 +23,14 @@ The rest comes from others, fetched on December 29 to 31, 2026:
 | `dropbear` | Dropbear 2026.95 with LibTomCrypt 1.18.2 and LibTomMath, https://matt.ucc.asn.au/dropbear/dropbear.html | MIT and similar, see `dropbear/LICENSE`; the libraries: see `LICENSE` in their directories |
 | `tinycc` | TinyCC 0.9.28rc, commit `ec246b34fea6d0ff5851f954194a9cfa392067ce`, https://github.com/TinyCC/tinycc | LGPL 2 or later, see `tinycc/COPYING`; `lib/lib-arm64.c` MIT-like, see there |
 | `bash` | GNU Bash 5.3 with patches 1 to 20, https://ftp.gnu.org/gnu/bash/ | GPL 3 or later, see `bash/COPYING` |
+| `busybox` | BusyBox 1.36.1, https://busybox.net | GPL 2 only, see `busybox/LICENSE` |
 | `vim` | Vim 9.2.1653, https://github.com/vim/vim | Vim license, see `vim/LICENSE` |
 | `netsurf` | NetSurf 3.13 and ten libraries, https://www.netsurf-browser.org/ | NetSurf: GPL 2 only, see `netsurf/netsurf/COPYING`; libraries: MIT, see `COPYING` in their directories |
 | `png` | libpng 1.6.59, http://www.libpng.org/pub/png/libpng.html | libpng license, see `png/LICENSE` |
 | `jpeg` | libjpeg-turbo 3.2.2, https://libjpeg-turbo.org | IJG license and 3-clause BSD, see `jpeg/LICENSE.md` and `jpeg/README.ijg` |
 | `webp` | libwebp 1.6.0, https://developers.google.com/speed/webp | 3-clause BSD, see `webp/COPYING` and `webp/PATENTS` |
 
-Except for one line and for `tinycc`, `vim` and `bash` these files are unchanged, only files that are not needed
+Except for one line and for `tinycc`, `vim`, `bash` and `busybox` these files are unchanged, only files that are not needed
 are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DOS.
 
 ## mbedtls
@@ -232,3 +233,27 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
   uses it to compile them into `tools/file/magic.mgc`. This file goes to `\dos`.
 - `file.c` is the actual program. Before that, `tools/file/main.c` expands
   wildcards such as `*.txt`.
+
+## busybox
+
+- `ls`, `grep`, `sed` and many other commands from Unix in one program. `tools/busybox` builds
+  it, it goes to `\dos\unix`, with a link for every command in `commands.txt`. What a link is
+  says `kernel/program.h`.
+- `options` selects the commands and their features, with the names of BusyBox.
+- `src` and `commands.txt` only contain what `import.sh` copies from the archive or makes with
+  programs of BusyBox: the files in `include` with the configuration, the tables and the help.
+  Do not change anything there, it is lost with the next version.
+- `retrodos` comes from Retro-DOS. The headers take the place of those in Unix, and `unix.c` has
+  the functions: names with slashes, the ends of lines, patterns in COMMAND.COM, and how
+  programs start. At the top of `unix.c` is which commands leave every byte as it is.
+- `patches` are the changes to BusyBox itself. They are under the GPL 2.
+- BusyBox is only under version 2 of the GPL. So nothing under version 3 may become part of this
+  program, such as `mtcp` or `bash`.
+- For another command add its name to `options`. For a new version put the archive into a
+  directory and change the lines at the beginning of `import.sh`. In both cases run
+
+      bash libs/busybox/import.sh directory
+      make
+
+  Then add the command to the pages `busybox.1` in `man`, or change the version number here, in
+  `tools/busybox/build.mk`, in both `README`s and in `dist/licenses/readme.txt`.

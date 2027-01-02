@@ -508,8 +508,8 @@ de: Belegten Speicher vergrößern oder verkleinern
 call: programs | const char *path, const char *args, const char *env | 0 or error
 en: Start a program and wait for its end. MS-DOS can also only load it (01h) or load an overlay (03h)
 de: Programm starten und auf sein Ende warten. MS-DOS kann es auch nur laden (01h) oder ein Overlay laden (03h)
-note en: Only starting. Parameters and environment are direct pointers, there is no parameter block. Recognizes programs for MS-DOS and refuses them with an error of its own, COMMAND.COM then calls `x86`
-note de: Nur Starten. Parameter und Umgebung sind direkte Zeiger, es gibt keinen Parameterblock. Programme für MS-DOS werden erkannt und mit einem eigenen Fehler abgelehnt, COMMAND.COM ruft dann `x86` auf
+note en: Only starting. Parameters and environment are direct pointers, there is no parameter block. Recognizes programs for MS-DOS and refuses them with an error of its own, COMMAND.COM then calls `x86`. A text file with the line `#!link other.com` stands for that program, which sees the name of the link as its own
+note de: Nur Starten. Parameter und Umgebung sind direkte Zeiger, es gibt keinen Parameterblock. Programme für MS-DOS werden erkannt und mit einem eigenen Fehler abgelehnt, COMMAND.COM ruft dann `x86` auf. Eine Textdatei mit der Zeile `#!link anderes.com` steht für dieses Programm, das den Namen des Verweises als seinen eigenen sieht
 
 0x4C | End Program | X X -
 call: programs | int64_t code | does not return

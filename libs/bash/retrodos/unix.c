@@ -218,9 +218,42 @@ int bash_is_drive(const char *s, int i)
 
 #undef execve
 
-/* PATH as other programs know it */
-static char *dos_path(const char *entry)
+/* In PATH the directory of this program, \dos\unix, comes before \dos, so that the commands of
+   Unix are found before those of DOS with the same names. Batch files expect the others */
+static char *own_path, *dos_first;          /* with and without that, both with PATH= */
+
+static char *unix_first(const char *entry)
 {
+    char dir[PATH_SIZE];
+    strcpy(dir, __argv[0]);
+    char *end = strrchr(dir, '\\');
+    char *s = malloc(strlen(entry) + strlen(dir) + 2);
+    if (!s || !end) return 0;
+    *end = 0;
+    turn_slashes(dir, '\\', '/');
+    strlwr(dir);
+    const size_t length = strlen(dir), parent = strrchr(dir, '/') ? strrchr(dir, '/') - dir : 0;
+    int done = 0;
+    strcpy(s, "PATH=");
+    for (const char *list = entry + 5; *list; ) {
+        const size_t n = strcspn(list, ";");
+        const int own = n == length && strncasecmp(list, dir, n) == 0;
+        if (!done && (own || (n == parent && strncasecmp(list, dir, n) == 0))) {
+            strcat(s[5] ? strcat(s, ";") : s, dir);
+            done = 1;
+        }
+        if (n > 0 && !own) strncat(s[5] ? strcat(s, ";") : s, list, n);
+        list += n;
+        if (*list) list++;
+    }
+    if (!done) strcat(s[5] ? strcat(s, ";") : s, dir);
+    return s;
+}
+
+/* PATH as other programs know it */
+static char *dos_path(const char *entry, int for_dos)
+{
+    if (for_dos && own_path && strcmp(entry, own_path) == 0) entry = dos_first;
     char *s = strdup(entry);
     if (!s) return 0;
     char *list = s + 5;
@@ -256,13 +289,18 @@ int bash_execve(const char *path, char *const argv[], char *const env[])
         return -1;
     }
 
+    /* Batch files and the commands inside of COMMAND.COM */
+    const char *last = strrchr(program, '/');
+    const int for_dos = (dot && strcasecmp(dot, ".bat") == 0)
+                        || strcasecmp(last ? last + 1 : program, "command.com") == 0;
+
     int count = 0, change = -1;
     while (env && env[count]) count++;
     char **list = malloc((count + 1) * sizeof *list);
     if (!list) return -1;
     for (int i = 0; i <= count; i++) {
         list[i] = env ? env[i] : 0;
-        if (list[i] && strncmp(list[i], "PATH=", 5) == 0) list[change = i] = dos_path(env[i]);
+        if (list[i] && strncmp(list[i], "PATH=", 5) == 0) list[change = i] = dos_path(env[i], for_dos);
     }
 
     if (exists) {
@@ -372,7 +410,9 @@ int main(int argc, char **argv)
         if (strncmp(s, "PATH=", 5) == 0) {
             char *list = strdup(s);
             turn_slashes(list, '\\', '/');
-            env[count++] = list;
+            dos_first = list;
+            own_path = unix_first(list);
+            env[count++] = own_path ? own_path : list;
         } else {
             env[count++] = (char *)s;
         }

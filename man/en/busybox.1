@@ -1,0 +1,124 @@
+.\" Retro-DOS
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.Dd January 2, 2027
+.Dt BUSYBOX 1
+.Os Retro-DOS
+.Sh NAME
+.Nm busybox
+.Nd commands from Unix: ls, grep, sed, awk and others
+.Sh SYNOPSIS
+.Ar command
+.Op Ar options
+.Op Ar files
+.Nm
+.Ar command
+.Op Ar options
+.Op Ar files
+.Sh DESCRIPTION
+.Nm
+is one program with many commands from the world of Unix.
+It is in
+.Pa a:\edos\eunix
+and is always in English.
+.Pp
+For each command there is a small file with a link to it, for example
+.Pa ls.com .
+So
+.Ic ls
+works like a program of its own.
+.Ic ls --help
+explains its options, and this works for nearly every command.
+.Ss Files and directories
+.Ic cat , chmod , cp , dd , du , find , ls , mkdir , mktemp , mv , rm , rmdir , split , stat ,
+.Ic touch , tree , truncate
+.Ss Texts
+.Ic awk , comm , cut , diff , dos2unix , egrep , expand , fgrep , fold , grep , head , nl ,
+.Ic paste , patch , rev , sed , shuf , sort , tac , tail , tee , tr , unexpand , uniq ,
+.Ic unix2dos , wc
+.Ss Bytes and checksums
+.Ic base64 , cksum , cmp , hexdump , md5sum , od , sha1sum , sha256sum , strings , xxd
+.Ss For scripts
+.Ic basename , bc , clear , date , dirname , echo , env , expr , false , id , printenv , printf ,
+.Ic pwd , readlink , realpath , seq , sleep , test , true , uname , which , whoami , xargs , yes
+.Ss Commands that DOS has, too
+.Ic find , sort , date , echo
+and some others have a relative in DOS with the same name.
+In COMMAND.COM that one starts, in
+.Xr bash 1
+the one from Unix.
+.Ic busybox find
+always means the one from Unix.
+.Ss Names of files
+In the output the directories are separated by a slash.
+As arguments most commands also take the backslash.
+.Pp
+In COMMAND.COM patterns such as
+.Ql *.txt
+become the names of the files.
+Quotation marks prevent this.
+Use
+.Ql \(dq ,
+since COMMAND.COM does not know
+.Ql ' .
+.Ss Ends of lines
+Commands for texts read lines with \er\en and with \en, and write \er\en as is usual in DOS.
+This is also true for
+.Ic sed -i
+and
+.Ic patch .
+.Ic cat , head , tail , tee , tr , split , dd
+and
+.Ic cp
+leave every byte as it is.
+.Ic unix2dos
+and
+.Ic dos2unix
+convert a file.
+.Ss What is different from Linux
+There are no symbolic or hard links, and only one user.
+.Ic chmod
+only knows whether a file can be written.
+.Pp
+Only one program runs at a time, so
+.Ic yes
+ends after 1 MB if its output does not go to the screen.
+.Pp
+Commands in
+.Ic awk
+start with
+.Xr bash 1 .
+.Sh LINKS
+A link is a text file with the ending
+.Pa .com
+and one line:
+.Pp
+.Dl #!link busybox.com
+.Pp
+The program after it is started instead, and sees the name of the link.
+Without a directory it has to be in that of the link.
+You can write links of your own with
+.Xr edit 1 ,
+to any program.
+.Sh EXAMPLES
+The five largest files of a directory:
+.Pp
+.Dl ls -lS | head -5
+.Pp
+All lines with
+.Ql path
+in the files of a directory and everything below it:
+.Pp
+.Dl grep -rn path c:/work
+.Pp
+Replace a word in a file:
+.Pp
+.Dl sed -i \(dqs/red/blue/g\(dq colors.txt
+.Pp
+The sum of the second column:
+.Pp
+.Dl awk \(dq{ s += $2 } END { print s }\(dq prices.txt
+.Sh SEE ALSO
+.Xr bash 1 ,
+.Xr find 1 ,
+.Xr less 1 ,
+.Xr sort 1

@@ -67,6 +67,12 @@ GNU Bash 5.3.20 (unix\bash.com), shell, modified by Retro-DOS
   GNU GPL, version 3 or later: bash.txt
   Source code and all changes: directory libs/bash at the address above
 
+BusyBox 1.36.1 (unix\busybox.com), commands from Unix, modified by Retro-DOS
+  Copyright (C) 1998-2015 Erik Andersen, Rob Landley, Denys Vlasenko and others.
+  https://busybox.net
+  GNU GPL, version 2: busybox.txt
+  Source code and all changes: directory libs/busybox at the address above
+
 pdpmake 2.0.4 (devel\make.com), make, with changes
   by Ron Yorston. https://github.com/rmyorston/pdpmake
   Public domain

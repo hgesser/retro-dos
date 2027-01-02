@@ -13,7 +13,8 @@ struct __file {
     int  used;
     int  handle;
     int  can_read, can_write;
-    int  text;              // convert \r\n, Ctrl-Z = end
+    int  text;              // TEXT_..., see stdio.h
+    char last;              // written before, for TEXT_UNIX
     int  append;
     int  eof, error;
     int  writing;           // the buffer holds unwritten data
@@ -82,7 +83,9 @@ static int put_raw(FILE *f, char c)
 
 static int put(FILE *f, char c)
 {
-    if (f->text && c == '\n' && put_raw(f, '\r') != 0) return EOF;
+    if (f->text && c == '\n' && !(f->text == TEXT_UNIX && f->last == '\r')
+        && put_raw(f, '\r') != 0) return EOF;
+    f->last = c;
     return put_raw(f, c);
 }
 
@@ -157,7 +160,7 @@ int fgetc(FILE *f)
 
     int c = get_raw(f);
     if (!f->text) return c;
-    if (c == CTRL_Z) {
+    if (c == CTRL_Z && f->text == TEXT_DOS) {
         f->pos--;
         f->eof = 1;
         return EOF;
@@ -262,6 +265,7 @@ int  feof(FILE *f)      { return f->eof; }
 int  ferror(FILE *f)    { return f->error; }
 void clearerr(FILE *f)  { f->eof = f->error = 0; }
 int  fileno(FILE *f)    { return f->handle; }
+void __set_text(FILE *f, int text) { f->text = text; }
 
 // ---- Opening and closing ----
 

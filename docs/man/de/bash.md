@@ -57,12 +57,21 @@ An der Tastatur gibt es auch
 **dir**, **copy**, **move**, **ren**, **del**, **md**, **rd**
 und
 **cls**
-von COMMAND.COM und als andere Namen dafür
-**ls**, **cat**, **cp**, **mv**, **rm**, **mkdir**, **rmdir**
-und
-**clear**,
-ohne Optionen.
+von COMMAND.COM.
 In Skripten fehlen sie.
+
+**ls**, **cp**, **grep**, **sed**
+und viele andere Kommandos aus Unix gehören zu
+[busybox](busybox.md).
+Die
+**bash**
+findet sie vor denen aus DOS,
+**sort**
+und
+**find**
+sind also die aus Unix.
+**command /c sort**
+startet das aus DOS, ebenso Batch-Dateien.
 
 ## Unterschiede zu Linux
 
@@ -150,6 +159,7 @@ erklärt einen.
 
 # SIEHE AUCH
 
+[busybox](busybox.md),
 [command](command.md),
 [path](path.md),
 [vim](vim.md)

@@ -11,6 +11,9 @@ drive_a() {
         "$a/dos/vim" "$a/dos/unix"
     cp -X $TOOL_FILES $DISK_FILES "$a/dos/"
     [ -z "$UNIX_FILES" ] || cp -X $UNIX_FILES "$a/dos/unix/"
+    for link in $UNIX_LINKS; do
+        printf '#!link %s.com\r\n' "${link#*=}" > "$a/dos/unix/${link%%=*}.com"
+    done
     cp -X $ETC_FILES "$a/dos/etc/"
     cp -X $SSL_FILES "$a/dos/etc/ssl/"
     cp -RX $NETSURF_RES/ "$a/dos/netsurf/"

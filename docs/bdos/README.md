@@ -136,7 +136,7 @@ The last column of the table only contains what goes beyond this.
 | 0x48 | Allocate Memory | X | X | – | Allocate memory | Size in bytes instead of paragraphs of 16 bytes. Returns the address, or 0 if there is not enough, and not the size of the largest free block |
 | 0x49 | Free Allocated Memory | X | X | – | Give memory back | Address instead of a segment |
 | 0x4A | Set Memory Block Size | – | X | – | Make allocated memory larger or smaller |  |
-| 0x4B | Load and Execute Program | X | X | – | Start a program and wait for its end. MS-DOS can also only load it (01h) or load an overlay (03h) | Only starting. Parameters and environment are direct pointers, there is no parameter block. Recognizes programs for MS-DOS and refuses them with an error of its own, COMMAND.COM then calls `x86` |
+| 0x4B | Load and Execute Program | X | X | – | Start a program and wait for its end. MS-DOS can also only load it (01h) or load an overlay (03h) | Only starting. Parameters and environment are direct pointers, there is no parameter block. Recognizes programs for MS-DOS and refuses them with an error of its own, COMMAND.COM then calls `x86`. A text file with the line `#!link other.com` stands for that program, which sees the name of the link as its own |
 | 0x4C | End Program | X | X | – | End the program with an exit code | Exit code with 64 bits instead of 8 |
 | 0x4D | Get Child-Program Return Value | X | X | – | Exit code of the program started last | Can be read more than once. Does not tell how the program ended, after Ctrl-C the code is 255 |
 | 0x4E | Find First File | X | X | – | Find the first matching file | The result goes to a structure given by the caller, not to the DTA, with long and short name. Finds all files, there is no choice by attributes |

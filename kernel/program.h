@@ -19,6 +19,12 @@ struct program_header {
     uint32_t reserved[2];       // 0
 };
 
+// A file can also be a link to another program: one line of text, for example in ls.com
+//     #!link busybox.com
+// The name is seen from the directory of the link, or has a drive or begins with a slash. The
+// program sees the name of the link as its own, and so knows what it was started for
+#define LINK_MAGIC "#!link "
+
 // Names of functions and lines of the source may follow at file_size. TCC writes them
 // (libs/tinycc/tccretro.c), crash.c reads them after a crash. All addresses are those of a
 // program that is loaded at PROGRAM_LINKED, and both lists are sorted by them

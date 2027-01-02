@@ -35,6 +35,14 @@ int    fflush(FILE *f);                     // NULL = all
 int    setvbuf(FILE *f, char *buf, int mode, size_t size);  // no effect
 void   setbuf(FILE *f, char *buf);
 int    fileno(FILE *f);
+
+// What happens to the ends of lines. Files begin with TEXT_DOS, or with TEXT_NONE for "b"
+#define TEXT_NONE 0                         // every byte as it is
+#define TEXT_DOS  1                         // \n in the program is \r\n outside, Ctrl-Z = end
+#define TEXT_UNIX 2                         // the same, but Ctrl-Z is a character, and a \r\n
+                                            // of the program does not get another \r
+void   __set_text(FILE *f, int text);
+
 FILE  *fdopen(int handle, const char *mode);
 
 size_t fread(void *buf, size_t size, size_t count, FILE *f);

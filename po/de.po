@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Retro-DOS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 05:11+0100\n"
+"POT-Creation-Date: 2027-01-02 06:05+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -93,6 +93,14 @@ msgstr "Datenträger voll"
 #: libc/errno.c tools/command/command.c
 msgid "Directory is not empty"
 msgstr "Verzeichnis ist nicht leer"
+
+#: libc/errno.c
+msgid "Is a directory"
+msgstr "Ist ein Verzeichnis"
+
+#: libc/errno.c
+msgid "Is not a directory"
+msgstr "Ist kein Verzeichnis"
 
 #: libc/errno.c
 msgid "Not supported here"

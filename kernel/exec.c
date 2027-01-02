@@ -21,6 +21,7 @@
 // Larger programs get an area behind the RAM disk instead, see memory.c. It has this
 // much room for the stack, the environment and the first malloc()
 #define LARGE_EXTRA 0x400000UL
+#define LINKS_MAX   4       // a link may lead to another one, so many times
 #define LARGE_MAX   0x10000000UL    // 256 MB, more than that is a broken header
 
 // built in, in case A:\dos\command.com is missing or does not fit the kernel
@@ -59,6 +60,53 @@ static int find_slot(struct slot *slot, uint64_t need)
     return slot->base ? 0 : ERR_MEMORY;
 }
 
+// Is this the text of a link, see program.h? Then write the name of its target to "to".
+// 1 = yes, 0 = no, otherwise ERR_...
+static int read_link(const char *name, const char *text, int64_t size, char *to)
+{
+    static const char magic[] = LINK_MAGIC;
+    int64_t at = 0;
+    for (; magic[at]; at++)
+        if (at >= size || text[at] != magic[at]) return 0;
+    while (at < size && (text[at] == ' ' || text[at] == '\t')) at++;
+    int64_t end = at;
+    while (end < size && (uint8_t)text[end] >= ' ') end++;
+    while (end > at && text[end - 1] == ' ') end--;
+    if (end == at) return ERR_FORMAT;
+
+    // Without a drive or a slash at the start it is seen from the directory of the link
+    int n = 0;
+    if (text[at] != '\\' && text[at] != '/' && !(at + 1 < end && text[at + 1] == ':'))
+        for (int i = 0; name[i]; i++)
+            if (name[i] == '\\' || name[i] == '/' || name[i] == ':') n = i + 1;
+    if (n + end - at >= PATH_SIZE) return ERR_FORMAT;
+    for (int i = 0; i < n; i++) to[i] = name[i];
+    while (at < end) to[n++] = text[at++];
+    to[n] = 0;
+    return 1;
+}
+
+// Find the file of a program, also through links. 0 or ERR_...
+int program_find(const char *name, struct location *l, struct fat_entry *f)
+{
+    char text[PATH_SIZE + sizeof LINK_MAGIC];
+    char names[2][PATH_SIZE];
+    struct fat_cursor c;
+
+    for (int links = 0; ; links++) {
+        int error = path_find(name, l, f);
+        if (error) return error;
+        if (f->attr & ATTR_DIR) return ERR_NOT_FOUND;
+        fat_open(&c, f);
+        int64_t n = fat_read_at(l->volume, &c, 0, text, sizeof text);
+        if (n < 0) return ERR_NOT_FOUND;
+        error = read_link(name, text, n, names[links % 2]);
+        if (error <= 0) return error;
+        if (links == LINKS_MAX) return ERR_FORMAT;      // probably in a circle
+        name = names[links % 2];
+    }
+}
+
 // Load a program, returns the size or ERR_...
 static int64_t load_file(const char *name, struct slot *slot)
 {
@@ -67,9 +115,8 @@ static int64_t load_file(const char *name, struct slot *slot)
     struct fat_cursor c;
     struct program_header h;
 
-    int error = path_find(name, &l, &f);
+    int error = program_find(name, &l, &f);
     if (error) return error;
-    if (f.attr & ATTR_DIR) return ERR_NOT_FOUND;
 
     // Read only the header first, the file could be anything
     fat_open(&c, &f);
