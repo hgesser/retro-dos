@@ -148,6 +148,21 @@ Strg-W w
 
 > Seine Ausgabe einfügen.
 
+**:help**, **:help** *thema*
+
+> Die ausführliche Hilfe von Vim auf Englisch, zum Beispiel
+> **:help dd**.
+> Tab ergänzt Themen.
+> Strg-] springt zum Thema unter dem Cursor, Strg-O zurück, und
+> **:q**
+> schließt das Fenster.
+
+**:helpgrep** *text*
+
+> Die ganze Hilfe durchsuchen, mit
+> **:cn**
+> zum nächsten Treffer.
+
 **:set number**, **:set ff=unix**
 
 > Zeilennummern zeigen, oder mit Zeilenenden wie unter Unix speichern.
@@ -214,9 +229,9 @@ Die Art der Datei erkennt es am Namen.
 
 # EINSCHRÄNKUNGEN
 
-Die Hilfe mit
-**:help**
-fehlt noch, ebenso Farben für andere Sprachen.
+Farben für andere Sprachen fehlen.
+Die Hilfe von Vim beschreibt auch einiges, was es hier nicht gibt, siehe
+**:help retrodos**.
 Texte werden im Zeichensatz 437 von DOS gespeichert, nicht in UTF-8.
 Eine Maus gibt es nicht.
 

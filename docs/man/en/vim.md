@@ -148,6 +148,21 @@ Ctrl-W w
 
 > Insert what it prints.
 
+**:help**, **:help** *subject*
+
+> The detailed help of Vim, for example
+> **:help dd**.
+> Tab completes subjects.
+> Ctrl-] jumps to the subject under the cursor, Ctrl-O back, and
+> **:q**
+> closes the window.
+
+**:helpgrep** *text*
+
+> Search the whole help,
+> **:cn**
+> goes to the next match.
+
 **:set number**, **:set ff=unix**
 
 > Show line numbers, or save with line ends as on Unix.
@@ -213,9 +228,9 @@ It knows the type of a file by its name.
 
 # LIMITATIONS
 
-The help with
-**:help**
-is still missing, and so are colors for other languages.
+Colors for other languages are missing.
+The help of Vim also describes some things that do not exist here, see
+**:help retrodos**.
 Text is stored in the character set 437 of DOS, not in UTF-8.
 There is no mouse.
 

@@ -98,6 +98,17 @@ Das Fenster teilen.
 Einen Befehl von COMMAND.COM ausführen.
 .It Ic :r !\& Ns Ar befehl
 Seine Ausgabe einfügen.
+.It Ic :help , :help Ar thema
+Die ausführliche Hilfe von Vim auf Englisch, zum Beispiel
+.Ic :help dd .
+Tab ergänzt Themen.
+Strg-] springt zum Thema unter dem Cursor, Strg-O zurück, und
+.Ic :q
+schließt das Fenster.
+.It Ic :helpgrep Ar text
+Die ganze Hilfe durchsuchen, mit
+.Ic :cn
+zum nächsten Treffer.
 .It Ic :set number , :set ff=unix
 Zeilennummern zeigen, oder mit Zeilenenden wie unter Unix speichern.
 .El
@@ -145,9 +156,9 @@ den Text zurück.
 .Dl vim -O alt.txt neu.txt
 .Dl dir | vim -
 .Sh EINSCHRÄNKUNGEN
-Die Hilfe mit
-.Ic :help
-fehlt noch, ebenso Farben für andere Sprachen.
+Farben für andere Sprachen fehlen.
+Die Hilfe von Vim beschreibt auch einiges, was es hier nicht gibt, siehe
+.Ic :help retrodos .
 Texte werden im Zeichensatz 437 von DOS gespeichert, nicht in UTF-8.
 Eine Maus gibt es nicht.
 .Sh SIEHE AUCH

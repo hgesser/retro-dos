@@ -48,9 +48,10 @@ cp "$from"/src/xdiff/*.[ch] "$from/src/xdiff/COPYING" "$work/new/xdiff/"
 cp "$from/src/proto/gui_xim.pro" "$work/new/proto/"
 
 # The files that go to \dos\vim, together with those in disk/
-languages="c cpp basic freebasic dosbatch make conf"     # the types of files with colors
+languages="c cpp basic freebasic dosbatch make conf vim help"     # the types of files with colors
 files="defaults.vim filetype.vim ftplugin.vim indent.vim scripts.vim ftoff.vim ftplugof.vim
-       indoff.vim autoload/dist/ft.vim autoload/dist/script.vim plugin/matchparen.vim indent/vb.vim
+       indoff.vim autoload/dist/ft.vim autoload/dist/script.vim autoload/dist/vimindent.vim
+       plugin/matchparen.vim indent/vb.vim
        syntax/syntax.vim syntax/synload.vim syntax/syncolor.vim syntax/nosyntax.vim
        syntax/manual.vim colors/default.vim colors/lists/default.vim"
 for l in $languages; do
@@ -62,6 +63,8 @@ for f in $files; do
     mkdir -p "$work/runtime/$(dirname $f)"
     cp "$from/runtime/$f" "$work/runtime/$f"
 done
+
+python3 -I doc.py "$from/runtime/doc" disk/doc "$work/runtime/doc"
 
 # What cannot be done without changes. A patch that does not fit any more stops everything
 # here, and src/ stays as it was

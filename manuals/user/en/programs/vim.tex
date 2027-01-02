@@ -33,6 +33,11 @@ program.
 After \key{Enter} it indents the next line. \cmd{:syntax off} switches the colors off, \cmd{:syntax on} switches them on again. If \code{vim} does not
 know a file by its name, a command such as \cmd{:set ft=basic} helps.
 
+\section{The Built-in Help}
+\cmd{:help} opens the detailed help of \code{vim}. \cmd{:help dd} explains the command \cmd{dd}, and \cmd{:help user-manual} leads to a course in chapters.
+\key{Ctrl}+\key{]} jumps to the colored subject under the cursor, \key{Ctrl}+\key{O} jumps back, and \cmd{:q} closes the help. What is different on
+Retro-DOS is described in \cmd{:help retrodos}.
+
 \section{Your Own Settings}
 Create a file \file{_vimrc} in the main directory of \file{C:} or a later drive, for example:
 \begin{screen}
@@ -41,7 +46,7 @@ set tabstop=4 shiftwidth=4 expandtab
 \end{screen}
 
 \begin{note}
-The built-in help \cmd{:help} is still missing. In the file \file{_viminfo}, \code{vim} remembers the last commands and where you were in a file. \code{vim} also stores special
+In the file \file{_viminfo}, \code{vim} remembers the last commands and where you were in a file. \code{vim} also stores special
 characters such as umlauts in code page~437. Files with the line ends of Unix keep them.
 \end{note}
 \reference{vim}

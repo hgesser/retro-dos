@@ -6,4 +6,7 @@
 source $VIMRUNTIME/defaults.vim
 let skip_defaults_vim = 1
 
+" There are no colors for Lua and Python inside of Vim scripts
+let g:vimsyn_embed = ''
+
 set incsearch

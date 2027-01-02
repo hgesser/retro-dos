@@ -58,6 +58,8 @@ C compiler, with changes
 Vim 9.2.1653 (vim.com, directory vim), text editor, modified by Retro-DOS
   by Bram Moolenaar and others. https://github.com/vim/vim
   Vim license: vim.txt
+  Its help (directory vim\doc): Open Publication License, version 1.0 or later,
+  https://opencontent.org/openpub/. Modified, see vim\doc\retrodos.txt
   Source code and all changes: directory libs/vim at the address above
 
 pdpmake 2.0.4 (devel\make.com), make, with changes

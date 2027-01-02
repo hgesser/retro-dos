@@ -116,6 +116,13 @@ TESTS = {
     'again': ({'a.txt': dos('one', 'two', 'three')},    # _viminfo: back to the same line
         ['vim a.txt\r', 'jj:q\r', 'vim a.txt\r', 'x:wq\r'],
         {'a.txt': dos('one', 'two', 'hree')}),
+    'help': ({},
+        ['vim\r', ':help dd\r', ":call writefile([expand('%:t'), getline('.')], 'out.txt')\r",
+         ':help retrodos\r', ":call writefile([expand('%:t')], 'out.txt', 'a')\r",
+         ':help version9\r', ":call writefile([expand('%:t')], 'out.txt', 'a')\r",
+         ':helpgrep Uganda\r', 2, ':let v:errmsg = ""\r', ':e a:/dos/vim/vimrc\r', 1,
+         ":call writefile([len(getqflist()) > 5, &ft, v:errmsg], 'out.txt', 'a')\r", ':qa\r'],
+        {'out.txt': '\t\t\t\t\t\t\t*dd*\n'.join(['change.txt\n', 'retrodos.txt\nversion9.txt\n1\nvim\n\n'])}),
     'break': ({'a.txt': dos('one')},
         ['vim a.txt\r', 'itwo', '\x03',  ':wq\r'],
         {'a.txt': dos('twoone')}),

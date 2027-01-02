@@ -583,8 +583,12 @@ static int is_separator(int c)
 // "**" also in the directories below
 static void expand_part(garray_T *found, const char_u *path, size_t dir, int flags, int depth)
 {
+    // In this part \( \| and \) belong to a pattern, :helpgrep looks for *.\(txt\|??x\)
     const char_u *end = path + dir;
-    while (*end && !is_separator(*end)) end++;
+    while (*end && !is_separator(*end)) {
+        end++;
+        while (*end == '\\' && end[1] && vim_strchr((char_u *)"(|)", end[1])) end += 2;
+    }
 
     ui_breakcheck();
     if (got_int || depth > 50) return;

@@ -98,6 +98,17 @@ Divide the window.
 Run a command of COMMAND.COM.
 .It Ic :r !\& Ns Ar command
 Insert what it prints.
+.It Ic :help , :help Ar subject
+The detailed help of Vim, for example
+.Ic :help dd .
+Tab completes subjects.
+Ctrl-] jumps to the subject under the cursor, Ctrl-O back, and
+.Ic :q
+closes the window.
+.It Ic :helpgrep Ar text
+Search the whole help,
+.Ic :cn
+goes to the next match.
 .It Ic :set number , :set ff=unix
 Show line numbers, or save with line ends as on Unix.
 .El
@@ -144,9 +155,9 @@ gets the text back.
 .Dl vim -O old.txt new.txt
 .Dl dir | vim -
 .Sh LIMITATIONS
-The help with
-.Ic :help
-is still missing, and so are colors for other languages.
+Colors for other languages are missing.
+The help of Vim also describes some things that do not exist here, see
+.Ic :help retrodos .
 Text is stored in the character set 437 of DOS, not in UTF-8.
 There is no mouse.
 .Sh SEE ALSO

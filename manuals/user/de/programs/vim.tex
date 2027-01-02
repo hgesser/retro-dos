@@ -36,6 +36,12 @@ sind leicht zu unterscheiden. Nach \key{Enter} rückt es die nächste Zeile pass
 Farben aus, \cmd{:syntax on} wieder ein. Erkennt \code{vim} eine Datei nicht am Namen, hilft zum Beispiel
 \cmd{:set ft=basic}.
 
+\section{Die eingebaute Hilfe}
+\cmd{:help} öffnet die ausführliche Hilfe von \code{vim}, auf Englisch. \cmd{:help dd} erklärt den Befehl
+\cmd{dd}, und \cmd{:help user-manual} führt zu einem Lehrgang in Kapiteln. \key{Strg}+\key{]} springt zum farbigen
+Stichwort unter dem Cursor, auf einer deutschen Tastatur ist das \key{Strg}+\key{AltGr}+\key{9}. \key{Strg}+\key{O} springt zurück, \cmd{:q}
+schließt die Hilfe. Was auf Retro-DOS anders ist, steht unter \cmd{:help retrodos}.
+
 \section{Eigene Einstellungen}
 Lege im Hauptverzeichnis von \file{C:} oder einem späteren Laufwerk eine Datei \file{_vimrc} an, zum Beispiel:
 \begin{screen}
@@ -44,7 +50,7 @@ set tabstop=4 shiftwidth=4 expandtab
 \end{screen}
 
 \begin{note}
-Die eingebaute Hilfe \cmd{:help} fehlt noch. In der Datei \file{_viminfo} merkt sich \code{vim} die letzten Befehle
+In der Datei \file{_viminfo} merkt sich \code{vim} die letzten Befehle
 und die Stelle, an der du in einer Datei warst.
 Umlaute speichert auch \code{vim} im Zeichensatz~437. Dateien mit Zeilenenden von Unix behalten sie.
 \end{note}

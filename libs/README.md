@@ -73,7 +73,11 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
 ## vim
 
 - The editor. `tools/vim` builds it, `tools/vi` is a second name for it. It has scripts and
-  colors (`FEAT_NORMAL`), but no mouse and no `:help`.
+  colors (`FEAT_NORMAL`), but no mouse.
+- `doc.py`, called by `import.sh`, takes over the help: without what is about other systems,
+  in CP437, and with a new list of subjects. Our own page is `disk/doc/retrodos.txt`, also
+  import again after changing it. The help is under the Open Publication License, which
+  wants our changes to be mentioned there.
 - The list `languages` in `import.sh` says for which types of files there are colors. To add
   one, write its name there and run `import.sh` again. Some need more files, see `files`.
 - `src` and `runtime` only contain what `import.sh` copies from the archive. Do not change
