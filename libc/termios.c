@@ -14,7 +14,7 @@
 
 static const struct termios usual = {
     .c_iflag = ICRNL | IXON, .c_oflag = OPOST | ONLCR, .c_cflag = CS8 | CREAD,
-    .c_lflag = ISIG | ICANON | ECHO | ECHOE | ECHOK | IEXTEN,
+    .c_lflag = ISIG | ICANON | ECHO | ECHOE | ECHOK | ECHOCTL | IEXTEN,
     .c_cc = { [VINTR] = CTRL_C, [VQUIT] = 28, [VERASE] = 127, [VKILL] = 21, [VEOF] = CTRL_D,
               [VMIN] = 1, [VSTART] = 17, [VSTOP] = 19, [VSUSP] = 26 },
     .c_ispeed = B38400, .c_ospeed = B38400,

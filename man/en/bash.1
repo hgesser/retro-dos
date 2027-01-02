@@ -62,6 +62,57 @@ and
 are the ones from Unix.
 .Ic command /c sort
 starts the one from DOS, and so do batch files.
+.Ss Keys
+.Bl -tag -width "Page Up, Page Down"
+.It Up, Down
+Earlier lines.
+.It Page Up, Page Down
+Earlier lines that begin like this one.
+.It Ctrl-R
+Search in earlier lines, again for the next one.
+.It Tab
+Complete names of programs, files and variables as far as all agree, and show them.
+Once more, and it goes through them one after the other, Shift+Tab goes back.
+.It Ctrl+Left, Ctrl+Right
+One word back or forward.
+.It Ctrl-W, Ctrl-K
+Delete the word before the cursor, or everything after it.
+Ctrl-Y inserts it again.
+.It Esc
+Delete the line.
+.It Ctrl-X Ctrl-E
+Edit the line in
+.Xr vim 1 .
+.It Ctrl-L
+Clear the screen.
+.El
+.Pp
+.Ic \&!!
+is the last command,
+.Ic \&!$
+its last word, and
+.Ic history
+shows all of them.
+.Ic exit
+keeps the lines for the next time, switching the computer off does not.
+.Ic history -a
+writes them at once.
+A line that begins with a space is not kept, and neither is one that only repeats the line
+before it.
+.Ql HISTCONTROL=
+in
+.Pa .bashrc
+changes that.
+.Pp
+Other keys can be set in
+.Pa .inputrc ,
+and
+.Ic bind -p
+lists all of them.
+.Ic set -o vi
+changes to the keys of vi.
+.Ic complete
+defines what Tab suggests for a command.
 .Ss What is different from Linux
 Only one program runs at a time.
 .Pp
@@ -74,9 +125,7 @@ at the end of a command does not put it into the background, but waits for it.
 .Pp
 There are no
 .Ic jobs , fg , bg ,
-no history with
-.Ic \&! ,
-no completion with Tab, and no
+and no
 .Ql <(command) .
 .Pp
 Lines in files end as in DOS.
@@ -110,6 +159,13 @@ Without this variable it is
 or
 .Pa a:/ ,
 the first one that exists.
+.It Pa .bash_history
+The earlier lines, in the same directory.
+.It Pa a:\edos\eetc\einputrc
+The usual keys.
+.It Pa .inputrc
+Keys of your own, in the directory
+.Ev HOME .
 .El
 .Sh EXIT STATUS
 That of the last command, or the one given to

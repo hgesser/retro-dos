@@ -18,6 +18,17 @@ The backslash has another purpose in Bash. So write paths like this: \cmd{cd a:/
 At the keyboard \code{dir}, \code{copy} and \code{del} work, too, and those who are used to Linux take \code{ls}, \code{cp} and \code{rm}. The
 next chapter is about these.
 
+\section{Keys}
+The arrow keys bring back earlier lines, even those of the last time, if you left with \cmd{exit}. Type the first letters and press \code{Page Up}: now
+only lines that begin like this appear. \code{Ctrl-R} searches everywhere in them. \cmd{!!} is the last command, \cmd{history} shows all.
+
+Tab completes names of programs and files. If there are several, you see them all, and every further Tab takes the next one:
+\begin{screen}
+c:/$ ¦i‹ls /dos/un›
+unix/      unzip.com
+\end{screen}
+\code{Esc} deletes the line. Keys of your own belong into the file \file{.inputrc} on C: or D:.
+
 \section{A Script}
 A script is a text file with \code{\#!/bin/bash} as its first line. This one is called \file{hello.sh}:
 \begin{screen}
@@ -35,5 +46,5 @@ Hello, John Paul! Your name has 9 characters.
 
 \section{What is Different}
 In \RD{} only one program runs at a time. With \cmd{a | b} the second one only starts when the first one is ready, and \code{\&} puts nothing into
-the background. Completion with the Tab key is missing, too. Your own settings belong into the file \file{.bashrc} on C: or D:.
+the background. Your own settings belong into the file \file{.bashrc} on C: or D:.
 \reference{bash}

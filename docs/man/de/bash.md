@@ -73,6 +73,76 @@ sind also die aus Unix.
 **command /c sort**
 startet das aus DOS, ebenso Batch-Dateien.
 
+## Tasten
+
+Hoch, Runter
+
+> Frühere Zeilen.
+
+Bild auf, Bild ab
+
+> Frühere Zeilen, die so anfangen wie diese.
+
+Strg-R
+
+> In früheren Zeilen suchen, noch einmal für die nächste.
+
+Tab
+
+> Namen von Programmen, Dateien und Variablen ergänzen, soweit alle übereinstimmen, und sie
+> anzeigen.
+> Danach geht Tab sie einzeln durch, Umschalt+Tab zurück.
+
+Strg+Links, Strg+Rechts
+
+> Ein Wort zurück oder vor.
+
+Strg-W, Strg-K
+
+> Das Wort vor dem Cursor löschen, oder alles dahinter.
+> Strg-Y fügt es wieder ein.
+
+Esc
+
+> Die Zeile löschen.
+
+Strg-X Strg-E
+
+> Die Zeile in
+> [vim](vim.md)
+> bearbeiten.
+
+Strg-L
+
+> Den Bildschirm löschen.
+
+**!!**
+ist der letzte Befehl,
+**!$**
+sein letztes Wort, und
+**history**
+zeigt alle.
+**exit**
+hebt die Zeilen für das nächste Mal auf, Ausschalten nicht.
+**history -a**
+schreibt sie sofort.
+Eine Zeile, die mit einem Leerzeichen beginnt, wird nicht aufgehoben, ebenso eine, die nur
+die vorige wiederholt.
+`HISTCONTROL=`
+in
+*.bashrc*
+ändert das.
+
+Andere Tasten lassen sich in
+*.inputrc*
+einstellen, und
+**bind -p**
+nennt alle.
+**set -o vi**
+wechselt zu den Tasten von vi.
+**complete**
+legt fest, was Tab bei einem Befehl vorschlägt.
+
 ## Unterschiede zu Linux
 
 Es läuft immer nur ein Programm.
@@ -85,10 +155,8 @@ läuft das erste Programm bis zu seinem Ende, dann startet das zweite.
 am Ende eines Befehls schickt ihn nicht in den Hintergrund, sondern wartet auf ihn.
 
 Es gibt kein
-**jobs**, **fg**, **bg**,
-keinen Verlauf mit
-**!**,
-kein Ergänzen mit Tab und kein
+**jobs**, **fg**, **bg**
+und kein
 `<(befehl)`.
 
 Zeilen in Dateien enden wie unter DOS.
@@ -135,6 +203,19 @@ Programme bekommen höchstens 4096 Zeichen an Variablen.
 > oder
 > *a:/*,
 > das erste, das es gibt.
+
+*.bash\_history*
+
+> Die früheren Zeilen, im selben Verzeichnis.
+
+*a:&#92;dos&#92;etc&#92;inputrc*
+
+> Die üblichen Tasten.
+
+*.inputrc*
+
+> Eigene Tasten, im Verzeichnis
+> `HOME`.
 
 # RÜCKGABEWERT
 

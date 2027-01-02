@@ -64,6 +64,7 @@ Vim 9.2.1653 (vim.com, directory vim), text editor, modified by Retro-DOS
 
 GNU Bash 5.3.20 (unix\bash.com), shell, modified by Retro-DOS
   Copyright (C) Free Software Foundation, Inc. https://www.gnu.org/software/bash/
+  with GNU Readline 8.3, https://www.gnu.org/software/readline/
   GNU GPL, version 3 or later: bash.txt
   Source code and all changes: directory libs/bash at the address above
 

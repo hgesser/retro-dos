@@ -65,6 +65,59 @@ und
 sind also die aus Unix.
 .Ic command /c sort
 startet das aus DOS, ebenso Batch-Dateien.
+.Ss Tasten
+.Bl -tag -width "Bild auf, Bild ab"
+.It Hoch, Runter
+Frühere Zeilen.
+.It Bild auf, Bild ab
+Frühere Zeilen, die so anfangen wie diese.
+.It Strg-R
+In früheren Zeilen suchen, noch einmal für die nächste.
+.It Tab
+Namen von Programmen, Dateien und Variablen ergänzen, soweit alle übereinstimmen, und sie
+anzeigen.
+Danach geht Tab sie einzeln durch, Umschalt+Tab zurück.
+.It Strg+Links, Strg+Rechts
+Ein Wort zurück oder vor.
+.It Strg-W, Strg-K
+Das Wort vor dem Cursor löschen, oder alles dahinter.
+Strg-Y fügt es wieder ein.
+.It Esc
+Die Zeile löschen.
+.It Strg-X Strg-E
+Die Zeile in
+.Xr vim 1
+bearbeiten.
+.It Strg-L
+Den Bildschirm löschen.
+.El
+.Pp
+.Ic \&!!
+ist der letzte Befehl,
+.Ic \&!$
+sein letztes Wort, und
+.Ic history
+zeigt alle.
+.Ic exit
+hebt die Zeilen für das nächste Mal auf, Ausschalten nicht.
+.Ic history -a
+schreibt sie sofort.
+Eine Zeile, die mit einem Leerzeichen beginnt, wird nicht aufgehoben, ebenso eine, die nur
+die vorige wiederholt.
+.Ql HISTCONTROL=
+in
+.Pa .bashrc
+ändert das.
+.Pp
+Andere Tasten lassen sich in
+.Pa .inputrc
+einstellen, und
+.Ic bind -p
+nennt alle.
+.Ic set -o vi
+wechselt zu den Tasten von vi.
+.Ic complete
+legt fest, was Tab bei einem Befehl vorschlägt.
 .Ss Unterschiede zu Linux
 Es läuft immer nur ein Programm.
 .Pp
@@ -76,10 +129,8 @@ läuft das erste Programm bis zu seinem Ende, dann startet das zweite.
 am Ende eines Befehls schickt ihn nicht in den Hintergrund, sondern wartet auf ihn.
 .Pp
 Es gibt kein
-.Ic jobs , fg , bg ,
-keinen Verlauf mit
-.Ic \&! ,
-kein Ergänzen mit Tab und kein
+.Ic jobs , fg , bg
+und kein
 .Ql <(befehl) .
 .Pp
 Zeilen in Dateien enden wie unter DOS.
@@ -113,6 +164,13 @@ Ohne diese Variable ist es
 oder
 .Pa a:/ ,
 das erste, das es gibt.
+.It Pa .bash_history
+Die früheren Zeilen, im selben Verzeichnis.
+.It Pa a:\edos\eetc\einputrc
+Die üblichen Tasten.
+.It Pa .inputrc
+Eigene Tasten, im Verzeichnis
+.Ev HOME .
 .El
 .Sh RÜCKGABEWERT
 Der des letzten Befehls oder der von

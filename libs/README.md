@@ -22,7 +22,7 @@ The rest comes from others, fetched on December 29 to 31, 2026:
 | `freetype` | FreeType 2.15.0, https://freetype.org | GPL 2 or later, or FreeType license, see `freetype/LICENSE.TXT` |
 | `dropbear` | Dropbear 2026.95 with LibTomCrypt 1.18.2 and LibTomMath, https://matt.ucc.asn.au/dropbear/dropbear.html | MIT and similar, see `dropbear/LICENSE`; the libraries: see `LICENSE` in their directories |
 | `tinycc` | TinyCC 0.9.28rc, commit `ec246b34fea6d0ff5851f954194a9cfa392067ce`, https://github.com/TinyCC/tinycc | LGPL 2 or later, see `tinycc/COPYING`; `lib/lib-arm64.c` MIT-like, see there |
-| `bash` | GNU Bash 5.3 with patches 1 to 20, https://ftp.gnu.org/gnu/bash/ | GPL 3 or later, see `bash/COPYING` |
+| `bash` | GNU Bash 5.3 with patches 1 to 20 and its GNU Readline 8.3, https://ftp.gnu.org/gnu/bash/ | GPL 3 or later, see `bash/COPYING` |
 | `busybox` | BusyBox 1.36.1, https://busybox.net | GPL 2 only, see `busybox/LICENSE` |
 | `vim` | Vim 9.2.1653, https://github.com/vim/vim | Vim license, see `vim/LICENSE` |
 | `netsurf` | NetSurf 3.13 and ten libraries, https://www.netsurf-browser.org/ | NetSurf: GPL 2 only, see `netsurf/netsurf/COPYING`; libraries: MIT, see `COPYING` in their directories |
@@ -114,11 +114,12 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
   `syntax.c`, `version.h` and the `.c` files for the `.def` files in `builtins`. Do not change
   anything there, it is lost with the next version.
 - `retrodos` comes from Retro-DOS. `config.h` is what `configure` would write, and selects the
-  parts of Bash: no line editor, history, jobs or process substitution yet. `unix.c` has what
-  Bash expects from Unix: names with slashes, `/dev/null`, `/bin/sh`, what is a program, and
+  parts of Bash: no jobs or process substitution yet. `termcap.c` tells the line editor what
+  the screen can do, and `etc/inputrc` has its keys. `unix.c` has what Bash expects from Unix: names with slashes, `/dev/null`, `/bin/sh`, what is a program, and
   the conversion of `PATH`. What is of use for other programs, too, belongs into `libc`.
 - `patches` are the changes to Bash itself: `a:/` is a full path, `;` separates in `PATH`, `.com`
-  is appended, and `\r` at the end of lines is ignored. They are under the GPL 3 or later.
+  is appended, and `\r` at the end of lines is ignored. The second one is for readline, the
+  line editor: characters of CP437, names with a drive, and `ls` instead of `ls.com`. They are under the GPL 3 or later.
 - For a new version: put the archive and the patches into one directory, change the lines at
   the beginning of `import.sh` and run
 

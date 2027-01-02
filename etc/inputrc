@@ -1,0 +1,33 @@
+# inputrc: the keys of bash, read before .inputrc in your home directory. "bind -p" shows all
+# commands and their keys, and after a change Ctrl-X Ctrl-R reads .inputrc again
+
+# Tab completes as far as all names agree and shows them. Once more, and it is the first name,
+# the next one and so on, as in COMMAND.COM. Shift+Tab goes back
+set completion-ignore-case on
+set show-all-if-ambiguous on
+set menu-complete-display-prefix on
+set page-completions on
+set completion-query-items 200
+set mark-directories on
+set match-hidden-files off
+TAB: menu-complete
+"\e[Z": menu-complete-backward
+
+# Esc clears the line. Keys such as the arrows also begin with Esc, but then more follows at once
+set keyseq-timeout 100
+"\e": kill-whole-line
+
+"\e[1~": beginning-of-line
+"\e[7~": beginning-of-line
+"\e[4~": end-of-line
+"\e[8~": end-of-line
+"\e[3~": delete-char
+"\e[2~": overwrite-mode
+# Page up: earlier lines that begin like this one
+"\e[5~": history-search-backward
+"\e[6~": history-search-forward
+# Ctrl+Left and Ctrl+Right
+"\e[1;5D": backward-word
+"\e[1;5C": forward-word
+
+set bell-style none

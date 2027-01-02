@@ -116,7 +116,7 @@ Zu jedem Programm und Befehl gibt es eine Seite, auch
 |---|---|
 | `man` | Hilfeseiten auf Englisch und Deutsch, mit Farben und Suche |
 | `edit` | Texteditor, FreeDOS EDIT |
-| `bash` | die Shell von Linux, für Skripte und die Kommandozeile, in `\dos\unix`, siehe `man bash` |
+| `bash` | die Shell von Linux, für Skripte und die Kommandozeile, mit Verlauf und Tab-Ergänzung, in `\dos\unix`, siehe `man bash` |
 | `busybox` | `ls`, `grep`, `sed`, `awk`, `diff` und etwa 70 andere Kommandos aus Unix, in `\dos\unix`, siehe `man busybox` |
 | `vim`, `vi` | Texteditor Vim, mit Farben für C, BASIC, Batch-Dateien und Makefiles, siehe `man vim` |
 | `nc` | Dateimanager im Stil des Norton Commander |

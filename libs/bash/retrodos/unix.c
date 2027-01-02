@@ -151,6 +151,37 @@ char *bash_program(char *path)
     return path;
 }
 
+void bash_cut_extension(char *name)
+{
+    char *dot = strrchr(name, '.');
+    if (dot && dot > name && (strcasecmp(dot, ".com") == 0 || strcasecmp(dot, ".exe") == 0
+                              || strcasecmp(dot, ".bat") == 0)) *dot = 0;
+}
+
+/* The file with the history, see build.mk. Its lines end as everywhere in DOS, and a new one
+   takes the place of the old one */
+#undef write
+ssize_t bash_write_text(int handle, const void *from, size_t size)
+{
+    const char *s = from;
+    size_t n = 0;
+    char *text = malloc(2 * size + 1);
+    if (!text) return -1;
+    for (size_t i = 0; i < size; i++) {
+        if (s[i] == '\n' && (i == 0 || s[i - 1] != '\r')) text[n++] = '\r';
+        text[n++] = s[i];
+    }
+    const ssize_t done = write(handle, text, n);
+    free(text);
+    return done == (ssize_t)n ? (ssize_t)size : -1;
+}
+
+int bash_rename(const char *from, const char *to)
+{
+    unlink(to);
+    return rename(from, to);
+}
+
 /* ---- Directories ---- */
 
 #undef getcwd
@@ -374,6 +405,7 @@ int select(int n, fd_set *in, fd_set *, fd_set *, struct timeval *wait)
                 return 1;
             }
         if (bdos_call(0x33, BREAK_QUERY)) {
+            usleep(20);                 /* calls what trap or Bash want to do */
             errno = EINTR;
             return -1;
         }
@@ -403,7 +435,7 @@ int main(int argc, char **argv)
     /* The environment as an array. Only PATH has to change */
     int count = 0;
     for (const char *s = __environment; *s; s += strlen(s) + 1) count++;
-    char **env = malloc((count + 2) * sizeof *env);
+    char **env = malloc((count + 3) * sizeof *env);
     if (!env) return 1;
     count = 0;
     for (const char *s = __environment; *s; s += strlen(s) + 1) {
@@ -417,6 +449,7 @@ int main(int argc, char **argv)
             env[count++] = (char *)s;
         }
     }
+    if (!getenv("TERM")) env[count++] = "TERM=linux";
     if (!getenv("HOME")) {
         char *home = malloc(5 + 4);
         env[count++] = strcat(strcpy(home, "HOME="), getpwuid(0)->pw_dir);

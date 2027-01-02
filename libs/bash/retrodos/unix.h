@@ -16,7 +16,9 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
+#include <termios.h>
 #include <wchar.h>
+#include <wctype.h>
 
 /* Otherwise Bash expects things from before POSIX */
 #define _POSIX_VERSION 200112L
@@ -41,6 +43,7 @@ void bash_poll_break(void);                      // for QUIT: Ctrl-C without a c
 #define fstat   bash_fstat
 #define S_IFBLK 0060000                          /* there are none of these */
 #define S_ISBLK(mode) 0
+#define S_ISLNK(mode) 0
 #define S_ISUID 04000
 #define S_ISGID 02000
 #define S_IRWXU 0700
@@ -70,6 +73,7 @@ size_t bash_strip_cr(char *s, size_t n);
 char *bash_absolute(const char *path);          /* new memory */
 int   bash_is_drive(const char *path, int i);   /* is the colon at i the one of a drive? */
 char *bash_program(char *path);                 /* append .com, .exe or .bat if it exists */
+void  bash_cut_extension(char *name);           /* and the other way round */
 
 /* There is only one user */
 static inline uid_t getuid(void)  { return 1000; }
@@ -82,6 +86,10 @@ static inline mode_t umask(mode_t)   { return 022; }
 static inline pid_t getpgrp(void)    { return 1; }
 static inline int   fchmod(int, mode_t) { return 0; }
 static inline unsigned alarm(unsigned) { return 0; }
+#define TIOCSWINSZ 0x5414                        /* fails: the screen keeps its size */
+#define TCOOFF 0                                 /* Ctrl-S and Ctrl-Q do nothing */
+#define TCOON  1
+static inline int   tcflow(int, int) { return 0; }
 static inline char *ttyname(int)     { return "/dev/tty"; }
 char *mktemp(char *name);
 int gethostname(char *name, size_t size);

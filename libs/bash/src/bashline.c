@@ -310,8 +310,9 @@ int dircomplete_expand_relpath = 0;
    the set of characters that will be quoted. */
 int complete_fullquote = 1;
 
-static char *bash_completer_word_break_characters = " \t\n\"'@><=;|&(:";
-static char *bash_nohostname_word_break_characters = " \t\n\"'><=;|&(:";
+/* Retro-DOS: without the colon, which belongs to a drive */
+static char *bash_completer_word_break_characters = " \t\n\"'@><=;|&(";
+static char *bash_nohostname_word_break_characters = " \t\n\"'><=;|&(";
 /* )) */
 
 static const char *default_filename_quote_characters = " \t\n\\\"'@<>=;|&()#$`?*[!:{~";	/*}*/
@@ -2463,6 +2464,9 @@ globword:
 	    free (cval);
 	  free (val);
 	  val = "";		/* So it won't be NULL. */
+	  /* Retro-DOS: "ls" instead of "ls.com" */
+	  if (searching_path && strchr (hint, '.') == 0)
+	    bash_cut_extension (temp);
 	  return (temp);
 	}
       else
@@ -4142,7 +4146,7 @@ vi_advance_point (void)
 	}
     }
 #else
-    rl_point++:
+    rl_point++;
 #endif
   return point;
 }

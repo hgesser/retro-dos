@@ -18,6 +18,18 @@ Der umgekehrte Schrägstrich hat in der Bash eine andere Aufgabe. Schreibe Pfade
 An der Tastatur gehen auch \code{dir}, \code{copy} und \code{del}, und wer Linux gewohnt ist, nimmt \code{ls}, \code{cp} und \code{rm}. Um
 diese geht es im nächsten Kapitel.
 
+\section{Tasten}
+Die Pfeiltasten holen frühere Zeilen zurück, auch die vom letzten Mal, wenn du die Bash mit \cmd{exit} verlassen hast. Tippe die ersten Buchstaben
+und drücke \code{Bild auf}: Jetzt kommen nur Zeilen, die so anfangen. \code{Strg-R} sucht überall darin. \cmd{!!} ist der letzte Befehl,
+\cmd{history} zeigt alle.
+
+Tab ergänzt Namen von Programmen und Dateien. Gibt es mehrere, siehst du sie alle, und jedes weitere Tab nimmt den nächsten:
+\begin{screen}
+c:/$ ¦i‹ls /dos/un›
+unix/      unzip.com
+\end{screen}
+\code{Esc} löscht die Zeile. Eigene Tasten gehören in die Datei \file{.inputrc} auf C: oder D:.
+
 \section{Ein Skript}
 Ein Skript ist eine Textdatei, deren erste Zeile \code{\#!/bin/bash} lautet. Dieses hier heißt \file{gruss.sh}:
 \begin{screen}
@@ -35,5 +47,5 @@ Hallo, Karl Heinz! Dein Name hat 10 Zeichen.
 
 \section{Was anders ist}
 In \RD{} läuft immer nur ein Programm. Bei \cmd{a | b} startet das zweite erst, wenn das erste fertig ist, und \code{\&} schickt nichts in den
-Hintergrund. Auch das Ergänzen mit der Tabulatortaste fehlt noch. Eigene Einstellungen gehören in die Datei \file{.bashrc} auf C: oder D:.
+Hintergrund. Eigene Einstellungen gehören in die Datei \file{.bashrc} auf C: oder D:.
 \reference{bash}

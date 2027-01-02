@@ -44,15 +44,18 @@ done
 # Only what becomes part of the program. What configure would leave out is not here, either
 new=$work/new
 mkdir -p "$new/builtins" "$new/include" "$new/lib/sh" "$new/lib/glob" "$new/lib/tilde" \
+         "$new/lib/readline" \
          "$new/support"
 cp "$from"/*.[chy] "$new/"
 cp "$from"/builtins/*.def "$from"/builtins/*.[ch] "$new/builtins/"
 cp "$from"/include/*.h "$new/include/"
-for d in sh glob tilde; do cp "$from/lib/$d"/*.[ch] "$new/lib/$d/"; done
+for d in sh glob tilde readline; do cp "$from/lib/$d"/*.[ch] "$new/lib/$d/"; done
 cp "$from"/support/*signames.c "$new/support/"
 cp "$from/COPYING" "$work/COPYING"
 (cd "$new" && rm -f jobs.c array2.c builtins/psize.c lib/tilde/shell.c lib/sh/strftime.c \
     lib/sh/getenv.c lib/sh/netopen.c lib/sh/netconn.c lib/sh/inet_aton.c)
+# Bash has its own ones of these
+for f in shell.c tilde.c xmalloc.c xfree.c; do rm "$new/lib/readline/"$f; done
 # and these are in our C library
 for f in memset mktime strcasestr strdup strlcpy strstr; do rm "$new/lib/sh/$f.c"; done
 
@@ -69,8 +72,7 @@ cc $flags "$new/builtins/mkbuiltins.c" -o "$host/mkbuiltins"
  "$host/mkbuiltins" -externfile builtext.h -structfile builtins.c -noproduction -D . *.def)
 rm -f .build                   # otherwise mkversion.sh counts on from there
 bash "$from/support/mkversion.sh" -b -S "$from" -s release -d $VERSION -o "$new/version.h"
-rm -f .build "$new/.build" "$new/mksyntax.c" "$new/builtins/mkbuiltins.c" "$new/builtins/gen-helpfiles.c" \
-    "$new/builtins/complete.c"       # it needs the line editor
+rm -f .build "$new/.build" "$new/mksyntax.c" "$new/builtins/mkbuiltins.c" "$new/builtins/gen-helpfiles.c"
 
 rm -rf src
 mv "$new" src

@@ -70,6 +70,74 @@ are the ones from Unix.
 **command /c sort**
 starts the one from DOS, and so do batch files.
 
+## Keys
+
+Up, Down
+
+> Earlier lines.
+
+Page Up, Page Down
+
+> Earlier lines that begin like this one.
+
+Ctrl-R
+
+> Search in earlier lines, again for the next one.
+
+Tab
+
+> Complete names of programs, files and variables as far as all agree, and show them.
+> Once more, and it goes through them one after the other, Shift+Tab goes back.
+
+Ctrl+Left, Ctrl+Right
+
+> One word back or forward.
+
+Ctrl-W, Ctrl-K
+
+> Delete the word before the cursor, or everything after it.
+> Ctrl-Y inserts it again.
+
+Esc
+
+> Delete the line.
+
+Ctrl-X Ctrl-E
+
+> Edit the line in
+> [vim](vim.md).
+
+Ctrl-L
+
+> Clear the screen.
+
+**!!**
+is the last command,
+**!$**
+its last word, and
+**history**
+shows all of them.
+**exit**
+keeps the lines for the next time, switching the computer off does not.
+**history -a**
+writes them at once.
+A line that begins with a space is not kept, and neither is one that only repeats the line
+before it.
+`HISTCONTROL=`
+in
+*.bashrc*
+changes that.
+
+Other keys can be set in
+*.inputrc*,
+and
+**bind -p**
+lists all of them.
+**set -o vi**
+changes to the keys of vi.
+**complete**
+defines what Tab suggests for a command.
+
 ## What is different from Linux
 
 Only one program runs at a time.
@@ -83,9 +151,7 @@ at the end of a command does not put it into the background, but waits for it.
 
 There are no
 **jobs**, **fg**, **bg**,
-no history with
-**!**,
-no completion with Tab, and no
+and no
 `<(command)`.
 
 Lines in files end as in DOS.
@@ -132,6 +198,19 @@ Programs get at most 4096 characters of variables.
 > or
 > *a:/*,
 > the first one that exists.
+
+*.bash\_history*
+
+> The earlier lines, in the same directory.
+
+*a:&#92;dos&#92;etc&#92;inputrc*
+
+> The usual keys.
+
+*.inputrc*
+
+> Keys of your own, in the directory
+> `HOME`.
 
 # EXIT STATUS
 

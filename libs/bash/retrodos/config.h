@@ -1,8 +1,7 @@
 /* Retro-DOS
    SPDX-License-Identifier: GPL-3.0-or-later
    config.h: what configure writes elsewhere. Made once with it and then adapted. It selects
-   the parts of Bash: no line editor, history, jobs, process substitution or characters with
-   more than one byte */
+   the parts of Bash: no jobs, process substitution or characters with more than one byte */
 #ifndef _CONFIG_H_
 #define _CONFIG_H_
 #define DEFAULT_PATH_VALUE "a:/dos;a:/dos/unix;a:/dos/devel"
@@ -19,6 +18,10 @@
 #define LOCALEDIR     ""
 
 #define ALIAS 1
+#define READLINE 1
+#define HISTORY 1
+#define BANG_HISTORY 1
+#define PROGRAMMABLE_COMPLETION 1
 #define PUSHD_AND_POPD 1
 #define BRACE_EXPANSION 1
 #define HELP_BUILTIN 1

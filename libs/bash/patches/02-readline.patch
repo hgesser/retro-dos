@@ -1,0 +1,114 @@
+diff -ru a/bashline.c b/bashline.c
+--- a/bashline.c	2027-01-02 11:38:04.793433738 +0100
++++ b/bashline.c	2027-01-02 11:33:05.149798076 +0100
+@@ -310,8 +310,9 @@
+    the set of characters that will be quoted. */
+ int complete_fullquote = 1;
+ 
+-static char *bash_completer_word_break_characters = " \t\n\"'@><=;|&(:";
+-static char *bash_nohostname_word_break_characters = " \t\n\"'><=;|&(:";
++/* Retro-DOS: without the colon, which belongs to a drive */
++static char *bash_completer_word_break_characters = " \t\n\"'@><=;|&(";
++static char *bash_nohostname_word_break_characters = " \t\n\"'><=;|&(";
+ /* )) */
+ 
+ static const char *default_filename_quote_characters = " \t\n\\\"'@<>=;|&()#$`?*[!:{~";	/*}*/
+@@ -2463,6 +2464,9 @@
+ 	    free (cval);
+ 	  free (val);
+ 	  val = "";		/* So it won't be NULL. */
++	  /* Retro-DOS: "ls" instead of "ls.com" */
++	  if (searching_path && strchr (hint, '.') == 0)
++	    bash_cut_extension (temp);
+ 	  return (temp);
+ 	}
+       else
+@@ -4142,7 +4146,7 @@
+ 	}
+     }
+ #else
+-    rl_point++:
++    rl_point++;
+ #endif
+   return point;
+ }
+diff -ru a/lib/readline/bind.c b/lib/readline/bind.c
+--- a/lib/readline/bind.c	2027-01-02 11:38:04.932114012 +0100
++++ b/lib/readline/bind.c	2027-01-02 11:38:04.747767118 +0100
+@@ -1048,11 +1048,11 @@
+     filename = sh_get_env_value ("INPUTRC");
+   if (filename == 0 || *filename == 0)
+     {
++      /* Retro-DOS: that of the system first, in any case */
++      _rl_read_init_file (SYS_INPUTRC, 0);
+       filename = DEFAULT_INPUTRC;
+-      /* Try to read DEFAULT_INPUTRC; fall back to SYS_INPUTRC on failure */
+-      if (_rl_read_init_file (filename, 0) == 0)
+-	return 0;
+-      filename = SYS_INPUTRC;
++      _rl_read_init_file (filename, 0);
++      return 0;
+     }
+ 
+ #if defined (__MSDOS__)
+@@ -1099,9 +1099,9 @@
+       /* Find the end of this line. */
+       for (i = 0; line + i != end && line[i] != '\n'; i++);
+ 
+-#if defined (__CYGWIN__)
++#if 1 /* Retro-DOS */
+       /* ``Be liberal in what you accept.'' */
+-      if (line[i] == '\n' && line[i-1] == '\r')
++      if (i > 0 && line[i-1] == '\r')
+ 	line[i - 1] = '\0';
+ #endif
+ 
+diff -ru a/lib/readline/complete.c b/lib/readline/complete.c
+--- a/lib/readline/complete.c	2027-01-02 11:38:04.946466301 +0100
++++ b/lib/readline/complete.c	2027-01-02 11:33:05.148523065 +0100
+@@ -2518,14 +2518,13 @@
+ 	  strcpy (filename, ++temp);
+ 	  *temp = '\0';
+ 	}
+-#if defined (__MSDOS__) || (defined (_WIN32) && !defined (__CYGWIN__))
+-      /* searches from current directory on the drive */
++      /* Retro-DOS: c:name becomes c:/name */
+       else if (ISALPHA ((unsigned char)dirname[0]) && dirname[1] == ':')
+-        {
+-          strcpy (filename, dirname + 2);
+-          dirname[2] = '\0';
+-        }
+-#endif
++	{
++	  strcpy (filename, dirname + 2);
++	  dirname = (char *)xrealloc (dirname, 4);
++	  strcpy (dirname + 2, "/");
++	}
+       else
+ 	{
+ 	  dirname[0] = '.';
+diff -ru a/lib/readline/nls.c b/lib/readline/nls.c
+--- a/lib/readline/nls.c	2027-01-02 11:38:04.932757956 +0100
++++ b/lib/readline/nls.c	2027-01-02 11:33:05.147215482 +0100
+@@ -169,7 +169,8 @@
+ _rl_set_localevars (char *localestr, int force)
+ {
+ #if defined (HAVE_SETLOCALE)
+-  if (localestr && *localestr && (localestr[0] != 'C' || localestr[1]) && (STREQ (localestr, "POSIX") == 0))
++  /* Retro-DOS: always CP437, which has characters above 127 */
++  if (1 || localestr && *localestr && (localestr[0] != 'C' || localestr[1]) && (STREQ (localestr, "POSIX") == 0))
+     {
+       _rl_meta_flag = 1;
+       _rl_convert_meta_chars_to_ascii = 0;
+diff -ru a/lib/readline/rlconf.h b/lib/readline/rlconf.h
+--- a/lib/readline/rlconf.h	2027-01-02 11:38:04.935007326 +0100
++++ b/lib/readline/rlconf.h	2027-01-02 11:33:05.147545841 +0100
+@@ -43,7 +43,7 @@
+ #define DEFAULT_INPUTRC "~/.inputrc"
+ 
+ /* The ultimate last-ditch filename for an init file -- system-wide. */
+-#define SYS_INPUTRC "/etc/inputrc"
++#define SYS_INPUTRC "a:/dos/etc/inputrc"
+ 
+ /* If defined, expand tabs to spaces. */
+ #define DISPLAY_TABS

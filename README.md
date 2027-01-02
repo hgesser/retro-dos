@@ -110,7 +110,7 @@ page for every program and command, also [here on GitHub](docs/man/en/README.md)
 |---|---|
 | `man` | manual pages in English and German, with colors and search |
 | `edit` | text editor, FreeDOS EDIT |
-| `bash` | the shell of Linux, for scripts and the command line, in `\dos\unix`, see `man bash` |
+| `bash` | the shell of Linux, for scripts and the command line, with history and completion, in `\dos\unix`, see `man bash` |
 | `busybox` | `ls`, `grep`, `sed`, `awk`, `diff` and about 70 other commands from Unix, in `\dos\unix`, see `man busybox` |
 | `vim`, `vi` | text editor Vim, with colors for C, BASIC, batch files and makefiles, see `man vim` |
 | `nc` | file manager in the style of Norton Commander |
