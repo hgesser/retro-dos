@@ -77,7 +77,12 @@ int raise(int number)
         return 0;
     }
     const struct sigaction action = actions[number];
-    if (action.sa_handler == SIG_DFL) _exit(number == SIGINT ? EXIT_BREAK : 128 + number);
+    if (action.sa_handler == SIG_DFL) {
+        if (number != SIGINT) _exit(128 + number);
+        bdos_call(0x33, BREAK_HANDLE);  // otherwise the next call would end us with another ^C
+        bdos_call(0x33, BREAK_SET);     // as if a handler had never taken it, see fork()
+        _exit(EXIT_BREAK);
+    }
     if (action.sa_flags & SA_RESETHAND) {
         actions[number].sa_handler = SIG_DFL;
         if (number == SIGINT) set_break();

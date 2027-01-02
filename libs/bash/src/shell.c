@@ -1044,6 +1044,19 @@ sh_exit (int s)
   /* mlocation_write_table (); */
 #endif
 
+#if defined (__RETRODOS__)
+  if (ended_by_sigint)
+    {
+#  if defined (PROCESS_SUBSTITUTION)
+      unlink_all_fifos ();
+#  endif
+      fflush (stdout);
+      fflush (stderr);
+      set_signal_handler (SIGINT, SIG_DFL);
+      raise (SIGINT);
+    }
+#endif
+
   exit (s);
 }
 

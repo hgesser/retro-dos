@@ -102,7 +102,7 @@ The last column of the table only contains what goes beyond this.
 | 0x31 | Get/Set System Control Block | – | – | X | CP/M 3: read or change variables of the system |  |
 | 0x32 | Get DPB | – | X | – | Address of the parameter block (DPB) of any drive |  |
 | 0x32 | Direct BIOS Call | – | – | X | CP/M 3 and CP/M-86: call a function of the BIOS |  |
-| 0x33 | Ctrl-C Check | X | X | – | Retro-DOS: has Ctrl-C been pressed? MS-DOS: get or set when Ctrl-C is checked (00h, 01h), startup drive (05h), version (06h) | **Different meaning.** 0 = has it been pressed, 1 = the program handles Ctrl-C itself from now on, 2 = dealt with, 3 = Ctrl-C ends the program again. None of the subfunctions of MS-DOS exist |
+| 0x33 | Ctrl-C Check | X | X | – | Retro-DOS: has Ctrl-C been pressed? MS-DOS: get or set when Ctrl-C is checked (00h, 01h), startup drive (05h), version (06h) | **Different meaning.** 0 = has it been pressed, 1 = the program handles Ctrl-C itself from now on, 2 = dealt with, 3 = Ctrl-C ends the program again, 4 = not dealt with after all, so the program that started this one sees it. None of the subfunctions of MS-DOS exist |
 | 0x33 | Set DMA Base | – | – | X | CP/M-86: segment of the address set by 0x1A |  |
 | 0x34 | Get InDOS Flag Address | – | X | – | Address of the flag that tells whether MS-DOS is busy |  |
 | 0x34 | Get DMA Address | – | – | X | CP/M-86: get segment and offset of the buffer |  |

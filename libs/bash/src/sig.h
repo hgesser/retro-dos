@@ -118,6 +118,9 @@ extern void initialize_signals (int);
 extern void initialize_terminating_signals (void);
 extern void reset_terminating_signals (void);
 extern void top_level_cleanup (void);
+#if defined (__RETRODOS__)
+extern int ended_by_sigint;
+#endif
 extern void throw_to_top_level (void);
 extern void jump_to_top_level (int) __attribute__((__noreturn__));
 extern void restore_sigmask (void);

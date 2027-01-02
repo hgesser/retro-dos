@@ -120,7 +120,8 @@ are missing. `zlib/gzguts.h`, `xz/config.h` and `xz/signal.h` come from Retro-DO
   the conversion of `PATH`. What is of use for other programs, too, belongs into `libc`.
 - `patches` are the changes to Bash itself: `a:/` is a full path, `;` separates in `PATH`, `.com`
   is appended, and `\r` at the end of lines is ignored. The second one is for readline, the
-  line editor: characters of CP437, names with a drive, and `ls` instead of `ls.com`. The third one calls `procsub.c`. They are under the GPL 3 or later.
+  line editor: characters of CP437, names with a drive, and `ls` instead of `ls.com`. The third one calls `procsub.c`, and
+  with the fourth one Ctrl-C also ends the script that started this one. They are under the GPL 3 or later.
 - For a new version: put the archive and the patches into one directory, change the lines at
   the beginning of `import.sh` and run
 

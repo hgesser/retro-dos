@@ -52,7 +52,9 @@ Ab dem ersten Aufruf einer Funktion aus \header{keyboard.h} beendet Strg-C das P
 Benutzer es verlassen kann. \code{signal(SIGINT, SIG\_IGN)} schaltet Strg-C nur ab.
 
 Programme aus Unix können mit \func{signal} oder \func{sigaction} auch eine eigene Funktion für \code{SIGINT} angeben. Sie läuft, sobald das Programm
-liest, schreibt, schläft oder auf ein Kind wartet, aber nicht mitten in einer Berechnung. Threads gibt es nicht.
+liest, schreibt, schläft oder auf ein Kind wartet, aber nicht mitten in einer Berechnung. Soll das Programm
+danach enden, dann mit \code{signal(SIGINT, SIG\_DFL)} und \code{raise(SIGINT)}: So erfährt auch ein Skript, das es gestartet hat, von Strg-C.
+Threads gibt es nicht.
 
 \section{Zeit}\index{Uhrzeit}
 \func{time} und \func{localtime} kennen die Uhrzeit. \func{clock} zählt Hundertstelsekunden seit dem Start, und zwar die vergangene Zeit und nicht

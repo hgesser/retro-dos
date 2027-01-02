@@ -50,7 +50,8 @@ From the first call of a function of \header{keyboard.h} on, Ctrl-C does not end
 leave it. \code{signal(SIGINT, SIG\_IGN)} only switches Ctrl-C off.
 
 Programs from Unix can also use \func{signal} or \func{sigaction} to give a function of their own for \code{SIGINT}. It runs as soon as the program reads,
-writes, sleeps or waits for a child, but not in the middle of a calculation. There are no threads.
+writes, sleeps or waits for a child, but not in the middle of a calculation. If the program is to end afterwards, use
+\code{signal(SIGINT, SIG\_DFL)} and \code{raise(SIGINT)}: then a script that started it also learns about Ctrl-C. There are no threads.
 
 \section{Time}\index{time}
 \func{time} and \func{localtime} know the time of day. \func{clock} counts hundredths of a second since the start, and that is the time that has passed, not

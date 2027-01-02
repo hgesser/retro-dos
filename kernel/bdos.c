@@ -328,6 +328,7 @@ void bdos(struct frame *f)
             if (f->x[0] == BREAK_HANDLE) *exec_handles_break() = 1;
             if (f->x[0] == BREAK_DEFAULT) *exec_handles_break() = 0;
             if (f->x[0] == BREAK_CLEAR && core_number() == 0) break_seen = 0;
+            if (f->x[0] == BREAK_SET && core_number() == 0) break_seen = 1;
             check_break();
             f->x[0] = break_wanted();
             break;

@@ -1,0 +1,79 @@
+diff -ru a/shell.c b/shell.c
+--- a/shell.c	2027-01-02 12:44:39.000000000 +0100
++++ b/shell.c	2027-01-02 12:43:47.108576423 +0100
+@@ -1044,6 +1044,19 @@
+   /* mlocation_write_table (); */
+ #endif
+ 
++#if defined (__RETRODOS__)
++  if (ended_by_sigint)
++    {
++#  if defined (PROCESS_SUBSTITUTION)
++      unlink_all_fifos ();
++#  endif
++      fflush (stdout);
++      fflush (stderr);
++      set_signal_handler (SIGINT, SIG_DFL);
++      raise (SIGINT);
++    }
++#endif
++
+   exit (s);
+ }
+ 
+diff -ru a/sig.c b/sig.c
+--- a/sig.c	2027-01-02 12:44:39.000000000 +0100
++++ b/sig.c	2027-01-02 12:44:29.952468633 +0100
+@@ -62,6 +62,11 @@
+ extern void initialize_job_signals (void);
+ #endif
+ 
++#if defined (__RETRODOS__)
++/* A script ends because of SIGINT. The shell that started it has to know, see sh_exit () */
++int ended_by_sigint = 0;
++#endif
++
+ /* Non-zero after SIGINT. */
+ volatile sig_atomic_t interrupt_state = 0;
+ 
+@@ -409,7 +414,11 @@
+ 
+   if (interrupt_state)
+     {
+-      if (last_command_exit_value < 128)
++      if (last_command_exit_value < 128
++#if defined (__RETRODOS__)
++	  || last_command_exit_value == 255	/* what a child returns after Ctrl-C */
++#endif
++	 )
+ 	last_command_exit_value = 128 + SIGINT;
+       set_pipestatus_from_exit (last_command_exit_value);
+       print_newline = 1;
+@@ -482,7 +491,14 @@
+       (print_newline && signal_is_trapped (SIGINT)))
+     jump_to_top_level (DISCARD);
+   else
++#if defined (__RETRODOS__)
++    {
++      ended_by_sigint = print_newline;
++      jump_to_top_level (EXITPROG);
++    }
++#else
+     jump_to_top_level (EXITPROG);
++#endif
+ }
+ 
+ /* This is just here to isolate the longjmp calls. */
+diff -ru a/sig.h b/sig.h
+--- a/sig.h	2027-01-02 12:44:39.000000000 +0100
++++ b/sig.h	2027-01-02 12:43:47.107677664 +0100
+@@ -118,6 +118,9 @@
+ extern void initialize_terminating_signals (void);
+ extern void reset_terminating_signals (void);
+ extern void top_level_cleanup (void);
++#if defined (__RETRODOS__)
++extern int ended_by_sigint;
++#endif
+ extern void throw_to_top_level (void);
+ extern void jump_to_top_level (int) __attribute__((__noreturn__));
+ extern void restore_sigmask (void);

@@ -62,6 +62,11 @@ extern void set_original_signal (int, SigHandler *);
 extern void initialize_job_signals (void);
 #endif
 
+#if defined (__RETRODOS__)
+/* A script ends because of SIGINT. The shell that started it has to know, see sh_exit () */
+int ended_by_sigint = 0;
+#endif
+
 /* Non-zero after SIGINT. */
 volatile sig_atomic_t interrupt_state = 0;
 
@@ -409,7 +414,11 @@ throw_to_top_level (void)
 
   if (interrupt_state)
     {
-      if (last_command_exit_value < 128)
+      if (last_command_exit_value < 128
+#if defined (__RETRODOS__)
+	  || last_command_exit_value == 255	/* what a child returns after Ctrl-C */
+#endif
+	 )
 	last_command_exit_value = 128 + SIGINT;
       set_pipestatus_from_exit (last_command_exit_value);
       print_newline = 1;
@@ -482,7 +491,14 @@ throw_to_top_level (void)
       (print_newline && signal_is_trapped (SIGINT)))
     jump_to_top_level (DISCARD);
   else
+#if defined (__RETRODOS__)
+    {
+      ended_by_sigint = print_newline;
+      jump_to_top_level (EXITPROG);
+    }
+#else
     jump_to_top_level (EXITPROG);
+#endif
 }
 
 /* This is just here to isolate the longjmp calls. */
