@@ -5,4 +5,4 @@
 #pragma once
 
 #define OS_NAME "Retro DOS"
-#define OS_VERSION "0.2"
+#define OS_VERSION "0.3"
